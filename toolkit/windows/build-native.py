@@ -128,7 +128,9 @@ def main():
         setup_source = working / "setup48"
         recover(args.dotnet, ilspy, references, host_source, host_input)
         recover(args.dotnet, ilspy, references, setup_source, base_setup)
-        subprocess.run(["git", "apply", "--unsafe-paths", str(HERE / "host-v8.patch")], cwd=working, check=True)
+        patch = (HERE / "host-v8.patch").read_text(encoding="utf-8").encode("utf-8")
+        subprocess.run(["git", "-c", "core.autocrlf=false", "apply", "--unsafe-paths", "-"],
+                       input=patch, cwd=working, check=True)
         host = working / "bin" / HOST_NAME
         host.parent.mkdir()
         build(args.dotnet, compiler, host_source, references, host, version, host=True)

@@ -1,7 +1,8 @@
 param(
     [Parameter(Mandatory = $true)][string]$Setup,
     [Parameter(Mandatory = $true)][string]$AppHtml,
-    [Parameter(Mandatory = $true)][Version]$Version
+    [Parameter(Mandatory = $true)][Version]$Version,
+    [switch]$NativeV8
 )
 
 $ErrorActionPreference = 'Stop'
@@ -37,6 +38,21 @@ try {
     $exe = Join-Path $installed 'Kulinna.Toolkit.exe'
     if ([Reflection.AssemblyName]::GetAssemblyName($exe).Version -ne $setupVersion) {
         throw 'Installed host and Setup assembly versions differ.'
+    }
+    if ($NativeV8) {
+        $hostAssembly = [Reflection.Assembly]::LoadFrom($exe)
+        $nativeKinds = $hostAssembly.GetType('Kulinna.Toolkit.Explorer.FileKinds', $true)
+        $flags = [Reflection.BindingFlags]'Static, Public, NonPublic'
+        $invoice = $nativeKinds.GetMethod('Find', $flags).Invoke($null, @('Test.krech'))
+        if (!$invoice) { throw 'Native app did not recognize the .krech extension.' }
+        $setupKinds = $assembly.GetType('Kulinna.Toolkit.Explorer.FileKinds', $true)
+        if (!$setupKinds.GetMethod('Find', $flags).Invoke($null, @('Test.krech'))) {
+            throw 'Setup did not register the .krech extension.'
+        }
+        if (!(Test-Path -LiteralPath (Join-Path $installed 'Icons/invoice.ico'))) {
+            throw 'The Windows invoice icon is missing.'
+        }
+        Write-Host 'Native and Setup file handling both include .krech with the supplied Rechnungen icon.'
     }
     Write-Host "Windows CLR loaded both binaries, and the original installer verified and extracted Toolkit $Version."
     $hostProcess = Start-Process -PassThru -FilePath $exe

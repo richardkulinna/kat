@@ -9,7 +9,7 @@ from pathlib import Path
 import re
 import struct
 from urllib.request import urlopen
-from zipfile import ZIP_DEFLATED, ZipFile
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 BASE_RELEASE_URL = "https://tools.kulinna.art/toolkit/updates/v0.21.1/Kulinna-Toolkit-0.21.1-Setup-win-x64.exe"
 BASE_SETUP_SHA256 = "8f7837a1975cd1a8a1adce990e4db364ac893949484739b63124aa10c5fa1e72"
@@ -155,7 +155,7 @@ class PeImage:
         self.data += native + payload + bytes(raw_payload_size - len(payload))
 
 
-def rebuild_portable(source, html, version):
+def rebuild_portable(source, html, version, replacement_host=None, invoice_icon=None):
     output = io.BytesIO()
     with ZipFile(io.BytesIO(source)) as archive, ZipFile(output, "w", ZIP_DEFLATED, compresslevel=9) as out:
         for member in archive.infolist():
@@ -163,12 +163,17 @@ def rebuild_portable(source, html, version):
             if member.filename == HOST_NAME:
                 if sha(content) != BASE_HOST_SHA256:
                     raise ValueError("The original Windows host checksum differs from the pinned release.")
-                host = PeImage(content)
-                host.retag(HOST_ASSEMBLY_VERSION, version)
-                content = bytes(host.data)
+                if replacement_host is None:
+                    host = PeImage(content)
+                    host.retag(HOST_ASSEMBLY_VERSION, version)
+                    content = bytes(host.data)
+                else:
+                    content = replacement_host
             if member.filename == "index.html":
                 content = html
             out.writestr(member, content, compress_type=ZIP_DEFLATED, compresslevel=9)
+        if invoice_icon is not None:
+            out.writestr(ZipInfo("Icons/invoice.ico"), invoice_icon, compress_type=ZIP_DEFLATED, compresslevel=9)
     with ZipFile(io.BytesIO(output.getvalue())) as checked:
         if checked.testzip() or checked.read("index.html") != html:
             raise ValueError("The packaged Toolkit HTML failed ZIP integrity verification.")
@@ -210,11 +215,15 @@ def main():
         f"Kulinna-Toolkit-{version}-Portable-win-x64.zip": package,
         "kulinna-ui-v7.html.gz": gzip.compress(html, compresslevel=9, mtime=0),
     }
-    args.dist.mkdir(parents=True, exist_ok=True)
+    write_assets(args.dist, assets)
+
+
+def write_assets(dist, assets):
+    dist.mkdir(parents=True, exist_ok=True)
     for filename, data in assets.items():
-        (args.dist / filename).write_bytes(data)
+        (dist / filename).write_bytes(data)
         print(f"{sha(data)}  {filename}")
-    (args.dist / "SHA256SUMS.txt").write_text(
+    (dist / "SHA256SUMS.txt").write_text(
         "".join(f"{sha(data)}  {filename}\n" for filename, data in assets.items()),
         encoding="ascii",
     )

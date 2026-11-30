@@ -3,6 +3,7 @@
 
 import argparse
 import gzip
+from io import BytesIO
 from pathlib import Path
 import re
 import shutil
@@ -49,7 +50,7 @@ def unpack_dependency(key, cache, working):
     path = cache / filename
     if not path.is_file():
         url = f"https://api.nuget.org/v3-flatcontainer/{name}/{version}/{filename}"
-        download = working / filename
+        download = working / (filename + ".part")
         subprocess.run(["curl.exe" if shutil.which("curl.exe") else "curl", "--fail", "--location",
                         "--silent", "--show-error", "--output", str(download), url], check=True)
         if sha(download.read_bytes()) != digest:
@@ -66,10 +67,11 @@ def unpack_dependency(key, cache, working):
 def recover(dotnet, ilspy, references, output, binary):
     subprocess.run([dotnet, str(ilspy), "-p", "-r", str(references), "-o", str(output), str(binary)], check=True)
     # These compiler-generated markers are recreated by Roslyn.
-    assembly = output / "Properties" / "AssemblyInfo.cs"
-    text = assembly.read_text(encoding="utf-8-sig")
-    assembly.write_text(re.sub(r"^\[module: .*RefSafetyRules.*\]\n", "", text, flags=re.MULTILINE),
-                        encoding="utf-8", newline="\n")
+    for source in output.rglob("*.cs"):
+        text = source.read_text(encoding="utf-8-sig")
+        if source.name == "AssemblyInfo.cs":
+            text = re.sub(r"^\[module: .*RefSafetyRules.*\]\n", "", text, flags=re.MULTILINE)
+        source.write_text(text, encoding="utf-8", newline="\n")
 
 
 def build(dotnet, compiler, sources, references, output, version, host=False):
@@ -115,7 +117,6 @@ def main():
         ilspy = unpack_dependency("ilspy", cache, working) / "tools" / "net8.0" / "any" / "ilspycmd.dll"
         references = unpack_dependency("net48", cache, working) / "build" / ".NETFramework" / "v4.8"
         host_input = working / HOST_NAME
-        from io import BytesIO
         with ZipFile(BytesIO(base_portable)) as original:
             host_input.write_bytes(original.read(HOST_NAME))
             if sha(host_input.read_bytes()) != BASE_HOST_SHA256:

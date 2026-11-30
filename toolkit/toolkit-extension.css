@@ -1,0 +1,47 @@
+.workspace-switch [data-workspace][hidden],
+#toolkit-preferences[hidden],
+#invoice-workspace [hidden] { display: none !important; }
+.workspace-switch [data-workspace][data-app-appearance="invoice"] svg { color: var(--ink, currentColor); }
+#home-settings-open { margin-top: .8rem; }
+#toolkit-preferences { width: 100%; max-width: 67rem; margin-inline: auto; padding: 1.5rem clamp(1rem, 4vw, 3rem); box-sizing: border-box; }
+#toolkit-preferences form { display: grid; gap: 1rem; max-width: 50rem; }
+#toolkit-preferences form > h1 { margin: 0; }
+#toolkit-preferences fieldset { display: grid; gap: .65rem; min-inline-size: 0; }
+#toolkit-preferences .toolkit-settings-header { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+#toolkit-preferences .toolkit-settings-header button { justify-self: start; }
+#toolkit-app-rows { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.toolkit-app-setting { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: .5rem; padding-block: .3rem; }
+#toolkit-preferences .toolkit-app-setting label { display: flex; align-items: center; gap: .65rem; min-width: 0; margin: 0; }
+.toolkit-app-setting .home-document-action { min-width: 2rem; min-height: 2rem; }
+#home-trash-list .home-document-name { padding: .35rem .6rem; flex: 1; }
+.toolkit-preview img { display: block; max-width: 100%; max-height: 60vh; object-fit: contain; }
+.toolkit-preview pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+#invoice-workspace { overflow-y: auto; min-height: 0; flex: 1; }
+.toolkit-invoice-content { box-sizing: border-box; width: min(100%, 70rem); padding: 1.25rem clamp(1rem, 4vw, 3rem) 3rem; margin-inline: auto; }
+.toolkit-invoice-content h1 { margin: .4rem 0 .7rem; }
+.toolkit-invoice-content h2 { margin-block: 1.15rem .5rem; }
+.toolkit-invoice-content output { display: block; font-weight: 650; margin-block: 1rem; }
+.toolkit-invoice-content fieldset { min-inline-size: 0; }
+.toolkit-invoice-content input:not([type="checkbox"]),
+.toolkit-invoice-content select,
+.toolkit-invoice-content textarea { box-sizing: border-box; inline-size: 100%; }
+.toolkit-invoice-content label:not(.kit-setting-inline) { display: grid; gap: .3rem; min-width: 0; }
+.toolkit-invoice-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; margin-block: 1rem; }
+.toolkit-invoice-fields textarea { resize: vertical; min-height: 4.5rem; }
+.toolkit-invoice-lines { display: grid; gap: .65rem; margin-bottom: .65rem; }
+.toolkit-invoice-line { display: grid; grid-template-columns: minmax(8rem, 3fr) repeat(4, minmax(4.5rem, 1fr)) auto; align-items: end; gap: .5rem; }
+.toolkit-inline-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; }
+#invoice-feedback:empty { display: none; }
+#invoice-feedback { margin-top: 1rem; }
+#invoice-filter { max-width: 30rem; }
+#invoice-workspace button { min-height: 2rem; }
+#invoice-workspace .home-document-open { width: 100%; }
+@media (max-width: 690px) {
+  .toolkit-invoice-line { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .toolkit-invoice-line label:first-of-type { grid-column: 1 / -1; }
+  #invoice-workspace .home-document { flex-wrap: wrap; }
+}
+@media (max-width: 470px) {
+  .toolkit-invoice-fields { grid-template-columns: minmax(0, 1fr); }
+  #home-trash-list .home-document-name { flex-basis: 100%; }
+}

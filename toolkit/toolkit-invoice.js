@@ -1,0 +1,686 @@
+const toolkitInvoiceKey = "invoice-register-v1";
+const toolkitEuros = new Intl.NumberFormat("de-DE", {style: "currency", currency: "EUR"});
+const toolkitInvoiceMoney = cents => toolkitEuros.format(cents / 100);
+const toolkitInvoiceDate = () => new Intl.DateTimeFormat("sv-SE", {year: "numeric", month: "2-digit", day: "2-digit"}).format(new Date());
+const toolkitInvoiceStatus = new Intl.DateTimeFormat("de-DE", {dateStyle: "medium", timeZone: "UTC"});
+const toolkitFormatDate = iso => iso ? toolkitInvoiceStatus.format(new Date(iso + "T00:00:00Z")) : "–";
+const toolkitInvoiceFields = [
+  ["issuerName", "Name des Ausstellers", 130], ["issuerAddress", "Anschrift des Ausstellers", 300, "textarea"],
+  ["taxNumber", "Steuernummer oder USt-IdNr.", 36], ["iban", "IBAN für die Überweisung", 38],
+  ["recipientName", "Kunde", 130], ["recipientAddress", "Anschrift des Kunden", 300, "textarea"],
+  ["service", "Leistungsdatum oder Leistungszeitraum", 100], ["due", "Zahlbar bis", 0, "date"],
+];
+const toolkitInvoiceEmptyRow = () => ({description: "", quantity: "1", unit: "Stk.", price: "", rate: "19"});
+
+function toolkitInvoiceUnits(value) {
+  const string = String(value ?? "").trim().replace(",", ".");
+  if (!/^\d{1,6}(?:\.\d{1,2})?$/.test(string)) return NaN;
+  const [whole, decimals = ""] = string.split(".");
+  return Number(whole) * 100 + Number(decimals.padEnd(2, "0"));
+}
+
+function toolkitInvoiceTotals(form) {
+  const taxes = new Map();
+  const lines = form.items.map(item => {
+    const quantity = toolkitInvoiceUnits(item.quantity);
+    const price = toolkitInvoiceUnits(item.price);
+    const rate = form.smallBusiness ? 0 : Number(item.rate);
+    if (!item.description.trim() || !item.unit.trim() || !(quantity > 0) || !(price >= 0) || ![0, 7, 19].includes(rate)) {
+      throw new Error("Ergänze bei jeder Position Leistung, Menge, Einheit und gültigen Nettopreis.");
+    }
+    const net = Math.floor((quantity * price + 50) / 100);
+    taxes.set(rate, (taxes.get(rate) ?? 0) + net);
+    return {...item, net, rate};
+  });
+  const groups = [...taxes].map(([rate, net]) => ({rate, net, tax: Math.floor((net * rate + 50) / 100)}));
+  const net = groups.reduce((sum, group) => sum + group.net, 0);
+  const tax = groups.reduce((sum, group) => sum + group.tax, 0);
+  return {lines, groups, net, tax, gross: net + tax};
+}
+
+function toolkitValidateInvoice(form) {
+  for (const [key, label] of toolkitInvoiceFields) {
+    if (key !== "iban" && !form[key].trim()) throw new Error("Ergänze „" + label + "“.");
+  }
+  if (form.due < toolkitInvoiceDate()) throw new Error("Das Zahlungsziel muss am Ausstellungstag oder danach liegen.");
+  const total = toolkitInvoiceTotals(form);
+  if (total.gross <= 0) throw new Error("Der Rechnungsbetrag muss größer als 0 € sein.");
+  return total;
+}
+
+async function toolkitInvoicePdf(title, sections) {
+  const {PDFDocument, StandardFonts, rgb} = await Promise.resolve().then(() => (eP(), oBe));
+  const pdf = await PDFDocument.create();
+  pdf.setTitle(title);
+  const font = await pdf.embedFont(StandardFonts.Helvetica);
+  const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const ink = rgb(0.10, 0.15, 0.19);
+  let page;
+  let y;
+  function startPage() {
+    page = pdf.addPage([595.28, 841.89]);
+    y = 788;
+    page.drawText(title, {x: 48, y, font: bold, size: 22, color: ink});
+    y -= 38;
+  }
+  function add(text, size, typeface) {
+    for (const paragraph of String(text).split(/\r?\n/)) {
+      let line = "";
+      for (const character of paragraph) {
+        let width;
+        try { width = typeface.widthOfTextAtSize(line + character, size); }
+        catch { throw new Error("Das PDF kann ein Zeichen in den eingegebenen Daten nicht darstellen."); }
+        if (width > 495) {
+          if (y < 56) startPage();
+          page.drawText(line.trimEnd(), {x: 48, y, font: typeface, size, color: ink});
+          y -= size + 5;
+          line = "";
+        }
+        line += character;
+      }
+      if (y < 56) startPage();
+      page.drawText(line, {x: 48, y, font: typeface, size, color: ink});
+      y -= size + 5;
+    }
+  }
+  startPage();
+  for (const [heading, ...lines] of sections) {
+    if (y < 96) startPage();
+    add(heading, 12, bold);
+    for (const line of lines) add(line, 11, font);
+    y -= 11;
+  }
+  for (const [index, sheet] of pdf.getPages().entries()) {
+    sheet.drawText(String(index + 1) + " / " + pdf.getPageCount(), {x: 505, y: 29, font, size: 9, color: ink});
+  }
+  return new Blob([await pdf.save()], {type: "application/pdf"});
+}
+
+async function toolkitInvoiceDigest(blob) {
+  const hash = await crypto.subtle.digest("SHA-256", await blob.arrayBuffer());
+  return Array.from(new Uint8Array(hash), value => value.toString(16).padStart(2, "0")).join("");
+}
+
+function toolkitInvoiceSections(form, issue, total) {
+  const date = toolkitFormatDate(issue.date);
+  return [
+    ["Rechnungsdaten", "Rechnungsdatum: " + date, "Leistungsdatum/-zeitraum: " + form.service,
+      "Zahlbar bis: " + toolkitFormatDate(form.due), ...(issue.corrects ? ["Berichtigung zu Rechnung " + issue.corrects] : [])],
+    ["Aussteller", form.issuerName, form.issuerAddress, "Steuernummer / USt-IdNr.: " + form.taxNumber],
+    ["Rechnungsempfänger", form.recipientName, form.recipientAddress],
+    ["Leistungen", ...total.lines.map((item, index) =>
+      (index + 1) + ". " + item.description + "\n" + item.quantity + " " + item.unit + " × " +
+      toolkitInvoiceMoney(toolkitInvoiceUnits(item.price)) + " netto = " + toolkitInvoiceMoney(item.net) +
+      (form.smallBusiness ? "" : " · " + item.rate + " % USt."))],
+    ["Rechnungsbetrag", "Netto: " + toolkitInvoiceMoney(total.net),
+      ...(form.smallBusiness ? ["Steuerbefreiung für Kleinunternehmer gemäß § 19 UStG."] :
+        total.groups.map(group => group.rate + " % USt. auf " + toolkitInvoiceMoney(group.net) + ": " + toolkitInvoiceMoney(group.tax))),
+      "Gesamt: " + toolkitInvoiceMoney(total.gross)],
+    ...(form.iban ? [["Überweisung", "IBAN: " + form.iban, "Verwendungszweck: " + (issue.number ?? "wird beim Ausstellen vergeben")]] : []),
+  ];
+}
+
+async function toolkitInvoiceWrite(revise) {
+  const db = await Kv();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("decks", "readwrite");
+    const store = tx.objectStore("decks");
+    const lookup = store.get(toolkitInvoiceKey);
+    let updated;
+    let error;
+    lookup.onsuccess = () => {
+      try {
+        updated = revise(lookup.result ?? {records: [], sequence: {}});
+        store.put(updated, toolkitInvoiceKey);
+      } catch (failure) {
+        error = failure;
+        tx.abort();
+      }
+    };
+    tx.oncomplete = () => resolve(updated);
+    tx.onabort = tx.onerror = () => reject(error ?? tx.error);
+  });
+}
+
+function createToolkitInvoiceApp() {
+  const tabs = new Map();
+  const root = document.getElementById("invoice-workspace");
+  const dashboard = root.querySelector("#invoice-dashboard");
+  const editor = root.querySelector("#invoice-editor");
+  const status = root.querySelector("#invoice-feedback");
+  const search = root.querySelector("#invoice-filter");
+  let register = {records: [], sequence: {}};
+  let active = null;
+  let busy = false;
+  let channel;
+  let reload;
+  try { channel = new BroadcastChannel("kulinna.invoices"); } catch {}
+
+  function notify() {
+    renderDashboard();
+    document.dispatchEvent(new CustomEvent("kulinna:documents", {detail: {workspace: "invoice"}}));
+  }
+
+  function report(message) { status.textContent = message; }
+
+  function errorMessage(error) { report(error.message || "Die Aktion konnte nicht abgeschlossen werden."); }
+
+  function recordFor(id) { return register.records.find(record => record.id === id); }
+  function titleFor(entry) { return recordFor(entry.id)?.issue?.number ?? (entry.form.recipientName || "Rechnungsentwurf"); }
+
+  async function load() {
+    if (reload) return reload;
+    reload = (async () => {
+      register = await Br("decks", toolkitInvoiceKey) ?? {records: [], sequence: {}};
+      for (const entry of tabs.values()) {
+        const saved = recordFor(entry.id);
+        if (saved?.issue || (saved && !entry.dirty)) {
+          if (entry.version !== saved.version && active === entry.id) editor.replaceChildren();
+          Object.assign(entry, {form: structuredClone(saved.form), version: saved.version, dirty: false});
+        }
+      }
+      if (active && !editor.childNodes.length) renderEditor();
+      notify();
+    })().finally(() => { reload = null; });
+    return reload;
+  }
+  channel?.addEventListener("message", () => load().catch(errorMessage));
+  window.addEventListener("focus", () => { if (!root.hidden) load().catch(errorMessage); });
+
+  async function write(operation) {
+    register = await toolkitInvoiceWrite(operation);
+    channel?.postMessage("changed");
+    return register;
+  }
+
+  function action(label, operation, className) {
+    const button = Po("button", label, className);
+    button.type = "button";
+    button.addEventListener("click", async () => {
+      if (busy) return;
+      busy = true;
+      button.disabled = true;
+      try { report(""); await operation(); } catch (error) { errorMessage(error); }
+      finally { busy = false; button.disabled = false; }
+    });
+    return button;
+  }
+
+  function paymentEvents(record) { return record.paymentEvents ?? []; }
+
+  function paid(record) { return paymentEvents(record).reduce((sum, event) => sum + event.cents, 0); }
+
+  function statusLabel(record) {
+    if (!record.issue) return "Entwurf";
+    if (record.supersededBy) return "Berichtigt durch " + record.supersededBy;
+    if (paid(record) >= record.issue.gross) return "Bezahlt";
+    if (paid(record) > 0) return "Teilbezahlt · " + toolkitInvoiceMoney(record.issue.gross - paid(record)) + " offen";
+    return "Offen · " + toolkitInvoiceMoney(record.issue.gross);
+  }
+
+  function renderDashboard() {
+    const list = root.querySelector("#invoice-list");
+    const query = search.value.trim().toLocaleLowerCase("de");
+    const records = register.records.filter(record => [record.issue?.number, record.form.recipientName].some(value =>
+      value?.toLocaleLowerCase("de").includes(query))).sort((left, right) => right.modified - left.modified);
+    const buttons = records.map(record => {
+      const row = Po("li", "", "home-document");
+      const label = Po("span", "", "home-document-name");
+      label.append(Po("strong", (record.issue ? record.issue.number + " · " : "") + (record.form.recipientName || "Rechnungsentwurf")),
+        Po("small", statusLabel(record)));
+      const open = action("", () => openDocument(record.id), "home-document-open");
+      open.append(kv(record.issue ? "file-check" : "file-text"), label);
+      row.append(open);
+      return row;
+    });
+    list.replaceChildren(...(buttons.length ? buttons : [Po("li", query ? "Keine passenden Rechnungen." : "Hier erscheinen gespeicherte Entwürfe und ausgestellte Rechnungen.", "home-list-empty")]));
+  }
+
+  function defaultForm() {
+    const last = [...register.records].sort((a, b) => b.modified - a.modified)[0]?.form ?? {};
+    return {
+      issuerName: last.issuerName ?? "", issuerAddress: last.issuerAddress ?? "", taxNumber: last.taxNumber ?? "", iban: last.iban ?? "",
+      recipientName: "", recipientAddress: "", service: "", due: "", items: [toolkitInvoiceEmptyRow()],
+      smallBusiness: last.smallBusiness ?? false, correctsId: "",
+    };
+  }
+
+  function create(from) {
+    const id = $e();
+    const form = from ? {...structuredClone(from.form), due: "", correctsId: from.id} : defaultForm();
+    tabs.set(id, {id, form, baseline: JSON.stringify(form), dirty: !!from, revision: 0, version: 0});
+    return openDocument(id);
+  }
+
+  function openDocument(id) {
+    if (!tabs.has(id)) {
+      const saved = recordFor(id);
+      if (!saved) return false;
+      tabs.set(id, {id, form: structuredClone(saved.form), dirty: false, revision: 0, version: saved.version});
+    }
+    if (active === id && editor.childNodes.length) return true;
+    active = id;
+    report("");
+    renderEditor();
+    notify();
+    return true;
+  }
+
+  async function saveLocal(id) {
+    const entry = tabs.get(id);
+    if (!entry || recordFor(id)?.issue) return;
+    const form = structuredClone(entry.form);
+    const revision = entry.revision;
+    await write(state => {
+      const existing = state.records.find(item => item.id === id);
+      if (existing?.issue || (existing?.version ?? 0) !== entry.version) throw new Error("Dieser Entwurf wurde in einem anderen Fenster geändert.");
+      return {...state, records: state.records.filter(item => item !== existing).concat({
+        id, form, version: entry.version + 1, modified: Date.now(),
+      })};
+    });
+    entry.version = recordFor(id).version;
+    entry.dirty = revision !== entry.revision;
+    notify();
+  }
+
+  function closeDocument(id) {
+    tabs.delete(id);
+    if (active === id) {
+      active = null;
+      editor.replaceChildren();
+      const next = [...tabs.keys()].at(-1);
+      if (next) openDocument(next);
+      else renderEditor();
+    }
+    notify();
+    return true;
+  }
+
+  function validateDraftFile(form) {
+    if (!form || !Array.isArray(form.items) || form.items.length < 1 || form.items.length > 50 ||
+      !toolkitInvoiceFields.every(([key, , max]) => typeof form[key] === "string" && form[key].length <= (max || 10)) ||
+      !form.items.every(item => item && ["description", "quantity", "unit", "price", "rate"].every(key =>
+        typeof item[key] === "string" && item[key].length <= 300))) throw new Error("Das Dateiformat des Rechnungsentwurfs ist ungültig.");
+    return form;
+  }
+
+  function snapshot(id) {
+    const entry = tabs.get(id);
+    return entry && {kind: "kulinna-invoice-draft", version: 1, id, baseVersion: entry.version, form: entry.form};
+  }
+
+  async function openFile(file, options = {}) {
+    if (file.size > 100000) throw new Error("Der Rechnungsentwurf ist zu groß.");
+    const data = JSON.parse(await file.text());
+    if (data.kind !== "kulinna-invoice-draft" || data.version !== 1) return false;
+    return restoreSession(data, options);
+  }
+
+  async function restoreSession(data, options = {}) {
+    await load();
+    const id = options.restoreId ?? $e();
+    const saved = recordFor(id);
+    if (saved?.issue) return openDocument(id);
+    const source = validateDraftFile(data.form);
+    const recovered = options.recoveredDirty && (!saved || saved.version === data.baseVersion);
+    const form = structuredClone(saved && !recovered ? saved.form : source);
+    if (!options.restoreId) form.correctsId = "";
+    tabs.set(id, {id, form, dirty: !saved || !!recovered, version: saved?.version ?? 0, revision: 0});
+    return openDocument(id);
+  }
+
+  async function issue(entry) {
+    const form = structuredClone(entry.form);
+    const today = toolkitInvoiceDate();
+    const total = toolkitValidateInvoice(form);
+    if (!await Kt("Rechnung ausstellen", [{message: "Rechnung über " + toolkitInvoiceMoney(total.gross) +
+      " für „" + form.recipientName + "“ verbindlich als PDF festschreiben?"}], "Rechnung ausstellen")) return;
+    const year = today.slice(0, 4);
+    for (let retry = 0; retry < 4; retry++) {
+      const state = await Br("decks", toolkitInvoiceKey) ?? {records: [], sequence: {}};
+      const original = state.records.find(record => record.id === form.correctsId);
+      if (form.correctsId && (!original?.issue || original.supersededBy || paid(original))) {
+        throw new Error("Die Ausgangsrechnung ist bereits berichtigt oder hat einen Zahlungseingang.");
+      }
+      const sequence = (state.sequence[year] ?? 0) + 1;
+      const number = "K-" + year + "-" + String(sequence).padStart(5, "0");
+      const candidate = {date: today, number, corrects: original?.issue.number, gross: total.gross};
+      const pdf = await toolkitInvoicePdf("Rechnung " + number, toolkitInvoiceSections(form, candidate, total));
+      const digest = await toolkitInvoiceDigest(pdf);
+      try {
+        await write(latest => {
+          const stored = latest.records.find(record => record.id === entry.id);
+          if (stored?.issue || (stored?.version ?? 0) !== entry.version) throw new Error("Die Rechnung wurde in einem anderen Fenster geändert.");
+          if ((latest.sequence[year] ?? 0) !== sequence - 1) throw new Error("NUMBER_TAKEN");
+          const currentOriginal = latest.records.find(record => record.id === form.correctsId);
+          if (original && (currentOriginal?.version !== original.version || currentOriginal.supersededBy)) throw new Error("Die Ausgangsrechnung wurde inzwischen geändert.");
+          const records = latest.records.filter(record => record !== stored).map(record => record === currentOriginal ?
+            {...record, supersededBy: number, version: record.version + 1, modified: Date.now()} : record);
+          records.push({id: entry.id, form, modified: Date.now(), version: entry.version + 1,
+            issue: {...candidate, pdf, digest, issuedAt: new Date().toISOString()}, paymentEvents: []});
+          return {records, sequence: {...latest.sequence, [year]: sequence}};
+        });
+      } catch (error) {
+        if (error.message === "NUMBER_TAKEN") continue;
+        throw error;
+      }
+      Object.assign(entry, {form, version: recordFor(entry.id).version, dirty: false, revision: entry.revision + 1});
+      renderEditor();
+      notify();
+      report("Rechnung " + number + " wurde ausgestellt.");
+      return;
+    }
+    throw new Error("Die Rechnungsnummer konnte gerade nicht vergeben werden. Versuche es erneut.");
+  }
+
+  async function capturePayment(record) {
+    const amountDue = record.issue.gross - paid(record);
+    const details = await Kt("Zahlung erfassen", [
+      {message: "Erfasse einen bestätigten Geldeingang für " + record.issue.number + ". Offen: " + toolkitInvoiceMoney(amountDue)},
+      {name: "amount", label: "Eingegangener Betrag in Euro", value: (amountDue / 100).toFixed(2).replace(".", ","), required: true},
+      {name: "date", label: "Datum des Geldeingangs", type: "date", value: toolkitInvoiceDate(), required: true},
+      {name: "reference", label: "Belegreferenz, z. B. Kontoauszugsnummer", maxLength: 180, required: true},
+    ], "Zahlung erfassen");
+    if (!details) return;
+    const cents = toolkitInvoiceUnits(details.amount);
+    if (!(cents > 0) || details.date > toolkitInvoiceDate() || !details.reference.trim()) throw new Error("Prüfe den Betrag, das Datum und die Belegreferenz.");
+    await appendPayment(record, current => {
+      if (cents > current.issue.gross - paid(current)) throw new Error("Der Betrag übersteigt den aktuell offenen Betrag.");
+      return {cents, date: details.date, reference: details.reference.trim()};
+    });
+    report("Zahlung wurde zugeordnet.");
+  }
+
+  async function appendPayment(record, eventFor) {
+    await write(state => {
+      const current = state.records.find(item => item.id === record.id);
+      if (!current?.issue || current.supersededBy) throw new Error("Diese Rechnung nimmt keine Zahlungen mehr an.");
+      const event = {...eventFor(current), id: $e(), capturedAt: new Date().toISOString()};
+      const updated = {...current, paymentEvents: [...paymentEvents(current), event], version: current.version + 1, modified: Date.now()};
+      return {...state, records: state.records.map(item => item === current ? updated : item)};
+    });
+    renderEditor();
+    notify();
+  }
+
+  async function reversePayment(record, event) {
+    const details = await Kt("Zahlungseintrag berichtigen", [
+      {message: "Der ursprüngliche Eintrag bleibt im Verlauf sichtbar."},
+      {name: "reason", label: "Grund der Berichtigung", maxLength: 180, required: true},
+    ], "Berichtigung speichern");
+    if (!details) return;
+    if (!details.reason.trim()) throw new Error("Gib den Grund der Berichtigung an.");
+    await appendPayment(record, current => {
+      if (paymentEvents(current).some(item => item.reverses === event.id)) throw new Error("Diese Zahlung wurde bereits berichtigt.");
+      return {cents: -event.cents, date: toolkitInvoiceDate(), reference: details.reason.trim(), reverses: event.id};
+    });
+  }
+
+  async function downloadReceipt(record, event) {
+    const total = paid(record);
+    const title = "Zahlungsbestätigung " + record.issue.number;
+    const pdf = await toolkitInvoicePdf(title, [
+      ["Aussteller", record.form.issuerName, record.form.issuerAddress],
+      ["Kunde", record.form.recipientName, record.form.recipientAddress],
+      ["Bestätigter Zahlungseingang", "Rechnung " + record.issue.number,
+        "Eingegangen am " + toolkitFormatDate(event.date) + ": " + toolkitInvoiceMoney(event.cents),
+        "Ausgestellt am " + toolkitFormatDate(toolkitInvoiceDate()),
+        "Bisher erhalten: " + toolkitInvoiceMoney(total), "Offener Restbetrag: " + toolkitInvoiceMoney(record.issue.gross - total)],
+    ]);
+    Jf(pdf, "Zahlungsbestaetigung-" + record.issue.number + "-" + event.id.slice(0, 8) + ".pdf");
+  }
+
+  function renderIssued(record) {
+    const issue = record.issue;
+    const actions = Po("div", "", "toolkit-inline-actions");
+    actions.append(action("Original-PDF herunterladen", async () => {
+      if (await toolkitInvoiceDigest(issue.pdf) !== issue.digest) throw new Error("Die gespeicherte Originaldatei stimmt nicht mit ihrer Prüfsumme überein.");
+      Jf(issue.pdf, "Rechnung-" + issue.number + ".pdf");
+    }, "primary"));
+    if (!record.supersededBy && !paid(record)) actions.append(action("Berichtigung erstellen", () => create(record)));
+    if (!record.supersededBy && paid(record) < issue.gross) actions.append(action("Zahlung erfassen", () => capturePayment(record)));
+    const payments = Po("ul", "", "home-document-list");
+    const events = paymentEvents(record);
+    for (const event of events) {
+      const reversed = events.some(item => item.reverses === event.id);
+      const row = Po("li", "", "home-document");
+      const description = Po("span", "", "home-document-name");
+      const label = event.reverses ? "Berichtigung" : reversed ? "Zahlung · berichtigt" : "Zahlung";
+      description.append(Po("strong", label + " · " + toolkitInvoiceMoney(event.cents)),
+        Po("small", toolkitFormatDate(event.date) + " · " + event.reference));
+      row.append(description);
+      if (!event.reverses && !reversed) {
+        row.append(action("Zahlungsbestätigung (PDF)", () => downloadReceipt(record, event)),
+          action("Eintrag berichtigen", () => reversePayment(record, event)));
+      }
+      payments.append(row);
+    }
+    if (!payments.children.length) payments.append(Po("li", "Für diese Rechnung wurden noch keine Zahlungen erfasst.", "home-list-empty"));
+    editor.append(Po("h2", "Rechnung " + issue.number),
+      Po("p", record.form.recipientName + " · " + toolkitFormatDate(issue.date)),
+      Po("p", "Rechnungsbetrag " + toolkitInvoiceMoney(issue.gross) + " · " + statusLabel(record)),
+      actions, Po("h3", "Zahlungsverlauf"), payments);
+  }
+
+  function renderDraft(entry) {
+    const form = entry.form;
+    const fields = Po("div", "", "toolkit-invoice-fields");
+    const customers = new Map(register.records.filter(item => item.form.recipientName && item.form.recipientAddress)
+      .sort((a, b) => a.modified - b.modified).map(item => [item.form.recipientName, item.form.recipientAddress]));
+    const choices = Po("datalist");
+    choices.id = "invoice-customers";
+    for (const name of customers.keys()) choices.append(new Option(name, name));
+    const totals = Po("output");
+    totals.setAttribute("aria-live", "polite");
+    const items = Po("div", "", "toolkit-invoice-lines");
+    function refreshTotals() {
+      try {
+        const calculated = toolkitInvoiceTotals(form);
+        totals.textContent = "Netto " + toolkitInvoiceMoney(calculated.net) + " · Umsatzsteuer " +
+          toolkitInvoiceMoney(calculated.tax) + " · Gesamt " + toolkitInvoiceMoney(calculated.gross);
+      } catch { totals.textContent = "Ergänze die Positionen, um den Gesamtbetrag zu berechnen."; }
+    }
+    function change() {
+      entry.dirty = true;
+      entry.revision++;
+      refreshTotals();
+      notify();
+    }
+    for (const [key, name, limit, type] of toolkitInvoiceFields) {
+      const label = Po("label");
+      const input = Po(type === "textarea" ? "textarea" : "input");
+      if (input.tagName === "INPUT") input.type = type ?? "text";
+      if (limit) input.maxLength = limit;
+      input.value = form[key];
+      label.append(Po("span", name), input);
+      input.dataset.invoiceField = key;
+      if (key === "recipientName") input.setAttribute("list", choices.id);
+      input.addEventListener("input", () => { form[key] = input.value; change(); });
+      input.addEventListener("change", () => {
+        if (key !== "recipientName" || form.recipientAddress || !customers.has(input.value)) return;
+        form.recipientAddress = customers.get(input.value);
+        fields.querySelector('[data-invoice-field="recipientAddress"]').value = form.recipientAddress;
+        change();
+      });
+      fields.append(label);
+    }
+    function renderLines() {
+      items.replaceChildren(...form.items.map((item, index) => {
+        const row = Po("fieldset", "", "toolkit-invoice-line");
+        row.append(Po("legend", "Position " + (index + 1)));
+        for (const [key, name, max] of [["description", "Leistung", 260], ["quantity", "Menge", 9],
+          ["unit", "Einheit", 24], ["price", "Nettopreis in Euro", 9], ["rate", "USt.", 0]]) {
+          if (key === "rate" && form.smallBusiness) continue;
+          const label = Po("label");
+          label.append(Po("span", name));
+          const input = Po(key === "rate" ? "select" : "input");
+          if (key === "rate") input.append(new Option("19 %", "19"), new Option("7 %", "7"));
+          else { input.maxLength = max; if (key === "quantity" || key === "price") input.inputMode = "decimal"; }
+          input.value = item[key];
+          input.addEventListener("input", () => { item[key] = input.value; change(); });
+          label.append(input);
+          row.append(label);
+        }
+        if (form.items.length > 1) row.append(action("Entfernen", () => {
+          form.items.splice(index, 1);
+          renderLines();
+          change();
+          (items.children[Math.min(index, form.items.length - 1)]?.querySelector("input")).focus();
+        }));
+        return row;
+      }));
+    }
+    const tax = Po("label", "", "kit-setting-inline");
+    const smallBusiness = Po("input");
+    smallBusiness.type = "checkbox";
+    smallBusiness.checked = form.smallBusiness;
+    smallBusiness.addEventListener("change", () => {
+      form.smallBusiness = smallBusiness.checked;
+      renderLines();
+      change();
+    });
+    tax.append(smallBusiness, Po("span", "Kleinunternehmerregelung nach § 19 UStG anwenden"));
+    const add = action("Position hinzufügen", () => {
+      if (form.items.length >= 50) throw new Error("Je Rechnung sind bis zu 50 Positionen möglich.");
+      form.items.push(toolkitInvoiceEmptyRow());
+      renderLines();
+      change();
+      items.lastElementChild.querySelector("input").focus();
+    });
+    const actions = Po("div", "", "toolkit-inline-actions");
+    actions.append(action("Entwurf speichern", async () => { await saveLocal(entry.id); report("Entwurf gespeichert."); }),
+      action("Vorschau (PDF)", async () => {
+        const total = toolkitValidateInvoice(form);
+        const pdf = await toolkitInvoicePdf("Rechnungsentwurf", toolkitInvoiceSections(form, {
+          date: toolkitInvoiceDate(), corrects: recordFor(form.correctsId)?.issue?.number,
+        }, total));
+        return toolkitPreview({workspace: "pdf", filename: "Rechnungsentwurf.pdf", title: "Rechnungsentwurf", blob: pdf});
+      }),
+      action("Rechnung ausstellen", () => issue(entry), "primary"));
+    editor.append(Po("h2", form.correctsId ? "Rechnungsberichtigung" : "Rechnungsentwurf"), fields, choices, tax,
+      Po("h3", "Positionen"), items, add, totals, actions);
+    renderLines();
+    refreshTotals();
+  }
+
+  function renderEditor() {
+    const entry = tabs.get(active);
+    dashboard.hidden = !!entry;
+    editor.hidden = !entry;
+    editor.replaceChildren();
+    if (!entry) return;
+    const record = recordFor(active);
+    if (record?.issue) renderIssued(record);
+    else renderDraft(entry);
+  }
+
+  async function exportRegister() {
+    await load();
+    if (!register.records.length) throw new Error("Das Rechnungsarchiv ist leer.");
+    const records = [];
+    for (const record of register.records) {
+      if (!record.issue) {
+        records.push(record);
+        continue;
+      }
+      const {pdf, ...issue} = record.issue;
+      if (await toolkitInvoiceDigest(pdf) !== issue.digest) throw new Error("Die Prüfsumme zu " + issue.number + " stimmt nicht.");
+      const bytes = new Uint8Array(await pdf.arrayBuffer());
+      const chunks = [];
+      for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+        chunks.push(String.fromCharCode(...bytes.subarray(offset, offset + 0x8000)));
+      }
+      records.push({...record, issue: {...issue, pdf: btoa(chunks.join(""))}});
+    }
+    const backup = {kind: "kulinna-invoice-archive", version: 1, records, sequence: register.sequence};
+    Jf(new Blob([JSON.stringify(backup)], {type: "application/json"}), "Rechnungsarchiv-" + toolkitInvoiceDate() + ".kinv-archive");
+  }
+
+  async function restoreRegister(file) {
+    if (file.size > 64 * 1024 * 1024) throw new Error("Die Archivdatei ist größer als 64 MB.");
+    const backup = JSON.parse(await file.text());
+    const invalid = () => new Error("Die Datei enthält kein gültiges Kulinna-Rechnungsarchiv.");
+    if (backup?.kind !== "kulinna-invoice-archive" || backup.version !== 1 ||
+      !Array.isArray(backup.records) || !backup.sequence || typeof backup.sequence !== "object") throw invalid();
+    const seenIds = new Set();
+    const seenNumbers = new Set();
+    const sequence = {};
+    for (const [year, value] of Object.entries(backup.sequence)) {
+      if (!/^\d{4}$/.test(year) || !Number.isSafeInteger(value) || value < 0) throw invalid();
+      sequence[year] = value;
+    }
+    for (const record of backup.records) {
+      if (!record || typeof record.id !== "string" || !/^[a-z0-9-]{6,80}$/i.test(record.id) || seenIds.has(record.id) ||
+        !Number.isFinite(record.modified) || !Number.isSafeInteger(record.version) || record.version < 1) throw invalid();
+      seenIds.add(record.id);
+      validateDraftFile(record.form);
+      if (!record.issue) continue;
+      const issue = record.issue;
+      const number = /^K-(\d{4})-(\d{5,})$/.exec(issue.number);
+      if (!number || seenNumbers.has(issue.number) || typeof issue.pdf !== "string" ||
+        !/^[a-f0-9]{64}$/.test(issue.digest) || !/^\d{4}-\d{2}-\d{2}$/.test(issue.date) ||
+        !Number.isSafeInteger(issue.gross) || issue.gross <= 0 || !Array.isArray(record.paymentEvents)) throw invalid();
+      const numbered = Number(number[2]);
+      if (!Number.isSafeInteger(numbered)) throw invalid();
+      sequence[number[1]] = Math.max(sequence[number[1]] ?? 0, numbered);
+      seenNumbers.add(issue.number);
+      if (!record.paymentEvents.every(event => event && typeof event.id === "string" && typeof event.reference === "string" &&
+        typeof event.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(event.date) &&
+        Number.isSafeInteger(event.cents) && event.cents !== 0)) throw invalid();
+      const bytes = Uint8Array.from(atob(issue.pdf), character => character.charCodeAt(0));
+      if (new TextDecoder().decode(bytes.subarray(0, 5)) !== "%PDF-") throw invalid();
+      issue.pdf = new Blob([bytes], {type: "application/pdf"});
+      if (await toolkitInvoiceDigest(issue.pdf) !== issue.digest) throw new Error("Die Prüfsumme zu " + issue.number + " stimmt nicht.");
+    }
+    if (!await Kt("Rechnungsarchiv wiederherstellen", [{message: backup.records.length +
+      " Einträge gefunden. Vorhandene Rechnungen und Zahlungen werden beibehalten."}], "Einträge wiederherstellen")) return;
+    let inserted;
+    await write(state => {
+      const ids = new Map(state.records.map(record => [record.id, record]));
+      const numbers = new Map(state.records.filter(record => record.issue).map(record => [record.issue.number, record]));
+      const restored = backup.records.filter(record => {
+        const idMatch = ids.get(record.id);
+        const numberMatch = numbers.get(record.issue?.number);
+        if (numberMatch && (numberMatch.id !== record.id || numberMatch.issue.digest !== record.issue.digest)) {
+          throw new Error("Die Rechnungsnummer " + record.issue.number + " ist hier bereits anders belegt.");
+        }
+        if (idMatch?.issue && record.issue && idMatch.issue.digest !== record.issue.digest) throw invalid();
+        return !idMatch;
+      });
+      inserted = restored.length;
+      const counters = {...state.sequence};
+      for (const [year, count] of Object.entries(sequence)) counters[year] = Math.max(counters[year] ?? 0, count);
+      return {records: [...state.records, ...restored], sequence: counters};
+    });
+    renderDashboard();
+    report(inserted + (inserted === 1 ? " Eintrag wiederhergestellt." : " Einträge wiederhergestellt."));
+  }
+
+  root.querySelector("#invoice-home").onclick = () => { active = null; renderEditor(); notify(); };
+  root.querySelector("#invoice-new").onclick = () => create();
+  root.querySelector("#invoice-backup").onclick = () => exportRegister().catch(errorMessage);
+  const backupInput = root.querySelector("#invoice-backup-file");
+  root.querySelector("#invoice-restore").onclick = () => backupInput.click();
+  backupInput.onchange = () => {
+    const file = backupInput.files[0];
+    backupInput.value = "";
+    if (file) restoreRegister(file).catch(errorMessage);
+  };
+  search.addEventListener("input", renderDashboard);
+  return {
+    name: "Rechnungen", icon: "receipt-text", create, openDocument, closeDocument, openFile, restoreSession, saveLocal,
+    initialize: () => load().catch(errorMessage),
+    focus: () => root.querySelector("h1").focus({preventScroll: true}),
+    documents: () => [...tabs.values()].map(entry => ({id: entry.id, title: titleFor(entry), active: entry.id === active,
+      dirty: entry.dirty, revision: entry.revision + entry.version})),
+    documentFile: id => {
+      const entry = tabs.get(id);
+      return recordFor(id)?.issue ? null : entry && new File([JSON.stringify(snapshot(id))], P8(titleFor(entry), "kinvoice"), {type: "application/json"});
+    },
+    sessionData: snapshot,
+    isEmpty: id => {
+      const entry = tabs.get(id);
+      return !!entry?.baseline && !recordFor(id) && JSON.stringify(entry.form) === entry.baseline;
+    },
+  };
+}

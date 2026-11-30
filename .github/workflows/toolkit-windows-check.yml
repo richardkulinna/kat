@@ -20,9 +20,9 @@ jobs:
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
-          curl.exe --fail --retry 2 --location --output fixture.html https://tools.kulinna.art/toolkit/updates/v0.26.0/kulinna-toolkit.html
+          curl.exe --fail --retry 2 --location --output fixture.html https://tools.kulinna.art/toolkit/updates/v0.26.1/kulinna-toolkit.html
           if ($LASTEXITCODE) { throw 'Fixture download failed.' }
-          if ((Get-FileHash fixture.html).Hash -ne 'f3ed008a831a29ec4abdc779e0eb5cd3a40dc5b14f10eb58f451b64bc1469dfc') {
+          if ((Get-FileHash fixture.html).Hash -ne '7e3892f0df2efeb3c2c3eed1fc4c7e61be854fc3b76574c69561bcbbfea7ef10') {
             throw 'Fixture does not match the known Toolkit release.'
           }
           curl.exe --fail --retry 2 --location --output published-setup.exe https://tools.kulinna.art/toolkit/updates/v0.21.1/Kulinna-Toolkit-0.21.1-Setup-win-x64.exe
@@ -35,4 +35,4 @@ jobs:
           if ($LASTEXITCODE) { throw 'Windows package build failed.' }
       - name: Verify the native v8 Setup and launch WebView2
         shell: powershell
-        run: ./toolkit/windows/verify.ps1 -Setup fixture-win/Kulinna-Toolkit-0.26.0-Setup-win-x64.exe -AppHtml fixture.html -Version 0.26.0 -NativeV8
+        run: ./toolkit/windows/verify.ps1 -Setup fixture-win/Kulinna-Toolkit-0.26.1-Setup-win-x64.exe -AppHtml fixture.html -Version 0.26.1 -NativeV8

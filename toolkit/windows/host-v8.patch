@@ -332,7 +332,7 @@
  
 --- a/host48/Kulinna.Toolkit.Host/UpdateService.cs
 +++ b/host48/Kulinna.Toolkit.Host/UpdateService.cs
-@@ -91,13 +91,13 @@
+@@ -91,13 +91,18 @@
  
  		public string SetupName => "Kulinna-Toolkit-" + Version?.ToString() + "-Setup-win-x64.exe";
  
@@ -345,15 +345,20 @@
 -		public string MirrorUrl => "https://tools.kulinna.art/toolkit/updates/v" + Version?.ToString() + "/kulinna-ui-v7.html.gz";
 +		public string SetupGithubUrl => GithubUrl.Replace("kulinna-ui-v8.html.gz", SetupName);
 +
++		public string SetupRawGithubUrl => RawGithubUrl.Replace("kulinna-ui-v8.html.gz", SetupName);
++
 +		public string SetupMirrorUrl => MirrorUrl.Replace("kulinna-ui-v8.html.gz", SetupName);
 +
 +		public string GithubUrl => "https://github.com/richardkulinna/kat/releases/download/toolkit-v" + Version?.ToString() + "/kulinna-ui-v8.html.gz";
++
++		public string RawGithubUrl => "https://raw.githubusercontent.com/richardkulinna/kat/toolkit-v" + Version +
++			"/toolkit/releases/v" + Version + "/kulinna-ui-v8.html.gz";
 +
 +		public string MirrorUrl => "https://tools.kulinna.art/toolkit/updates/v" + Version?.ToString() + "/kulinna-ui-v8.html.gz";
  	}
  
  	private sealed class FeedResult
-@@ -117,7 +117,7 @@
+@@ -117,7 +122,7 @@
  
  	internal const string Repository = "richardkulinna/kulinna-toolkit";
  
@@ -362,7 +367,7 @@
  
  	internal const string ToolsFeed = "https://tools.kulinna.art/toolkit/updates/latest.json";
  
-@@ -245,7 +245,7 @@
+@@ -245,7 +250,7 @@
  		{
  			if (target.Host == "github.com")
  			{
@@ -371,7 +376,7 @@
  			}
  			return false;
  		}
-@@ -339,24 +339,10 @@
+@@ -339,24 +344,10 @@
  
  	private async Task<FeedResult> GithubFeed(CancellationToken token)
  	{
@@ -400,7 +405,7 @@
  	}
  
  	private static Release Combine(Release preferred, Release secondary)
-@@ -403,8 +389,9 @@
+@@ -403,8 +394,9 @@
  		await CopyLimited(input, bytes, 1048576, token);
  		bytes.Position = 0L;
  		GithubRelease githubRelease = ReadJson<GithubRelease>(bytes);
@@ -412,7 +417,7 @@
  		{
  			throw new InvalidDataException("GitHub meldet keine stabile Version.");
  		}
-@@ -412,7 +399,7 @@
+@@ -412,11 +404,11 @@
  		{
  			Version = ParseVersion(tag_name.Substring(1))
  		};
@@ -421,7 +426,21 @@
  		if (asset != null)
  		{
  			string text = asset.digest ?? "";
-@@ -475,7 +462,7 @@
+-			if (!Regex.IsMatch(text, "^sha256:[0-9a-f]{64}$") || asset.size <= 0 || asset.size > 41943040 || (asset.browser_download_url != release.GithubUrl && asset.browser_download_url != release.MirrorUrl))
++			if (!Regex.IsMatch(text, "^sha256:[0-9a-f]{64}$") || asset.size <= 0 || asset.size > 41943040 || (asset.browser_download_url != release.GithubUrl && asset.browser_download_url != release.RawGithubUrl && asset.browser_download_url != release.MirrorUrl))
+ 			{
+ 				throw new InvalidDataException("Das Update-Paket hat keinen gültigen Größen- oder Prüfsummennachweis.");
+ 			}
+@@ -428,7 +420,7 @@
+ 		if (array.Length == 1)
+ 		{
+ 			Asset asset2 = array[0];
+-			if (asset2.size > 0 && asset2.size <= 134217728 && Regex.IsMatch(asset2.digest ?? "", "\\Asha256:[a-f0-9]{64}\\z") && (asset2.browser_download_url == release.SetupGithubUrl || asset2.browser_download_url == release.SetupMirrorUrl))
++			if (asset2.size > 0 && asset2.size <= 134217728 && Regex.IsMatch(asset2.digest ?? "", "\\Asha256:[a-f0-9]{64}\\z") && (asset2.browser_download_url == release.SetupGithubUrl || asset2.browser_download_url == release.SetupRawGithubUrl || asset2.browser_download_url == release.SetupMirrorUrl))
+ 			{
+ 				release.Setup = asset2;
+ 			}
+@@ -475,7 +467,7 @@
  		using (HttpResponseMessage response = await GetTrusted(url, token))
  		{
  			int statusCode = (int)response.StatusCode;
@@ -430,29 +449,33 @@
  			{
  				throw new AssetUnavailableException(statusCode);
  			}
-@@ -495,6 +482,21 @@
- 		if (new FileInfo(archive).Length != size || Sha256(archive) != digest)
+@@ -496,6 +488,25 @@
  		{
  			throw new InvalidDataException("Die Prüfsumme des Downloads stimmt nicht. Bitte erneut versuchen.");
-+		}
+ 		}
 +	}
 +
-+	private async Task<string> DownloadAsset(string github, string mirror, string path,
++	private async Task<string> DownloadAsset(string github, string rawGithub, string mirror, string path,
 +		int size, string digest, CancellationToken token)
 +	{
-+		try
++		foreach (string origin in new[] {github, rawGithub})
 +		{
-+			await Download(github, path, size, digest, token);
-+			return github;
++			try
++			{
++				await Download(origin, path, size, digest, token);
++				return origin;
++			}
++			catch (HttpRequestException)
++			{
++				// Use the next official source only if GitHub could not deliver the selected asset.
++			}
 +		}
-+		catch (HttpRequestException)
-+		{
-+			await Download(mirror, path, size, digest, token);
-+			return mirror;
- 		}
++		await Download(mirror, path, size, digest, token);
++		return mirror;
  	}
  
-@@ -507,14 +509,8 @@
+ 	private async Task Install(Release release, CancellationToken token)
+@@ -507,14 +518,8 @@
  		try
  		{
  			string archive = Path.Combine(temp, "download.gz");
@@ -464,12 +487,12 @@
 -			{
 -				await Download(release.GithubUrl, archive, release.Size, release.Digest, token);
 -			}
-+			await DownloadAsset(release.GithubUrl, release.MirrorUrl, archive,
++			await DownloadAsset(release.GithubUrl, release.RawGithubUrl, release.MirrorUrl, archive,
 +				release.Size, release.Digest, token);
  			string html = Path.Combine(temp, "index.html");
  			using (FileStream compressed = File.OpenRead(archive))
  			{
-@@ -628,16 +624,8 @@
+@@ -628,16 +633,8 @@
  		string temp = Path.Combine(text, Guid.NewGuid().ToString("N") + ".part");
  		try
  		{
@@ -483,7 +506,7 @@
 -				origin = release.SetupGithubUrl;
 -				await Download(origin, temp, setup.size, setup.digest.Substring(7), token);
 -			}
-+			string origin = await DownloadAsset(release.SetupGithubUrl,
++			string origin = await DownloadAsset(release.SetupGithubUrl, release.SetupRawGithubUrl,
 +				release.SetupMirrorUrl, temp, setup.size, setup.digest.Substring(7), token);
  			markDownload(temp, origin);
  			if (!marked(temp))

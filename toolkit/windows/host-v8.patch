@@ -575,3 +575,14 @@
  					_ = 1;
  					try
  					{
+--- a/setup48/Kulinna.Toolkit.Setup/InstallFiles.cs
++++ b/setup48/Kulinna.Toolkit.Setup/InstallFiles.cs
+@@ -14,7 +14,7 @@
+ 	private static readonly HashSet<string> Expected = new HashSet<string>(StringComparer.Ordinal)
+ 	{
+ 		"Kulinna.Toolkit.exe", "Kulinna.Toolkit.exe.config", "Microsoft.Web.WebView2.Core.dll", "Microsoft.Web.WebView2.Wpf.dll", "runtimes/win-x64/native/WebView2Loader.dll", "Licenses/Microsoft.Web.WebView2.txt", "index.html", "Icons/kulinna-toolkit.ico", "Icons/dokumente.ico", "Icons/write.ico",
+-		"Icons/present.ico", "Icons/data.ico", "Icons/design.ico", "Icons/motion.ico", "Icons/pdf.ico", "Icons/code.ico", "Icons/references.ico"
++		"Icons/present.ico", "Icons/data.ico", "Icons/design.ico", "Icons/motion.ico", "Icons/pdf.ico", "Icons/code.ico", "Icons/references.ico", "Icons/invoice.ico"
+ 	};
+ 
+ 	internal static void RemovePayload(string directory)

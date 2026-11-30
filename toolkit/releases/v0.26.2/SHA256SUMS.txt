@@ -1,0 +1,2 @@
+d6ba4b5d6c8846a5a9dcd62c3798bb00af4494f01f5aab7ebd49e0d26977dd3f  Kulinna-Toolkit-0.26.2-Setup-win-x64.exe
+f700bfd171b00661c3c8d1b0bdce397a02b680ae54b8f85d2d674d0151e4ed24  kulinna-ui-v8.html.gz

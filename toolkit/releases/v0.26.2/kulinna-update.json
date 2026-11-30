@@ -1,0 +1,19 @@
+{
+  "tag_name": "v0.26.2",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+    {
+      "name": "Kulinna-Toolkit-0.26.2-Setup-win-x64.exe",
+      "size": 6384128,
+      "digest": "sha256:d6ba4b5d6c8846a5a9dcd62c3798bb00af4494f01f5aab7ebd49e0d26977dd3f",
+      "browser_download_url": "https://tools.kulinna.art/toolkit/updates/v0.26.2/Kulinna-Toolkit-0.26.2-Setup-win-x64.exe"
+    },
+    {
+      "name": "kulinna-ui-v8.html.gz",
+      "size": 5734344,
+      "digest": "sha256:f700bfd171b00661c3c8d1b0bdce397a02b680ae54b8f85d2d674d0151e4ed24",
+      "browser_download_url": "https://tools.kulinna.art/toolkit/updates/v0.26.2/kulinna-ui-v8.html.gz"
+    }
+  ]
+}

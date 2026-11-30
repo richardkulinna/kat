@@ -1,4 +1,4 @@
-# Kulinna Toolkit 0.26.0
+# Kulinna Toolkit 0.26.2
 
 Das Toolkit ist im Browser und als Windows-x64-Setup verfügbar. [Im Browser öffnen](https://tools.kulinna.art/toolkit/studio/) · [Downloads](https://tools.kulinna.art/toolkit/updates/)
 

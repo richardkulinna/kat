@@ -2,6 +2,7 @@ function installToolkitEditorControls(apps, goTo, current, ready) {
   const tabs = va("global-document-tabs");
   const history = [];
   const ribbonSelector = ".app-ribbon-tabs, .writer-sections, .slides-ribbon-tabs";
+  let historyPending = false;
   let resizeTimer;
   let measuredTabs;
 
@@ -19,8 +20,17 @@ function installToolkitEditorControls(apps, goTo, current, ready) {
     if (history.length > 200) history.shift();
   }
 
-  document.addEventListener("kulinna:documents", remember);
-  document.addEventListener("kulinna:workspace-changed", remember);
+  function scheduleRemember() {
+    if (historyPending) return;
+    historyPending = true;
+    queueMicrotask(() => {
+      historyPending = false;
+      remember();
+    });
+  }
+
+  document.addEventListener("kulinna:documents", scheduleRemember);
+  document.addEventListener("kulinna:workspace-changed", scheduleRemember);
   document.addEventListener("keydown", event => {
     if (event.defaultPrevented || (!event.ctrlKey && !event.metaKey) || event.altKey || event.shiftKey ||
       event.key.toLowerCase() !== "w" || document.querySelector("dialog:modal")) return;
@@ -160,6 +170,8 @@ function installToolkitSelectionColors() {
   let frame;
   const inkVariable = "--toolkit-selection-ink";
   const painted = new Set();
+  const editableStyles = document.createElement("style");
+  document.head.append(editableStyles);
 
   function channels(color) {
     if (/^#[\da-f]{6}$/i.test(color)) return color.slice(1).match(/../g).map(channel => parseInt(channel, 16)).concat(1);
@@ -188,12 +200,22 @@ function installToolkitSelectionColors() {
     return (values[0] + .05) / (values[1] + .05);
   }
 
+  function selectionTarget(element) {
+    const segments = [];
+    for (let node = element; node !== document.body; node = node.parentElement) {
+      const position = Array.prototype.indexOf.call(node.parentElement.children, node) + 1;
+      segments.unshift(`:nth-child(${position})`);
+    }
+    return `:where(${["body", ...segments].join(" > ")})`;
+  }
+
   function render() {
     for (const element of painted) {
       element.style.removeProperty(colorVariable);
       element.style.removeProperty(inkVariable);
     }
     painted.clear();
+    editableStyles.textContent = "";
     const selection = document.getSelection();
     const field = document.activeElement;
     const fieldHasSelection = field?.matches("input, textarea") && field.selectionStart !== field.selectionEnd;
@@ -223,24 +245,33 @@ function installToolkitSelectionColors() {
     }
     const weights = [1, .84, .68, .52, .4, .31, .23];
     const colors = weights.map(weight => mix(candidate, paper, weight));
+    const editableRules = new Map();
     const paint = (element, foreground, rgb) => {
       const highlight = colors.find(color => contrast(rgb, color) >= 4.5) ?? colors.at(-1);
-      element.style.setProperty(colorVariable, `rgb(${highlight.join(", ")})`);
+      const background = `rgb(${highlight.join(", ")})`;
+      if (element.closest('[contenteditable]:not([contenteditable="false"])')) {
+        editableRules.set(element, `${selectionTarget(element)} {${colorVariable}: ${background}; ${inkVariable}: ${foreground}}`);
+        return;
+      }
+      element.style.setProperty(colorVariable, background);
       element.style.setProperty(inkVariable, foreground);
       painted.add(element);
     };
     paint(origin, context.color, ink);
-    if (node.nodeType === Node.TEXT_NODE || fieldHasSelection) return;
-    const range = selection.getRangeAt(0);
-    const walker = document.createTreeWalker(origin, NodeFilter.SHOW_TEXT);
-    let leaf;
-    while (painted.size <= 180 && (leaf = walker.nextNode())) {
-      const element = leaf.parentElement;
-      if (!element || painted.has(element) || !range.intersectsNode(leaf)) continue;
-      const foreground = getComputedStyle(element).color;
-      const rgb = channels(foreground);
-      if (rgb) paint(element, foreground, rgb);
+    if (node.nodeType !== Node.TEXT_NODE && !fieldHasSelection) {
+      const range = selection.getRangeAt(0);
+      const walker = document.createTreeWalker(origin, NodeFilter.SHOW_TEXT);
+      let leaf;
+      while (painted.size + editableRules.size <= 180 && (leaf = walker.nextNode())) {
+        const element = leaf.parentElement;
+        if (!element || painted.has(element) || editableRules.has(element) || !range.intersectsNode(leaf)) continue;
+        const foreground = getComputedStyle(element).color;
+        const rgb = channels(foreground);
+        if (rgb) paint(element, foreground, rgb);
+      }
     }
+    // ProseMirror reparses inline mutations. Apply selection colors outside the editable DOM.
+    if (editableRules.size) editableStyles.textContent = [...editableRules.values()].join("\n");
   }
 
   function update() {

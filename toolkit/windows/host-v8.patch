@@ -1,0 +1,588 @@
+--- a/host48/Kulinna.Toolkit.Explorer/FileKinds.cs
++++ b/host48/Kulinna.Toolkit.Explorer/FileKinds.cs
+@@ -29,9 +29,10 @@
+ 		}
+ 	}
+ 
+-	internal static readonly Kind[] All = new Kind[15]
++	internal static readonly Kind[] All = new Kind[16]
+ 	{
+ 		new Kind("home", "Dokumentenverzeichnis", "dokumente", native: true, ".kdoc"),
++		new Kind("invoice", "Rechnungsentwurf", "invoice", native: true, ".krech .kinvoice"),
+ 		new Kind("writer", "Write-Dokument", "write", native: true, ".kwrite .kulinna"),
+ 		new Kind("writer", "Word-Dokument", "write", native: false, ".docx"),
+ 		new Kind("slides", "Präsentation", "present", native: true, ".kpres .kulinnaslides"),
+--- a/host48/Kulinna.Toolkit.Host/DesktopUpdates.cs
++++ b/host48/Kulinna.Toolkit.Host/DesktopUpdates.cs
+@@ -7,7 +7,7 @@
+ 
+ internal static class DesktopUpdates
+ {
+-	private static readonly UpdateService Service = new UpdateService(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Kulinna", "Toolkit", "Updates", "v7"), CreateClient());
++	private static readonly UpdateService Service = new UpdateService(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Kulinna", "Toolkit", "Updates", "v8"), CreateClient());
+ 
+ 	private static HttpClient CreateClient()
+ 	{
+--- a/host48/Kulinna.Toolkit.Host/DocumentFiles.cs
++++ b/host48/Kulinna.Toolkit.Host/DocumentFiles.cs
+@@ -87,6 +87,51 @@
+ 		return text;
+ 	}
+ 
++	private static string WindowsDownloads()
++	{
++		var folder = new Guid("374DE290-123F-4565-9164-39C4925E467B");
++		int result = SHGetKnownFolderPath(ref folder, 0x8000, IntPtr.Zero, out IntPtr value);
++		try
++		{
++			string? path = result == 0 ? Marshal.PtrToStringUni(value) : null;
++			if (string.IsNullOrEmpty(path)) throw new IOException("Windows-Downloads konnte nicht geöffnet werden.");
++			return path;
++		}
++		finally { Marshal.FreeCoTaskMem(value); }
++	}
++
++	[DllImport("shell32.dll")]
++	private static extern int SHGetKnownFolderPath(ref Guid folderId, uint flags, IntPtr token, out IntPtr path);
++
++	internal static object? TrackExplorerFile(string path)
++	{
++		try { return Describe(Track(path, new FileInfo(path).LastWriteTimeUtc)); }
++		catch (Exception error) when (error is IOException || error is UnauthorizedAccessException || error is InvalidOperationException)
++		{
++			// Explorer can still import the selected file if the local path registry cannot be written.
++			return null;
++		}
++	}
++
++	private static Entry Track(string path, DateTime modified)
++	{
++		Entry? existing = History.Find(entry => entry.path.Equals(path, StringComparison.OrdinalIgnoreCase));
++		var next = new Entry {
++			id = existing?.id ?? Guid.NewGuid().ToString("D"), path = path,
++			modified = new DateTimeOffset(modified).ToUnixTimeMilliseconds(),
++		};
++		var records = new List<Entry>(History);
++		if (existing != null) records.Remove(existing);
++		records.Insert(0, next);
++		Directory.CreateDirectory(Root);
++		string temporary = HistoryFile + ".tmp";
++		File.WriteAllText(temporary, Json.Serialize(records));
++		if (File.Exists(HistoryFile)) File.Replace(temporary, HistoryFile, null);
++		else File.Move(temporary, HistoryFile);
++		history = records;
++		return next;
++	}
++
+ 	private static bool ValidName(string filename)
+ 	{
+ 		if (filename.Length > 0 && filename.Length <= 225 && Path.GetFileName(filename) == filename && filename.IndexOfAny(Path.GetInvalidFileNameChars()) < 0 && !string.IsNullOrEmpty(Path.GetExtension(filename)) && !filename.EndsWith(".", StringComparison.Ordinal))
+@@ -181,6 +226,15 @@
+ 		if (destination == "existing" && entry != null && Path.GetExtension(entry.path).Equals(extension, StringComparison.OrdinalIgnoreCase))
+ 		{
+ 			text = entry.path;
++			if (!File.Exists(text))
++			{
++				Reply(requestId, "missing", "Die Datei wurde verschoben oder gelöscht. Wähle einen neuen Speicherort.");
++				return;
++			}
++		}
++		else if (destination == "downloads")
++		{
++			text = NextAvailable(WindowsDownloads(), filename);
+ 		}
+ 		else if (destination == "file")
+ 		{
+@@ -229,7 +283,7 @@
+ 			Reply(requestId, "error", "Diese Datei wird bereits gespeichert.");
+ 			return;
+ 		}
+-		prepared.Add(url, (requestId, text, DateTime.UtcNow, destination != "library" && File.Exists(text)));
++		prepared.Add(url, (requestId, text, DateTime.UtcNow, (destination == "existing" || destination == "file") && File.Exists(text)));
+ 		Reply(requestId, "ready");
+ 	}
+ 
+@@ -307,29 +361,7 @@
+ 					}
+ 					try
+ 					{
+-						Entry entry = History.Find((Entry entry2) => entry2.path.Equals(path, StringComparison.OrdinalIgnoreCase));
+-						Entry item = new Entry
+-						{
+-							id = (entry?.id ?? Guid.NewGuid().ToString("D")),
+-							path = path,
+-							modified = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
+-						};
+-						if (entry != null)
+-						{
+-							History.Remove(entry);
+-						}
+-						History.Insert(0, item);
+-						Directory.CreateDirectory(Root);
+-						string text = HistoryFile + ".tmp";
+-						File.WriteAllText(text, Json.Serialize(History));
+-						if (File.Exists(HistoryFile))
+-						{
+-							File.Replace(text, HistoryFile, null);
+-						}
+-						else
+-						{
+-							File.Move(text, HistoryFile);
+-						}
++						Entry item = Track(path, DateTime.UtcNow);
+ 						Reply(id, "saved", "", new object[1] { Describe(item) });
+ 						return;
+ 					}
+--- a/host48/Kulinna.Toolkit.Host/SuiteWindow.cs
++++ b/host48/Kulinna.Toolkit.Host/SuiteWindow.cs
+@@ -12,6 +12,8 @@
+ using System.Web.Script.Serialization;
+ using System.Windows;
+ using System.Windows.Input;
++using System.Windows.Controls;
++using System.Windows.Automation;
+ using System.Windows.Interop;
+ using System.Windows.Media;
+ using System.Windows.Media.Imaging;
+@@ -35,7 +37,8 @@
+ 		["motion"] = "motion",
+ 		["pdf"] = "pdf",
+ 		["text"] = "code",
+-		["references"] = "references"
++		["references"] = "references",
++		["invoice"] = "invoice"
+ 	};
+ 
+ 	private static readonly JavaScriptSerializer Json = new JavaScriptSerializer
+@@ -108,6 +111,35 @@
+ 	};
+ 
+ 	private string captionWorkspace = "";
++
++	private readonly Thickness windowedResizeBorder;
++	private Grid? startupSkeleton;
++
++	private Grid CreateStartupSkeleton()
++	{
++		var layout = new Grid { IsHitTestVisible = false };
++		var skeleton = new StackPanel { Width = 260, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
++		for (int index = 0; index < 3; index++)
++		{
++			var block = new Border {
++				Height = index == 0 ? 56 : 14, Width = index == 0 ? 56 : index == 1 ? 180 : 130,
++				CornerRadius = new CornerRadius(index == 0 ? 14 : 7), Margin = new Thickness(0, 0, 0, 14),
++				Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(36, 44, 58))
++			};
++			skeleton.Children.Add(block);
++		}
++		layout.Children.Add(skeleton);
++		AutomationProperties.SetName(layout, "Kulinna Toolkit wird geladen");
++		return layout;
++	}
++
++	private void SetStartupReady()
++	{
++		if (startupSkeleton == null) return;
++		view.Visibility = Visibility.Visible;
++		startupSkeleton.Visibility = Visibility.Collapsed;
++	}
++
+ 
+ 	internal SuiteWindow(string workspace, bool audience = false, string? instanceId = null)
+ 	{
+@@ -127,13 +159,20 @@
+ 		visibleState = base.WindowState;
+ 		base.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+ 		base.ShowInTaskbar = true;
+-		System.Windows.Media.Brush brush = new SolidColorBrush(System.Windows.Media.Color.FromRgb(245, 245, 243));
+-		base.Background = (audience ? System.Windows.Media.Brushes.Black : brush);
++		windowedResizeBorder = webCaption.ResizeBorderThickness;
++		base.Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(16, 19, 27));
++		view.DefaultBackgroundColor = System.Drawing.Color.FromArgb(16, 19, 27);
+ 		if (audience)
+-		{
+-			view.DefaultBackgroundColor = System.Drawing.Color.FromArgb(16, 19, 27);
+-		}
+-		base.Content = view;
++			base.Content = view;
++		else
++		{
++			var contents = new Grid();
++			startupSkeleton = CreateStartupSkeleton();
++			view.Visibility = Visibility.Hidden;
++			contents.Children.Add(startupSkeleton);
++			contents.Children.Add(view);
++			base.Content = contents;
++		}
+ 		ApplyIcon();
+ 		base.SourceInitialized += delegate
+ 		{
+@@ -207,6 +246,8 @@
+ 		core.Settings.AreHostObjectsAllowed = false;
+ 		core.Settings.IsWebMessageEnabled = !audience;
+ 		core.Settings.IsStatusBarEnabled = false;
++		// The document handles its own keyboard accelerators, including Ctrl+W.
++		if (!audience) core.Settings.AreBrowserAcceleratorKeysEnabled = false;
+ 		core.AddWebResourceRequestedFilter("https://toolkit.kulinna.invalid/*", CoreWebView2WebResourceContext.All);
+ 		core.WebResourceRequested += delegate(object _, CoreWebView2WebResourceRequestedEventArgs args)
+ 		{
+@@ -268,6 +309,12 @@
+ 			};
+ 			files = new DocumentFiles(this, core);
+ 			core.WebMessageReceived += WebMessage;
++			core.NavigationCompleted += (_, result) =>
++			{
++				// On failure keep the dark background and let the existing error UI handle navigation.
++				if (result.IsSuccess) return;
++				SetStartupReady();
++			};
+ 			SystemEvents.DisplaySettingsChanged += DisplaysChanged;
+ 			return;
+ 		}
+@@ -488,11 +535,13 @@
+ 					if (text == "kulinna.ready")
+ 					{
+ 						ready = true;
++						SetStartupReady();
+ 						Send(new
+ 						{
+ 							type = "kulinna.features",
+ 							latex = true,
+-							files = true
++							files = true,
++							downloads = true
+ 						});
+ 						PublishWindows();
+ 						while (pending.Count > 0)
+@@ -596,13 +645,16 @@
+ 				{
+ 					break;
+ 				}
+-				SuiteWindow suiteWindow4 = Windows().FirstOrDefault((SuiteWindow w) => w.ownerId == Field("owner"));
++				string documentId = Field("id");
++				string documentArea = Field("workspace");
++				SuiteWindow suiteWindow4 = Windows().FirstOrDefault(w => w.ownerId == Field("owner") &&
++					w.documents.Any(d => (string)d["id"] == documentId && (string)d["workspace"] == documentArea));
+ 				string text6 = Field("action");
+-				if (suiteWindow4 != null && new string[4] { "select", "close", "rename", "archive" }.Contains(text6) && suiteWindow4.documents.Any((Dictionary<string, object> d) => (string)d["id"] == Field("id") && (string)d["workspace"] == Field("workspace")))
++				if (suiteWindow4 != null && new[] { "select", "close", "rename", "archive" }.Contains(text6))
+ 				{
+ 					if (text6 == "select" || text6 == "close")
+ 					{
+-						suiteWindow4.BringForward();
++						suiteWindow4.BringForward(flash: text6 == "select");
+ 					}
+ 					suiteWindow4.Send(new
+ 					{
+@@ -861,7 +913,8 @@
+ 				view.CoreWebView2.PostWebMessageAsJson(Json.Serialize(new
+ 				{
+ 					type = "kulinna.explorer-file",
+-					workspace = explorerLaunch.Area
++					workspace = explorerLaunch.Area,
++					file = DocumentFiles.TrackExplorerFile(explorerLaunch.Path)
+ 				}), new List<object> { item });
+ 				return;
+ 			}
+@@ -874,14 +927,14 @@
+ 		view.CoreWebView2.PostWebMessageAsJson(Json.Serialize(message));
+ 	}
+ 
+-	private void BringForward()
+-	{
+-		if (base.WindowState == WindowState.Minimized)
+-		{
+-			base.WindowState = visibleState;
+-		}
+-		Activate();
++	private void BringForward(bool flash = false)
++	{
++		if (WindowState == WindowState.Minimized) WindowState = visibleState;
++		if (!Activate()) WindowFrame.Focus(this);
+ 		view.Focus();
++		if (!flash) return;
++		WindowFrame.Flash(this);
++		Send(new { type = "kulinna.focus" });
+ 	}
+ 
+ 	private void ApplyCaptionColor(string area)
+@@ -945,13 +998,16 @@
+ 		{
+ 			view.Margin = new Thickness(0.0);
+ 		}
+-		else if (base.WindowState == WindowState.Maximized)
+-		{
+-			view.Margin = WindowFrame.MaximizedInsets(this, webCaption.ResizeBorderThickness);
+-		}
+-		else if (base.WindowState == WindowState.Normal)
+-		{
+-			view.Margin = webCaption.ResizeBorderThickness;
++		else if (WindowState == WindowState.Maximized)
++		{
++			// Keep the view within the monitor work area, but disable the non-client resize hit test.
++			webCaption.ResizeBorderThickness = new Thickness(0);
++			view.Margin = WindowFrame.MaximizedInsets(this, windowedResizeBorder);
++		}
++		else if (WindowState == WindowState.Normal)
++		{
++			webCaption.ResizeBorderThickness = windowedResizeBorder;
++			view.Margin = windowedResizeBorder;
+ 		}
+ 	}
+ 
+--- a/host48/Kulinna.Toolkit.Host/UpdateService.cs
++++ b/host48/Kulinna.Toolkit.Host/UpdateService.cs
+@@ -91,13 +91,18 @@
+ 
+ 		public string SetupName => "Kulinna-Toolkit-" + Version?.ToString() + "-Setup-win-x64.exe";
+ 
+-		public string SetupGithubUrl => GithubUrl.Replace("kulinna-ui-v7.html.gz", SetupName);
+-
+-		public string SetupMirrorUrl => MirrorUrl.Replace("kulinna-ui-v7.html.gz", SetupName);
+-
+-		public string GithubUrl => "https://github.com/richardkulinna/kulinna-toolkit/releases/download/v" + Version?.ToString() + "/kulinna-ui-v7.html.gz";
+-
+-		public string MirrorUrl => "https://tools.kulinna.art/toolkit/updates/v" + Version?.ToString() + "/kulinna-ui-v7.html.gz";
++		public string SetupGithubUrl => GithubUrl.Replace("kulinna-ui-v8.html.gz", SetupName);
++
++		public string SetupRawGithubUrl => RawGithubUrl.Replace("kulinna-ui-v8.html.gz", SetupName);
++
++		public string SetupMirrorUrl => MirrorUrl.Replace("kulinna-ui-v8.html.gz", SetupName);
++
++		public string GithubUrl => "https://github.com/richardkulinna/kat/releases/download/toolkit-v" + Version?.ToString() + "/kulinna-ui-v8.html.gz";
++
++		public string RawGithubUrl => "https://raw.githubusercontent.com/richardkulinna/kat/toolkit-v" + Version +
++			"/toolkit/releases/v" + Version + "/kulinna-ui-v8.html.gz";
++
++		public string MirrorUrl => "https://tools.kulinna.art/toolkit/updates/v" + Version?.ToString() + "/kulinna-ui-v8.html.gz";
+ 	}
+ 
+ 	private sealed class FeedResult
+@@ -117,7 +122,7 @@
+ 
+ 	internal const string Repository = "richardkulinna/kulinna-toolkit";
+ 
+-	internal const string PackageName = "kulinna-ui-v7.html.gz";
++	internal const string PackageName = "kulinna-ui-v8.html.gz";
+ 
+ 	internal const string ToolsFeed = "https://tools.kulinna.art/toolkit/updates/latest.json";
+ 
+@@ -245,7 +250,7 @@
+ 		{
+ 			if (target.Host == "github.com")
+ 			{
+-				return Regex.IsMatch(target.AbsolutePath, "^/richardkulinna/kulinna-toolkit/releases/download/v[0-9.]+/kulinna-update\\.json$");
++				return Regex.IsMatch(target.AbsolutePath, "^/richardkulinna/(?:kat/releases/download/toolkit-v|kulinna-toolkit/releases/download/v)[0-9.]+/kulinna-update\\.json$");
+ 			}
+ 			return false;
+ 		}
+@@ -339,24 +344,10 @@
+ 
+ 	private async Task<FeedResult> GithubFeed(CancellationToken token)
+ 	{
+-		FeedResult manifest = await FetchFeed("https://github.com/richardkulinna/kulinna-toolkit/releases/latest/download/kulinna-update.json", token);
+-		FeedResult feedResult = await FetchFeed("https://api.github.com/repos/richardkulinna/kulinna-toolkit/releases/latest", token);
+-		if (manifest.Release == null)
+-		{
+-			return (feedResult.Release == null) ? manifest : feedResult;
+-		}
+-		if (feedResult.Release != null && feedResult.Release.Version > manifest.Release.Version)
+-		{
+-			return feedResult;
+-		}
+-		if (feedResult.Release != null && feedResult.Release.Version == manifest.Release.Version)
+-		{
+-			return new FeedResult
+-			{
+-				Release = Combine(manifest.Release, feedResult.Release)
+-			};
+-		}
+-		return manifest;
++		FeedResult manifest = await FetchFeed("https://github.com/richardkulinna/kat/releases/latest/download/kulinna-update.json", token);
++		if (manifest.Release?.Compatible == true || manifest.Release?.Setup != null) return manifest;
++		FeedResult api = await FetchFeed("https://api.github.com/repos/richardkulinna/kat/releases/latest", token);
++		return api.Release == null ? manifest : api;
+ 	}
+ 
+ 	private static Release Combine(Release preferred, Release secondary)
+@@ -403,8 +394,9 @@
+ 		await CopyLimited(input, bytes, 1048576, token);
+ 		bytes.Position = 0L;
+ 		GithubRelease githubRelease = ReadJson<GithubRelease>(bytes);
+-		string tag_name = githubRelease.tag_name;
+-		if (tag_name == null || !tag_name.StartsWith("v", StringComparison.Ordinal) || githubRelease.prerelease || githubRelease.draft)
++		string tag_name = githubRelease.tag_name ?? "";
++		if (tag_name.StartsWith("toolkit-v", StringComparison.Ordinal)) tag_name = tag_name.Substring("toolkit-".Length);
++		if (!tag_name.StartsWith("v", StringComparison.Ordinal) || githubRelease.prerelease || githubRelease.draft)
+ 		{
+ 			throw new InvalidDataException("GitHub meldet keine stabile Version.");
+ 		}
+@@ -412,11 +404,11 @@
+ 		{
+ 			Version = ParseVersion(tag_name.Substring(1))
+ 		};
+-		Asset asset = githubRelease.assets?.FirstOrDefault((Asset item) => item.name == "kulinna-ui-v7.html.gz");
++		Asset asset = githubRelease.assets?.FirstOrDefault((Asset item) => item.name == "kulinna-ui-v8.html.gz");
+ 		if (asset != null)
+ 		{
+ 			string text = asset.digest ?? "";
+-			if (!Regex.IsMatch(text, "^sha256:[0-9a-f]{64}$") || asset.size <= 0 || asset.size > 41943040 || (asset.browser_download_url != release.GithubUrl && asset.browser_download_url != release.MirrorUrl))
++			if (!Regex.IsMatch(text, "^sha256:[0-9a-f]{64}$") || asset.size <= 0 || asset.size > 41943040 || (asset.browser_download_url != release.GithubUrl && asset.browser_download_url != release.RawGithubUrl && asset.browser_download_url != release.MirrorUrl))
+ 			{
+ 				throw new InvalidDataException("Das Update-Paket hat keinen gültigen Größen- oder Prüfsummennachweis.");
+ 			}
+@@ -428,7 +420,7 @@
+ 		if (array.Length == 1)
+ 		{
+ 			Asset asset2 = array[0];
+-			if (asset2.size > 0 && asset2.size <= 134217728 && Regex.IsMatch(asset2.digest ?? "", "\\Asha256:[a-f0-9]{64}\\z") && (asset2.browser_download_url == release.SetupGithubUrl || asset2.browser_download_url == release.SetupMirrorUrl))
++			if (asset2.size > 0 && asset2.size <= 134217728 && Regex.IsMatch(asset2.digest ?? "", "\\Asha256:[a-f0-9]{64}\\z") && (asset2.browser_download_url == release.SetupGithubUrl || asset2.browser_download_url == release.SetupRawGithubUrl || asset2.browser_download_url == release.SetupMirrorUrl))
+ 			{
+ 				release.Setup = asset2;
+ 			}
+@@ -475,7 +467,7 @@
+ 		using (HttpResponseMessage response = await GetTrusted(url, token))
+ 		{
+ 			int statusCode = (int)response.StatusCode;
+-			if (statusCode == 404 || statusCode == 408 || statusCode == 429 || statusCode >= 500)
++			if (statusCode == 403 || statusCode == 404 || statusCode == 408 || statusCode == 429 || statusCode >= 500)
+ 			{
+ 				throw new AssetUnavailableException(statusCode);
+ 			}
+@@ -496,6 +488,25 @@
+ 		{
+ 			throw new InvalidDataException("Die Prüfsumme des Downloads stimmt nicht. Bitte erneut versuchen.");
+ 		}
++	}
++
++	private async Task<string> DownloadAsset(string github, string rawGithub, string mirror, string path,
++		int size, string digest, CancellationToken token)
++	{
++		foreach (string origin in new[] {github, rawGithub})
++		{
++			try
++			{
++				await Download(origin, path, size, digest, token);
++				return origin;
++			}
++			catch (HttpRequestException)
++			{
++				// Use the next official source only if GitHub could not deliver the selected asset.
++			}
++		}
++		await Download(mirror, path, size, digest, token);
++		return mirror;
+ 	}
+ 
+ 	private async Task Install(Release release, CancellationToken token)
+@@ -507,14 +518,8 @@
+ 		try
+ 		{
+ 			string archive = Path.Combine(temp, "download.gz");
+-			try
+-			{
+-				await Download(release.Url, archive, release.Size, release.Digest, token);
+-			}
+-			catch (Exception ex) when (release.Url == release.MirrorUrl && (ex is HttpRequestException || ex is IOException || ex is InvalidDataException))
+-			{
+-				await Download(release.GithubUrl, archive, release.Size, release.Digest, token);
+-			}
++			await DownloadAsset(release.GithubUrl, release.RawGithubUrl, release.MirrorUrl, archive,
++				release.Size, release.Digest, token);
+ 			string html = Path.Combine(temp, "index.html");
+ 			using (FileStream compressed = File.OpenRead(archive))
+ 			{
+@@ -628,16 +633,8 @@
+ 		string temp = Path.Combine(text, Guid.NewGuid().ToString("N") + ".part");
+ 		try
+ 		{
+-			string origin = setup.browser_download_url;
+-			try
+-			{
+-				await Download(origin, temp, setup.size, setup.digest.Substring(7), token);
+-			}
+-			catch (AssetUnavailableException) when (origin == release.SetupMirrorUrl)
+-			{
+-				origin = release.SetupGithubUrl;
+-				await Download(origin, temp, setup.size, setup.digest.Substring(7), token);
+-			}
++			string origin = await DownloadAsset(release.SetupGithubUrl, release.SetupRawGithubUrl,
++				release.SetupMirrorUrl, temp, setup.size, setup.digest.Substring(7), token);
+ 			markDownload(temp, origin);
+ 			if (!marked(temp))
+ 			{
+--- a/host48/Kulinna.Toolkit.Host/WindowFrame.cs
++++ b/host48/Kulinna.Toolkit.Host/WindowFrame.cs
+@@ -39,6 +39,36 @@
+ 
+ 	private const uint MonitorDefaultToNearest = 2u;
+ 
++	[StructLayout(LayoutKind.Sequential)]
++	private struct FlashInfo
++	{
++		internal uint Size;
++		internal IntPtr Handle;
++		internal uint Flags;
++		internal uint Count;
++		internal uint Timeout;
++	}
++
++	internal static void Focus(Window window)
++	{
++		SetForegroundWindow(new WindowInteropHelper(window).Handle);
++	}
++
++	internal static void Flash(Window window)
++	{
++		var info = new FlashInfo {
++			Size = (uint)Marshal.SizeOf<FlashInfo>(), Handle = new WindowInteropHelper(window).Handle,
++			Flags = 3, Count = 1,
++		};
++		FlashWindowEx(ref info);
++	}
++
++	[DllImport("user32.dll")]
++	private static extern bool SetForegroundWindow(IntPtr window);
++
++	[DllImport("user32.dll")]
++	private static extern bool FlashWindowEx(ref FlashInfo info);
++
+ 	internal static Thickness MaximizedInsets(Window window, Thickness fallback)
+ 	{
+ 		IntPtr handle = new WindowInteropHelper(window).Handle;
+--- a/setup48/Kulinna.Toolkit.Explorer/FileKinds.cs
++++ b/setup48/Kulinna.Toolkit.Explorer/FileKinds.cs
+@@ -29,9 +29,10 @@
+ 		}
+ 	}
+ 
+-	internal static readonly Kind[] All = new Kind[15]
++	internal static readonly Kind[] All = new Kind[16]
+ 	{
+ 		new Kind("home", "Dokumentenverzeichnis", "dokumente", native: true, ".kdoc"),
++		new Kind("invoice", "Rechnungsentwurf", "invoice", native: true, ".krech .kinvoice"),
+ 		new Kind("writer", "Write-Dokument", "write", native: true, ".kwrite .kulinna"),
+ 		new Kind("writer", "Word-Dokument", "write", native: false, ".docx"),
+ 		new Kind("slides", "Präsentation", "present", native: true, ".kpres .kulinnaslides"),
+--- a/host48/Kulinna.Toolkit.Host/LatexCompiler.cs
++++ b/host48/Kulinna.Toolkit.Host/LatexCompiler.cs
+@@ -94,8 +94,6 @@
+ 					Stop();
+ 				}, null, 60000, -1))
+ 				{
+-					int num;
+-					_ = num - 1;
+ 					_ = 1;
+ 					try
+ 					{
+--- a/setup48/Kulinna.Toolkit.Setup/InstallFiles.cs
++++ b/setup48/Kulinna.Toolkit.Setup/InstallFiles.cs
+@@ -14,7 +14,7 @@
+ 	private static readonly HashSet<string> Expected = new HashSet<string>(StringComparer.Ordinal)
+ 	{
+ 		"Kulinna.Toolkit.exe", "Kulinna.Toolkit.exe.config", "Microsoft.Web.WebView2.Core.dll", "Microsoft.Web.WebView2.Wpf.dll", "runtimes/win-x64/native/WebView2Loader.dll", "Licenses/Microsoft.Web.WebView2.txt", "index.html", "Icons/kulinna-toolkit.ico", "Icons/dokumente.ico", "Icons/write.ico",
+-		"Icons/present.ico", "Icons/data.ico", "Icons/design.ico", "Icons/motion.ico", "Icons/pdf.ico", "Icons/code.ico", "Icons/references.ico"
++		"Icons/present.ico", "Icons/data.ico", "Icons/design.ico", "Icons/motion.ico", "Icons/pdf.ico", "Icons/code.ico", "Icons/references.ico", "Icons/invoice.ico"
+ 	};
+ 
+ 	internal static void RemovePayload(string directory)

@@ -13,15 +13,15 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - name: Download previously published Toolkit fixture
+      - name: Download the frozen Toolkit release
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
-          curl.exe --fail --retry 2 --location --output fixture.html https://tools.kulinna.art/toolkit/updates/v0.23.1/kulinna-toolkit.html
+          curl.exe --fail --retry 2 --location --output fixture.html https://tools.kulinna.art/toolkit/updates/v0.24.0/kulinna-toolkit.html
           if ($LASTEXITCODE) { throw 'Fixture download failed.' }
           curl.exe --fail --retry 2 --location --output published-setup.exe https://tools.kulinna.art/toolkit/updates/v0.21.1/Kulinna-Toolkit-0.21.1-Setup-win-x64.exe
           if ($LASTEXITCODE) { throw 'Published host download failed.' }
-          if ((Get-FileHash fixture.html).Hash -ne 'e8b96c1942cbd837d59b488c047c58db63628b8d603eb09080281821824a6764') {
+          if ((Get-FileHash fixture.html).Hash -ne '3a530267909ac3b24682d56b45825b26b1550de4956ee471dd67a5aa2d5f8db4') {
             throw 'Fixture does not match the known Toolkit release.'
           }
       - name: Rebuild a Windows x64 package
@@ -29,4 +29,4 @@ jobs:
         run: python toolkit/windows/package.py fixture.html fixture-win --base-setup published-setup.exe
       - name: Extract with the original installer and launch the actual WebView2 app
         shell: powershell
-        run: toolkit/windows/verify.ps1 -Setup fixture-win/Kulinna-Toolkit-0.23.1-Setup-win-x64.exe -AppHtml fixture.html -Version 0.23.1
+        run: ./toolkit/windows/verify.ps1 -Setup fixture-win/Kulinna-Toolkit-0.24.0-Setup-win-x64.exe -AppHtml fixture.html -Version 0.24.0

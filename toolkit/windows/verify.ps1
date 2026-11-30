@@ -23,7 +23,9 @@ try {
     try {
         $flags = [Reflection.BindingFlags]'Static, Public, NonPublic'
         $installer = $assembly.GetType('Kulinna.Toolkit.Setup.InstallFiles', $true).GetMethod('Install', $flags)
-        $installed = $installer.Invoke($null, @($payload, (Join-Path $runtimeRoot 'App'), $setupVersion))
+        $installRoot = Join-Path $runtimeRoot 'App'
+        $arguments = [object[]]@($payload.PSObject.BaseObject, $installRoot.PSObject.BaseObject, $setupVersion.PSObject.BaseObject)
+        $installed = $installer.Invoke($null, $arguments)
         $installedHtml = Join-Path $installed 'index.html'
         if ((Get-FileHash -Algorithm SHA256 $installedHtml).Hash -ne (Get-FileHash -Algorithm SHA256 $htmlPath).Hash) {
             throw 'Installed HTML differs from the built Toolkit.'

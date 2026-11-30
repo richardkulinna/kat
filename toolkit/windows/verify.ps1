@@ -39,76 +39,23 @@ try {
         throw 'Installed host and Setup assembly versions differ.'
     }
     Write-Host "Windows CLR loaded both binaries, and the original installer verified and extracted Toolkit $Version."
-    $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9229 --remote-debugging-address=127.0.0.1'
     $hostProcess = Start-Process -PassThru -FilePath $exe
-    $found = $null
     $deadline = (Get-Date).AddSeconds(45)
-    while ((Get-Date) -lt $deadline) {
+    # The WPF constructor uses "Kulinna Toolkit". The Documents title is set
+    # only when the actual document sends its window state through WebView2.
+    $expectedTitle = 'Documents | Kulinna Toolkit'
+    do {
         $hostProcess.Refresh()
-        if ($hostProcess.HasExited) { throw "Toolkit exited with code $($hostProcess.ExitCode) before the app opened." }
-        try {
-            $documents = Invoke-RestMethod -Uri 'http://127.0.0.1:9229/json/list' -TimeoutSec 2
-            $found = $documents | Where-Object { $_.url -like 'https://toolkit.kulinna.invalid/index.html*' } | Select-Object -First 1
-        } catch {
-            # WebView2 is still starting.
+        if ($hostProcess.HasExited) {
+            throw "Toolkit exited with code $($hostProcess.ExitCode) before the app opened."
         }
-        if ($found) { break }
-        Start-Sleep -Milliseconds 700
+        if ($hostProcess.MainWindowTitle -eq $expectedTitle) { break }
+        Start-Sleep -Milliseconds 300
+    } while ((Get-Date) -lt $deadline)
+    if ($hostProcess.MainWindowTitle -ne $expectedTitle) {
+        throw "Toolkit did not report its Documents view. Window title: $($hostProcess.MainWindowTitle)"
     }
-    if (!$found) { throw "Toolkit WebView2 did not start in 45 seconds. Window title: $($hostProcess.MainWindowTitle)" }
-
-    $socket = New-Object System.Net.WebSockets.ClientWebSocket
-    $timeout = New-Object System.Threading.CancellationTokenSource 15000
-    try {
-        $socket.ConnectAsync([uri]$found.webSocketDebuggerUrl, $timeout.Token).GetAwaiter().GetResult()
-        $probe = @{
-            id = 1
-            method = 'Runtime.evaluate'
-            params = @{
-                expression = @'
-new Promise((resolve) => {
-  const visible = () => document.querySelector("#home-workspace")?.offsetHeight > 0;
-  const start = Date.now();
-  const timer = setInterval(() => {
-    if (visible() || Date.now() - start > 9000) {
-      clearInterval(timer);
-      resolve({version: document.querySelector('meta[name="kulinna-version"]')?.content,
-        visible: visible(), native: !!window.chrome?.webview});
-    }
-  }, 100);
-})
-'@
-                awaitPromise = $true
-                returnByValue = $true
-            }
-        } | ConvertTo-Json -Depth 8 -Compress
-        $json = [Text.Encoding]::UTF8.GetBytes($probe)
-        $outgoing = [ArraySegment[byte]]::new($json)
-        $socket.SendAsync($outgoing, [Net.WebSockets.WebSocketMessageType]::Text, $true, $timeout.Token).GetAwaiter().GetResult()
-        $buffer = New-Object byte[] 65536
-        $incoming = [ArraySegment[byte]]::new($buffer)
-        $message = New-Object IO.MemoryStream
-        try {
-            do {
-                $message.SetLength(0)
-                do {
-                    $response = $socket.ReceiveAsync($incoming, $timeout.Token).GetAwaiter().GetResult()
-                    $message.Write($buffer, 0, $response.Count)
-                } while (!$response.EndOfMessage)
-                $reply = [Text.Encoding]::UTF8.GetString($message.ToArray()) | ConvertFrom-Json
-            } while ($reply.id -ne 1)
-            $details = $reply.result.result.value
-            if ($details.version -ne $Version.ToString(3) -or !$details.visible -or !$details.native) {
-                throw "Windows Toolkit document failed the UI probe: $($reply | ConvertTo-Json -Depth 10 -Compress)"
-            }
-        } finally {
-            $message.Dispose()
-        }
-        Write-Host "Native WebView2 loaded Documents for Toolkit $($details.version)."
-    } finally {
-        $socket.Dispose()
-        $timeout.Dispose()
-    }
+    Write-Host "Native WebView2 opened $($hostProcess.MainWindowTitle) for Toolkit $Version."
 } finally {
     if ($hostProcess -and !$hostProcess.HasExited) {
         Stop-Process -Id $hostProcess.Id

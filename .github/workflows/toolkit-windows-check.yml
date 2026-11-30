@@ -26,7 +26,13 @@ jobs:
           }
       - name: Rebuild a Windows x64 package
         shell: powershell
-        run: python toolkit/windows/package.py fixture.html fixture-win --base-setup published-setup.exe
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python toolkit/windows/package.py fixture.html fixture-win --base-setup published-setup.exe
+          if ($LASTEXITCODE) { throw 'Windows package build failed.' }
+          if ((Get-FileHash fixture-win/Kulinna-Toolkit-0.24.0-Setup-win-x64.exe).Hash -ne '48f1f17349aceef2746e0aec5c961265ef5d2809b9a09ab834527a95426de3c9') {
+            throw 'The Windows rebuild differs from the delivered Setup.'
+          }
       - name: Extract with the original installer and launch the actual WebView2 app
         shell: powershell
         run: ./toolkit/windows/verify.ps1 -Setup fixture-win/Kulinna-Toolkit-0.24.0-Setup-win-x64.exe -AppHtml fixture.html -Version 0.24.0

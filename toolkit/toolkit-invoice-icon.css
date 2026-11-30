@@ -1,0 +1,10 @@
+#invoice-title {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+}
+#invoice-title > .module-mark {
+  width: 1.2em;
+  height: 1.2em;
+  flex: none;
+}

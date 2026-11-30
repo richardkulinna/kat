@@ -142,6 +142,27 @@ async function toolkitInvoiceWrite(revise) {
   });
 }
 
+function toolkitInvoiceTemplateForm(kind) {
+  const form = Object.fromEntries(toolkitInvoiceFields.map(([key]) => [key, ""]));
+  Object.assign(form, {smallBusiness: false, correctsId: "", items: [toolkitInvoiceEmptyRow()]});
+  if (kind === "customer") {
+    form.recipientName = "Musterkunde Studio";
+    form.recipientAddress = "Musterweg 1\n12345 Musterstadt";
+  } else {
+    form.service = "Projektleistung";
+    form.items = [
+      {description: "Konzeption", quantity: "2", unit: "Std.", price: "85,00", rate: "19"},
+      {description: "Gestaltung", quantity: "1", unit: "Pauschale", price: "140,00", rate: "19"},
+    ];
+  }
+  return form;
+}
+
+function toolkitInvoiceDraftFile(title, form, state = {}) {
+  const snapshot = {kind: "kulinna-invoice-draft", version: 1, ...state, form};
+  return new File([JSON.stringify(snapshot)], P8(title, "krech"), {type: "application/json"});
+}
+
 function createToolkitInvoiceApp() {
   const tabs = new Map();
   const root = document.getElementById("invoice-workspace");
@@ -549,6 +570,10 @@ function createToolkitInvoiceApp() {
     });
     const actions = Po("div", "", "toolkit-inline-actions");
     actions.append(action("Entwurf speichern", async () => { await saveLocal(entry.id); report("Entwurf gespeichert."); }),
+      action("Kopie herunterladen", () => {
+        const file = toolkitInvoiceDraftFile(titleFor(entry), form);
+        Jf(file, file.name);
+      }),
       action("Vorschau (PDF)", async () => {
         const total = toolkitValidateInvoice(form);
         const pdf = await toolkitInvoicePdf("Rechnungsentwurf", toolkitInvoiceSections(form, {
@@ -675,7 +700,9 @@ function createToolkitInvoiceApp() {
       dirty: entry.dirty, revision: entry.revision + entry.version})),
     documentFile: id => {
       const entry = tabs.get(id);
-      return recordFor(id)?.issue ? null : entry && new File([JSON.stringify(snapshot(id))], P8(titleFor(entry), "kinvoice"), {type: "application/json"});
+      return recordFor(id)?.issue || !entry ? null : toolkitInvoiceDraftFile(titleFor(entry), entry.form, {
+        id, baseVersion: entry.version,
+      });
     },
     sessionData: snapshot,
     isEmpty: id => {

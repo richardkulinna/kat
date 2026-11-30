@@ -1,0 +1,330 @@
+body[data-overview] #app-overview,
+#invoice-workspace:has(#invoice-dashboard:not([hidden])) {
+  overflow: clip;
+  min-block-size: 0;
+}
+
+#app-overview > .overview-content,
+#invoice-workspace:has(#invoice-dashboard:not([hidden])) > .toolkit-invoice-content {
+  box-sizing: border-box;
+  width: min(100%, 88rem);
+  height: 100%;
+  min-block-size: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: clamp(.55rem, 2.1vh, 1.6rem);
+  margin-inline: auto;
+  padding: clamp(.7rem, 2.5vh, 1.8rem) clamp(1rem, 5vw, 4.5rem) clamp(.6rem, 2.2vh, 1.4rem);
+}
+
+#app-overview .overview-header,
+#invoice-workspace:has(#invoice-dashboard:not([hidden])) .toolkit-invoice-content > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .55rem 1rem;
+  padding: 0 0 .7rem;
+  border-block-end: 1px solid var(--studio-rule);
+}
+
+#app-overview .overview-header h1,
+#invoice-workspace:has(#invoice-dashboard:not([hidden])) #invoice-title {
+  display: flex;
+  gap: .55rem;
+  align-items: center;
+  font-size: clamp(1.75rem, 4.2vw, 2.5rem);
+  margin: 0;
+}
+
+#app-overview .overview-header h1 svg,
+#invoice-workspace:has(#invoice-dashboard:not([hidden])) #invoice-title svg {
+  inline-size: clamp(2rem, 4vw, 2.85rem);
+  block-size: clamp(2rem, 4vw, 2.85rem);
+  flex: 0 0 auto;
+}
+
+#invoice-workspace:has(#invoice-dashboard:not([hidden])) #invoice-title::before { display: none; }
+
+#app-overview .overview-primary,
+#invoice-workspace .overview-primary {
+  background: var(--action-solid);
+  color: #fff;
+  border-color: var(--studio-action);
+}
+
+#app-overview .overview-primary:hover:enabled,
+#invoice-workspace .overview-primary:hover:enabled {
+  background: color-mix(in srgb, var(--action-solid) 86%, white);
+  color: #fff;
+  border-color: var(--studio-action);
+}
+
+#invoice-workspace:has(#invoice-dashboard:not([hidden])) #invoice-home,
+#invoice-workspace:has(#invoice-dashboard[hidden]) :is(#invoice-overview-features,#invoice-template-toggle) {
+  display: none !important;
+}
+
+#app-overview .overview-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-block-size: 0;
+  padding: 0;
+  gap: 0;
+}
+
+#app-overview .overview-library,
+#invoice-dashboard:not([hidden]) {
+  display: flex;
+  min-block-size: 0;
+  min-inline-size: 0;
+  flex-direction: column;
+}
+
+#app-overview .overview-library > h2,
+#invoice-dashboard h2,
+#overview-features h2,
+#invoice-overview-features h2 {
+  margin: 0 0 .4rem;
+  font-size: clamp(1rem, 2vw, 1.35rem);
+  line-height: 1.22;
+}
+
+#app-overview .overview-tabs {
+  flex: 0 0 auto;
+  gap: 2px;
+}
+
+#app-overview .overview-tabs button {
+  min-inline-size: 0;
+  padding-inline: .62rem;
+}
+
+.overview-work-scroll {
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  align-self: stretch;
+  flex: 1 1 auto;
+  padding-inline-end: .12rem;
+  scrollbar-color: var(--studio-action) transparent;
+}
+
+#app-overview .overview-empty {
+  padding: clamp(.55rem, 3vh, 1.2rem) .25rem;
+}
+
+#overview-feedback:not([hidden]) { flex: 0 0 auto; }
+
+#invoice-dashboard:not([hidden]) label {
+  flex: 0 0 auto;
+  margin-block: .35rem;
+}
+
+#invoice-overview-features :is(h1,h2),
+#invoice-dashboard h2 { font-family: Montserrat, Inter, sans-serif; }
+
+.toolkit-invoice-library-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .4rem;
+}
+
+#invoice-workspace:has(#invoice-dashboard:not([hidden])) #invoice-feedback:not(:empty) {
+  position: absolute;
+  inset: auto 1rem 1rem auto;
+  margin: 0;
+  padding: .5rem .7rem;
+  background: var(--studio-sheet);
+  border: 1px solid var(--studio-rule);
+  border-radius: .4rem;
+}
+
+:is(#overview-features,#invoice-overview-features) {
+  margin: 0;
+  padding: .58rem 0 0;
+  border-block-start: 1px solid var(--studio-rule);
+  overflow: visible;
+}
+
+:is(#overview-features,#invoice-overview-features) .overview-feature-rail {
+  display: grid;
+  grid-auto-flow: row;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  grid-auto-columns: auto;
+  gap: clamp(.4rem, 1vw, .75rem);
+  overflow: visible;
+  scroll-snap-type: none;
+  padding: 0;
+}
+
+:is(#overview-features,#invoice-overview-features) .toolkit-overview-feature {
+  display: grid;
+  position: relative;
+  grid-template-rows: clamp(3rem, 12vh, 7rem) minmax(0, 1fr);
+  min-width: 0;
+  align-items: start;
+  justify-items: stretch;
+  gap: 0;
+  padding: 0;
+  text-align: start;
+  border: 1px solid var(--studio-rule);
+  border-radius: .48rem;
+  overflow: clip;
+  background: var(--studio-sheet);
+}
+
+.toolkit-overview-feature > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.toolkit-overview-feature-copy {
+  display: grid;
+  align-self: stretch;
+  align-content: start;
+  min-width: 0;
+  gap: .22rem;
+  padding: .58rem 1.7rem .62rem .64rem;
+  color: var(--studio-ink);
+}
+
+.toolkit-overview-feature-copy strong {
+  font: 675 .84rem/1.2 Inter, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.toolkit-overview-feature-copy small {
+  color: var(--studio-muted);
+  font: 450 .72rem/1.32 Inter, sans-serif;
+}
+
+.toolkit-overview-feature > svg {
+  position: absolute;
+  inset-inline-end: .55rem;
+  inset-block-end: .68rem;
+  inline-size: .83rem;
+  block-size: .83rem;
+  color: var(--studio-muted);
+}
+
+#overview-template-popover {
+  position: fixed;
+  inset: var(--template-top, 0) auto auto var(--template-left, 0);
+  width: var(--template-width, 20rem);
+  max-height: var(--template-limit, 21rem);
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: .36rem;
+  margin: 0;
+  color: var(--studio-ink);
+  background: var(--studio-sheet);
+  border: 1px solid var(--studio-rule);
+  border-radius: .5rem;
+  box-shadow: 0 .85rem 2.2rem color-mix(in srgb, black 24%, transparent);
+  scrollbar-color: var(--studio-action) transparent;
+}
+
+#overview-template-popover[data-above="true"] { transform: translateY(-100%); }
+
+#overview-template-popover :is(ul,li) {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+#overview-template-popover li { display: flex; align-items: stretch; gap: .18rem; }
+
+#overview-template-popover button {
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  display: flex;
+  gap: .55rem;
+  align-items: start;
+  text-align: start;
+  padding: .52rem;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: .3rem;
+  color: var(--studio-ink);
+}
+
+#overview-template-popover button:hover { background: var(--hover); }
+
+#overview-template-popover button:focus-visible {
+  outline: 2px solid var(--studio-action);
+  outline-offset: -2px;
+}
+
+#overview-template-popover button svg { width: .95rem; height: .95rem; flex: 0 0 auto; }
+
+#overview-template-popover button span { display: grid; gap: .12rem; white-space: normal; }
+
+#overview-template-popover button strong { font-size: .85rem; }
+
+#overview-template-popover button small { font-size: .73rem; color: var(--studio-muted); }
+
+#overview-template-popover #overview-template-custom:not(:has(li)) { display: none; }
+
+#overview-template-custom > strong {
+  display: block;
+  font-size: .72rem;
+  padding: .45rem .52rem .1rem;
+  color: var(--studio-muted);
+}
+
+#overview-template-popover #overview-template-browse {
+  width: 100%;
+  margin-top: .22rem;
+  border-block-start-color: var(--studio-rule);
+}
+
+@media (max-width: 43rem), (max-height: 42rem) {
+  .toolkit-overview-feature-copy small { display: none; }
+  :is(#overview-features,#invoice-overview-features) .toolkit-overview-feature {
+    grid-template-rows: clamp(2.35rem, 9vh, 4rem) minmax(0, 1fr);
+  }
+  .toolkit-overview-feature-copy { padding: .4rem .42rem; }
+  .toolkit-overview-feature > svg { display: none; }
+}
+
+@media (max-width: 30rem) {
+  #app-overview .overview-actions,
+  #invoice-workspace .toolkit-invoice-overview-actions {
+    align-items: stretch;
+    inline-size: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0,1fr));
+    gap: .2rem;
+  }
+
+  #app-overview .overview-actions button,
+  #invoice-workspace .toolkit-invoice-overview-actions button {
+    justify-content: center;
+    font-size: .72rem;
+    padding-inline: .28rem;
+    white-space: normal;
+    line-height: 1.1;
+  }
+
+  #app-overview .overview-actions button svg,
+  #invoice-workspace .toolkit-invoice-overview-actions button svg { inline-size: .75rem; block-size: .75rem; }
+  .toolkit-overview-feature-copy strong { font-size: .73rem; }
+}
+
+@media (max-height: 30rem) {
+  #app-overview > .overview-content,
+  #invoice-workspace:has(#invoice-dashboard:not([hidden])) > .toolkit-invoice-content {
+    gap: .35rem;
+    padding-block: .42rem;
+  }
+
+  :is(#overview-features,#invoice-overview-features) .toolkit-overview-feature {
+    grid-template-rows: 1.6rem minmax(0, 1fr);
+  }
+}

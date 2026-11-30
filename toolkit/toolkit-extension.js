@@ -1,87 +1,321 @@
 function installToolkitNavigation(apps, goTo, current) {
   const nav = document.querySelector(".workspace-switch");
   const buttons = new Map([...nav.querySelectorAll("[data-workspace]")].map(button => [button.dataset.workspace, button]));
-  const settings = document.getElementById("toolkit-app-rows");
-  const defaults = [...buttons.keys()].filter(id => !["home", "design", "motion", "invoice"].includes(id));
+  const appIds = [...buttons.keys()].filter(id => id !== "home");
   const names = new Map([...buttons].map(([id, button]) => [id, button.textContent.trim()]));
+  const storageKey = "kulinna.toolkit.app-bar";
+  const defaultLayout = ["writer", "slides", "data", "separator:default", "pdf", "text", "references"];
+  const separatorPattern = /^separator:[a-z0-9-]+$/i;
+  const separatorNodes = new Map();
+  let settings = document.getElementById("toolkit-app-rows");
+  if (settings.tagName === "UL") {
+    const container = Po("div");
+    container.id = settings.id;
+    settings.replaceWith(container);
+    settings = container;
+  }
+  nav.querySelectorAll(".workspace-divider").forEach(divider => divider.remove());
+  const documentsDivider = Po("span", "", "workspace-divider");
+  documentsDivider.setAttribute("aria-hidden", "true");
+  documentsDivider.dataset.fixedDivider = "documents";
+  buttons.get("home").after(documentsDivider);
   let preferences = read();
   let pending;
+  let layoutAtOpen;
+  let selected;
+  let dragging;
+
+  function placeLeadingSeparators(layout) {
+    const first = layout.findIndex(id => appIds.includes(id));
+    if (first < 0) return [];
+    if (first === 0) return layout;
+    return [layout[first], ...layout.slice(0, first), ...layout.slice(first + 1)];
+  }
 
   function read() {
     let saved;
-    try { saved = JSON.parse(localStorage.getItem("kulinna.toolkit.app-bar")); } catch {}
-    const ids = [...buttons.keys()].filter(id => id !== "home");
-    return {
-      order: [...new Set([...(Array.isArray(saved?.order) ? saved.order.filter(id => ids.includes(id)) : []), ...ids])],
-      pinned: Array.isArray(saved?.pinned) ? saved.pinned.filter(id => ids.includes(id)) : defaults,
-    };
+    try {
+      saved = JSON.parse(localStorage.getItem(zC))?.appBar ?? JSON.parse(localStorage.getItem(storageKey));
+    } catch {}
+    if (Array.isArray(saved?.layout)) {
+      return placeLeadingSeparators([...new Set(saved.layout.filter(id => typeof id === "string" && (appIds.includes(id) || separatorPattern.test(id))))]);
+    }
+    if (!Array.isArray(saved?.pinned)) return [...defaultLayout];
+    const previousOrder = Array.isArray(saved.order) ? saved.order : [];
+    const layout = [...new Set([...previousOrder, ...appIds])].filter(id => appIds.includes(id) && saved.pinned.includes(id));
+    const lastOffice = Math.max(...["writer", "slides", "data"].map(id => layout.indexOf(id)));
+    const firstUtility = layout.findIndex(id => ["pdf", "text", "references"].includes(id));
+    if (lastOffice >= 0 && firstUtility > lastOffice) layout.splice(firstUtility, 0, "separator:default");
+    return layout;
   }
 
   function update() {
     const active = current();
     const overview = document.body.dataset.overview;
-    let previous = nav.querySelector('.workspace-divider') ?? buttons.get('home');
+    const ordered = [...new Set([...preferences, ...appIds])];
+    const visibleNodes = new Set(preferences.filter(id => separatorPattern.test(id)));
+    for (const [id, divider] of separatorNodes) {
+      if (visibleNodes.has(id)) continue;
+      divider.remove();
+      separatorNodes.delete(id);
+    }
+    let previous = documentsDivider;
     let previousSidebar = null;
-    for (const id of preferences.order) {
+    let hasVisibleApp = false;
+    for (const id of ordered) {
+      if (separatorPattern.test(id)) {
+        if (!separatorNodes.has(id)) {
+          const divider = Po("span", "", "workspace-divider");
+          divider.setAttribute("aria-hidden", "true");
+          separatorNodes.set(id, divider);
+        }
+        const divider = separatorNodes.get(id);
+        if (previous.nextElementSibling !== divider) previous.after(divider);
+        previous = divider;
+        continue;
+      }
       const button = buttons.get(id);
-      const sidebar = document.querySelector(`#home-tool-list [data-home-area="${id}"]`)?.closest(".home-area");
-      button.hidden = !preferences.pinned.includes(id) && id !== active && id !== overview && !apps[id]?.documents().length;
+      button.hidden = !preferences.includes(id) && id !== active && id !== overview && !apps[id]?.documents().length;
+      hasVisibleApp ||= !button.hidden;
       if (previous.nextElementSibling !== button) previous.after(button);
       previous = button;
-      if (sidebar) {
-        if (previousSidebar && previousSidebar.nextElementSibling !== sidebar) previousSidebar.after(sidebar);
-        else if (!previousSidebar && sidebar.parentElement.firstElementChild !== sidebar) sidebar.parentElement.prepend(sidebar);
-        previousSidebar = sidebar;
-      }
+      const sidebar = document.querySelector(`#home-tool-list [data-home-area="${id}"]`)?.closest(".home-area");
+      if (!sidebar) continue;
+      if (previousSidebar && previousSidebar.nextElementSibling !== sidebar) previousSidebar.after(sidebar);
+      else if (!previousSidebar && sidebar.parentElement.firstElementChild !== sidebar) sidebar.parentElement.prepend(sidebar);
+      previousSidebar = sidebar;
     }
+    documentsDivider.hidden = !hasVisibleApp;
   }
 
-  function renderSettings(focusId, direction) {
-    const rows = pending.order.map((id, index) => {
-      const row = Po("li", "", "toolkit-app-setting");
-      const label = Po("label");
-      const input = Po("input");
-      input.type = "checkbox";
-      input.checked = pending.pinned.includes(id);
-      input.addEventListener("change", () => {
-        pending.pinned = pending.pinned.filter(item => item !== id);
-        if (input.checked) pending.pinned.push(id);
-      });
-      label.append(input, Po("span", names.get(id)));
-      row.append(label);
-      for (const [offset, action, icon] of [[-1, "nach oben", "chevron-up"], [1, "nach unten", "chevron-down"]]) {
-        const button = Frn(icon, names.get(id) + " " + action, () => {
-          const next = index + offset;
-          [pending.order[index], pending.order[next]] = [pending.order[next], pending.order[index]];
-          renderSettings(id, offset);
-        });
-        button.disabled = index + offset < 0 || index + offset >= pending.order.length;
-        button.dataset.orderAction = offset;
-        row.append(button);
-      }
-      row.dataset.appSetting = id;
-      return row;
-    });
-    settings.replaceChildren(...rows);
-    if (focusId) {
-      const row = settings.querySelector(`[data-app-setting="${focusId}"]`);
-      const control = row.querySelector(`[data-order-action="${direction}"]:enabled`) ?? row.querySelector("input");
-      control.focus({preventScroll: true});
-    }
-  }
-
-  document.getElementById("toolkit-preferences").addEventListener("kulinna:settings-open", () => {
-    pending = structuredClone(preferences);
+  const preview = Po("div", "", "toolkit-drawer-bar");
+  preview.setAttribute("role", "group");
+  preview.setAttribute("aria-label", "Reihenfolge in der App-Leiste");
+  const controls = Po("div", "", "toolkit-drawer-actions");
+  const selection = Po("span", "", "toolkit-drawer-selection");
+  selection.setAttribute("aria-live", "polite");
+  const drawer = Po("div", "", "toolkit-drawer-apps");
+  drawer.setAttribute("role", "group");
+  drawer.setAttribute("aria-label", "Verfügbare Apps und Trenner");
+  const drawerTitle = Po("h3", "App-Drawer");
+  const left = action("chevron-left", "Nach links verschieben", () => move(-1));
+  const right = action("chevron-right", "Nach rechts verschieben", () => move(1));
+  const remove = action("x", "Aus der App-Leiste entfernen", () => removeEntry(selected));
+  const reset = action("rotate-ccw", "Standardreihenfolge verwenden", () => {
+    pending = [...defaultLayout];
+    selected = undefined;
     renderSettings();
   });
-  document.getElementById("toolkit-preferences-form").addEventListener("submit", () => {
-    preferences = pending;
-    try { localStorage.setItem("kulinna.toolkit.app-bar", JSON.stringify(preferences)); }
-    catch { e4("Die App-Leiste gilt für dieses Fenster."); }
+  controls.append(selection, left, right, remove, reset);
+  settings.classList.add("toolkit-drawer");
+  settings.append(preview, controls, drawerTitle, drawer);
+
+  function action(icon, label, onClick) {
+    const button = Frn(icon, label, onClick);
+    button.className = "toolkit-drawer-action";
+    return button;
+  }
+
+  function labelFor(id) {
+    return names.get(id) ?? "Trenner";
+  }
+
+  function buttonFor(id, appLabel) {
+    const label = labelFor(id);
+    const button = Po("button", "", "toolkit-drawer-tile");
+    button.type = "button";
+    button.dataset.appEntry = id;
+    button.title = appLabel;
+    button.setAttribute("aria-label", appLabel);
+    if (buttons.has(id)) {
+      const original = buttons.get(id);
+      const icon = original.querySelector(":scope > svg, :scope > .module-mark");
+      if (icon) button.append(icon.cloneNode(true));
+      else button.innerHTML = _t("file");
+      button.dataset.appAppearance = id;
+    } else button.append(Po("span", "", "toolkit-drawer-separator"));
+    button.querySelector("svg")?.setAttribute("aria-hidden", "true");
+    if (id === "home") button.title = label + " bleibt sichtbar";
+    return button;
+  }
+
+  function focusEntry(id, region = preview) {
+    const button = [...region.querySelectorAll("[data-app-entry]")].find(item => item.dataset.appEntry === id);
+    if (!button) return;
+    button.focus({preventScroll: true});
+    if (region !== preview) return;
+    const item = button.getBoundingClientRect();
+    const bar = preview.getBoundingClientRect();
+    if (item.left < bar.left) preview.scrollLeft += item.left - bar.left - 6;
+    if (item.right > bar.right) preview.scrollLeft += item.right - bar.right + 6;
+  }
+
+  function reflectSelection() {
+    const index = pending.indexOf(selected);
+    for (const button of preview.querySelectorAll("[data-app-entry]:not([data-app-entry=home])")) {
+      button.setAttribute("aria-pressed", String(button.dataset.appEntry === selected));
+    }
+    selection.textContent = index >= 0 ? labelFor(selected) + " · Position " + (index + 2) : "";
+    left.disabled = !canMove(index, -1);
+    right.disabled = !canMove(index, 1);
+    remove.disabled = index < 0;
+  }
+
+  function canMove(index, distance) {
+    const next = index + distance;
+    return index >= 0 && next >= 0 && next < pending.length &&
+      !(Math.min(index, next) === 0 && separatorPattern.test(pending[1]));
+  }
+
+  function move(distance, focusTile = false) {
+    const index = pending.indexOf(selected);
+    const destination = index + distance;
+    if (!canMove(index, distance)) return;
+    [pending[index], pending[destination]] = [pending[destination], pending[index]];
+    renderSettings();
+    if (focusTile) focusEntry(selected);
+    else {
+      const button = distance < 0 ? left : right;
+      if (button.disabled) focusEntry(selected);
+    }
+  }
+
+  function removeEntry(id) {
+    const index = pending.indexOf(id);
+    if (index < 0) return;
+    pending.splice(index, 1);
+    pending = placeLeadingSeparators(pending);
+    selected = pending[Math.min(index, pending.length - 1)];
+    renderSettings();
+    focusEntry(separatorPattern.test(id) ? "new-separator" : id, drawer);
+  }
+
+  function insert(id, anchor, before = false) {
+    if (id === "home" || id === anchor || (id === "new-separator" && !pending.length)) return;
+    const entry = id === "new-separator" ? "separator:" + $e() : id;
+    pending = pending.filter(item => item !== entry);
+    const index = anchor === "home" ? 0 : pending.indexOf(anchor);
+    const destination = anchor === "home" ? 0 : index < 0 ? pending.length : index + Number(!before);
+    pending.splice(destination, 0, entry);
+    pending = placeLeadingSeparators(pending);
+    selected = entry;
+    renderSettings();
+    focusEntry(entry);
+  }
+
+  function renderSettings() {
+    const fixed = buttonFor("home", "Documents · dauerhaft sichtbar");
+    fixed.disabled = true;
+    const divider = Po("span", "", "toolkit-drawer-separator toolkit-drawer-fixed-separator");
+    divider.setAttribute("aria-hidden", "true");
+    divider.dataset.fixedDivider = "documents";
+    preview.replaceChildren(fixed, ...(pending.length ? [divider] : []), ...pending.map(id => {
+      const button = buttonFor(id, labelFor(id));
+      button.draggable = true;
+      button.addEventListener("click", () => { selected = id; reflectSelection(); });
+      button.addEventListener("keydown", event => {
+        if (event.altKey || event.ctrlKey || event.metaKey || !["ArrowLeft", "ArrowRight", "Delete"].includes(event.key)) return;
+        event.preventDefault();
+        selected = id;
+        if (event.key === "Delete") removeEntry(id);
+        else move(event.key === "ArrowLeft" ? -1 : 1, true);
+      });
+      return button;
+    }));
+    const available = [...appIds.filter(id => !pending.includes(id)), "new-separator"];
+    drawer.replaceChildren(...available.map(id => {
+      const button = buttonFor(id, labelFor(id) + " hinzufügen");
+      button.append(Po("span", labelFor(id)));
+      button.disabled = id === "new-separator" && !pending.length;
+      button.draggable = !button.disabled;
+      button.addEventListener("click", () => insert(id));
+      return button;
+    }));
+    reflectSelection();
+  }
+
+  function clearDropFeedback() {
+    preview.removeAttribute("data-drop-active");
+    drawer.removeAttribute("data-drop-active");
+    preview.querySelectorAll("[data-drop-edge]").forEach(tile => tile.removeAttribute("data-drop-edge"));
+  }
+
+  function dropTarget(event) {
+    const tile = event.target.closest("[data-app-entry]");
+    if (tile && preview.contains(tile)) {
+      const box = tile.getBoundingClientRect();
+      return {tile, before: tile.dataset.appEntry !== "home" && event.clientX < box.left + box.width / 2};
+    }
+    const next = [...preview.querySelectorAll("[data-app-entry]")].find(item => event.clientX < item.getBoundingClientRect().left);
+    return next ? {tile: next, before: next.dataset.appEntry !== "home"} : {tile: preview.lastElementChild, before: false};
+  }
+
+  settings.addEventListener("dragstart", event => {
+    const tile = event.target.closest("[data-app-entry]");
+    if (!tile?.draggable) return;
+    dragging = tile.dataset.appEntry;
+    event.dataTransfer.setData("text/plain", labelFor(dragging));
+    event.dataTransfer.effectAllowed = "move";
+  });
+  settings.addEventListener("dragend", () => {
+    dragging = undefined;
+    clearDropFeedback();
+  });
+  preview.addEventListener("dragover", event => {
+    if (!dragging) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+    const {tile, before} = dropTarget(event);
+    clearDropFeedback();
+    if (tile) tile.dataset.dropEdge = before ? "before" : "after";
+    else preview.dataset.dropActive = "";
+  });
+  preview.addEventListener("drop", event => {
+    if (!dragging) return;
+    event.preventDefault();
+    const {tile, before} = dropTarget(event);
+    clearDropFeedback();
+    const entry = dragging;
+    dragging = undefined;
+    insert(entry, tile?.dataset.appEntry, before);
+  });
+  drawer.addEventListener("dragover", event => {
+    if (!pending?.includes(dragging)) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+    clearDropFeedback();
+    drawer.dataset.dropActive = "";
+  });
+  drawer.addEventListener("drop", event => {
+    if (!pending?.includes(dragging)) return;
+    event.preventDefault();
+    clearDropFeedback();
+    const entry = dragging;
+    dragging = undefined;
+    removeEntry(entry);
+  });
+  for (const region of [preview, drawer]) {
+    region.addEventListener("dragleave", event => {
+      if (!region.contains(event.relatedTarget)) clearDropFeedback();
+    });
+  }
+
+  const settingsPage = document.getElementById("toolkit-preferences");
+  settingsPage.addEventListener("kulinna:settings-open", () => {
+    pending = [...preferences];
+    layoutAtOpen = JSON.stringify(pending);
+    selected = undefined;
+    renderSettings();
+  });
+  settingsPage.toolkitAppLayoutDraft = () => JSON.stringify(pending) === layoutAtOpen ? null : [...pending];
+  settingsPage.addEventListener("kulinna:settings-saved", () => {
+    preferences = read();
+    pending = [...preferences];
+    layoutAtOpen = JSON.stringify(pending);
     update();
-  }, {capture: true});
+  });
   window.addEventListener("storage", event => {
-    if (event.key !== "kulinna.toolkit.app-bar") return;
+    if (event.key !== storageKey && event.key !== zC) return;
     preferences = read();
     update();
   });
@@ -91,7 +325,7 @@ function installToolkitNavigation(apps, goTo, current) {
   document.getElementById("home-settings-open").addEventListener("click", () => document.getElementById("toolkit-options").click());
   update();
   return function afterClosing(workspace) {
-    if (current() === workspace && !preferences.pinned.includes(workspace) && !apps[workspace].documents().length) {
+    if (current() === workspace && !preferences.includes(workspace) && !apps[workspace].documents().length) {
       goTo("home");
     }
     update();
@@ -248,11 +482,29 @@ async function toolkitSaveClosedDocument(record, app) {
   const file = await (app.sessionData?.(record.id) ?? app.documentFile(record.id));
   const blob = file instanceof Blob ? file : await app.documentFile(record.id);
   if (!(blob instanceof Blob)) throw new Error("Das Dokument konnte nicht lokal gespeichert werden.");
-  const archived = (await Br("documents")).find(item => item.documentId === record.id && item.workspace === record.workspace);
+  const copies = (await Br("documents")).filter(item => item.documentId === record.id && item.workspace === record.workspace);
+  if (copies.length && !record.dirty) return;
+  const suffix = filename => filename?.match(/\.[^.]+$/u)?.[0].toLowerCase();
+  const archived = copies.find(item => suffix(item.filename) === suffix(blob.name));
+  const fileKey = SNe(record.workspace, record.id);
+  const location = eh ? await Br("fileLocations", fileKey).catch(() => null) : null;
+  let saved;
+  if (location?.nativeFileId && suffix(location.filename) === suffix(blob.name)) {
+    saved = await xhe(blob, location.filename, "existing", location.nativeFileId);
+    if (!saved) throw new Error("Die Datei am bisherigen Speicherort konnte nicht geschrieben werden.");
+  }
   const id = archived?.id ?? $e();
-  await dr([{table: "documents", key: id, value: {
+  const sourceCopies = copies.filter(item => item !== archived).map(item => {
+    const {documentId, ...source} = item;
+    return {table: "documents", key: source.id, value: source};
+  });
+  await dr([...sourceCopies, {table: "documents", key: id, value: {
     ...archived, id, documentId: record.id, workspace: record.workspace, title: record.title,
-    filename: blob.name, blob, modified: Date.now(),
+    folder: archived?.folder ?? copies[0]?.folder ?? "",
+    filename: saved?.filename ?? blob.name, blob, modified: saved?.modified ?? Date.now(),
+    nativeFileId: saved?.id ?? archived?.nativeFileId,
+    path: saved?.path ?? archived?.path,
+    saveDestination: saved ? "existing" : archived?.saveDestination ?? "library",
   }}]);
   document.dispatchEvent(new Event("kulinna:archive-changed"));
 }
@@ -285,14 +537,16 @@ function toolkitCloseDocument(record, apps, anchor) {
   const empty = toolkitIsEmptyNewDocument(record, app) || !!app.isEmpty?.(record.id);
   async function finish(action) {
     if (toolkitClosing.has(key)) return;
+    const afterClose = toolkitEditorControls?.beforeClose(record);
     toolkitClosing.add(key);
     try {
       if (action === "save") {
         if (app.saveLocal) await app.saveLocal(record.id);
-        else await toolkitSaveClosedDocument(record, app);
+        else await toolkitSaveClosedDocument({...record, dirty: live.dirty}, app);
       }
       if (await app.closeDocument(record.id, {transferred: true, discardChanges: action === "discard"}) === false) return;
       toolkitNewDocuments.delete(key);
+      toolkitEditorControls?.closed(record, afterClose);
       toolkitAfterClosing?.(record.workspace);
       hk();
     } catch (error) { e4("Das Dokument konnte nicht geschlossen werden. " + error.message); }

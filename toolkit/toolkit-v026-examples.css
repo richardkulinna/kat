@@ -1,0 +1,56 @@
+.media-header .toolkit-media-header-actions {
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+}
+.media-header .toolkit-media-header-actions button {
+  display: grid;
+  place-items: center;
+  min-inline-size: 2rem;
+  min-block-size: 2rem;
+  padding: .3rem;
+}
+.media-header .toolkit-media-header-actions svg {
+  inline-size: 1.1rem;
+  block-size: 1.1rem;
+}
+.media-catalog[data-media-view="three"] .media-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.media-catalog[data-media-view="five"] .media-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.media-catalog[data-media-view="six"] .media-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.media-catalog[data-media-view="list"] .media-grid { grid-template-columns: minmax(0, 1fr); }
+.media-card .toolkit-media-list-meta { display: none; }
+.media-catalog[data-media-view="list"] .media-card {
+  display: grid;
+  grid-template: auto auto / 3.5rem minmax(0, 1fr);
+  column-gap: .85rem;
+  min-block-size: 4.5rem;
+  align-content: center;
+  justify-items: start;
+  text-align: start;
+}
+.media-catalog[data-media-view="list"] .media-card > :is(img, .media-icon, .media-preview-error) {
+  grid-area: 1 / 1 / span 2 / 2;
+  width: 3.5rem;
+  height: 3rem;
+  object-fit: contain;
+  align-self: center;
+}
+.media-catalog[data-media-view="list"] .media-card > span:not(.media-icon, .media-preview-error) {
+  grid-area: 1 / 2;
+  align-self: end;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.media-catalog[data-media-view="list"] .media-card > small:not(.toolkit-media-list-meta) { display: none; }
+.media-catalog[data-media-view="list"] .media-card .toolkit-media-list-meta {
+  display: block;
+  grid-area: 2 / 2;
+  align-self: start;
+  color: var(--studio-ink-muted, var(--studio-ink));
+  text-align: start;
+}
+@media (max-width: 520px) {
+  .media-catalog[data-media-view="five"] .media-grid,
+  .media-catalog[data-media-view="six"] .media-grid { gap: .25rem; }
+  .media-catalog:is([data-media-view="five"],[data-media-view="six"]) .media-card { padding: .15rem; }
+}

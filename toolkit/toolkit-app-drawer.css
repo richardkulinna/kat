@@ -1,0 +1,115 @@
+#toolkit-app-rows.toolkit-drawer {
+  display: grid;
+  min-inline-size: 0;
+  gap: .55rem;
+}
+.toolkit-drawer h3 {
+  margin: .25rem 0 0;
+  font-size: .95rem;
+}
+.toolkit-drawer-bar,
+.toolkit-drawer-apps {
+  display: flex;
+  gap: .35rem;
+  align-items: center;
+  min-inline-size: 0;
+  padding: .45rem;
+  border: 1px solid var(--studio-rule);
+  border-radius: var(--toolkit-control-radius, 6px);
+  background: var(--studio-sheet);
+}
+.toolkit-drawer-bar {
+  min-block-size: 3.5rem;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+}
+.toolkit-drawer-apps {
+  flex-wrap: wrap;
+}
+#toolkit-preferences :is(.toolkit-drawer-tile, .toolkit-drawer-action) {
+  display: inline-flex;
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  flex: none;
+  min-block-size: 2.5rem;
+  min-inline-size: 2.5rem;
+  color: var(--studio-ink);
+}
+#toolkit-preferences .toolkit-drawer-tile {
+  flex: 0 0 auto;
+  padding: .4rem;
+  background: transparent;
+  border-color: transparent;
+}
+#toolkit-preferences .toolkit-drawer-tile:disabled {
+  opacity: 1;
+}
+#toolkit-preferences .toolkit-drawer-tile:is([aria-pressed=true], :hover:not(:disabled)) {
+  background: var(--studio-selected);
+  border-color: var(--action-line);
+}
+#toolkit-preferences .toolkit-drawer-apps .toolkit-drawer-tile {
+  justify-content: start;
+}
+#toolkit-preferences .toolkit-drawer-tile[draggable=true] {
+  cursor: grab;
+}
+#toolkit-preferences .toolkit-drawer-tile:active {
+  cursor: grabbing;
+}
+.toolkit-drawer-tile > :is(svg, .module-mark) {
+  display: block;
+  inline-size: 1.45rem;
+  block-size: 1.45rem;
+  flex: none;
+  pointer-events: none;
+}
+.toolkit-drawer-separator {
+  display: block;
+  inline-size: 2px;
+  block-size: 1.35rem;
+  border-radius: 2px;
+  background: var(--studio-rule);
+  pointer-events: none;
+}
+.toolkit-drawer-tile[data-drop-edge]::after {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: -4px;
+  inline-size: 3px;
+  border-radius: 3px;
+  background: var(--studio-action);
+  content: "";
+  pointer-events: none;
+}
+.toolkit-drawer-tile[data-drop-edge=after]::after {
+  inset-inline: auto -4px;
+}
+.toolkit-drawer :is(.toolkit-drawer-bar, .toolkit-drawer-apps)[data-drop-active] {
+  border-color: var(--studio-action);
+  outline: 1px dashed var(--studio-action);
+  outline-offset: -3px;
+}
+.toolkit-drawer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem;
+}
+.toolkit-drawer-selection {
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  font-size: .9rem;
+}
+.toolkit-drawer-action > svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+.toolkit-drawer-fixed-separator {
+  flex: none;
+  margin-inline: .05rem;
+}
+.workspace-switch [data-fixed-divider][hidden] { display: none; }

@@ -1,0 +1,177 @@
+:root {
+  --toolkit-control-size: 2.25rem;
+  --toolkit-control-radius: 0.6vmin;
+  --toolkit-control-bg: var(--studio-sheet);
+  --toolkit-control-ink: var(--studio-ink);
+  --toolkit-control-border: #767f8c;
+}
+:root[data-theme="dark"] {
+  --toolkit-control-bg: var(--night-field);
+  --toolkit-control-border: #78838a;
+}
+:root[data-theme] body :is(input:not([type="color"], [type="range"], [type="checkbox"], [type="radio"], [type="image"]), select, textarea):not(.cm-content, [data-color], [style*="background"]) {
+  background-color: var(--toolkit-control-bg);
+  color: var(--toolkit-control-ink);
+  border-color: var(--toolkit-control-border);
+}
+:root[data-theme="dark"] body :is(input, select, textarea) {
+  color-scheme: dark;
+}
+:root[data-theme="dark"] body :is(input, textarea)::placeholder {
+  color: var(--studio-muted);
+  opacity: 1;
+}
+:root[data-theme] body :is(input, select, textarea):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+:root[data-theme] body button[data-toolkit-control] {
+  min-height: var(--toolkit-control-size);
+  border-radius: var(--toolkit-control-radius);
+}
+:root[data-theme] body button[data-toolkit-control]:not([role="tab"], [aria-pressed="true"], [aria-selected="true"], .primary, .suite-primary, .overview-primary, #home-create-toggle, .home-area-toggle, .home-document-open, .workspace-switch button, .global-document-close, #workspace-title, #toolkit-options, #toolkit-commands) {
+  background-color: var(--studio-sheet);
+  color: var(--studio-ink);
+}
+:root[data-theme] body button[data-toolkit-control] > .toolkit-added-icon {
+  width: 1em;
+  height: 1em;
+  margin-inline-end: 0.42em;
+  vertical-align: -0.15em;
+  pointer-events: none;
+}
+:root[data-theme] body button[data-toolkit-control].toolkit-icon-only {
+  display: inline-grid;
+  place-items: center;
+  width: var(--toolkit-control-size);
+  padding: 0;
+}
+:root[data-theme] body button[data-toolkit-control].toolkit-icon-only > svg {
+  margin: 0;
+  width: 1.13em;
+  height: 1.13em;
+}
+#toolkit-preferences form {
+  max-width: 60rem;
+}
+#toolkit-preferences .toolkit-settings-header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: clamp(0.5rem, 2vw, 1.1rem);
+}
+#toolkit-preferences-title {
+  margin: 0;
+  font-size: clamp(1.25rem, 3.8vw, 2rem);
+}
+#toolkit-settings-close {
+  justify-self: end;
+}
+#home-workspace .home-library {
+  --library-gutter: clamp(0.65rem, 1.9vw, 1.2rem);
+  padding-inline: var(--library-gutter);
+}
+#home-workspace .home-library .suite-tabs {
+  display: flex;
+  gap: clamp(0.2rem, 1.2vw, 0.9rem);
+  min-width: 0;
+  padding-inline: 0.2rem;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+#home-workspace .home-library .suite-tabs button {
+  flex: 0 0 auto;
+  min-height: var(--toolkit-control-size);
+  padding: 0.3rem clamp(0.25rem, 1vw, 0.7rem) 0.55rem;
+  border-radius: 0;
+}
+#home-workspace .home-library :is(.home-list-filter, [role="tabpanel"], #home-feedback) {
+  padding-inline: 0.25rem;
+}
+#home-workspace .home-section-heading h2 {
+  margin-inline-end: auto;
+}
+#home-tab-trash .home-tab-count:empty {
+  display: none;
+}
+body #home-workspace .home-content[hidden] { display: none; }
+@keyframes toolkit-menu-enter {
+  from { opacity: 0; transform: translateY(-4px) scale(.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes toolkit-panel-enter {
+  from { opacity: .55; transform: translateY(2px); }
+  to { opacity: 1; transform: none; }
+}
+:root[data-motion="full"] #home-workspace .home-create-grid:not([hidden]) {
+  transform-origin: top left;
+  animation: toolkit-menu-enter .2s ease-out both;
+}
+:root[data-motion="full"] #home-workspace .home-library [role="tabpanel"]:not([hidden]) {
+  animation: toolkit-panel-enter .2s ease-out both;
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :root[data-motion="full"] body button[data-toolkit-control] {
+    transition: translate .16s ease-out, box-shadow .18s ease-out, background-color .16s ease-out, color .16s ease-out, border-color .16s ease-out;
+  }
+  :root[data-motion="full"] body button[data-toolkit-control][data-toolkit-pointer]:enabled:hover {
+    box-shadow: var(--toolkit-drift-x, 0px) var(--toolkit-drift-y, 0px) 0.5rem color-mix(in srgb, var(--studio-action) 17%, transparent);
+  }
+  :root[data-motion="full"] body button[data-toolkit-control][data-toolkit-pointer]:enabled:hover:not(:active) {
+    translate: var(--toolkit-drift-x, 0) var(--toolkit-drift-y, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root #home-workspace .home-create-grid:not([hidden]),
+  :root #home-workspace .home-library [role="tabpanel"]:not([hidden]) { animation: none; }
+}
+:root[data-theme] body :is(#toolkit-preferences, #invoice-workspace, .toolkit-dialog, .team-standards, .suite-dialog)
+  :is(input:not([type="color"], [type="range"], [type="checkbox"], [type="radio"], [type="image"]), select, textarea):not([data-color], [style*="background"]) {
+  min-height: var(--toolkit-control-size);
+  background-color: var(--toolkit-control-bg);
+  color: var(--toolkit-control-ink);
+  border: 1px solid var(--toolkit-control-border);
+  border-radius: var(--toolkit-control-radius);
+  padding: 0.35rem 0.6rem;
+}
+#toolkit-preferences .toolkit-settings-header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  padding-block: 0.45rem;
+  background-color: var(--studio-desk);
+}
+:root[data-theme] body .workspace-header .studio-utilities #toolkit-options[aria-expanded="true"] {
+  color: #a80052;
+  background-color: #f9e7ef;
+  border-color: #b36186;
+}
+:root[data-theme="dark"] body .workspace-header .studio-utilities #toolkit-options[aria-expanded="true"] {
+  color: #ffb4d5;
+  background-color: #49313e;
+  border-color: #b17692;
+}
+#toolkit-preferences .toolkit-drawer .toolkit-drawer-actions button {
+  width: 2.5rem;
+  min-width: 2.5rem;
+  padding: 0;
+}
+
+#home-workspace #home-create-toggle[aria-expanded="true"] {
+  min-inline-size: 2.25rem;
+  justify-content: center;
+}
+#home-workspace #home-title {
+  display: flex;
+  align-items: center;
+  column-gap: 0.28em;
+}
+#home-workspace #home-title > .module-mark {
+  inline-size: 1.16em;
+  block-size: 1.16em;
+  flex: none;
+}
+#home-feature-rail [data-feature-target] > .module-mark {
+  inline-size: 1.1em;
+  block-size: 1.1em;
+  flex: none;
+}

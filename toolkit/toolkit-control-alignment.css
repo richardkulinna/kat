@@ -1,0 +1,128 @@
+/* Ribbon buttons and header actions share the same corners. */
+:root[data-theme] body :is(
+  .workspace-header .studio-utilities,
+  .workspace-header .workspace-switch,
+  #global-document-tabs,
+  #home-workspace .home-heading-actions,
+  #home-workspace .home-section-heading,
+  #home-workspace .home-feature-copy,
+  #home-workspace .home-feature-controls,
+  #home-workspace #home-feature-rail,
+  #home-workspace #home-create-grid,
+  #home-workspace .home-list-empty,
+  #home-workspace .home-tools,
+  #writer-workspace .writer-tool-row,
+  #writer-workspace .writer-status,
+  #writer-tex-panel,
+  #slides-workspace .slides-ribbon,
+  #slides-workspace .slides-status,
+  #slides-workspace .slide-navigation-actions,
+  #design-context,
+  #design-workspace .design-vector-tools,
+  #references-workspace .refs-navigation,
+  #team-standards .standards-preview
+) button[data-toolkit-control]:not(:where(.palette-panel *, .palette-launch, #slides-object-presets *, .slides-transition-presets *)) {
+  border-radius: var(--toolkit-control-radius);
+}
+
+/* An inset indicator preserves the same visual center in both tab states. */
+:root[data-theme] body :is(
+  #home-workspace .home-library .suite-tabs,
+  #app-overview .overview-tabs,
+  #team-standards .standards-tabs,
+  #writer-workspace .writer-sections,
+  #slides-workspace .slides-ribbon-tabs,
+  #design-workspace #design-studio-tabs,
+  #references-workspace .refs-inspector > .suite-tabs,
+  .app-ribbon-tabs
+) button[data-toolkit-control]:is([role="tab"], [data-library-view]) {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  column-gap: 0.42em;
+  padding-block: 0.35rem;
+  border-block-end-width: 0;
+  border-radius: var(--toolkit-control-radius);
+}
+
+:root[data-theme] body :is(
+  #home-workspace .home-library .suite-tabs,
+  #app-overview .overview-tabs,
+  #team-standards .standards-tabs,
+  #writer-workspace .writer-sections,
+  #slides-workspace .slides-ribbon-tabs,
+  #design-workspace #design-studio-tabs,
+  #references-workspace .refs-inspector > .suite-tabs,
+  .app-ribbon-tabs
+) button[data-toolkit-control]:is([role="tab"], [data-library-view]):is([aria-selected="true"], [aria-pressed="true"])::after {
+  position: absolute;
+  inset-inline: calc(var(--toolkit-control-radius) / 2);
+  inset-block-end: 0;
+  block-size: 2px;
+  background-color: var(--studio-action);
+  content: "";
+  pointer-events: none;
+}
+
+:root[data-theme] body #home-workspace .home-library .suite-tabs button[data-toolkit-control][aria-selected="true"] {
+  box-shadow: none;
+}
+
+:root[data-theme] body :is(.suite-tabs, .overview-tabs, .writer-sections, .app-ribbon-tabs, .slides-ribbon-tabs, .design-studio-tabs)
+  button[data-toolkit-control] > .toolkit-added-icon {
+  margin-inline: 0;
+  flex: none;
+}
+
+:root[data-theme] body #home-workspace :is(.home-tab-count, .home-tools .home-area-count) {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-block-size: 1.25rem;
+  min-inline-size: 1.25rem;
+  padding: 0.12rem 0.3rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  border-radius: var(--toolkit-control-radius);
+}
+
+:root[data-theme] body #home-workspace #home-tab-trash .home-tab-count:empty {
+  display: none;
+}
+
+:root[data-theme] body #pdf-workspace :is(#pdf-undo, #pdf-redo, #pdf-prev, #pdf-next, #pdf-inspector-close) {
+  display: inline-grid;
+  place-items: center;
+  inline-size: var(--toolkit-control-size);
+  min-inline-size: var(--toolkit-control-size);
+  padding-inline: 0;
+}
+
+:root[data-theme] body :is(#writer-latex, .suite-toolbar button[aria-haspopup="dialog"]:has(> svg.lucide-layout-template)) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.42em;
+  padding-block: 0.35rem;
+}
+
+:root[data-theme] body #writer-latex { border-block-end-width: 0; }
+
+:root[data-theme] body :is(#slides-workspace #slides-editor-play, #slides-workspace #slides-timeline-play) {
+  border-radius: var(--toolkit-control-radius);
+}
+
+:root[data-theme] body :is(#design-zoom-fit, #motion-zoom-reset, #slides-zoom-reset) {
+  display: inline-grid;
+  place-items: center;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (forced-colors: active) {
+  button[data-toolkit-control]:is([aria-selected="true"], [data-library-view][aria-pressed="true"])::after {
+    forced-color-adjust: none;
+    background-color: Highlight;
+  }
+}

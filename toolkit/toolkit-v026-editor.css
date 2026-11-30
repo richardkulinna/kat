@@ -1,0 +1,87 @@
+:root { color-scheme: dark; background: #171a1d; }
+:root[data-theme="light"] { color-scheme: light; background: #f2f3f0; }
+
+#toolkit-boot { display: none; }
+:root[data-toolkit-booting] #toolkit-boot {
+  display: grid;
+  grid-template-rows: 2.7rem 2.2rem minmax(0, 1fr);
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: #171a1d;
+  pointer-events: none;
+}
+:root[data-theme="light"][data-toolkit-booting] #toolkit-boot { background: #f2f3f0; }
+:root[data-toolkit-booting] body > :not(#toolkit-boot, script, style) { visibility: hidden; }
+.toolkit-boot-bar, .toolkit-boot-tabs { background: #202428; border-bottom: 1px solid #333a40; }
+.toolkit-boot-bar { padding: .6rem max(1rem, 3vw); display: flex; gap: .75rem; align-items: center; }
+.toolkit-boot-bar > span, .toolkit-boot-title, .toolkit-boot-line, .toolkit-boot-content > span {
+  border-radius: .35rem; background: #31363a; display: block;
+}
+.toolkit-boot-bar > span { width: 4rem; height: .75rem; }
+.toolkit-boot-bar > span:first-child { width: 8rem; margin-right: auto; }
+.toolkit-boot-content { width: min(91%, 75rem); margin: 2rem auto; }
+.toolkit-boot-title { width: min(12rem, 80%); height: 2.6rem; margin-bottom: 1rem; }
+.toolkit-boot-line { width: min(22rem, 90%); height: 1.75rem; margin-bottom: 2.1rem; }
+.toolkit-boot-content > span { height: 1.75rem; margin-bottom: .7rem; width: min(36rem, 80%); opacity: .58; }
+:root[data-theme="light"] :is(.toolkit-boot-bar, .toolkit-boot-tabs) { background: #e7e9e5; border-color: #d3d5d3; }
+:root[data-theme="light"] :is(.toolkit-boot-bar > span, .toolkit-boot-title, .toolkit-boot-line, .toolkit-boot-content > span) { background: #d5dad6; }
+
+:root[data-theme] body .workspace-header :is(#workspace-title, #toolkit-options, #toolkit-commands)[data-toolkit-control] {
+  color: var(--studio-ink);
+  background: transparent;
+  border-color: transparent;
+}
+:root[data-theme] body .workspace-header :is(#workspace-title, #toolkit-options, #toolkit-commands)[data-toolkit-control]:is(:hover, [aria-expanded="true"]) {
+  background: color-mix(in srgb, var(--studio-ink) 9%, transparent);
+  border-color: transparent;
+}
+:root[data-theme="dark"] body #team-standards :is(.media-header, .standards-footer, .standards-tabs) {
+  background: var(--studio-desk);
+  color: var(--studio-ink);
+  border-color: var(--studio-rule);
+}
+
+:root[data-theme] body :is(.app-ribbon-tabs, .writer-sections, .slides-ribbon-tabs) > button[role="tab"] {
+  min-block-size: var(--toolkit-control-size);
+  line-height: 1.15;
+  align-items: center;
+  justify-content: center;
+}
+:root[data-theme] body :is(.app-ribbon-tabs, .writer-sections, .slides-ribbon-tabs)[data-toolkit-collapsed]
+  + :is(.writer-tools, .writer-toolbar, .writer-toolbars, .slides-ribbon-panels, .data-ribbon, .design-ribbon-panels, .motion-ribbon-panels, .text-ribbon-tools, .pdf-tools, .refs-ribbon-panels),
+:root[data-theme] body [role="tabpanel"][inert] { display: none; }
+
+.document-strip #global-document-tabs:has(.global-document-tab) { flex: 1 1 auto; }
+#global-document-tabs .global-document-tab { flex: 1 1 9rem; max-width: 13.5rem; }
+#global-document-tabs[data-toolkit-fixed-widths] .global-document-tab {
+  box-sizing: border-box;
+  flex: 0 0 var(--toolkit-locked-tab, var(--tab-ideal, 9rem));
+  min-width: 0;
+  max-width: none;
+}
+
+#text-tools-view label.code-format-control { display: inline-flex; gap: .4rem; align-items: center; }
+#text-tools-view label.code-format-control[hidden] { display: none; }
+#text-tools-view #code-custom-tab-width { width: 4.1em; }
+#text-workspace[data-code-monospace="true"] #editor .cm-scroller { font-family: var(--mono); }
+#text-workspace[data-code-monospace="false"] #editor .cm-scroller { font-family: var(--code-document-font, Inter, system-ui, sans-serif); }
+
+:root[data-theme] body {
+  --toolkit-selection-accent: var(--workspace-ink, #fb0c7f);
+  --toolkit-editor-scroll: color-mix(in srgb, var(--toolkit-selection-accent) 72%, var(--studio-ink));
+}
+:root[data-theme] body :is(#writer-workspace, #slides-workspace, #data-workspace, #design-workspace, #motion-workspace, #pdf-workspace, #text-workspace, #references-workspace, #invoice-workspace),
+:root[data-theme] body :is(#writer-workspace, #slides-workspace, #data-workspace, #design-workspace, #motion-workspace, #pdf-workspace, #text-workspace, #references-workspace, #invoice-workspace) :where(*) {
+  scrollbar-color: var(--toolkit-editor-scroll) transparent;
+}
+::selection {
+  background-color: var(--toolkit-selection-background, color-mix(in srgb, var(--toolkit-selection-accent) 33%, transparent));
+  color: var(--toolkit-selection-ink, currentColor);
+}
+:root[data-theme] #editor :is(.cm-selectionLayer .cm-selectionBackground, .cm-editor.cm-focused .cm-selectionBackground) {
+  background: var(--toolkit-selection-background, color-mix(in srgb, var(--toolkit-selection-accent) 38%, transparent));
+}
+@media (forced-colors: active) {
+  ::selection { background-color: Highlight; color: HighlightText; }
+}

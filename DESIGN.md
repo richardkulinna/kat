@@ -22,3 +22,7 @@ Der aktive Modus erhält eine dunkle Fläche, eine pinke Kante und eine kräftig
 ## Instrumente
 
 Material und Bewegung machen die Bedienung sichtbar. Die Scheibe hat einen greifbaren Rand, die HSL-Bahnen haben Pins, die Paletten zeigen physische Farbmuster. Tiefe und Textur gehören zu Gehäuse, Träger und Griffen. Farbproben und die neutrale Vergleichsansicht behalten ihre sRGB-Werte. Alle Instrumente haben bedienbare Eingabefelder oder Tastatursteuerung. Sekundärakzente der Vorschau sind Diagrammdaten vorbehalten.
+
+## Apps und Web
+
+Für Schaltflächen gelten die gemeinsamen Regeln zu Symbolen, Größe, Bewegung und Untermenüs. [kulinna.art Designstandard](kulinna-art-design.md#apps-und-web)

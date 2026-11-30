@@ -1,4 +1,6 @@
 import hashlib
+import os
+import runpy
 from pathlib import Path
 from urllib.request import urlopen
 
@@ -13,7 +15,7 @@ else:
 if hashlib.sha256(original_bytes).hexdigest() != expected_hash:
     raise ValueError("The Toolkit 0.21.1 baseline does not match its published SHA-256.")
 original = original_bytes.decode("utf-8")
-version = "0.22.0"
+version = "0.26.0"
 start = original.index("<script>") + len("<script>")
 end = original.index("</script>", start)
 header = original[:start]
@@ -27,11 +29,14 @@ def replace(source, old, new):
     return source.replace(old, new, 1)
 
 header = replace(header, '<meta name="kulinna-version" content="0.21.1">', f'<meta name="kulinna-version" content="{version}">')
-header = replace(header, '</style>', (root / "toolkit-extension.css").read_text() + '</style>')
+styles = ["toolkit-extension.css", "toolkit-polish.css", "toolkit-app-drawer.css", "toolkit-invoice-icon.css", "toolkit-overview-scenes.css", "toolkit-menu-guard.css", "toolkit-control-alignment.css", "toolkit-v026-home.css"]
+header = replace(header, '</style>', "\n".join((root / style).read_text() for style in styles) + '</style>')
+header = replace(header, '.studio-utilities button:hover:not(:disabled){background:#eff0ed!important;border-color:var(--studio-rule)!important}', '.studio-utilities button:hover:not(:disabled){background:var(--hover);border-color:var(--studio-rule)}')
 header = replace(header, '      <span class="workspace-divider" aria-hidden="true"></span>\n      <button type="button" data-workspace="pdf"', '      <button type="button" data-workspace="pdf"')
+header = replace(header, '<p id="overview-description"></p>', '')
 header = replace(header, 'data-workspace="references" aria-pressed="false">References</button>', '''data-workspace="references" aria-pressed="false">References</button>
       <button type="button" data-workspace="invoice" aria-pressed="false" hidden>Rechnungen</button>''')
-header = replace(header, 'id="toolkit-options" data-ui-icon="settings" title="Einstellungen" aria-label="Einstellungen" aria-haspopup="dialog"', 'id="toolkit-options" data-ui-icon="settings" title="Einstellungen" aria-label="Einstellungen" aria-controls="toolkit-preferences"')
+header = replace(header, 'id="toolkit-options" data-ui-icon="settings" title="Einstellungen" aria-label="Einstellungen" aria-haspopup="dialog"', 'id="toolkit-options" data-ui-icon="settings" title="Einstellungen" aria-label="Einstellungen" aria-controls="toolkit-preferences" aria-expanded="false"')
 header = replace(header, 'tabindex="-1" hidden>Downloads</button>', '''tabindex="-1" hidden>Downloads</button>
           <button type="button" role="tab" id="home-tab-trash" aria-selected="false" aria-controls="home-trash-pane" tabindex="-1">Papierkorb <span class="home-tab-count" id="home-trash-count"></span></button>''')
 header = replace(header, '        <p id="home-feedback"', '''        <div id="home-trash-pane" role="tabpanel" aria-labelledby="home-tab-trash" hidden><ul class="home-document-list" id="home-trash-list"></ul></div>
@@ -44,12 +49,12 @@ settings = header[settings_start:settings_end]
 header = header[:settings_start] + header[settings_end:]
 settings = replace(settings, '<dialog id="toolkit-preferences" class="toolkit-dialog" aria-labelledby="toolkit-preferences-title">', '<section id="toolkit-preferences" aria-labelledby="toolkit-preferences-title" hidden>')
 settings = replace(settings, '<h2 id="toolkit-preferences-title">Toolkit-Einstellungen</h2>', '''<header class="toolkit-settings-header">
-        <button id="toolkit-settings-back" type="button" data-ui-icon="chevron-left">Documents</button>
+        <button id="toolkit-settings-back" type="button" data-ui-icon="chevron-left" class="toolkit-icon-only" aria-label="Zurück zu Documents" title="Zurück zu Documents"></button>
         <h1 id="toolkit-preferences-title" tabindex="-1">Einstellungen</h1>
+        <button id="toolkit-settings-close" type="button" data-ui-icon="x" class="toolkit-icon-only" aria-label="Einstellungen schließen" title="Einstellungen schließen"></button>
       </header>''')
 settings = replace(settings, '        <legend>Dokumente</legend>', '''        <legend>App-Leiste</legend>
-        <p>Wähle die angepinnten Apps und ändere ihre Reihenfolge. Documents bleibt als Einstieg sichtbar.</p>
-        <ul id="toolkit-app-rows" aria-label="Apps anpinnen und sortieren"></ul>
+        <div id="toolkit-app-rows"></div>
       </fieldset>
       <fieldset>
         <legend>Dokumente</legend>''')
@@ -62,8 +67,8 @@ header = replace(header, '  <div id="toolkit-feedback"', '''  <section id="invoi
         <div class="toolkit-inline-actions">
           <button type="button" id="invoice-home" data-ui-icon="list">Übersicht</button>
           <button type="button" id="invoice-new" data-ui-icon="plus">Neue Rechnung</button>
-          <button type="button" id="invoice-backup" data-ui-icon="archive">Rechnungsarchiv sichern</button>
-          <button type="button" id="invoice-restore" data-ui-icon="rotate-ccw">Rechnungsarchiv wiederherstellen</button>
+          <button type="button" id="invoice-backup" data-ui-icon="archive">Archiv sichern</button>
+          <button type="button" id="invoice-restore" data-ui-icon="rotate-ccw">Archiv laden</button>
           <input type="file" id="invoice-backup-file" accept=".kinv-archive" hidden>
         </div>
       </header>
@@ -83,14 +88,17 @@ def patch(old, new):
     global bundle
     bundle = replace(bundle, old, new)
 
-extension = "\n" + (root / "toolkit-extension.js").read_text() + "\n" + (root / "toolkit-invoice.js").read_text() + "\n"
+scripts = ["toolkit-extension.js", "toolkit-invoice.js", "toolkit-polish.js", "toolkit-invoice-icon.js", "toolkit-overview-scenes.js", "toolkit-menu-guard.js", "toolkit-v026-home.js"]
+extension = "\n" + "\n".join((root / script).read_text() for script in scripts) + "\n"
 patch("var va=t=>document.getElementById(t),yct=", extension + "var va=t=>document.getElementById(t),yct=")
 patch('yct=[...document.querySelectorAll("[data-workspace]")],Ls={writer:', 'yct=[...document.querySelectorAll("[data-workspace]")],Ls={invoice:createToolkitInvoiceApp(),writer:')
-patch('for(let[t,e]of Object.entries(Ls))e.icon=Yv[t];', 'Yv.invoice="receipt-text";Urn.invoice=[["#invoice-new","rechnung entwerfen"],["#invoice-backup","rechnungsarchiv sicherung"]];for(let[t,e]of Object.entries(Ls))e.icon=Yv[t];')
+patch('for(let[t,e]of Object.entries(Ls))e.icon=Yv[t];', 'registerToolkitInvoiceIcon();Urn.invoice=[["#invoice-new","rechnung entwerfen"],["#invoice-backup","rechnungsarchiv sicherung"]];for(let[t,e]of Object.entries(Ls))e.icon=Yv[t];')
 patch('Q0.show(e)});document.addEventListener("keydown"', 'e==="invoice"?wm(e):Q0.show(e)});document.addEventListener("keydown"')
+patch('e==="home"||e==="references"?wm(e):e==="invoice"?wm(e):Q0.show(e)', 'e==="home"||e==="invoice"?wm(e):Q0.show(e)')
 patch('var UY=Object.fromEntries', 'yF.kinvoice="invoice";var UY=Object.fromEntries')
-patch('showOverview:t=>t==="references"?wm(t):Q0.show(t),goToLocalDocument:us,apps:Ls,catalog:_Y,create:AL', '''showOverview:t=>["references","invoice"].includes(t)?wm(t):Q0.show(t),goToLocalDocument:us,apps:Ls,catalog:{..._Y,invoice:{name:"Rechnungen",icon:"receipt-text",newLabel:"Rechnung",description:"Rechnungen und Zahlungseingänge"}},create:AL''')
+patch('showOverview:t=>t==="references"?wm(t):Q0.show(t),goToLocalDocument:us,apps:Ls,catalog:_Y,create:AL', '''showOverview:t=>t==="invoice"?wm(t):Q0.show(t),goToLocalDocument:us,apps:Ls,catalog:{..._Y,invoice:{name:"Rechnungen",icon:Yv.invoice,newLabel:"Rechnung",description:"Rechnungen und Zahlungseingänge"}},create:AL''')
 patch('Q0=Det({apps:Ls,catalog:_Y', 'toolkitAfterClosing=installToolkitNavigation(Ls,us,()=>_u);Q0=Det({apps:Ls,catalog:_Y')
+patch('Vo("overview-description").textContent=e[L].description,', '')
 patch('V.focus({preventScroll:!0})}return u.forEach', 'V.focus({preventScroll:!0}),document.dispatchEvent(new Event("kulinna:overview"))}return u.forEach')
 patch('function AL(t){Object.hasOwn(Ls,t)&&(us(t,{focus:!1}),t==="pdf"?va("pdf-new").click():Ls[t].create())}', '''async function AL(t){
   const app = Ls[t];
@@ -129,7 +137,7 @@ c.add(new Option("Externe Dateien","external"));
 let x=''')
 patch('async function A(q,_,ne){let re=r[q];if(!re)return;', '''async function A(q,_,ne){let re=r[q];if(q==="external"){await toolkitPreview(ne);return}if(!re)return;''')
 patch('if(ne.id&&ne.path){let we=re.documents().find(U=>U.active),R=ne.nativeFileId??ne.id;', '''const opened = re.documents().find(item=>item.active);
-if(ne.id && ne.blob instanceof Blob && opened && !ne.documentId) {
+if(ne.id && ne.blob instanceof Blob && opened && ne.documentId !== opened.id) {
   await dr([{table:"documents",key:ne.id,value:{...ne,documentId:opened.id}}]);
   await le();
 }
@@ -138,40 +146,183 @@ patch('bet({catalog:i,showOverview:e});let S=', 'bet({catalog:Object.fromEntries
 patch('let $=r[U.workspace],G=Po("li","","home-document")', 'let $=r[U.workspace]??{name:"Externe Datei",icon:"file"},G=Po("li","","home-document")')
 patch('await dr([{table:"documents",key:U.id}]),await le(),z("Dateikopie entfernt.")', 'await toolkitMoveToTrash(U),await le(),z("Dateikopie in den Papierkorb verschoben.")')
 patch('if(!de)return;await V([{file:de,workspace:U.workspace}])', 'if(!de){z("Dieses Dokument ist bereits im Rechnungsarchiv abgelegt.");return}await V([{file:de,workspace:U.workspace}])')
+patch('ne&&U.path?U.path:$.name+', 'ne&&U.path?U.path:ne&&U.workspace!=="external"?U.filename+" · "+$.name:$.name+')
+patch('S.setAttribute("aria-expanded",String(q))}S.addEventListener', 'S.setAttribute("aria-expanded",String(q)),toolkitSetCreateMenuButton(S,q)}S.addEventListener')
 patch('G.append(fe,de)}return G.append(pe)', 'G.append(fe,de,Frn("eye","Vorschau · "+U.title,()=>toolkitPreview(U)))}return G.append(pe)')
 patch('title:ne.name.replace(qrn,""),folder:m.folder', 'title:re==="external"?ne.name:ne.name.replace(qrn,""),folder:m.folder')
 patch('for(let ne of q.filter(re=>p2(re.name)==="references")){let{importFiles:re}=await Promise.resolve().then(()=>(zZ(),Eye));t("references"),await re([ne])}', '')
 patch('if(q=q.filter(ne=>!["references","home"].includes(p2(ne.name))),!q.length)return;let _=q.map(ne=>({file:ne,workspace:p2(ne.name)})).filter(ne=>Object.hasOwn(r,ne.workspace));', 'if(q=q.filter(ne=>p2(ne.name)!=="home"),!q.length)return;let _=q.map(ne=>({file:ne,workspace:Object.hasOwn(r,p2(ne.name))?p2(ne.name):"external"}));')
 patch('Object.hasOwn(r,ne)&&re instanceof Blob).sort', '(ne==="external"||Object.hasOwn(r,ne))&&re instanceof Blob).sort')
 patch('if(!Object.hasOwn(e,c.workspace)||typeof c.filename', 'if((c.workspace!=="external"&&!Object.hasOwn(e,c.workspace))||typeof c.filename')
+patch('va("home-title").tabIndex=-1;', 'va("home-title").tabIndex=-1;va("home-title").insertAdjacentHTML("afterbegin",_t(Yv.home));va("home-title").firstElementChild?.setAttribute("aria-hidden","true");')
+patch('k.dataset.featureTarget=b,k.textContent=t[b]?.name??"Documents",', 'k.dataset.featureTarget=b,k.innerHTML=_t(Yv[b]),k.firstElementChild?.setAttribute("aria-hidden","true"),k.append(document.createTextNode(t[b]?.name??"Documents")),')
+patch('p7e();})();', 'installToolkitPolish();installToolkitOverviewScenes();p7e();})();')
+patch('wct({goHome:()=>wm("home",{focus:!1})})', 'wct({goHome:()=>wm("home",{focus:!1}),view:()=>({area:_u,overview:Q0?.area}),restore:previous=>previous?.overview?Q0.show(previous.overview):us(previous?.area??"home",{focus:!1})})')
+patch('function us(t,{sourceId:e,annotationId:n,focus:r=!0}={}){if(!Object.hasOwn($k,t))return;', 'function us(t,{sourceId:e,annotationId:n,focus:r=!0}={}){if(!Object.hasOwn($k,t)||toolkitGuardWorkspaceChange(()=>us(t,{sourceId:e,annotationId:n,focus:r})))return;')
+patch('function H(L){d=L,h="recent"', 'function H(L){if(toolkitGuardWorkspaceChange(()=>H(L)))return;d=L,h="recent"')
+patch('function Fm(t,e,n){if(t.nativeWindow)', 'function Fm(t,e,n){if(toolkitGuardWorkspaceChange(()=>Fm(t,e,n)))return;if(t.nativeWindow)')
+patch('async function AL(t){\n  const app = Ls[t];', 'async function AL(t){\n  if(toolkitGuardWorkspaceChange(()=>AL(t)))return;\n  const app = Ls[t];')
+patch('return t.addEventListener("input",s),t.addEventListener("change",s),t.addEventListener("close",()=>{t.removeEventListener("input",s),t.removeEventListener("change",s)},{once:!0}),()=>Id(e,void 0)}function m2', 'const clearDraft=()=>Id(e,void 0);toolkitGuardDraftDialog(t,r,o,clearDraft,e);return t.addEventListener("input",s),t.addEventListener("change",s),t.addEventListener("close",()=>{t.removeEventListener("input",s),t.removeEventListener("change",s)},{once:!0}),clearDraft}function m2')
+patch('u.textContent="Abbrechen",u.addEventListener("click",()=>o.close());let d=document.createElement("button");d.type="submit"', 'u.textContent="Abbrechen",u.setAttribute("data-toolkit-form-cancel",""),u.addEventListener("click",()=>o.close());let d=document.createElement("button");d.type="submit"')
+patch('j0("shortcut-cancel").onclick=()=>n.close()', """toolkitGuardDialog(n,{
+  dirty:()=>VS.some(definition=>l(a,definition)!==l(o,definition)),
+  save:()=>{j0("shortcut-save").click();return !n.open},
+  discard:()=>Id("shortcuts",void 0),
+  closeSelector:"#shortcut-cancel"
+}),j0("shortcut-cancel").onclick=()=>n.close()""")
+patch(r'j0("shortcut-save").onclick=()=>{o=a,Id("shortcuts",void 0),c(),n.close();let p="Tastenk\xFCrzel gespeichert.";try{localStorage.setItem(Dwe,JSON.stringify(o))}catch{p="Tastenk\xFCrzel gelten f\xFCr dieses Fenster."}document.dispatchEvent(new CustomEvent("kulinna:status",{detail:p}))}', """j0("shortcut-save").onclick=()=>{
+  try { localStorage.setItem(Dwe, JSON.stringify(a)); }
+  catch { i.textContent="Tastenkürzel konnten nicht gespeichert werden."; return; }
+  o=a;Id("shortcuts",void 0);c();n.close();
+  document.dispatchEvent(new CustomEvent("kulinna:status",{detail:"Tastenkürzel gespeichert."}));
+}""")
+patch('let z=()=>JSON.stringify([Ca.activeId,Ca.profiles]),N="standards.editor";function H()', """let z=()=>JSON.stringify([Ca.activeId,Ca.profiles]),N="standards.editor";
+let profileAtOpen;
+function profileDraft() {
+  return JSON.stringify([ne(), [...r.querySelectorAll("input,select")].filter(field=>!["saved","preset"].includes(field.name)&&!field.matches("[type=file],#document-profile-source")).map(Cne)]);
+}
+function markProfileSaved(){profileAtOpen=profileDraft();}
+toolkitGuardDialog(n,{
+  dirty:()=>profileDraft()!==profileAtOpen,
+  save:()=>{
+    if(y){r.requestSubmit();return !n.open}
+    if(!me())return false;
+    n.close("save");return true;
+  },
+  discard:()=>Id(N,void 0),
+  closeSelector:"[data-standard-close]"
+});
+function H()""")
+patch('function re(U){Ca=U;let $=!0;try{localStorage.setItem(Pne,JSON.stringify(Ca))}catch{$=!1}return q(),vs.dispatchEvent(new Event("change")),$}', """function re(U,requirePersistent=false){
+  let success=true;
+  try{localStorage.setItem(Pne,JSON.stringify(U))}
+  catch{if(requirePersistent)return false;success=false}
+  Ca=U;q();vs.dispatchEvent(new Event("change"));return success;
+}""")
+patch(',A=Y,$&&(i.name.value=pe.name),P="",B();let fe=re({profiles:de,activeId:U?Y:Ca.activeId});', """;let priorId=A,priorName=i.name.value;
+A=Y;if($)i.name.value=pe.name;
+let fe=re({profiles:de,activeId:U?Y:Ca.activeId},true);
+if(fe){P="";B()}else{A=priorId;i.name.value=priorName}
+""")
+patch('M=z(),Id(N,void 0),U&&fe?n.close():o.textContent=fe?"Profil gespeichert.":"Das Profil gilt in dieser Sitzung. Du kannst es exportieren."}', 'M=z();if(fe){Id(N,void 0);markProfileSaved()}if(U&&fe)n.close();else o.textContent=fe?"Profil gespeichert.":"Das Profil konnte lokal nicht gespeichert werden. Du kannst es exportieren.";return fe}')
+patch('L(L4(N))||_(Y?y.profile??Gn()??N4("neutral"):Gn()??Ca.profiles.at(-1)??N4("kulinna"));', '_(Y?y.profile??Gn()??N4("neutral"):Gn()??Ca.profiles.at(-1)??N4("kulinna"));markProfileSaved();L(L4(N));')
+patch('y&&U&&(_(U),H())', 'y&&U&&(_(U),markProfileSaved(),H())')
+patch('_(Ca.profiles.find(({id:U})=>U===i.saved.value)??N4(i.preset.value)),o.textContent=""', '_(Ca.profiles.find(({id:U})=>U===i.saved.value)??N4(i.preset.value)),markProfileSaved(),o.textContent=""')
+
 start_settings = bundle.index("function wct({goHome:t})")
 end_settings = bundle.index("Hr();for(let t of document.querySelectorAll", start_settings)
 before = bundle[:start_settings]
 prefs = bundle[start_settings:end_settings]
 after = bundle[end_settings:]
-prefs = replace(prefs, 'function m(){if(!n.open){a={...i};for(let g of s)u(g,i[g]);o=Hs(n,"preferences"),n.showModal()}}', '''function closeSettings(focus = true){
-  if(n.hidden)return;
-  n.hidden=true;
-  document.querySelector("#home-workspace .home-content").hidden=false;
-  if(focus)e("home-settings-open").focus({preventScroll:true});
+prefs = replace(prefs, 'function wct({goHome:t})', 'function wct({goHome:t,view,restore})')
+prefs = replace(prefs, 'function m(){if(!n.open){a={...i};for(let g of s)u(g,i[g]);o=Hs(n,"preferences"),n.showModal()}}', '''let priorView;
+let priorTrigger;
+let priorScrollTop = 0;
+const homeWorkspace = e("home-workspace");
+const optionButton = e("toolkit-options");
+function closeSettings(refocus = true, returnToPrevious = true) {
+  if (n.hidden) return;
+  n.hidden = true;
+  toolkitSettingsNavigation = undefined;
+  document.querySelector("#home-workspace .home-content").hidden = false;
+  homeWorkspace.scrollTop = priorScrollTop;
+  toolkitSetSettingsButton(optionButton, false);
+  if (!refocus) return;
+  if (returnToPrevious && (priorView?.area !== "home" || priorView?.overview)) restore(priorView);
+  (priorTrigger?.isConnected && priorTrigger.getClientRects().length ? priorTrigger : optionButton).focus({preventScroll:true});
 }
-function m(){
-  if(!n.hidden)return;
+function m() {
+  if (!n.hidden) {
+    requestSettingsClose();
+    return;
+  }
+  priorView = view();
+  priorTrigger = document.activeElement;
+  priorScrollTop = homeWorkspace.scrollTop;
   t();
-  a={...i};
-  for(let g of s)u(g,i[g]);
+  a = {...i};
+  for (let g of s) u(g,i[g]);
   n.dispatchEvent(new Event("kulinna:settings-open"));
-  document.querySelector("#home-workspace .home-content").hidden=true;
-  n.hidden=false;
+  document.querySelector("#home-workspace .home-content").hidden = true;
+  n.hidden = false;
+  toolkitSettingsNavigation = continueNavigation => {
+    const leave = () => { closeSettings(false); continueNavigation(); };
+    if (requestExit(leave)) return true;
+    closeSettings(false);
+    return false;
+  };
+  homeWorkspace.scrollTop = 0;
+  toolkitSetSettingsButton(optionButton, true);
+  n.dispatchEvent(new Event("kulinna:settings-shown"));
   e("toolkit-preferences-title").focus({preventScroll:true});
 }
-document.addEventListener("kulinna:workspace-changed",()=>closeSettings(false));
-document.addEventListener("kulinna:overview",()=>closeSettings(false));
-e("toolkit-settings-back").onclick=()=>closeSettings();''')
+const dirtySettings = () => s.some(key=>c(key)!==a?.[key]) || Boolean(n.toolkitAppLayoutDraft?.());
+const requestExit = toolkitMenuExit({dirty:dirtySettings,save:saveSettings,name:()=>"Einstellungen"});
+function requestSettingsClose(leave = () => closeSettings()) {
+  if(!requestExit(leave))leave();
+}
+document.addEventListener("keydown", event => {
+  if (n.hidden || event.key !== "Escape" || event.defaultPrevented || document.querySelector("dialog:modal")) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  requestSettingsClose();
+}, {capture:true});
+e("toolkit-settings-back").onclick=()=>requestSettingsClose(()=>closeSettings(true,false));
+e("toolkit-settings-close").onclick=()=>requestSettingsClose();''')
 prefs = replace(prefs, 'if(i={...HY,...JSON.parse(localStorage.getItem(zC))},n.open)', 'if(i={...HY,...JSON.parse(localStorage.getItem(zC))},!n.hidden)')
-prefs = replace(prefs, 'o(),n.close();let b=', 'closeSettings();let b=')
-prefs = prefs.replace('()=>n.close()', '()=>closeSettings()').replace('n.close(),', 'closeSettings(false),')
+original_submit_start=prefs.index('r.addEventListener("submit",async g=>')
+original_submit_end=prefs.index(',p(),e(i.documents===',original_submit_start)
+prefs=prefs[:original_submit_start].removesuffix(",")+";"+'''let savingSettings;
+function saveSettings() {
+  if (savingSettings) return savingSettings;
+  if (!r.reportValidity()) return Promise.resolve(false);
+  const changed = Object.fromEntries(s.filter(key=>c(key)!==a[key]).map(key=>[key,c(key)]));
+  const layout = n.toolkitAppLayoutDraft?.();
+  const persist = () => {
+    const stored = JSON.parse(localStorage.getItem(zC)) ?? i;
+    const updated = {...HY,...stored,...changed};
+    if(layout)updated.appBar={layout};
+    localStorage.setItem(zC,JSON.stringify(updated));
+    i=updated;
+  };
+  const submit = r.querySelector('[type="submit"]');
+  submit.disabled=true;
+  savingSettings=(async()=>{
+    try {
+      if(navigator.locks)await navigator.locks.request(zC,persist);
+      else persist();
+    } catch {
+      e4("Die Einstellungen konnten in diesem Browser nicht gespeichert werden.");
+      return false;
+    }
+    a={...i};
+    n.dispatchEvent(new Event("kulinna:settings-saved"));
+    p();
+    document.dispatchEvent(new CustomEvent("kulinna:status",{detail:"Einstellungen gespeichert."}));
+    return true;
+  })().finally(()=>{savingSettings=undefined;submit.disabled=false});
+  return savingSettings;
+}
+r.addEventListener("submit",async event=>{
+  event.preventDefault();
+  if(await saveSettings())closeSettings();
+});
+e("toolkit-preferences-cancel").addEventListener("click",()=>requestSettingsClose());
+e("toolkit-preferences-standards").addEventListener("click",()=>requestSettingsClose(()=>{
+  closeSettings(false);
+  e("team-standards-open").click();
+}));
+e("toolkit-preferences-tour").addEventListener("click",()=>requestSettingsClose(()=>{
+  closeSettings(false);
+  t();
+  e("home-tour-open").click();
+}));'''+prefs[original_submit_end+1:]
 bundle = before + prefs + after
+patches = os.environ.get("KULINNA_BUILD_PATCHES", "editor overview examples home windows").split()
+for module_name in patches:
+    module_file = root / f"patch-v026-{module_name}.py"
+    apply_patch = runpy.run_path(str(module_file))["apply"]
+    header, bundle = apply_patch(header, bundle)
 (root / "kulinna-toolkit.html").write_text(header + bundle + tail)
-if __import__("os").environ.get("KULINNA_BUILD_CHECK"):
+if os.environ.get("KULINNA_BUILD_CHECK"):
     (root / "updated-bundle.js").write_text(bundle)

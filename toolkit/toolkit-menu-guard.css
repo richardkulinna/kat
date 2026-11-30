@@ -1,0 +1,20 @@
+.toolkit-menu-confirmation {
+  box-sizing: border-box;
+  inline-size: min(29rem, calc(100% - 2rem));
+  max-inline-size: 100%;
+}
+.toolkit-menu-confirmation .dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem;
+}
+.toolkit-menu-confirmation .toolkit-menu-confirmation-button {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+}
+.toolkit-menu-confirmation .toolkit-menu-confirmation-button svg {
+  flex: none;
+  inline-size: 1rem;
+  block-size: 1rem;
+}

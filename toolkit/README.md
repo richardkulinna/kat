@@ -1,15 +1,14 @@
-# Kulinna Toolkit 0.22.0 · Browser
+# Kulinna Toolkit 0.26.0
 
-Das Toolkit lässt sich direkt im Browser öffnen. Die eigenständige HTML-Datei liegt unter `toolkit/releases/v0.22.0` im Quellarchiv des GitHub-Releases. [Toolkit öffnen](https://tools.kulinna.art/toolkit/studio/) · [GitHub-Release](https://github.com/richardkulinna/kat/releases/tag/toolkit-v0.22.0)
+Das Toolkit ist im Browser und als Windows-x64-Setup verfügbar. [Im Browser öffnen](https://tools.kulinna.art/toolkit/studio/) · [Downloads](https://tools.kulinna.art/toolkit/updates/)
 
 ## Änderungen
 
-- Documents enthält alle Arbeitsbereiche und die Einstellungen. Die App-Leiste lässt sich anpassen. Design, Motion und Rechnungen sind zunächst ungepinnt.
-- Die Dokumentbibliothek nimmt auch externe Dateien auf. Sie speichert eine lokale Kopie, die sich in Ordnern organisieren und wieder herunterladen lässt. Der Papierkorb bietet Vorschau und Wiederherstellung für 30 Tage. Abgelaufene Einträge werden beim nächsten Öffnen der App entfernt.
-- Beim Schließen eines geänderten Dokuments stehen Speichern und Verwerfen zur Wahl. Leere neue Dokumente werden entfernt. Write erzeugt beim Schließen keinen zusätzlichen leeren Tab.
-- Rechnungen speichert Entwürfe, die ausgestellte PDF-Fassung und den Zahlungsverlauf lokal. Teilzahlungen können bestätigt werden. Das Archiv lässt sich sichern und in einem Browserprofil wiederherstellen.
-
-Die Browser-Ausgabe erstellt gewöhnliche PDFs. Die lokale Ablage wurde nicht auf GoBD-Konformität geprüft. Der unterstützte Berichtigungsablauf gilt für Rechnungen ohne erfassten Zahlungseingang.
+- Dark Mode ist die Voreinstellung. Buttons folgen dem Mauszeiger als Ganzes. Editorleisten lassen sich einklappen.
+- Die App-Startseiten zeigen eigene Ring-Tunnel, Vorlagen und je drei bearbeitbare Funktionsbeispiele. Documents zeigt Dateiendungen, Status und Speicherorte. Dazu kommen die App-Vorschauen, Rechnungen, Datenschutz und Credits.
+- Code startet mit Zeilenumbruch. Schrift und Tabweite stehen unter „Formatierung“. Die Dokumentleiste hält beim schnellen Schließen die Tab-Breiten vorübergehend fest. `Strg+W` schließt das aktuelle Dokument im Windows-Toolkit.
+- Rechnungen lassen sich als `.krech` öffnen und speichern. Die Vorlagen enthalten Muster für Rechnungen und Kunden. Die Medienbibliothek hat vier Ansichten.
+- Die Windows-Version nutzt den UI-Updatekanal `v8`. Bei passenden Updates lädt sie das UI-Paket. Bei einem Wechsel des nativen Kanals bietet sie das Setup an.
 
 ## Build
 
@@ -17,6 +16,6 @@ Die Browser-Ausgabe erstellt gewöhnliche PDFs. Die lokale Ablage wurde nicht au
 python3 toolkit/build-toolkit.py
 ```
 
-Das Skript baut `toolkit/kulinna-toolkit.html` aus dem veröffentlichten Stand 0.21.1 und den hier enthaltenen Erweiterungen. Es prüft die SHA-256-Prüfsumme der Basis. Eine bereits heruntergeladene Basisdatei kann als `toolkit/published.html` bereitliegen. Die KAT-Builds verwenden weiterhin ihre vorhandenen Einstiegspunkte.
+Das Skript baut `toolkit/kulinna-toolkit.html` aus dem veröffentlichten Stand 0.21.1 und den Toolkit-Erweiterungen. Es prüft die SHA-256-Prüfsumme der Basis. Eine bereits heruntergeladene Basisdatei kann als `toolkit/published.html` bereitliegen.
 
-Der Browser-Studio-Pfad auf Cloudflare bevorzugt den neueren Browserstand. `cloudflare-browser-release.mjs` enthält die Änderung am bestehenden Toolkit-Routing. Der separate Windows-Updatekanal wird weiter aus seiner eigenen Versionsdatei bedient.
+`toolkit/cloudflare-browser-release.mjs` enthält die Änderungen am Toolkit-Routing für Browser, Windows-Downloads und native Updates. Das Toolkit nutzt dieselben persistenten Profile in Browser und Desktop wie in früheren Versionen.

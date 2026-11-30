@@ -1,0 +1,205 @@
+"""Windows file commands and bridge additions for the existing Toolkit bundle."""
+
+import re
+
+
+def replace_one(source, old, new):
+    if source.count(old) != 1:
+        raise ValueError(f"Expected a single Windows integration anchor: {old[:100]}")
+    return source.replace(old, new, 1)
+
+
+SAVE = '''async function ad({workspace,id,title,formats,defaultFormat,mode}) {
+  const format = defaultFormat ?? Object.keys(formats)[0];
+  const bytes = async chosen => {
+    const data = await formats[chosen].write();
+    return data instanceof Blob ? data : new Blob([data], {type: formats[chosen].type});
+  };
+  if (ghe) return null;
+  ghe = true;
+  try {
+    if (mode === "copy") {
+      const blob = await bytes(format);
+      const filename = P8(title, format);
+      const result = eh && toolkitDownloadsDirectory
+        ? await xhe(blob, filename, "downloads")
+        : {filename: Jf(blob, filename)};
+      if (result) vhe("Kopie „" + result.filename + "“ gespeichert.");
+      return null;
+    }
+    if (!WP()) return {format, filename: Jf(await bytes(format), P8(title,format))};
+
+    const key = SNe(workspace,id);
+    const previous = id ? await Br("documents",key).catch(()=>null) : null;
+    const location = id ? yhe.get(key) ?? await Br("fileLocations",key).catch(()=>null) ?? previous : null;
+    const fileId = location?.nativeFileId;
+    const extension = location?.filename ? whe(location.filename) : "";
+    const sameFormat = mode !== "save-as" && Object.hasOwn(formats,extension);
+    const inPlace = eh && fileId && sameFormat;
+    const localInPlace = !eh && sameFormat && previous?.blob instanceof Blob &&
+      (location.destination === "library" || !location.destination && !location.nativeFileId && !location.path);
+    const destinations = FU();
+    const changeDestination = (input, select) => {
+      if (!eh) {
+        const local = [...select.options].find(option => option.value === "library");
+        local.disabled = !p2("Datei."+input.value);
+        if (local.disabled) select.value = "browser";
+      }
+    };
+    const choice = (inPlace || localInPlace) ? {format:extension, destination:inPlace ? "existing" : "library"} : await Kt(
+      mode === "save-as" ? "Speicherort ändern" : "In Documents speichern",
+      [{name:"title", label:"Dateiname", value:title, required:true, maxLength:180},
+       {name:"format", label:"Format", value:format,
+        options:Object.entries(formats).map(([key,value])=>({value:key,label:value.label+" (."+key+")"})),
+        prepare:input=>input.addEventListener("change",()=>changeDestination(input,input.form.elements.destination))},
+       {name:"destination", label:"Speicherort", value:mode === "save-as" && eh ? "file" : "library",
+        options:destinations}],
+      "Speichern"
+    );
+    if (!choice || !Object.hasOwn(formats,choice.format)) return null;
+    const chosen = choice.format;
+    const blob = await bytes(chosen);
+    const saved = await xhe(blob, (inPlace || localInPlace) ? location.filename : P8(choice.title,chosen), choice.destination, fileId);
+    if (!saved) return null;
+    const documentFile = id && (chosen === format || formats[chosen].document === true || inPlace || localInPlace || mode === "save-as");
+    if (documentFile || !eh && choice.destination === "library") {
+      const entryKey = documentFile ? key : $e();
+      const stored = documentFile && previous;
+      const entry = {
+        id:entryKey, workspace:documentFile?workspace:p2(saved.filename), blob, folder:stored?.folder??"",
+        filename:saved.filename, title:saved.filename.slice(0,-(chosen.length+1)), modified:saved.modified,
+        nativeFileId:saved.id, path:saved.path, destination:inPlace ? stored?.destination ?? "file" : choice.destination, documentId:documentFile?id:void 0
+      };
+      if (documentFile) yhe.set(key,entry);
+      try {
+        await dr([{table:"documents",key:entryKey,value:entry},
+          ...(eh&&documentFile?[{table:"fileLocations",key,value:{nativeFileId:saved.id,path:saved.path,filename:saved.filename}}]:[])]);
+        document.dispatchEvent(new Event("kulinna:archive-changed"));
+      } catch (error) {
+        if (!eh && choice.destination === "library") throw error;
+        vhe(eh ? "Datei gespeichert. Öffne sie bei Bedarf über Documents → Downloads." : "Datei heruntergeladen. Die lokale Ablage ist nicht verfügbar.");
+      }
+    }
+    return {format:chosen,filename:saved.filename,inPlace:!!(inPlace || localInPlace)};
+  } catch (error) {
+    vhe("Speichern fehlgeschlagen. " + error.message);
+    return null;
+  } finally { ghe = false; }
+}
+let toolkitDownloadsDirectory = false;
+'''
+
+
+COMMANDS = {
+    'writer': ('#writer-file [data-cmd="save"]', 'utn'),
+    'slides': ('#slides-save', 'toolkitSaveSlides'),
+    'data': ('#data-save', 'cst'),
+    'design': ('#design-save', '_st'),
+    'motion': ('#motion-save', 'Ynn'),
+    'pdf': ('#pdf-save', 'Prn'),
+    'text': ('#save-document', '(mode)=>nt&&GZt(nt,false,mode)'),
+}
+
+
+def apply(header, bundle):
+    begin = bundle.index('async function ad({workspace:')
+    end = bundle.index('var ONe,HCt,eh,ghe,', begin)
+    bundle = bundle[:begin] + SAVE + bundle[end:]
+    bundle = replace_one(bundle, 't.files===!0&&(eh=!0,', 't.files===!0&&(eh=!0,toolkitDownloadsDirectory=t.downloads===true,')
+    bundle = replace_one(bundle, 'async function GZt(t,e){', 'async function GZt(t,e,mode){')
+    for workspace, (_, handler) in COMMANDS.items():
+        if workspace not in {'slides', 'text'}:
+            bundle = replace_one(bundle, f'async function {handler}(){{', f'async function {handler}(mode){{')
+        if workspace != 'slides':
+            bundle, count = re.subn(rf'ad\(\{{workspace:"{workspace}",id:', f'ad({{mode,workspace:"{workspace}",id:', bundle, count=1)
+            if not count:
+                raise ValueError(f'Missing {workspace} save command')
+
+    anchors = {
+        'writer': ('document.addEventListener("keydown",dtn)', 'utn'),
+        'data': ('Me("save").addEventListener("click",cst)', 'cst'),
+        'design': ('"design-save":_st', '_st'),
+        'motion': ('e("save",Ynn)', 'Ynn'),
+        'pdf': ('r("pdf-save",Prn)', 'Prn'),
+        'text': ('ant.addEventListener("click",()=>Ove(nt))', 'mode=>nt&&GZt(nt,false,mode)'),
+    }
+    for workspace, (anchor, action) in anchors.items():
+        register = f'toolkitSaveCommands.set("{workspace}",{action})'
+        if workspace == 'design':
+            replacement = anchor.replace('_st', f'({register},_st)')
+        else:
+            replacement = f'{register},{anchor}'
+        bundle = replace_one(bundle, anchor, replacement)
+
+    begin = bundle.index('t("slides-save",async()=>{')
+    end = bundle.index(',t("slides-view-zoom-out",', begin)
+    slides = bundle[begin+len('t("slides-save",async()=>'):end-1]
+    slides = replace_one(slides, 'ad({workspace:"slides",', 'ad({mode,workspace:"slides",')
+    command = 'async mode=>' + slides
+    bundle = bundle[:begin] + f'toolkitSaveCommands.set("slides",{command}),t("slides-save",toolkitSaveCommands.get("slides"))' + bundle[end:]
+    bundle = '\nconst toolkitSaveCommands = new Map();\n' + bundle
+    bundle = replace_one(bundle, 'else await t[h.workspace].openFile(p)!==!1&&r(h.workspace,{focus:!1})', '''else if(await t[h.workspace].openFile(p)!==!1){
+      const active=t[h.workspace].documents?.().find(record=>record.active);
+      if(active?.id&&h.file?.id)await MNe(h.workspace,active.id,h.file).catch(()=>{});
+      r(h.workspace,{focus:!1});
+    }''')
+    bundle = replace_one(bundle, 'document.documentElement.toggleAttribute("data-desktop-caption",!a.fullscreen)',
+        'document.documentElement.toggleAttribute("data-desktop-caption",!a.fullscreen),document.documentElement.toggleAttribute("data-desktop-maximized",a.maximized&&!a.fullscreen)')
+    styles = """
+      :root[data-desktop-maximized] .workspace-header { padding-block-start: 0; padding-block-end: 0; }
+      :root[data-desktop-maximized] .workspace-header .studio-utilities { align-self: stretch; }
+      :root[data-desktop-maximized] .desktop-caption-buttons { align-self: stretch; align-items: stretch; }
+      :root[data-desktop-maximized] .desktop-caption-buttons button {
+        height: auto; min-height: var(--chrome-button-height); border-radius: 0;
+        translate: none !important; transform: none !important;
+      }
+      .toolkit-native-focus-pulse {
+        position: fixed; inset: 0; z-index: 9999; pointer-events: none;
+        outline: 2px solid var(--workspace-ink, #83aaff); outline-offset: -2px;
+      }
+    """
+    header = replace_one(header, '</head>', '<style>' + styles + '</style></head>')
+    header = replace_one(header, 'id="save-document" type="button" data-ui-icon="download" title="Dokument herunterladen (Strg+S)"',
+        'id="save-document" type="button" data-ui-icon="save" title="Speichern (Strg+S)"')
+    header = replace_one(header, 'data-pdf-needs-document disabled>Bearbeitbares Projekt sichern</button>', 'data-pdf-needs-document disabled>Speichern</button>')
+    for workspace, (selector, _) in COMMANDS.items():
+        if workspace == 'writer':
+            tag = re.compile(r'<button\b[^>]*\bdata-cmd="save"[^>]*>.*?</button>', re.DOTALL)
+        else:
+            identifier = selector[1:]
+            tag = re.compile(rf'<button\b[^>]*\bid="{identifier}"[^>]*>.*?</button>', re.DOTALL)
+        def add_buttons(match):
+            return match.group() + (
+                f'\n      <button type="button" data-toolkit-save="{workspace}" data-save-mode="save-as" data-ui-icon="folder-open">Speicherort ändern</button>'
+                f'\n      <button type="button" data-toolkit-save="{workspace}" data-save-mode="copy" data-ui-icon="download">Kopie speichern</button>'
+            )
+        header, count = tag.subn(add_buttons, header)
+        if count != 1:
+            raise ValueError(f'Missing unique save buttons for {workspace}')
+    mapping = ',\n'.join(f'{workspace}:{selector!r}' for workspace,(selector,_) in COMMANDS.items())
+    bundle += '''\nfor (const [workspace,selector] of Object.entries({''' + mapping + '''})) {
+  const original = document.querySelector(selector);
+  const alternatives = document.querySelectorAll(`[data-toolkit-save="${workspace}"]`);
+  for (const button of alternatives) button.addEventListener("click",()=>toolkitSaveCommands.get(workspace)?.(button.dataset.saveMode));
+  if (original) {
+    const update = () => { for (const button of alternatives) button.disabled = original.disabled; };
+    new MutationObserver(update).observe(original,{attributes:true,attributeFilter:["disabled"]});
+    update();
+  }
+}
+'''
+    bundle += """
+if (window.chrome?.webview && location.origin === "https://toolkit.kulinna.invalid") {
+  window.chrome.webview.addEventListener("message", ({data}) => {
+    if (data?.type !== "kulinna.focus") return;
+    document.querySelector(".toolkit-native-focus-pulse")?.remove();
+    const pulse = document.createElement("div");
+    pulse.className = "toolkit-native-focus-pulse";
+    pulse.setAttribute("aria-hidden", "true");
+    document.body.append(pulse);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) setTimeout(()=>pulse.remove(), 220);
+    else pulse.animate([{opacity:.95}, {opacity:0}], {duration:420,easing:"ease-out"}).finished.then(()=>pulse.remove());
+  });
+}
+"""
+    return header, bundle

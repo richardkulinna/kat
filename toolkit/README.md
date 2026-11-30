@@ -1,6 +1,6 @@
 # Kulinna Toolkit 0.22.0 · Browser
 
-Das Toolkit lässt sich direkt im Browser öffnen. Die eigenständige HTML-Datei gibt es im GitHub-Release. [Toolkit öffnen](https://tools.kulinna.art/toolkit/studio/) · [GitHub-Release](https://github.com/richardkulinna/kat/releases/tag/toolkit-v0.22.0)
+Das Toolkit lässt sich direkt im Browser öffnen. Die eigenständige HTML-Datei liegt unter `toolkit/releases/v0.22.0` im Quellarchiv des GitHub-Releases. [Toolkit öffnen](https://tools.kulinna.art/toolkit/studio/) · [GitHub-Release](https://github.com/richardkulinna/kat/releases/tag/toolkit-v0.22.0)
 
 ## Änderungen
 
@@ -18,3 +18,5 @@ python3 toolkit/build-toolkit.py
 ```
 
 Das Skript baut `toolkit/kulinna-toolkit.html` aus dem veröffentlichten Stand 0.21.1 und den hier enthaltenen Erweiterungen. Es prüft die SHA-256-Prüfsumme der Basis. Eine bereits heruntergeladene Basisdatei kann als `toolkit/published.html` bereitliegen. Die KAT-Builds verwenden weiterhin ihre vorhandenen Einstiegspunkte.
+
+Der Browser-Studio-Pfad auf Cloudflare bevorzugt den neueren Browserstand. `cloudflare-browser-release.mjs` enthält die Änderung am bestehenden Toolkit-Routing. Der separate Windows-Updatekanal wird weiter aus seiner eigenen Versionsdatei bedient.

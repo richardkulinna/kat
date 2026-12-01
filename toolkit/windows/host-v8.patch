@@ -135,7 +135,7 @@
  					}
 --- a/host48/Kulinna.Toolkit.Host/SuiteWindow.cs
 +++ b/host48/Kulinna.Toolkit.Host/SuiteWindow.cs
-@@ -12,6 +12,8 @@
+@@ -12,8 +12,11 @@
  using System.Web.Script.Serialization;
  using System.Windows;
  using System.Windows.Input;
@@ -143,8 +143,11 @@
 +using System.Windows.Automation;
  using System.Windows.Interop;
  using System.Windows.Media;
++using Brush = System.Windows.Media.Brush;
  using System.Windows.Media.Imaging;
-@@ -35,7 +37,8 @@
+ using System.Windows.Shell;
+ using Kulinna.Toolkit.Explorer;
+@@ -35,7 +38,8 @@
  		["motion"] = "motion",
  		["pdf"] = "pdf",
  		["text"] = "code",
@@ -154,29 +157,112 @@
  	};
  
  	private static readonly JavaScriptSerializer Json = new JavaScriptSerializer
-@@ -108,6 +111,35 @@
- 	};
+@@ -109,7 +113,119 @@
  
  	private string captionWorkspace = "";
-+
+ 
+-	internal SuiteWindow(string workspace, bool audience = false, string? instanceId = null)
 +	private readonly Thickness windowedResizeBorder;
 +	private Grid? startupSkeleton;
 +
-+	private Grid CreateStartupSkeleton()
++	private static Grid CreateStartupSkeleton(string area)
 +	{
 +		var layout = new Grid { IsHitTestVisible = false };
-+		var skeleton = new StackPanel { Width = 260, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
-+		for (int index = 0; index < 3; index++)
-+		{
-+			var block = new Border {
-+				Height = index == 0 ? 56 : 14, Width = index == 0 ? 56 : index == 1 ? 180 : 130,
-+				CornerRadius = new CornerRadius(index == 0 ? 14 : 7), Margin = new Thickness(0, 0, 0, 14),
-+				Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(36, 44, 58))
-+			};
-+			skeleton.Children.Add(block);
-+		}
-+		layout.Children.Add(skeleton);
 +		AutomationProperties.SetName(layout, "Kulinna Toolkit wird geladen");
++		Brush toolbar = new SolidColorBrush(System.Windows.Media.Color.FromRgb(32, 36, 40));
++		Brush sheet = new SolidColorBrush(System.Windows.Media.Color.FromRgb(27, 35, 47));
++		Brush block = new SolidColorBrush(System.Windows.Media.Color.FromRgb(45, 54, 65));
++		int accent = area == "invoice" ? 0xFBA529 : area == "home" ? 0xFB0C7F : TaskbarIdentity.CaptionRgb(area);
++		Brush hint = new SolidColorBrush(System.Windows.Media.Color.FromArgb(86, (byte)(accent >> 16), (byte)(accent >> 8), (byte)accent));
++
++		Border Placeholder(double height, double width = double.NaN, Brush? fill = null)
++		{
++			return new Border {
++				Height = height, Width = width, Background = fill ?? block,
++				CornerRadius = new CornerRadius(5), Margin = new Thickness(0, 0, 8, 8),
++				HorizontalAlignment = double.IsNaN(width) ? HorizontalAlignment.Stretch : HorizontalAlignment.Left,
++			};
++		}
++
++		StackPanel Lines(int count, double height, bool markFirst = false)
++		{
++			var lines = new StackPanel();
++			for (int index = 0; index < count; index++)
++				lines.Children.Add(Placeholder(height, fill: markFirst && index == 0 ? hint : block));
++			return lines;
++		}
++
++		Border Surface(UIElement child)
++		{
++			return new Border { Child = child, Background = sheet, CornerRadius = new CornerRadius(8),
++				Margin = new Thickness(0, 0, 12, 0), Padding = new Thickness(14) };
++		}
++
++		void Bar(double height, int controls)
++		{
++			var items = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(16, 8, 0, 0) };
++			for (int index = 0; index < controls; index++)
++				items.Children.Add(Placeholder(13, index == 0 ? 70 : 36, index == 0 ? hint : block));
++			var chrome = new Border { Background = toolbar, Child = items };
++			Grid.SetRow(chrome, layout.RowDefinitions.Count);
++			layout.RowDefinitions.Add(new RowDefinition { Height = new GridLength(height) });
++			layout.Children.Add(chrome);
++		}
++
++		Bar(43, 6);
++		Bar(34, 4);
++		layout.RowDefinitions.Add(new RowDefinition());
++		var workspaceBody = new Grid { Margin = new Thickness(18, 18, 12, 18) };
++		Grid.SetRow(workspaceBody, 2);
++		layout.Children.Add(workspaceBody);
++		void Panel(UIElement child, double weight)
++		{
++			Grid.SetColumn(child, workspaceBody.ColumnDefinitions.Count);
++			workspaceBody.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(weight, GridUnitType.Star) });
++			workspaceBody.Children.Add(child);
++		}
++
++		switch (area)
++		{
++			case "home":
++				Panel(Surface(Lines(10, 19, true)), 0.85);
++				Panel(Surface(Lines(8, 27, true)), 2.9);
++				break;
++			case "slides":
++			case "pdf":
++				Panel(Surface(Lines(4, 60, true)), 0.65);
++				Panel(Surface(Lines(5, 23, true)), 2.9);
++				break;
++			case "design":
++			case "invoice":
++			case "references":
++				Panel(Surface(Lines(8, 25, true)), 2.9);
++				Panel(Surface(Lines(6, 18, true)), 0.9);
++				break;
++			case "motion":
++				var timeline = new DockPanel { LastChildFill = true };
++				var tracks = Surface(Lines(4, 17, true));
++				DockPanel.SetDock(tracks, Dock.Bottom);
++				timeline.Children.Add(tracks);
++				timeline.Children.Add(Surface(Placeholder(92, fill: hint)));
++				Panel(timeline, 1);
++				break;
++			case "data":
++				for (int column = 0; column < 5; column++) Panel(Surface(Lines(13, 14, true)), 1);
++				break;
++			case "text":
++				var code = Lines(13, 10, true);
++				for (int line = 0; line < code.Children.Count; line++)
++					((FrameworkElement)code.Children[line]).Margin = new Thickness(14 * (line % 4), 0, 24 * (line % 5), 10);
++				Panel(Surface(code), 1);
++				break;
++			default:
++				var page = Surface(Lines(11, 12, true));
++				page.MaxWidth = 720;
++				page.Padding = new Thickness(30, 34, 30, 20);
++				Panel(page, 1);
++				break;
++		}
 +		return layout;
 +	}
 +
@@ -187,10 +273,12 @@
 +		startupSkeleton.Visibility = Visibility.Collapsed;
 +	}
 +
- 
- 	internal SuiteWindow(string workspace, bool audience = false, string? instanceId = null)
++
++	internal SuiteWindow(string workspace, bool audience = false, string? instanceId = null, string? startupArea = null)
  	{
-@@ -127,13 +159,20 @@
+ 		SuiteWindow suiteWindow = this;
+ 		this.workspace = workspace;
+@@ -127,13 +243,20 @@
  		visibleState = base.WindowState;
  		base.WindowStartupLocation = WindowStartupLocation.CenterScreen;
  		base.ShowInTaskbar = true;
@@ -207,8 +295,8 @@
 +			base.Content = view;
 +		else
 +		{
-+			var contents = new Grid();
-+			startupSkeleton = CreateStartupSkeleton();
++			var contents = new Grid { UseLayoutRounding = true };
++			startupSkeleton = CreateStartupSkeleton(startupArea ?? workspace);
 +			view.Visibility = Visibility.Hidden;
 +			contents.Children.Add(startupSkeleton);
 +			contents.Children.Add(view);
@@ -217,7 +305,7 @@
  		ApplyIcon();
  		base.SourceInitialized += delegate
  		{
-@@ -207,6 +246,8 @@
+@@ -207,6 +330,8 @@
  		core.Settings.AreHostObjectsAllowed = false;
  		core.Settings.IsWebMessageEnabled = !audience;
  		core.Settings.IsStatusBarEnabled = false;
@@ -226,7 +314,7 @@
  		core.AddWebResourceRequestedFilter("https://toolkit.kulinna.invalid/*", CoreWebView2WebResourceContext.All);
  		core.WebResourceRequested += delegate(object _, CoreWebView2WebResourceRequestedEventArgs args)
  		{
-@@ -268,6 +309,12 @@
+@@ -268,6 +393,12 @@
  			};
  			files = new DocumentFiles(this, core);
  			core.WebMessageReceived += WebMessage;
@@ -239,7 +327,7 @@
  			SystemEvents.DisplaySettingsChanged += DisplaysChanged;
  			return;
  		}
-@@ -488,11 +535,13 @@
+@@ -488,11 +619,13 @@
  					if (text == "kulinna.ready")
  					{
  						ready = true;
@@ -254,7 +342,7 @@
  						});
  						PublishWindows();
  						while (pending.Count > 0)
-@@ -596,13 +645,16 @@
+@@ -596,13 +729,16 @@
  				{
  					break;
  				}
@@ -274,7 +362,16 @@
  					}
  					suiteWindow4.Send(new
  					{
-@@ -861,7 +913,8 @@
+@@ -774,7 +910,7 @@
+ 
+ 	private static async Task OpenModule(string area, object? command = null, bool background = false, string? instanceId = null)
+ 	{
+-		SuiteWindow child = new SuiteWindow(area, audience: false, instanceId)
++		SuiteWindow child = new SuiteWindow(area, audience: false, instanceId, command is ExplorerLaunch explorerFile ? explorerFile.Area : area)
+ 		{
+ 			ShowActivated = !background
+ 		};
+@@ -861,7 +997,8 @@
  				view.CoreWebView2.PostWebMessageAsJson(Json.Serialize(new
  				{
  					type = "kulinna.explorer-file",
@@ -284,7 +381,7 @@
  				}), new List<object> { item });
  				return;
  			}
-@@ -874,14 +927,14 @@
+@@ -874,14 +1011,14 @@
  		view.CoreWebView2.PostWebMessageAsJson(Json.Serialize(message));
  	}
  
@@ -306,7 +403,7 @@
  	}
  
  	private void ApplyCaptionColor(string area)
-@@ -945,13 +998,16 @@
+@@ -945,13 +1082,16 @@
  		{
  			view.Margin = new Thickness(0.0);
  		}
@@ -332,7 +429,31 @@
  
 --- a/host48/Kulinna.Toolkit.Host/UpdateService.cs
 +++ b/host48/Kulinna.Toolkit.Host/UpdateService.cs
-@@ -91,13 +91,18 @@
+@@ -3,6 +3,7 @@
+ using System.IO;
+ using System.IO.Compression;
+ using System.Linq;
++using System.Net;
+ using System.Net.Http;
+ using System.Runtime.InteropServices;
+ using System.Runtime.Serialization;
+@@ -18,6 +19,15 @@
+ 
+ internal sealed class UpdateService
+ {
++	private static readonly Uri ManualReleaseUrl = new Uri("https://tools.kulinna.art/toolkit/updates/windows.json");
++
++	[DataContract]
++	private sealed class ManualRelease
++	{
++		[DataMember]
++		public string version = "";
++	}
++
+ 	[DataContract]
+ 	private sealed class GithubRelease
+ 	{
+@@ -91,13 +101,18 @@
  
  		public string SetupName => "Kulinna-Toolkit-" + Version?.ToString() + "-Setup-win-x64.exe";
  
@@ -358,7 +479,7 @@
  	}
  
  	private sealed class FeedResult
-@@ -117,7 +122,7 @@
+@@ -117,7 +132,7 @@
  
  	internal const string Repository = "richardkulinna/kulinna-toolkit";
  
@@ -367,7 +488,7 @@
  
  	internal const string ToolsFeed = "https://tools.kulinna.art/toolkit/updates/latest.json";
  
-@@ -245,7 +250,7 @@
+@@ -245,7 +260,7 @@
  		{
  			if (target.Host == "github.com")
  			{
@@ -376,8 +497,43 @@
  			}
  			return false;
  		}
-@@ -339,24 +344,10 @@
+@@ -337,26 +352,45 @@
+ 		}
+ 	}
  
++	private async Task<Version?> FetchManualVersion(CancellationToken token)
++	{
++		using var limit = CancellationTokenSource.CreateLinkedTokenSource(token);
++		limit.CancelAfter(TimeSpan.FromSeconds(7));
++		try
++		{
++			// The production client has redirects disabled. The response itself must also
++			// originate at this exact first-party URI and contains no downloadable asset.
++			using var response = await Client.GetAsync(ManualReleaseUrl, HttpCompletionOption.ResponseHeadersRead, limit.Token);
++			if (response.StatusCode != HttpStatusCode.OK || response.RequestMessage?.RequestUri != ManualReleaseUrl ||
++				!string.Equals(response.Content?.Headers.ContentType?.MediaType, "application/json", StringComparison.OrdinalIgnoreCase))
++				return null;
++
++			using var json = new MemoryStream();
++			using var input = await response.Content.ReadAsStreamAsync();
++			await CopyLimited(input, json, 4096, limit.Token);
++			json.Position = 0;
++			string version = ReadJson<ManualRelease>(json).version;
++			return Version.TryParse(version, out var candidate) && candidate.Revision == -1 &&
++				candidate.Build >= 0 && candidate.Major <= 65535 && candidate.Minor <= 65535 && candidate.Build <= 65535 &&
++				candidate.ToString() == version ? candidate : null;
++		}
++		catch (OperationCanceledException) when (!token.IsCancellationRequested)
++		{
++			return null;
++		}
++		catch (Exception error) when (error is HttpRequestException || error is IOException ||
++			error is InvalidDataException || error is SerializationException || error is XmlException)
++		{
++			return null;
++		}
++	}
++
  	private async Task<FeedResult> GithubFeed(CancellationToken token)
  	{
 -		FeedResult manifest = await FetchFeed("https://github.com/richardkulinna/kulinna-toolkit/releases/latest/download/kulinna-update.json", token);
@@ -405,7 +561,7 @@
  	}
  
  	private static Release Combine(Release preferred, Release secondary)
-@@ -403,8 +394,9 @@
+@@ -403,8 +437,9 @@
  		await CopyLimited(input, bytes, 1048576, token);
  		bytes.Position = 0L;
  		GithubRelease githubRelease = ReadJson<GithubRelease>(bytes);
@@ -417,7 +573,7 @@
  		{
  			throw new InvalidDataException("GitHub meldet keine stabile Version.");
  		}
-@@ -412,11 +404,11 @@
+@@ -412,11 +447,11 @@
  		{
  			Version = ParseVersion(tag_name.Substring(1))
  		};
@@ -431,7 +587,7 @@
  			{
  				throw new InvalidDataException("Das Update-Paket hat keinen gültigen Größen- oder Prüfsummennachweis.");
  			}
-@@ -428,7 +420,7 @@
+@@ -428,7 +463,7 @@
  		if (array.Length == 1)
  		{
  			Asset asset2 = array[0];
@@ -440,7 +596,7 @@
  			{
  				release.Setup = asset2;
  			}
-@@ -475,7 +467,7 @@
+@@ -475,7 +510,7 @@
  		using (HttpResponseMessage response = await GetTrusted(url, token))
  		{
  			int statusCode = (int)response.StatusCode;
@@ -449,7 +605,7 @@
  			{
  				throw new AssetUnavailableException(statusCode);
  			}
-@@ -496,6 +488,25 @@
+@@ -496,6 +531,25 @@
  		{
  			throw new InvalidDataException("Die Prüfsumme des Downloads stimmt nicht. Bitte erneut versuchen.");
  		}
@@ -475,7 +631,7 @@
  	}
  
  	private async Task Install(Release release, CancellationToken token)
-@@ -507,14 +518,8 @@
+@@ -507,14 +561,8 @@
  		try
  		{
  			string archive = Path.Combine(temp, "download.gz");
@@ -492,7 +648,7 @@
  			string html = Path.Combine(temp, "index.html");
  			using (FileStream compressed = File.OpenRead(archive))
  			{
-@@ -628,16 +633,8 @@
+@@ -628,16 +676,8 @@
  		string temp = Path.Combine(text, Guid.NewGuid().ToString("N") + ".part");
  		try
  		{
@@ -511,6 +667,119 @@
  			markDownload(temp, origin);
  			if (!marked(temp))
  			{
+@@ -687,56 +727,67 @@
+ 			{
+ 				stagedOnCheck = selected;
+ 			}
+-			Release release = ((!(action == "show-setup") || !(savedSetup?.Version.ToString() == request.version)) ? (await Latest(timeout.Token)) : savedSetup);
+-			Release release2 = release;
+-			version = release2.Version.ToString();
+-			if (prepared && selected >= release2.Version)
+-			{
+-				version = selected.ToString();
+-				state = "staged";
+-			}
+-			else if (release2.Version <= running)
+-			{
+-				state = "current";
+-			}
+-			else if (!release2.Compatible)
+-			{
+-				if (release2.Setup == null)
+-				{
+-					state = "host";
+-				}
+-				else if (action == "download-setup" && request.version == version)
+-				{
+-					await SaveSetup(release2, timeout.Token);
+-					savedSetup = release2;
+-					state = "setup-saved";
+-				}
+-				else if (ValidSetup(release2))
+-				{
+-					savedSetup = release2;
+-					if (action == "show-setup" && request.version == version)
++			Version? manualVersion = action == "check" ? await FetchManualVersion(timeout.Token) : null;
++			if (manualVersion != null)
++			{
++				Version local = prepared ? selected : running;
++				bool newer = manualVersion > local;
++				version = (newer ? manualVersion : local).ToString();
++				state = newer ? "manual-available" : prepared ? "staged" : "current";
++			}
++			else
++			{
++				Release release = ((!(action == "show-setup") || !(savedSetup?.Version.ToString() == request.version)) ? (await Latest(timeout.Token)) : savedSetup);
++				Release release2 = release;
++				version = release2.Version.ToString();
++				if (prepared && selected >= release2.Version)
++				{
++					version = selected.ToString();
++					state = "staged";
++				}
++				else if (release2.Version <= running)
++				{
++					state = "current";
++				}
++				else if (!release2.Compatible)
++				{
++					if (release2.Setup == null)
+ 					{
+-						reveal(SetupPath(release2));
++						state = "host";
+ 					}
+-					state = "setup-saved";
++					else if (action == "download-setup" && request.version == version)
++					{
++						await SaveSetup(release2, timeout.Token);
++						savedSetup = release2;
++						state = "setup-saved";
++					}
++					else if (ValidSetup(release2))
++					{
++						savedSetup = release2;
++						if (action == "show-setup" && request.version == version)
++						{
++							reveal(SetupPath(release2));
++						}
++						state = "setup-saved";
++					}
++					else
++					{
++						state = "setup-available";
++					}
++				}
++				else if (action != "install")
++				{
++					state = "available";
++				}
++				else if (request.version != version)
++				{
++					state = "available";
+ 				}
+ 				else
+ 				{
+-					state = "setup-available";
+-				}
+-			}
+-			else if (action != "install")
+-			{
+-				state = "available";
+-			}
+-			else if (request.version != version)
+-			{
+-				state = "available";
+-			}
+-			else
+-			{
+-				await Install(release2, timeout.Token);
+-				state = "staged";
++					await Install(release2, timeout.Token);
++					state = "staged";
++				}
+ 			}
+ 		}
+ 		catch (InvalidDataException ex)
 --- a/host48/Kulinna.Toolkit.Host/WindowFrame.cs
 +++ b/host48/Kulinna.Toolkit.Host/WindowFrame.cs
 @@ -39,6 +39,36 @@

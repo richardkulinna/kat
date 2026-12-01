@@ -4,13 +4,15 @@ def apply(header, bundle):
     columns = header.index('    <div class="home-columns">', feature)
     banner = header[feature:columns]
     banner = banner.replace('<img alt="">', '')
+    banner = banner.replace('        <button type="button" data-feature-prev', '''        <button type="button" data-feature-pause aria-label="Karussell pausieren" title="Karussell pausieren" data-ui-icon="pause"></button>
+        <button type="button" data-feature-prev''')
     header = header[:feature] + header[columns:]
     footer = header.index('  </main>', home)
     header = header[:footer] + '    <div class="toolkit-home-feature-shell">\n' + banner + '''    </div>
     <footer class="toolkit-home-footer">
       <nav aria-label="Informationen zum Toolkit">
         <button type="button" data-home-privacy data-ui-icon="shield" aria-haspopup="dialog">Datenschutz</button>
-        <button type="button" data-home-credits data-ui-icon="info" aria-haspopup="dialog">Credits</button>
+        <a href="#credits=1" data-home-credits data-ui-icon="info">Credits</a>
       </nav>
       <div class="toolkit-home-brand">
         <span><span class="studio-emblem" aria-hidden="true"></span><strong>Kulinna Toolkit</strong></span>
@@ -18,16 +20,13 @@ def apply(header, bundle):
       </div>
     </footer>
 ''' + header[footer:]
-    before_aside = header.index('        <div id="home-tool-list">', home)
-    header = header[:before_aside] + '''        <section id="toolkit-home-invoice" class="toolkit-home-invoice" aria-labelledby="toolkit-home-invoice-title">
-          <h2 id="toolkit-home-invoice-title"><span data-ui-icon="receipt-text" aria-hidden="true"></span>Rechnungen</h2>
-          <p data-home-invoice-summary>Ausgangsrechnungen, Teilzahlungen und Belege.</p>
-          <div class="toolkit-home-invoice-actions">
-            <button type="button" class="primary" data-home-new-invoice data-ui-icon="plus">Neue Rechnung</button>
-            <button type="button" data-home-open-invoices data-ui-icon="folder-open">Übersicht</button>
-          </div>
-        </section>
-''' + header[before_aside:]
+    header = header.replace('''        <h2 id="home-tools-title">Arbeitsbereiche</h2>
+        <div id="home-tool-list"></div>
+        <button type="button" id="home-settings-open" data-ui-icon="settings" aria-controls="toolkit-preferences">Einstellungen</button>''', '''        <header class="toolkit-home-workspace-heading">
+          <h2 id="home-tools-title">Arbeitsbereiche</h2>
+          <button type="button" id="home-settings-open" class="toolkit-icon-only" data-ui-icon="settings" aria-controls="toolkit-preferences" aria-label="Einstellungen" title="Einstellungen"></button>
+        </header>
+        <div id="home-tool-list"></div>''')
     dialogs = '''  <dialog id="toolkit-home-privacy" class="toolkit-dialog toolkit-home-info-dialog" aria-labelledby="toolkit-home-privacy-title">
     <header>
       <h2 id="toolkit-home-privacy-title">Datenschutz</h2>
@@ -42,12 +41,17 @@ def apply(header, bundle):
       <p>Für Fragen zum Datenschutz erreichst du kulinna.art unter <a href="mailto:richard@kulinna.art">richard@kulinna.art</a>. Die <a href="https://kulinna.art/datenschutz/" target="_blank" rel="noopener">Datenschutzerklärung von kulinna.art</a> erklärt den verantwortlichen Anbieter, die technische Bereitstellung und deine Rechte.</p>
     </div>
   </dialog>
-  <dialog id="toolkit-home-credits" class="toolkit-dialog toolkit-home-info-dialog" aria-labelledby="toolkit-home-credits-title">
+'''
+    credits = '''  <section id="toolkit-home-credits" class="toolkit-home-credits-page" aria-labelledby="toolkit-home-credits-title" hidden>
     <header>
-      <h2 id="toolkit-home-credits-title">Credits</h2>
-      <button type="button" class="toolkit-icon-only" aria-label="Credits schließen" data-home-info-close data-ui-icon="x" autofocus></button>
+      <h1 id="toolkit-home-credits-title" tabindex="-1">Credits</h1>
+      <div class="toolkit-credits-controls">
+        <button type="button" class="toolkit-icon-only" aria-label="Automatischen Abspann pausieren" title="Automatischen Abspann pausieren" data-home-credits-pause data-ui-icon="pause"></button>
+        <button type="button" class="toolkit-icon-only" aria-label="Zurück zu Documents" title="Zurück zu Documents" data-home-credits-close data-ui-icon="x"></button>
+      </div>
     </header>
-    <div class="toolkit-home-info-content" tabindex="0">
+    <div class="toolkit-home-info-content" tabindex="0" role="region" aria-label="Mitwirkende und Lizenzen">
+      <div class="toolkit-home-credits-attributions">
       <h3>Kulinna Toolkit</h3>
       <p>Eine App-Collection von <a href="https://kulinna.art/" target="_blank" rel="noopener">kulinna.art</a>. Gestaltung und Produkt von Richard Kulinna.</p>
       <h3>Schriften und Symbole</h3>
@@ -63,9 +67,12 @@ def apply(header, bundle):
         <li><a href="https://mozilla.github.io/pdf.js/" target="_blank" rel="noopener">PDF.js</a> und <a href="https://pdf-lib.js.org/" target="_blank" rel="noopener">pdf-lib</a> für PDF-Ansicht und Ausgabe</li>
       </ul>
       <p>Weitere Lizenzhinweise stehen in der Toolkit-Datei.</p>
+      </div>
     </div>
-  </dialog>
+  </section>
 '''
+    footer = header.index('  </main>', home) + len('  </main>\n')
+    header = header[:footer] + credits + header[footer:]
     anchor = header.index('  <div id="toolkit-feedback"')
     header = header[:anchor] + dialogs + header[anchor:]
 
@@ -76,7 +83,7 @@ def apply(header, bundle):
             raise ValueError(f"Home patch expected one match, found {occurrences}: {old[:100]}")
         bundle = bundle.replace(old, new, 1)
 
-    replace('bet({catalog:Object.fromEntries(Object.entries(i).filter(([id])=>id!=="invoice")),showOverview:e});let S=', 'installToolkitHomeFeature({catalog:i,showOverview:e});installToolkitHomeExtras(o,e);let S=')
+    replace('bet({catalog:Object.fromEntries(Object.entries(i).filter(([id])=>id!=="invoice")),showOverview:e});let S=', 'installToolkitHomeFeature({catalog:i,showOverview:e});installToolkitHomeExtras(()=>us("home",{focus:false}));let S=')
     row_caption = bundle.index('let se=Po("span","","home-document-name");se.append(Po("strong",U.title)')
     row_open = bundle.index('Y.addEventListener("click",async', row_caption)
     bundle = bundle[:row_caption] + 'Y.append(kv($.icon,"home-doc-icon"),toolkitHomeFileName(U,ne),toolkitHomeFileStatus(U,ne)),' + bundle[row_open:]

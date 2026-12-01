@@ -10,22 +10,79 @@
   z-index: 9999;
   background: #171a1d;
   pointer-events: none;
+  --boot-bar: #202428;
+  --boot-rule: #333a40;
+  --boot-block: #31363a;
+  --boot-sheet: #222629;
+  --boot-tint: #657587;
+  --boot-left: 0px;
+  --boot-right: 0px;
 }
-:root[data-theme="light"][data-toolkit-booting] #toolkit-boot { background: #f2f3f0; }
+:root[data-theme="light"][data-toolkit-booting] #toolkit-boot {
+  background: #f2f3f0;
+  --boot-bar: #e7e9e5;
+  --boot-rule: #d3d5d3;
+  --boot-block: #d5dad6;
+  --boot-sheet: #fafbf8;
+}
 :root[data-toolkit-booting] body > :not(#toolkit-boot, script, style) { visibility: hidden; }
-.toolkit-boot-bar, .toolkit-boot-tabs { background: #202428; border-bottom: 1px solid #333a40; }
-.toolkit-boot-bar { padding: .6rem max(1rem, 3vw); display: flex; gap: .75rem; align-items: center; }
-.toolkit-boot-bar > span, .toolkit-boot-title, .toolkit-boot-line, .toolkit-boot-content > span {
-  border-radius: .35rem; background: #31363a; display: block;
+.toolkit-boot-bar, .toolkit-boot-tabs, .toolkit-boot-ribbon, .toolkit-boot-footer {
+  background: var(--boot-bar);
+  border-bottom: 1px solid var(--boot-rule);
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  padding: .5rem 1rem;
 }
-.toolkit-boot-bar > span { width: 4rem; height: .75rem; }
+:where(#toolkit-boot) span {
+  display: block;
+  background: var(--boot-block);
+  border-radius: .3rem;
+  width: 4rem;
+  height: .7rem;
+}
 .toolkit-boot-bar > span:first-child { width: 8rem; margin-right: auto; }
-.toolkit-boot-content { width: min(91%, 75rem); margin: 2rem auto; }
-.toolkit-boot-title { width: min(12rem, 80%); height: 2.6rem; margin-bottom: 1rem; }
-.toolkit-boot-line { width: min(22rem, 90%); height: 1.75rem; margin-bottom: 2.1rem; }
-.toolkit-boot-content > span { height: 1.75rem; margin-bottom: .7rem; width: min(36rem, 80%); opacity: .58; }
-:root[data-theme="light"] :is(.toolkit-boot-bar, .toolkit-boot-tabs) { background: #e7e9e5; border-color: #d3d5d3; }
-:root[data-theme="light"] :is(.toolkit-boot-bar > span, .toolkit-boot-title, .toolkit-boot-line, .toolkit-boot-content > span) { background: #d5dad6; }
+.toolkit-boot-bar > span:last-child { margin-left: auto; width: 2rem; }
+.toolkit-boot-tabs > span:first-child { width: 5rem; opacity: .7; }
+.toolkit-boot-tabs > span:nth-child(2) { width: 8rem; }
+.toolkit-boot-tabs > span:last-child { width: 1rem; }
+.toolkit-boot-content { min-height: 0; display: grid; grid-template-rows: 3.2rem minmax(0, 1fr) 1.8rem; }
+.toolkit-boot-ribbon { background: color-mix(in srgb, var(--boot-tint) 7%, var(--boot-bar)); }
+.toolkit-boot-workspace { display: grid; grid-template-columns: minmax(0, var(--boot-left)) minmax(0, 1fr) minmax(0, var(--boot-right)); min-height: 0; }
+.toolkit-boot-canvas { overflow: hidden; min-width: 0; padding: 1rem; }
+.toolkit-boot-page { margin: 0 auto; max-width: 66rem; min-height: 100%; padding: 1.8rem; border: 1px solid var(--boot-rule); background-color: var(--boot-sheet); }
+.toolkit-boot-page span { margin: .85rem 0; max-width: 90%; }
+.toolkit-boot-page span:first-child { width: 38%; height: 1.8rem; }
+.toolkit-boot-page span:nth-child(2) { width: 87%; }
+.toolkit-boot-page span:nth-child(3) { width: 72%; }
+.toolkit-boot-page span:nth-child(4) { width: 82%; }
+.toolkit-boot-page span:last-child { width: 55%; }
+.toolkit-boot-rail, .toolkit-boot-inspector { background: var(--boot-bar); overflow: hidden; }
+.toolkit-boot-rail span, .toolkit-boot-inspector span { margin: .8rem; width: calc(100% - 1.6rem); }
+.toolkit-boot-footer { border-top: 1px solid var(--boot-rule); border-bottom: none; justify-content: flex-end; }
+:root[data-toolkit-boot-area="home"] #toolkit-boot { --boot-tint: #fb0c7f; --boot-left: 24vw; --boot-right: 21vw; }
+:root[data-toolkit-boot-area="writer"] #toolkit-boot { --boot-tint: #0c7ffb; }
+:root[data-toolkit-boot-area="slides"] #toolkit-boot { --boot-tint: #fc4d4d; --boot-left: min(18vw, 11rem); }
+:root[data-toolkit-boot-area="data"] #toolkit-boot { --boot-tint: #15b59a; }
+:root[data-toolkit-boot-area="design"] #toolkit-boot { --boot-tint: #7d67fc; --boot-left: min(24vw, 15rem); }
+:root[data-toolkit-boot-area="motion"] #toolkit-boot { --boot-tint: #ea9a30; --boot-left: min(22vw, 13rem); }
+:root[data-toolkit-boot-area="pdf"] #toolkit-boot { --boot-tint: #fc4d4d; --boot-left: min(17vw, 10rem); }
+:root[data-toolkit-boot-area="text"] #toolkit-boot { --boot-tint: #0c7ffb; --boot-left: 2.2rem; }
+:root[data-toolkit-boot-area="references"] #toolkit-boot { --boot-tint: #7d67fc; --boot-left: 15vw; --boot-right: 24vw; }
+:root[data-toolkit-boot-area="invoice"] #toolkit-boot { --boot-tint: #fb0c7f; --boot-right: 24vw; }
+:root:is([data-toolkit-boot-area="writer"],[data-toolkit-boot-area="pdf"]) .toolkit-boot-page { width: min(100%, 42rem); }
+:root[data-toolkit-boot-area="slides"] .toolkit-boot-page { min-height: 0; aspect-ratio: 16 / 9; width: min(100%, 55rem); }
+:root:is([data-toolkit-boot-area="slides"],[data-toolkit-boot-area="pdf"]) .toolkit-boot-rail span { height: min(10vh, 3.5rem); }
+:root[data-toolkit-boot-area="data"] .toolkit-boot-page {
+  background-image: linear-gradient(var(--boot-rule) 1px, transparent 1px), linear-gradient(90deg, var(--boot-rule) 1px, transparent 1px);
+  background-size: 4rem 1.45rem;
+}
+:root[data-toolkit-boot-area="data"] .toolkit-boot-page span { display: none; }
+:root[data-toolkit-boot-area="text"] :is(.toolkit-boot-page span,.toolkit-boot-rail span) { height: .55rem; margin-block: .9rem; }
+:root[data-toolkit-boot-area="text"] .toolkit-boot-page { max-width: none; padding: .5rem 1rem; }
+:root[data-toolkit-boot-area="motion"] .toolkit-boot-footer { height: 1.8rem; justify-content: flex-start; }
+:root[data-toolkit-boot-area="home"] .toolkit-boot-page { border: 0; background: transparent; }
+:root[data-toolkit-boot-area="home"] .toolkit-boot-workspace { padding-inline: 1rem; }
 
 :root[data-theme] body .workspace-header :is(#workspace-title, #toolkit-options, #toolkit-commands)[data-toolkit-control] {
   color: var(--studio-ink);
@@ -80,7 +137,11 @@
   color: var(--toolkit-selection-ink, currentColor);
 }
 :root[data-theme] #editor :is(.cm-selectionLayer .cm-selectionBackground, .cm-editor.cm-focused .cm-selectionBackground) {
-  background: var(--toolkit-selection-background, color-mix(in srgb, var(--toolkit-selection-accent) 38%, transparent));
+  background: var(--toolkit-selection-background, color-mix(in srgb, var(--toolkit-selection-accent) 54%, transparent));
+}
+/* CodeMirror paints selection behind the text layer, including the active line. */
+:root[data-theme] #editor .cm-line.cm-activeLine {
+  background: color-mix(in srgb, var(--studio-ink) 8%, transparent);
 }
 @media (forced-colors: active) {
   ::selection { background-color: Highlight; color: HighlightText; }

@@ -15,7 +15,7 @@ else:
 if hashlib.sha256(original_bytes).hexdigest() != expected_hash:
     raise ValueError("The Toolkit 0.21.1 baseline does not match its published SHA-256.")
 original = original_bytes.decode("utf-8")
-version = "0.26.2"
+version = "0.27.0"
 start = original.index("<script>") + len("<script>")
 end = original.index("</script>", start)
 header = original[:start]
@@ -130,6 +130,7 @@ patch('d.accept=Object.keys(yF).map(q=>"."+q).join(",");', 'd.removeAttribute("a
 patch('yd(cs("home-library-tabs"));let x=', '''yd(cs("home-library-tabs"));
 const trash = () => toolkitUpdateTrash().catch(error => z(error.message));
 cs("home-tab-trash").addEventListener("click", trash);
+cs("home-filter").addEventListener("input", () => { if (!cs("home-trash-pane").hidden) trash(); });
 document.addEventListener("kulinna:archive-changed", trash);
 window.addEventListener("focus", trash);
 trash();
@@ -318,9 +319,10 @@ e("toolkit-preferences-tour").addEventListener("click",()=>requestSettingsClose(
   e("home-tour-open").click();
 }));'''+prefs[original_submit_end+1:]
 bundle = before + prefs + after
-patches = os.environ.get("KULINNA_BUILD_PATCHES", "editor overview examples home windows").split()
+patches = os.environ.get("KULINNA_BUILD_PATCHES", "editor overview examples home windows settings update actions").split()
 for module_name in patches:
-    module_file = root / f"patch-v026-{module_name}.py"
+    generation = "027" if module_name in {"settings", "update", "actions", "gallery"} else "026"
+    module_file = root / f"patch-v{generation}-{module_name}.py"
     apply_patch = runpy.run_path(str(module_file))["apply"]
     header, bundle = apply_patch(header, bundle)
 (root / "kulinna-toolkit.html").write_text(header + bundle + tail)

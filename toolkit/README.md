@@ -1,14 +1,12 @@
-# Kulinna Toolkit 0.26.2
+# Kulinna Toolkit 0.27.0
 
-Das Toolkit ist im Browser und als Windows-x64-Setup verfügbar. [Im Browser öffnen](https://tools.kulinna.art/toolkit/studio/) · [Downloads](https://tools.kulinna.art/toolkit/updates/)
+Das Toolkit gibt es als eigenständige HTML-Datei und als Windows-x64-Setup. [Im Browser öffnen](https://tools.kulinna.art/toolkit/studio/) · [Downloads](https://tools.kulinna.art/toolkit/updates/)
 
-## Änderungen
-
-- Dark Mode ist die Voreinstellung. Buttons folgen dem Mauszeiger als Ganzes. Editorleisten lassen sich einklappen.
-- Die App-Startseiten zeigen eigene Ring-Tunnel, Vorlagen und je drei bearbeitbare Funktionsbeispiele. Documents zeigt Dateiendungen, Status und Speicherorte. Dazu kommen die App-Vorschauen, Rechnungen, Datenschutz und Credits.
-- Code startet mit Zeilenumbruch. Schrift und Tabweite stehen unter „Formatierung“. Die Dokumentleiste hält beim schnellen Schließen die Tab-Breiten vorübergehend fest. `Strg+W` schließt das aktuelle Dokument im Windows-Toolkit.
-- Rechnungen lassen sich als `.krech` öffnen und speichern. Die Vorlagen enthalten Muster für Rechnungen und Kunden. Die Medienbibliothek hat vier Ansichten.
-- Die Windows-Version nutzt den UI-Updatekanal `v8`. Bei passenden Updates lädt sie das UI-Paket. Bei einem Wechsel des nativen Kanals bietet sie das Setup an.
+- Documents nutzt beide Bildschirmränder und getrennte Scrollbereiche. Die animierten App-Vorschauen und die Credits haben eigene Ansichten.
+- `Strg+F` öffnet die Dateinamensuche auf Übersichtsseiten. In Code markiert die Auswahl auch einzelne Zeilen deutlich.
+- Beim schnellen Schließen bleiben verworfene Änderungen im Papierkorb wiederherstellbar. `Strg+W` gefolgt von `Strg+S` speichert und schließt.
+- Vorlagen zeigen beim Überfahren oder Tastaturfokus eine Vorschau. References öffnet direkt die Quellenverwaltung. Rechnungen zeigen kopierbare Firmendaten und tragen beim PDF-Export das Rechnungslogo und kulinna.art.
+- Die Windows-Version prüft die öffentlich angebotene Setup-Version über `/toolkit/updates/windows.json` und weist bei einer höheren Version auf den manuellen Download hin.
 
 ## Build
 
@@ -18,4 +16,4 @@ python3 toolkit/build-toolkit.py
 
 Das Skript baut `toolkit/kulinna-toolkit.html` aus dem veröffentlichten Stand 0.21.1 und den Toolkit-Erweiterungen. Es prüft die SHA-256-Prüfsumme der Basis. Eine bereits heruntergeladene Basisdatei kann als `toolkit/published.html` bereitliegen.
 
-`toolkit/cloudflare-browser-release.mjs` enthält die Änderungen am Toolkit-Routing für Browser, Windows-Downloads und native Updates. Das Toolkit nutzt dieselben persistenten Profile in Browser und Desktop wie in früheren Versionen.
+`toolkit/cloudflare-browser-release.mjs` enthält das Routing für Browser, Windows-Downloads und die öffentliche Setup-Versionsabfrage. Das Toolkit nutzt dieselben persistenten Profile in Browser und Desktop wie in früheren Versionen.

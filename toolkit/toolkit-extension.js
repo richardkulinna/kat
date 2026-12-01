@@ -420,7 +420,9 @@ function toolkitUpdateTrash() {
     const focused = list.contains(document.activeElement) ? document.activeElement.closest("li") : null;
     const focusId = focused?.dataset?.id;
     const focusAction = focused && document.activeElement.dataset.trashAction;
-    const rows = recent.map(({record, deletedAt}) => {
+    const filter = list.closest("[role=tabpanel]:not([hidden])")
+      ? document.getElementById("home-filter").value.trim().toLocaleLowerCase("de") : "";
+    const rows = recent.filter(({record}) => !filter || [record.title, record.filename].some(name => name?.toLocaleLowerCase("de").includes(filter))).map(({record, deletedAt}) => {
       const row = Po("li", "", "home-document");
       row.dataset.id = record.id;
       const caption = Po("span", "", "home-document-name");
@@ -462,7 +464,7 @@ function toolkitUpdateTrash() {
       });
       return row;
     });
-    list.replaceChildren(...(rows.length ? rows : [Po("li", "Der Papierkorb ist leer.", "home-list-empty")]));
+    list.replaceChildren(...(rows.length ? rows : [Po("li", filter ? "Keine passenden Dateien im Papierkorb." : "Der Papierkorb ist leer.", "home-list-empty")]));
     document.getElementById("home-trash-count").textContent = recent.length;
     if (focused) {
       (rows.find(row => row.dataset.id === focusId)?.querySelector(`[data-trash-action="${focusAction}"]`)
@@ -478,10 +480,27 @@ function toolkitUpdateTrash() {
   return toolkitTrashRefresh;
 }
 
+async function toolkitClosedFile(record, app) {
+  const session = await app.sessionData?.(record.id);
+  const file = session instanceof Blob ? session : await app.documentFile?.(record.id);
+  if (!(file instanceof Blob)) throw new Error("Der aktuelle Dokumentstand konnte nicht gesichert werden.");
+  return file;
+}
+
+async function toolkitTrashClosedDocument(record, app) {
+  const blob = await toolkitClosedFile(record, app);
+  const id = $e();
+  const snapshot = {
+    id, workspace: record.workspace, title: record.title, folder: "", filename: blob.name,
+    blob, modified: Date.now(), saveDestination: "library",
+  };
+  await dr([{table: "decks", key: toolkitTrashPrefix + id, value: {record: snapshot, deletedAt: Date.now()}}]);
+  document.dispatchEvent(new Event("kulinna:archive-changed"));
+  toolkitUpdateTrash().catch(error => e4(error.message));
+}
+
 async function toolkitSaveClosedDocument(record, app) {
-  const file = await (app.sessionData?.(record.id) ?? app.documentFile(record.id));
-  const blob = file instanceof Blob ? file : await app.documentFile(record.id);
-  if (!(blob instanceof Blob)) throw new Error("Das Dokument konnte nicht lokal gespeichert werden.");
+  const blob = await toolkitClosedFile(record, app);
   const copies = (await Br("documents")).filter(item => item.documentId === record.id && item.workspace === record.workspace);
   if (copies.length && !record.dirty) return;
   const suffix = filename => filename?.match(/\.[^.]+$/u)?.[0].toLowerCase();
@@ -525,7 +544,9 @@ function toolkitIsEmptyNewDocument(record, app) {
   return created.revision === live?.revision && !live?.pending;
 }
 
-function toolkitCloseDocument(record, apps, anchor) {
+let toolkitPendingClose;
+
+function toolkitCloseDocument(record, apps, anchor, {discard = false} = {}) {
   if (record.nativeWindow) {
     a7e(record, apps);
     return;
@@ -534,6 +555,10 @@ function toolkitCloseDocument(record, apps, anchor) {
   const live = app?.documents().find(item => item.id === record.id);
   if (!live) return;
   const key = toolkitDocumentKey(record.workspace, record.id);
+  if (toolkitPendingClose?.key === key && toolkitPendingClose.menu?.isConnected) {
+    toolkitPendingClose.resolve("discard");
+    return;
+  }
   const empty = toolkitIsEmptyNewDocument(record, app) || !!app.isEmpty?.(record.id);
   async function finish(action) {
     if (toolkitClosing.has(key)) return;
@@ -543,6 +568,8 @@ function toolkitCloseDocument(record, apps, anchor) {
       if (action === "save") {
         if (app.saveLocal) await app.saveLocal(record.id);
         else await toolkitSaveClosedDocument({...record, dirty: live.dirty}, app);
+      } else if (live.dirty && !empty) {
+        await toolkitTrashClosedDocument(record, app);
       }
       if (await app.closeDocument(record.id, {transferred: true, discardChanges: action === "discard"}) === false) return;
       toolkitNewDocuments.delete(key);
@@ -552,14 +579,19 @@ function toolkitCloseDocument(record, apps, anchor) {
     } catch (error) { e4("Das Dokument konnte nicht geschlossen werden. " + error.message); }
     finally { toolkitClosing.delete(key); }
   }
-  if (!live.dirty || empty) {
-    finish(empty || app.saveLocal ? "discard" : "save");
+  if (discard || !live.dirty || empty) {
+    finish(discard || empty || app.saveLocal ? "discard" : "save");
     return;
   }
   const trigger = anchor?.isConnected ? anchor : document.getElementById("workspace-title");
   const box = trigger.getBoundingClientRect();
-  sd({x: box.left, y: box.bottom, anchor: trigger, items: [
+  const menu = sd({x: box.left, y: box.bottom, anchor: trigger, keepTrigger: true, onClose: () => { toolkitPendingClose = undefined; }, items: [
     {icon: "save", label: "Speichern", action: () => finish("save")},
-    {icon: "undo-2", label: "Änderungen verwerfen", action: () => finish("discard")},
+    {icon: "trash-2", label: "Änderungen verwerfen · Papierkorb", action: () => finish("discard")},
   ]});
+  toolkitPendingClose = {key, menu, resolve(action) {
+    toolkitPendingClose = undefined;
+    JU?.();
+    finish(action);
+  }};
 }

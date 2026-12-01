@@ -117,3 +117,17 @@ export function patchToolkitNativeChannel(source) {
   }
   return source.replace(previous, channel);
 }
+
+export function patchToolkitWindowsVersionNotice(source) {
+  const anchor = '  if (path === root+"latest.json") {';
+  if (source.indexOf(anchor) < 0 || source.indexOf(anchor) !== source.lastIndexOf(anchor)) {
+    throw new Error("The Toolkit Worker does not match the existing updates route.");
+  }
+  return source.replace(anchor, [
+    '  if (path === root+"windows.json") {',
+    '    const setup = await currentWindowsSetup(env, await currentRelease(env));',
+    '    return setup ? json(request, {version: setup.tag.slice(1)}) : json(request, {error: "Kein Windows-Setup verfügbar."}, 404);',
+    '  }',
+    anchor,
+  ].join("\n"));
+}

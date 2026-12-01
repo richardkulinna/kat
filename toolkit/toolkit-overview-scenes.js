@@ -6,16 +6,15 @@ function installToolkitOverviewScenes() {
   const invoiceDashboard = document.getElementById("invoice-dashboard");
   const settings = document.getElementById("toolkit-preferences");
   const palette = {
-    home: ["#e8549f", 1.17, -8],
-    writer: ["#5394f5", 1.36, -13],
-    slides: ["#e8616b", 1.05, 10],
-    data: ["#4cc89a", 1.38, 6],
-    design: ["#a384f5", 1.16, -18],
-    motion: ["#e8a845", 1.31, 16],
-    pdf: ["#dc8090", 1.03, -5],
-    text: ["#568bea", 1.51, 9],
-    references: ["#9791f1", 1.13, -12],
-    invoice: ["#e3ac59", 1.31, -10],
+    home: ["#e8549f", 12, -9],
+    writer: ["#5394f5", 16, -21],
+    slides: ["#e8616b", -17, 15],
+    data: ["#4cc89a", 15, 20],
+    design: ["#a384f5", -22, -9],
+    motion: ["#e8a845", 19, -20],
+    pdf: ["#dc8090", -11, 12],
+    text: ["#568bea", 20, 24],
+    invoice: ["#e3ac59", -15, -19],
   };
   let scene;
 
@@ -34,24 +33,24 @@ function installToolkitOverviewScenes() {
     scene = null;
     if (!surface || !Object.hasOwn(palette, workspace)) return;
 
-    const [accent, ratio, angle] = palette[workspace];
-    const duration = 30 + Math.random() * 6;
+    const [accent, pitch, yaw] = palette[workspace];
+    const duration = 27 + Math.random() * 4;
     scene = document.createElement("div");
     scene.className = "tk-overview-scenery";
     scene.dataset.sceneWorkspace = workspace;
     scene.setAttribute("aria-hidden", "true");
     scene.inert = true;
     scene.style.setProperty("--tunnel-accent", accent);
-    scene.style.setProperty("--tunnel-ratio", ratio + Math.random() * .14);
-    scene.style.setProperty("--tunnel-angle", angle + Math.random() * 8 - 4 + "deg");
-    scene.style.setProperty("--tunnel-x", 47.8 + Math.random() * 4.4 + "%");
-    scene.style.setProperty("--tunnel-y", 45.8 + Math.random() * 8.4 + "%");
+    scene.style.setProperty("--tunnel-pitch", pitch + "deg");
+    scene.style.setProperty("--tunnel-yaw", yaw + "deg");
+    scene.style.setProperty("--tunnel-x", 50 + yaw * .22 + "%");
+    scene.style.setProperty("--tunnel-y", 49 + pitch * .21 + "%");
     scene.style.setProperty("--tunnel-duration", duration + "s");
     for (let index = 0; index < 6; index += 1) {
       const ring = document.createElement("i");
       ring.style.setProperty("--tunnel-phase", duration * -(index + .7) / 6 + "s");
-      ring.style.setProperty("--tunnel-rest-size", 1.14 - index * .15);
-      ring.style.setProperty("--tunnel-rest-opacity", 0.62 - index * .076);
+      ring.style.setProperty("--tunnel-rest-depth", 210 - index * 380 + "px");
+      ring.style.setProperty("--tunnel-rest-opacity", .7 - index * .09);
       scene.append(ring);
     }
     setVisibility();

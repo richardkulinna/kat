@@ -32,12 +32,38 @@ function installToolkitEditorControls(apps, goTo, current, ready) {
   document.addEventListener("kulinna:documents", scheduleRemember);
   document.addEventListener("kulinna:workspace-changed", scheduleRemember);
   document.addEventListener("keydown", event => {
-    if (event.defaultPrevented || (!event.ctrlKey && !event.metaKey) || event.altKey || event.shiftKey ||
-      event.key.toLowerCase() !== "w" || document.querySelector("dialog:modal")) return;
+    if (event.defaultPrevented || (!event.ctrlKey && !event.metaKey) || event.altKey ||
+      document.querySelector("dialog:modal")) return;
+    const key = event.key.toLowerCase();
+    const prompt = toolkitPendingClose?.menu?.isConnected ? toolkitPendingClose : null;
+    if (key === "f" && !event.shiftKey && va("toolkit-preferences").hidden) {
+      const area = current();
+      const search = document.body.dataset.overview ? va("overview-document-search")
+        : area === "home" ? va("home-filter")
+        : area === "invoice" ? va("invoice-filter")
+        : area === "references" ? va("refs-search") : null;
+      if (search?.getClientRects().length) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        search.focus();
+        search.select();
+      }
+      return;
+    }
+    if (key === "s" && prompt && !event.shiftKey) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (!event.repeat) prompt.resolve("save");
+      return;
+    }
+    if (key !== "w") return;
     const record = active();
-    if (!record) return;
+    if (!record && !prompt) return;
     event.preventDefault();
-    if (!event.repeat) toolkitCloseDocument(record, apps, tabs.querySelector('[aria-selected="true"]'));
+    event.stopImmediatePropagation();
+    if (event.repeat) return;
+    if (prompt) prompt.resolve("discard");
+    else toolkitCloseDocument(record, apps, tabs.querySelector('[aria-selected="true"]'), {discard: event.shiftKey});
   }, {capture: true});
 
   function unlock() {
@@ -96,8 +122,20 @@ function installToolkitEditorControls(apps, goTo, current, ready) {
   }
 
   remember();
-  Promise.resolve(ready).finally(() => document.documentElement.removeAttribute("data-toolkit-booting"));
-  setTimeout(() => document.documentElement.removeAttribute("data-toolkit-booting"), 5000);
+  const shell = document.documentElement;
+  const reveal = () => shell.removeAttribute("data-toolkit-booting");
+  const fallback = setTimeout(reveal, 5000);
+  function rememberWorkspace() {
+    if (shell.hasAttribute("data-toolkit-booting") || location.hash.includes("fenster=")) return;
+    try { localStorage.setItem("kulinna-toolkit-start-area", current()); } catch {}
+  }
+  document.addEventListener("kulinna:workspace-changed", rememberWorkspace);
+  const begin = () => {
+    clearTimeout(fallback);
+    reveal();
+    rememberWorkspace();
+  };
+  Promise.resolve(ready).then(begin, begin);
 
   return {
     beforeClose(record) {
@@ -131,6 +169,15 @@ function toolkitFlashDocumentWindow() {
     {boxShadow: "inset 0 0 0 0 transparent"},
   ], {duration: 650, easing: "ease-out"});
   flash.id = "toolkit-document-window";
+}
+
+function toolkitCutEditorText(area) {
+  const selector = area === "text" ? "#editor .cm-content" : '#writer-workspace .ProseMirror[contenteditable="true"]';
+  const editor = [...document.querySelectorAll(selector)].find(element => element.getClientRects().length);
+  if (!editor) return false;
+  editor.focus({preventScroll: true});
+  if (document.getSelection()?.isCollapsed) return false;
+  return document.execCommand("cut");
 }
 
 function toolkitCodeIndent(view) {
@@ -239,7 +286,7 @@ function installToolkitSelectionColors() {
     const candidate = close ? accent.slice(0, 3).map(channel => 255 - channel) : accent;
     if (origin.closest(".cm-editor")) {
       const editor = origin.closest(".cm-editor");
-      editor.style.setProperty(colorVariable, `rgba(${candidate.slice(0, 3).join(", ")}, .34)`);
+      editor.style.setProperty(colorVariable, `rgba(${candidate.slice(0, 3).join(", ")}, .54)`);
       painted.add(editor);
       return;
     }

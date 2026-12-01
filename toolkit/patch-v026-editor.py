@@ -13,16 +13,30 @@ def replace(source, old, new):
 def apply(header, bundle):
     boot = '''<div id="toolkit-boot" aria-hidden="true">
       <div class="toolkit-boot-bar"><span></span><span></span><span></span><span></span><span></span><span></span></div>
-      <div class="toolkit-boot-tabs"></div>
-      <div class="toolkit-boot-content"><div class="toolkit-boot-title"></div><div class="toolkit-boot-line"></div><span></span><span></span><span></span></div>
+      <div class="toolkit-boot-tabs"><span></span><span></span><span></span></div>
+      <div class="toolkit-boot-content">
+        <div class="toolkit-boot-ribbon"><span></span><span></span><span></span><span></span></div>
+        <div class="toolkit-boot-workspace">
+          <div class="toolkit-boot-rail"><span></span><span></span><span></span><span></span></div>
+          <div class="toolkit-boot-canvas"><div class="toolkit-boot-page"><span></span><span></span><span></span><span></span><span></span></div></div>
+          <div class="toolkit-boot-inspector"><span></span><span></span><span></span><span></span></div>
+        </div>
+        <div class="toolkit-boot-footer"><span></span><span></span><span></span></div>
+      </div>
     </div>'''
     early_theme = '''<script>
-    try {
-      const theme = JSON.parse(localStorage.getItem('kulinna-toolkit-preferences-v1'))?.theme;
-      if (theme === 'light' || theme === 'system' && !matchMedia('(prefers-color-scheme: dark)').matches) {
-        document.documentElement.dataset.theme = 'light';
-      }
-    } catch {}
+    (() => {
+      const shell = document.documentElement;
+      const route = new URLSearchParams(location.hash.slice(1));
+      const areas = ['home','writer','slides','data','design','motion','pdf','text','references','invoice'];
+      let previous;
+      try {
+        previous = localStorage.getItem('kulinna-toolkit-start-area');
+        const theme = JSON.parse(localStorage.getItem('kulinna-toolkit-preferences-v1'))?.theme;
+        if (theme === 'light' || theme === 'system' && !matchMedia('(prefers-color-scheme: dark)').matches) shell.dataset.theme = 'light';
+      } catch {}
+      shell.dataset.toolkitBootArea = [route.get('neu'), previous].find(area => areas.includes(area)) ?? 'home';
+    })();
   </script>'''
     header = replace(header, '<html lang="de">', '<html lang="de" data-theme="dark" data-toolkit-booting>')
     header = replace(header, '<meta charset="utf-8">', '<meta charset="utf-8">\n  <meta name="color-scheme" content="dark light">\n  ' + early_theme)
@@ -59,6 +73,26 @@ def apply(header, bundle):
     bundle = replace(bundle, 'f:ynt};Object.hasOwn(n,e)', 'f:()=>nt&&rK(zn)};Object.hasOwn(n,e)')
     bundle = replace(bundle, 'i&&window.open("",i)?.focus()', 'if(i)try{window.open("",i)?.focus()}catch{}')
     bundle = replace(bundle, 'd.action==="select"&&(go||window.focus(),Fm(d,t,r))', 'd.action==="select"&&(go||window.focus(),Fm(d,t,r),toolkitFlashDocumentWindow())')
-    bundle = replace(bundle, 'installToolkitPolish();', 'installToolkitPolish();installToolkitCodeFormatting();toolkitEditorControls=installToolkitEditorControls(Ls,us,()=>_u,kL);installToolkitSelectionColors();')
+    bundle = replace(bundle, r'for(let[i,o]of[["Objekte kopieren","copy"],["Objekte einf\xFCgen","paste"]])', r'for(let[i,o]of[["Objekte kopieren","copy"],...(["writer","text"].includes(t)?[["Text ausschneiden","cut"]]:[]),["Objekte einf\xFCgen","paste"]])')
+    bundle = replace(bundle, r'a.dataset.objectClipboard=o,a.onclick=()=>{JF(t,o)||ME("W\xE4hle zuerst ein Objekt oder einen Bereich aus.")}', r'a.dataset.objectClipboard=o,o==="cut"&&a.addEventListener("pointerdown",event=>event.preventDefault()),a.onclick=()=>{(o==="cut"?toolkitCutEditorText(t):JF(t,o))||ME("W\xE4hle zuerst ein Objekt oder einen Bereich aus.")}')
+    bundle = replace(bundle, 'function sd({x:t,y:e,anchor:n,items:r,restoreFocus:i=n})', 'function sd({x:t,y:e,anchor:n,items:r,restoreFocus:i=n,keepTrigger=false,onClose})')
+    bundle = replace(bundle, 'o.remove(),JU===u&&(JU=null),h&&', 'o.remove(),JU===u&&(JU=null),onClose?.(),h&&')
+    bundle = replace(bundle, 'c=m2(o,null,u),document.addEventListener("scroll"', 'c=m2(o,keepTrigger?n:null,u),document.addEventListener("scroll"')
+    bundle = replace(bundle, 'window.addEventListener("resize",()=>u(!1),l)}var JU', 'window.addEventListener("resize",()=>u(!1),l);return o}var JU')
+    bundle = replace(bundle, 'var bct=d7e();go&&new URLSearchParams(location.hash.slice(1)).has("boot")?us(vE,{focus:!1}):new URLSearchParams(location.hash.slice(1)).has("detached")?kL.then(t=>us(t||vE,{focus:!1})):bct?kL.then(()=>Act(bct)):(us("home",{focus:!1}),kL.then(t=>{t&&_u==="home"&&us(t,{focus:!1})}));', '''const startRoute = new URLSearchParams(location.hash.slice(1));
+const opening = d7e();
+let toolkitLaunchView;
+if (go && startRoute.has("boot")) {
+  us(vE, {focus: false});
+  toolkitLaunchView = kL;
+} else if (startRoute.has("detached")) {
+  toolkitLaunchView = kL.then(area => us(area || vE, {focus: false}));
+} else if (opening) {
+  toolkitLaunchView = kL.then(() => Act(opening));
+} else {
+  us("home", {focus: false});
+  toolkitLaunchView = kL.then(area => { if (area && _u === "home") us(area, {focus: false}); });
+}''')
+    bundle = replace(bundle, 'installToolkitPolish();', 'installToolkitPolish();installToolkitCodeFormatting();toolkitEditorControls=installToolkitEditorControls(Ls,us,()=>_u,toolkitLaunchView);installToolkitSelectionColors();')
     bundle = replace(bundle, 'function installToolkitPolish() {', (ROOT / 'toolkit-v026-editor.js').read_text() + '\nfunction installToolkitPolish() {')
     return header, bundle

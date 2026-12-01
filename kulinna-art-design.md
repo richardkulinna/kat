@@ -4,7 +4,7 @@
 
 ### Schaltflächen
 
-- Verwende für jede Schaltfläche ein verständliches Symbol. Ergänze sichtbaren Text, wenn das Symbol allein die Aktion im jeweiligen Kontext nicht eindeutig erklärt. Reine Symbolschaltflächen brauchen einen zugänglichen Namen.
+- Beginne bei Schaltflächen mit einem verständlichen Symbol. Ergänze sichtbaren Text, wenn er die Handlung im jeweiligen Kontext erklärt. Ist das Schriftzeichen selbst eindeutig, übernimmt es die Funktion des Symbols, etwa ein fettes B für Fettschrift. Ein zweites Symbol entfällt. Reine Symbolschaltflächen brauchen einen zugänglichen Namen.
 - Vereinheitliche Höhe, Mindesttrefferfläche, Eckenradius, Symbolgröße und Abstände auf vergleichbaren Bedienebenen. Hebe die Hauptaktion klar hervor. Gestalte Fokus, Hover, Auswahl, Laden und deaktivierte Aktionen konsistent.
 - Lass die gesamte aktive Schaltfläche beim Überfahren mit der Maus höchstens 2 CSS-Pixel in Richtung des Zeigers mitgehen. Hintergrund, Rahmen, Symbol und Text bewegen sich gemeinsam. Berechne die Bewegung anhand der Ruheposition. Ein dezenter Schein kann die Rückmeldung unterstützen. Bei Touch, Tastaturbedienung oder reduzierter Bewegung entfällt das Mitgehen.
 - Nutze den Button, der ein Untermenü oder eine Einstellungsansicht öffnet, im geöffneten Zustand auch zum Schließen. Wechsle Symbol und zugänglichen Namen passend zur Aktion und kennzeichne den Zustand mit `aria-expanded`. Führe den Fokus nach dem Schließen zur auslösenden Stelle zurück. Bei ungespeicherten Änderungen biete Speichern, Verwerfen und Weiterbearbeiten an.

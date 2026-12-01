@@ -2,7 +2,10 @@ param(
     [Parameter(Mandatory = $true)][string]$Setup,
     [Parameter(Mandatory = $true)][string]$AppHtml,
     [Parameter(Mandatory = $true)][Version]$Version,
-    [switch]$NativeV8
+    [switch]$NativeV8,
+    [switch]$ManualUpdateCheck,
+    [switch]$CaptionCorner,
+    [switch]$CaptionCornerClick
 )
 
 $ErrorActionPreference = 'Stop'
@@ -54,6 +57,11 @@ try {
         }
         Write-Host 'Native and Setup file handling both include .krech with the supplied Rechnungen icon.'
     }
+    if ($ManualUpdateCheck) {
+        $hostAssembly = [Reflection.Assembly]::LoadFrom($exe)
+        & (Join-Path $PSScriptRoot 'verify-manual-update.ps1') -HostAssembly $hostAssembly -AppHtml $installedHtml `
+            -Cache (Join-Path $runtimeRoot 'manual-update-probe') -Version $Version
+    }
     Write-Host "Windows CLR loaded both binaries, and the original installer verified and extracted Toolkit $Version."
     $hostProcess = Start-Process -PassThru -FilePath $exe
     $deadline = (Get-Date).AddSeconds(45)
@@ -72,6 +80,11 @@ try {
         throw "Toolkit did not report its Documents view. Window title: $($hostProcess.MainWindowTitle)"
     }
     Write-Host "Native WebView2 opened $($hostProcess.MainWindowTitle) for Toolkit $Version."
+    if ($CaptionCorner -or $CaptionCornerClick) {
+        $clicked = & (Join-Path $PSScriptRoot 'verify-caption-corner.ps1') -Window $hostProcess.MainWindowHandle -Click:$CaptionCornerClick
+        if ($clicked -and !$hostProcess.WaitForExit(12000)) { throw 'Clicking the physical top-right pixel did not close the app.' }
+        if ($clicked) { Write-Host 'A physical top-right pointer click closed the maximized app.' }
+    }
 } finally {
     if ($hostProcess -and !$hostProcess.HasExited) {
         Stop-Process -Id $hostProcess.Id

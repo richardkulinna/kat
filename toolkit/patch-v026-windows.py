@@ -146,11 +146,18 @@ def apply(header, bundle):
     bundle = replace_one(bundle, 'document.documentElement.toggleAttribute("data-desktop-caption",!a.fullscreen)',
         'document.documentElement.toggleAttribute("data-desktop-caption",!a.fullscreen),document.documentElement.toggleAttribute("data-desktop-maximized",a.maximized&&!a.fullscreen)')
     styles = """
-      :root[data-desktop-maximized] .workspace-header { padding-block-start: 0; padding-block-end: 0; }
+      :root[data-desktop-caption] .workspace-header { padding-inline-end: 0; }
+      :root[data-desktop-caption] .workspace-header .studio-utilities { justify-self: end; }
+      :root[data-desktop-caption] .desktop-caption-buttons { padding-inline-start: 0; border: 0; }
+      :root[data-desktop-caption] .desktop-caption-buttons button { border: 0; border-radius: 0; }
+      :root[data-desktop-caption] .desktop-caption-buttons button:focus-visible {
+        outline: none; background: var(--studio-selected); color: var(--studio-action);
+      }
+      :root[data-desktop-maximized] .workspace-header { padding-block: 0; }
       :root[data-desktop-maximized] .workspace-header .studio-utilities { align-self: stretch; }
       :root[data-desktop-maximized] .desktop-caption-buttons { align-self: stretch; align-items: stretch; }
       :root[data-desktop-maximized] .desktop-caption-buttons button {
-        height: auto; min-height: var(--chrome-button-height); border-radius: 0;
+        height: auto; min-height: var(--chrome-button-height);
         translate: none !important; transform: none !important;
       }
       .toolkit-native-focus-pulse {

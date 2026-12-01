@@ -82,6 +82,7 @@ body[data-overview] #app-overview,
 }
 
 #app-overview .overview-library > h2,
+#app-overview .toolkit-overview-work-header h2,
 #invoice-dashboard h2,
 #overview-features h2,
 #invoice-overview-features h2 {
@@ -99,6 +100,32 @@ body[data-overview] #app-overview,
   min-inline-size: 0;
   padding-inline: .62rem;
 }
+
+.toolkit-overview-work-header {
+  display: flex;
+  align-items: baseline;
+  gap: .55rem;
+  margin-block-end: .38rem;
+}
+
+#app-overview .toolkit-overview-work-header h2 { margin: 0 auto 0 0; }
+.toolkit-overview-work-header label { font-size: .73rem; color: var(--studio-muted); }
+
+#overview-document-search {
+  box-sizing: border-box;
+  inline-size: min(41%, 15rem);
+  min-inline-size: 4.4rem;
+  min-block-size: 2rem;
+  border: 1px solid var(--studio-rule);
+  border-radius: .6vmin;
+  padding-inline: .5rem;
+  color: var(--studio-ink);
+  background: var(--studio-sheet);
+  font: inherit;
+  font-size: .82rem;
+}
+
+#overview-document-search:focus-visible { outline: 2px solid var(--studio-action); outline-offset: 1px; }
 
 .overview-work-scroll {
   min-block-size: 0;
@@ -218,19 +245,159 @@ body[data-overview] #app-overview,
   width: var(--template-width, 20rem);
   max-height: var(--template-limit, 21rem);
   box-sizing: border-box;
+  overflow: visible;
+  padding: 0;
+  margin: 0;
+  color: var(--studio-ink);
+  background: transparent;
+  border: 0;
+}
+
+#overview-template-popover[data-above="true"] { inset-block: auto var(--template-bottom); }
+
+#overview-template-popover:popover-open {
+  display: flex;
+  flex-direction: column;
+}
+
+#overview-template-menu {
+  min-block-size: 4.2rem;
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: .36rem;
-  margin: 0;
   color: var(--studio-ink);
   background: var(--studio-sheet);
   border: 1px solid var(--studio-rule);
-  border-radius: .5rem;
-  box-shadow: 0 .85rem 2.2rem color-mix(in srgb, black 24%, transparent);
+  border-radius: .6vmin;
   scrollbar-color: var(--studio-action) transparent;
 }
 
-#overview-template-popover[data-above="true"] { transform: translateY(-100%); }
+#overview-template-preview:not([hidden]) {
+  flex: 0 0 auto;
+  overflow: clip;
+  padding: .65rem;
+  background: var(--studio-sheet);
+  border: 1px solid var(--studio-rule);
+  border-radius: .6vmin;
+}
+
+#overview-template-preview h3 {
+  margin: 0 0 .5rem;
+  color: var(--studio-ink);
+  font: 675 .9rem/1.26 Inter, sans-serif;
+}
+
+#overview-template-preview .toolkit-preview-media { border-block: 0; border-radius: .6vmin; }
+
+#overview-template-popover[data-preview-side="left"] #overview-template-preview {
+  position: fixed;
+  inset: var(--template-preview-top) auto auto var(--template-preview-left);
+  inline-size: var(--template-preview-width);
+  box-sizing: border-box;
+}
+
+#overview-template-popover[data-preview-side="inline"] #overview-template-preview {
+  margin-bottom: .28rem;
+}
+
+#overview-template-popover[data-preview-side="inline"] .toolkit-preview-media {
+  max-block-size: max(0px, min(22vh, 8rem, calc(var(--template-limit) - 7rem)));
+}
+
+.toolkit-work-file-head,
+#app-overview #overview-list li.toolkit-work-file-row .toolkit-work-file-main {
+  display: grid;
+  grid-template-columns: minmax(8rem, 2fr) minmax(5.1rem, 1fr) minmax(6rem, 1.15fr) minmax(6.6rem, .9fr) 4rem;
+  column-gap: .62rem;
+  align-items: center;
+  text-align: start;
+  min-inline-size: 0;
+}
+
+.toolkit-work-file-head[hidden] { display: none; }
+
+.toolkit-work-file-head {
+  padding: .45rem .7rem .32rem 1.98rem;
+  margin-inline-end: 4.7rem;
+  flex: 0 0 auto;
+  color: var(--studio-muted);
+  border-block-end: 1px solid var(--studio-rule);
+  font-size: .73rem;
+}
+
+#app-overview #overview-list .toolkit-work-file-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2rem 2rem;
+  gap: .16rem;
+  align-items: center;
+}
+
+#app-overview #overview-list li.toolkit-work-file-row .toolkit-work-file-main {
+  position: relative;
+  display: grid;
+  padding: .46rem .7rem .46rem 1.98rem;
+  line-height: 1.2;
+  min-block-size: 2.55rem;
+}
+
+#app-overview #overview-list .toolkit-work-file-main > svg {
+  position: absolute;
+  inset-inline-start: .55rem;
+  width: 1rem;
+  height: 1rem;
+}
+
+.toolkit-work-file-name,
+.toolkit-work-file-cell,
+.toolkit-work-file-head > span {
+  display: block;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.toolkit-work-file-cell {
+  justify-self: stretch;
+  color: var(--studio-muted);
+  font-size: .76rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.toolkit-work-file-cell[data-file-field="status"] { color: var(--studio-ink); }
+
+@media (max-width: 62rem) {
+  .toolkit-work-file-head,
+  #app-overview #overview-list li.toolkit-work-file-row .toolkit-work-file-main {
+    grid-template-columns: minmax(6.5rem, 1.9fr) minmax(4.5rem, 1.05fr) minmax(5.5rem, 1.05fr) minmax(5.2rem, .9fr) 3.2rem;
+    column-gap: .43rem;
+  }
+}
+
+@media (max-width: 46rem) {
+  #app-overview .toolkit-work-file-head { display: none; }
+
+  #app-overview #overview-list li.toolkit-work-file-row .toolkit-work-file-main {
+    grid-template-columns: minmax(0, 1fr) minmax(0, .8fr);
+    gap: .28rem .5rem;
+    padding-block: .48rem;
+  }
+
+  #app-overview #overview-list .toolkit-work-file-name { grid-column: 1 / -1; }
+  #app-overview #overview-list .toolkit-work-file-cell { font-size: .69rem; }
+  #app-overview #overview-list .toolkit-work-file-cell[aria-hidden="true"] { display: none; }
+}
+
+@media (max-width: 31rem) {
+  .toolkit-overview-work-header label {
+    position: absolute;
+    clip-path: inset(50%);
+    overflow: hidden;
+    white-space: nowrap;
+    block-size: 1px;
+    inline-size: 1px;
+  }
+}
 
 #overview-template-popover :is(ul,li) {
   list-style: none;
@@ -254,7 +421,7 @@ body[data-overview] #app-overview,
   color: var(--studio-ink);
 }
 
-#overview-template-popover button:hover { background: var(--hover); }
+#overview-template-popover button:is(:hover,[data-previewing]) { background: var(--hover); }
 
 #overview-template-popover button:focus-visible {
   outline: 2px solid var(--studio-action);

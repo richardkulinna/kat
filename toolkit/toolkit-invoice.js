@@ -1,4 +1,5 @@
 const toolkitInvoiceKey = "invoice-register-v1";
+const toolkitInvoicePublisher = "kulinna.art";
 const toolkitEuros = new Intl.NumberFormat("de-DE", {style: "currency", currency: "EUR"});
 const toolkitInvoiceMoney = cents => toolkitEuros.format(cents / 100);
 const toolkitInvoiceDate = () => new Intl.DateTimeFormat("sv-SE", {year: "numeric", month: "2-digit", day: "2-digit"}).format(new Date());
@@ -9,6 +10,11 @@ const toolkitInvoiceFields = [
   ["taxNumber", "Steuernummer oder USt-IdNr.", 36], ["iban", "IBAN für die Überweisung", 38],
   ["recipientName", "Kunde", 130], ["recipientAddress", "Anschrift des Kunden", 300, "textarea"],
   ["service", "Leistungsdatum oder Leistungszeitraum", 100], ["due", "Zahlbar bis", 0, "date"],
+];
+const toolkitInvoiceCompanyFields = [
+  ["issuerName", "Firma", 130], ["owner", "Inhaber / Geschäftsführung", 130],
+  ["issuerAddress", "Anschrift", 300, "textarea"], ["iban", "IBAN", 38],
+  ["bic", "BIC", 11], ["taxNumber", "Steuernummer", 36], ["vatId", "USt-IdNr.", 36],
 ];
 const toolkitInvoiceEmptyRow = () => ({description: "", quantity: "1", unit: "Stk.", price: "", rate: "19"});
 
@@ -54,7 +60,15 @@ async function toolkitInvoicePdf(title, sections) {
   pdf.setTitle(title);
   const font = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const image = new Image();
+  image.src = IOe("invoice");
+  await image.decode();
+  const canvas = Po("canvas");
+  canvas.width = canvas.height = 96;
+  canvas.getContext("2d").drawImage(image, 0, 0, 96, 96);
+  const logo = await pdf.embedPng(canvas.toDataURL("image/png"));
   const ink = rgb(0.10, 0.15, 0.19);
+  const footerInk = rgb(0.34, 0.39, 0.44);
   let page;
   let y;
   function startPage() {
@@ -91,6 +105,8 @@ async function toolkitInvoicePdf(title, sections) {
     y -= 11;
   }
   for (const [index, sheet] of pdf.getPages().entries()) {
+    sheet.drawImage(logo, {x: 48, y: 23, width: 18, height: 18});
+    sheet.drawText(toolkitInvoicePublisher, {x: 72, y: 29, font, size: 9, color: footerInk});
     sheet.drawText(String(index + 1) + " / " + pdf.getPageCount(), {x: 505, y: 29, font, size: 9, color: ink});
   }
   return new Blob([await pdf.save()], {type: "application/pdf"});
@@ -159,7 +175,8 @@ function toolkitInvoiceTemplateForm(kind) {
 }
 
 function toolkitInvoiceDraftFile(title, form, state = {}) {
-  const snapshot = {kind: "kulinna-invoice-draft", version: 1, ...state, form};
+  const snapshot = {kind: "kulinna-invoice-draft", version: 1, ...state, form,
+    provenance: {publisher: toolkitInvoicePublisher, module: "Rechnungen"}};
   return new File([JSON.stringify(snapshot)], P8(title, "krech"), {type: "application/json"});
 }
 
@@ -170,7 +187,11 @@ function createToolkitInvoiceApp() {
   const editor = root.querySelector("#invoice-editor");
   const status = root.querySelector("#invoice-feedback");
   const search = root.querySelector("#invoice-filter");
+  const company = Po("section", "", "invoice-company");
+  company.setAttribute("aria-labelledby", "invoice-company-title");
+  dashboard.prepend(company);
   let register = {records: [], sequence: {}};
+  let visibleCompany;
   let active = null;
   let busy = false;
   let channel;
@@ -231,15 +252,100 @@ function createToolkitInvoiceApp() {
 
   function paid(record) { return paymentEvents(record).reduce((sum, event) => sum + event.cents, 0); }
 
-  function statusLabel(record) {
+  function statusLabel(record, includeAmount = true) {
     if (!record.issue) return "Entwurf";
     if (record.supersededBy) return "Berichtigt durch " + record.supersededBy;
     if (paid(record) >= record.issue.gross) return "Bezahlt";
-    if (paid(record) > 0) return "Teilbezahlt · " + toolkitInvoiceMoney(record.issue.gross - paid(record)) + " offen";
-    return "Offen · " + toolkitInvoiceMoney(record.issue.gross);
+    if (paid(record) > 0) return "Teilbezahlt" + (includeAmount ? " · " + toolkitInvoiceMoney(record.issue.gross - paid(record)) + " offen" : "");
+    return "Offen" + (includeAmount ? " · " + toolkitInvoiceMoney(record.issue.gross) : "");
+  }
+
+  function displayAmount(record) {
+    if (record.issue) return toolkitInvoiceMoney(record.issue.gross);
+    try { return toolkitInvoiceMoney(toolkitInvoiceTotals(record.form).gross); }
+    catch { return "–"; }
+  }
+
+  function companyDetails() {
+    if (register.organization) return register.organization;
+    const records = [...register.records].sort((a, b) => b.modified - a.modified);
+    return records.find(record => toolkitInvoiceCompanyFields.some(([key]) => record.form[key]?.trim()))?.form ?? {};
+  }
+
+  async function editCompany() {
+    const details = companyDetails();
+    const fields = toolkitInvoiceCompanyFields.map(([name, label, maxLength, type]) =>
+      ({name, label, maxLength, type, value: details[name] ?? ""}));
+    const values = await Kt("Unternehmensdaten bearbeiten", fields, "Speichern");
+    if (!values) return;
+    const organization = Object.fromEntries(toolkitInvoiceCompanyFields.map(([key]) => [key, values[key].trim()]));
+    await write(state => ({...state, organization}));
+    renderCompany();
+    report("Unternehmensdaten gespeichert.");
+    company.querySelector("button")?.focus({preventScroll: true});
+  }
+
+  async function copyCompany(label, value, button) {
+    try {
+      await navigator.clipboard.writeText(value);
+    } catch {
+      const field = Po("textarea");
+      field.value = value;
+      field.setAttribute("readonly", "");
+      field.className = "invoice-copy-buffer";
+      dashboard.append(field);
+      field.select();
+      let copied;
+      try { copied = document.execCommand("copy"); }
+      finally {
+        field.remove();
+        button.focus({preventScroll: true});
+      }
+      if (!copied) throw new Error("Die Zwischenablage ist nicht verfügbar.");
+    }
+    report(label + " kopiert.");
+  }
+
+  function renderCompany() {
+    const details = companyDetails();
+    const values = toolkitInvoiceCompanyFields.map(([key, label]) => [label, details[key]?.trim()]);
+    const signature = JSON.stringify(values);
+    if (visibleCompany === signature) return;
+    visibleCompany = signature;
+    const header = Po("div", "", "invoice-company-header");
+    const title = Po("h2", "Unternehmensdaten");
+    title.id = "invoice-company-title";
+    const edit = action("", editCompany, "invoice-company-edit");
+    edit.title = "Unternehmensdaten bearbeiten";
+    edit.setAttribute("aria-label", edit.title);
+    edit.append(kv("pencil"));
+    header.append(title);
+    const fields = Po("dl", "", "invoice-company-fields");
+    for (const [label, value] of values) {
+      if (!value) continue;
+      const field = Po("div");
+      const definition = Po("dd");
+      const copy = action("", () => copyCompany(label, value, copy), "invoice-company-value");
+      copy.title = label + " kopieren";
+      copy.setAttribute("aria-label", copy.title + ": " + value);
+      copy.append(Po("span", value), kv("copy"));
+      definition.append(copy);
+      field.append(Po("dt", label), definition);
+      fields.append(field);
+    }
+    company.replaceChildren(header);
+    if (fields.childElementCount) {
+      header.append(edit);
+      company.append(fields);
+    } else {
+      const add = action("Unternehmensdaten hinterlegen", editCompany, "invoice-company-add");
+      add.prepend(kv("plus"));
+      company.append(add);
+    }
   }
 
   function renderDashboard() {
+    renderCompany();
     const list = root.querySelector("#invoice-list");
     const query = search.value.trim().toLocaleLowerCase("de");
     const records = register.records.filter(record => [record.issue?.number, record.form.recipientName].some(value =>
@@ -247,10 +353,19 @@ function createToolkitInvoiceApp() {
     const buttons = records.map(record => {
       const row = Po("li", "", "home-document");
       const label = Po("span", "", "home-document-name");
-      label.append(Po("strong", (record.issue ? record.issue.number + " · " : "") + (record.form.recipientName || "Rechnungsentwurf")),
-        Po("small", statusLabel(record)));
+      label.append(Po("strong", (record.issue ? record.issue.number + " · " : "") + (record.form.recipientName || "Rechnungsentwurf")));
       const open = action("", () => openDocument(record.id), "home-document-open");
-      open.append(kv(record.issue ? "file-check" : "file-text"), label);
+      open.classList.add("invoice-document-open");
+      const metadata = Po("span", "", "invoice-document-metadata");
+      const date = document.createElement("time");
+      const savedDate = record.issue?.date ? new Date(record.issue.date + "T00:00:00Z") : new Date(record.modified);
+      if (Number.isFinite(savedDate.getTime())) {
+        date.dateTime = record.issue?.date ?? savedDate.toISOString();
+        date.textContent = toolkitInvoiceStatus.format(savedDate);
+      }
+      metadata.append(Po("span", statusLabel(record, false)), Po("span", "Lokales Rechnungsarchiv"),
+        date, Po("span", displayAmount(record)));
+      open.append(kv(record.issue ? "file-check" : "file-text"), label, metadata);
       row.append(open);
       return row;
     });
@@ -259,8 +374,10 @@ function createToolkitInvoiceApp() {
 
   function defaultForm() {
     const last = [...register.records].sort((a, b) => b.modified - a.modified)[0]?.form ?? {};
+    const organization = companyDetails();
     return {
-      issuerName: last.issuerName ?? "", issuerAddress: last.issuerAddress ?? "", taxNumber: last.taxNumber ?? "", iban: last.iban ?? "",
+      issuerName: organization.issuerName ?? "", issuerAddress: organization.issuerAddress ?? "",
+      taxNumber: organization.taxNumber || organization.vatId || "", iban: organization.iban ?? "",
       recipientName: "", recipientAddress: "", service: "", due: "", items: [toolkitInvoiceEmptyRow()],
       smallBusiness: last.smallBusiness ?? false, correctsId: "",
     };
@@ -379,7 +496,7 @@ function createToolkitInvoiceApp() {
             {...record, supersededBy: number, version: record.version + 1, modified: Date.now()} : record);
           records.push({id: entry.id, form, modified: Date.now(), version: entry.version + 1,
             issue: {...candidate, pdf, digest, issuedAt: new Date().toISOString()}, paymentEvents: []});
-          return {records, sequence: {...latest.sequence, [year]: sequence}};
+          return {...latest, records, sequence: {...latest.sequence, [year]: sequence}};
         });
       } catch (error) {
         if (error.message === "NUMBER_TAKEN") continue;
@@ -601,7 +718,7 @@ function createToolkitInvoiceApp() {
 
   async function exportRegister() {
     await load();
-    if (!register.records.length) throw new Error("Das Rechnungsarchiv ist leer.");
+    if (!register.records.length && !register.organization) throw new Error("Das Rechnungsarchiv ist leer.");
     const records = [];
     for (const record of register.records) {
       if (!record.issue) {
@@ -617,7 +734,8 @@ function createToolkitInvoiceApp() {
       }
       records.push({...record, issue: {...issue, pdf: btoa(chunks.join(""))}});
     }
-    const backup = {kind: "kulinna-invoice-archive", version: 1, records, sequence: register.sequence};
+    const backup = {kind: "kulinna-invoice-archive", version: 1, records, sequence: register.sequence,
+      organization: register.organization};
     Jf(new Blob([JSON.stringify(backup)], {type: "application/json"}), "Rechnungsarchiv-" + toolkitInvoiceDate() + ".kinv-archive");
   }
 
@@ -627,6 +745,13 @@ function createToolkitInvoiceApp() {
     const invalid = () => new Error("Die Datei enthält kein gültiges Kulinna-Rechnungsarchiv.");
     if (backup?.kind !== "kulinna-invoice-archive" || backup.version !== 1 ||
       !Array.isArray(backup.records) || !backup.sequence || typeof backup.sequence !== "object") throw invalid();
+    let organization;
+    if (backup.organization !== undefined) {
+      if (!backup.organization || typeof backup.organization !== "object" || Array.isArray(backup.organization) ||
+        !toolkitInvoiceCompanyFields.every(([key, , max]) =>
+          typeof backup.organization[key] === "string" && backup.organization[key].length <= max)) throw invalid();
+      organization = Object.fromEntries(toolkitInvoiceCompanyFields.map(([key]) => [key, backup.organization[key]]));
+    }
     const seenIds = new Set();
     const seenNumbers = new Set();
     const sequence = {};
@@ -675,7 +800,9 @@ function createToolkitInvoiceApp() {
       inserted = restored.length;
       const counters = {...state.sequence};
       for (const [year, count] of Object.entries(sequence)) counters[year] = Math.max(counters[year] ?? 0, count);
-      return {records: [...state.records, ...restored], sequence: counters};
+      const companyData = state.organization ?? organization;
+      return {...state, records: [...state.records, ...restored], sequence: counters,
+        ...(companyData && {organization: companyData})};
     });
     renderDashboard();
     report(inserted + (inserted === 1 ? " Eintrag wiederhergestellt." : " Einträge wiederhergestellt."));

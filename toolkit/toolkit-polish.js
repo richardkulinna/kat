@@ -38,6 +38,8 @@ function installToolkitPolish() {
     [/hilfe|rundgang/iu, "circle-help"],
     [/übernehmen|fertig|bestätigen|anwenden/iu, "check"],
     [/kopieren|duplizieren/iu, "copy"],
+    [/ausschneiden/iu, "scissors"],
+    [/objekte einfügen/iu, "clipboard-paste"],
     [/umbenennen|ändern|bearbeiten/iu, "pencil"],
     [/geöffnet/iu, "folder-open"],
     [/lokal abgelegt/iu, "archive"],
@@ -45,14 +47,17 @@ function installToolkitPolish() {
   const ignore = [
     ".cm-editor", ".writer-paper", ".slide-surface", ".design-surface", ".pdf-sheet-slot",
     ".data-grid-shell", ".motion-lane", "[data-color]", ".palette-pick", ".palette-tone",
-    ".desktop-caption-buttons", ".guided-visual", "[data-toolkit-native-button]"
+    ".desktop-caption-buttons", ".guided-visual", "[data-toolkit-native-button]",
+    "#writer-outline-items", '.present-browser-dialog[data-mode="outline"] .present-browser-items'
   ].join(",");
   const shell = document.documentElement;
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
+  const glyphCommands = new Set(["bold", "italic", "underline", "strike", "sub", "sup", "clear"]);
   function paintButton(button) {
     if (button.closest(ignore) && !button.closest(".cm-panels")) return;
     button.dataset.toolkitControl = "";
+    if (button.matches("[data-toolkit-no-icon]") || button.closest("#writer-home") && glyphCommands.has(button.dataset.cmd)) return;
     if (button.matches("[data-app-entry]") || button.hasAttribute("data-ui-icon") || button.hasAttribute("data-icon") ||
       button.querySelector("svg, img, .module-mark, .material-symbols-outlined")) return;
     if (button.querySelector("input, select, canvas") || button.closest("table")) return;

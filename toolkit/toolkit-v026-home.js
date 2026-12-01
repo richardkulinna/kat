@@ -1,19 +1,18 @@
 const toolkitHomeFeatures = [
-  ["home", "Dateien lokal ablegen", "Ablage öffnen", "#c5d1e2"],
-  ["writer", "Dokumente schreiben und gestalten", "Write öffnen", "#cbbdff"],
-  ["slides", "Ideen in Folien zeigen", "Present öffnen", "#ffaeaf"],
-  ["data", "Daten ordnen und vergleichen", "Data öffnen", "#9fd3b3"],
-  ["design", "Grafiken und Layouts gestalten", "Design öffnen", "#f0bee0"],
-  ["motion", "Grafiken in Bewegung bringen", "Motion öffnen", "#efc2a0"],
-  ["pdf", "PDFs prüfen und kommentieren", "PDF öffnen", "#e0b7bc"],
-  ["text", "Code schreiben und ansehen", "Code öffnen", "#98c8fc"],
-  ["references", "Quellen organisieren", "References öffnen", "#d9c0f1"],
-  ["invoice", "Rechnungen und Zahlungen verwalten", "Rechnungen öffnen", "#9bd5c5"]
+  ["home", "Dateien lokal ablegen", "Ablage öffnen", "#fb0c7f"],
+  ["writer", "Dokumente schreiben und gestalten", "Write öffnen", "#0c7ffb"],
+  ["slides", "Ideen in Folien zeigen", "Present öffnen", "#fc4d4d"],
+  ["data", "Daten ordnen und vergleichen", "Data öffnen", "#04dea6"],
+  ["design", "Grafiken und Layouts gestalten", "Design öffnen", "#7d67fc"],
+  ["motion", "Grafiken in Bewegung bringen", "Motion öffnen", "#fba529"],
+  ["pdf", "PDFs prüfen und kommentieren", "PDF öffnen", "#fc4d4d"],
+  ["text", "Code schreiben und ansehen", "Code öffnen", "#0c7ffb"],
+  ["references", "Quellen organisieren", "References öffnen", "#7d67fc"],
+  ["invoice", "Rechnungen und Zahlungen verwalten", "Rechnungen öffnen", "#fba529"]
 ];
 const toolkitHomeArtCache = new Map();
 
 function toolkitHomeArtwork(id) {
-  if (["design", "pdf", "references"].includes(id)) return met(id);
   if (toolkitHomeArtCache.has(id)) return toolkitHomeArtCache.get(id);
   const canvas = Po("canvas");
   canvas.width = 900;
@@ -22,6 +21,12 @@ function toolkitHomeArtwork(id) {
   const rect = (x, y, w, h, color) => {
     ctx.fillStyle = color;
     ctx.fillRect(x, y, w, h);
+  };
+  const rounded = (x, y, w, h, radius, color) => {
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, radius);
+    ctx.fillStyle = color;
+    ctx.fill();
   };
   const path = (points, color) => {
     ctx.beginPath();
@@ -61,15 +66,6 @@ function toolkitHomeArtwork(id) {
     gradient.addColorStop(0, light);
     gradient.addColorStop(1, dark);
     rect(0, 0, 900, 470, gradient);
-    ctx.save();
-    ctx.lineWidth = 1;
-    ctx.strokeStyle = "#ffffff17";
-    for (let radius = 145; radius < 680; radius += 39) {
-      ctx.beginPath();
-      ctx.arc(670, 175, radius, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-    ctx.restore();
   }
   function bodyLines(x, y, maxWidth, count, color) {
     for (let row = 0; row < count; row++) rect(x, y + row * 14, maxWidth * (row === count - 1 ? .63 : row % 3 === 1 ? .81 : 1), 2, color);
@@ -88,40 +84,42 @@ function toolkitHomeArtwork(id) {
       label("0" + number, 269, 159, 12, "#ffede7");
     });
   }
+  function folder(x, y, width, position, front, back, name) {
+    const height = width * .51;
+    const tabWidth = width * .35;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.shadowColor = "#1f092867";
+    ctx.shadowBlur = 24;
+    ctx.shadowOffsetY = 11;
+    rounded(0, 18, width, height, 14, back);
+    rounded(position === "right" ? width - tabWidth - 8 : position === "center" ? (width - tabWidth) / 2 : 8, 0, tabWidth, 32, 12, back);
+    ctx.shadowColor = "transparent";
+    rounded(21, 33, width - 42, height - 23, 8, "#f7e6f0");
+    bodyLines(38, 48, width * .56, 3, "#e4afcf");
+    rounded(0, 64, width, height - 20, 14, front);
+    ctx.textAlign = "center";
+    const labelX = position === "left" ? .33 : position === "right" ? .67 : .5;
+    label(name, width * labelX, height + 5, 15, "#fff1fa");
+    ctx.restore();
+  }
   switch (id) {
     case "home":
-      backdrop("#637899", "#273750");
-      for (const [index, [x, y, angle, front, back]] of [
-        [412, 102, .16, "#869dbb", "#a9bad0"], [228, 107, -.13, "#a9bbce", "#c5d0dc"], [310, 182, .02, "#5e7ba6", "#92acca"],
-      ].entries()) {
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(angle);
-        ctx.shadowColor = "#09101a68";
-        ctx.shadowBlur = 18;
-        ctx.shadowOffsetY = 11;
-        path([[0,17],[95,17],[110,0],[244,0],[244,154],[0,154]], back);
-        ctx.shadowColor = "transparent";
-        rect(24, 35, 183, 96, "#e9eff4");
-        bodyLines(38, 46, 118, 4, "#a5b3c2");
-        path([[0,70],[257,70],[243,166],[14,166]], front);
-        rect(19, 139, 86, 2, "#e6f0f3ae");
-        label(["Projekte","Dokumente","Ablage"][index], 19, 128, 14, "#18283c");
-        ctx.restore();
-      }
+      backdrop("#aa286b", "#471939");
+      folder(103, 113, 294, "left", "#9d4777", "#bd6e9a", "Projekte");
+      folder(503, 113, 294, "right", "#9d4777", "#bd6e9a", "Dokumente");
+      folder(275, 153, 350, "center", "#ae3376", "#cf70a7", "Ablage");
       break;
     case "writer":
-      backdrop("#736689", "#383149");
-      for (const [index, [x, y, angle, paper]] of [
-        [458, 79, .16, "#e0d9eb"], [227, 108, -.14, "#e9e3f3"], [338, 132, -.015, "#f5f0f5"],
-      ].entries()) {
-        surface(x, y, angle, 215, 308, paper, () => {
-          rect(25, 30, 26, 4, "#947fb7");
-          label(["Notizen","Entwurf","Projektbrief"][index], 26, 79, index === 2 ? 25 : 21, "#38334e", "Georgia,serif");
-          bodyLines(26, 101, 156, 7, "#b2a7c3");
-          rect(26, 207, 142, 1, "#c8bfd1");
-          bodyLines(26, 227, 121, 3, "#b2a7c3");
-          label("0" + (index + 1), 175, 281, 10, "#776982");
+      backdrop("#337abc", "#182d4e");
+      for (const [index, name] of ["Notizen", "Projektbrief", "Entwurf"].entries()) {
+        surface(140 + 212 * index, 83, 0, 196, 304, index === 1 ? "#f8faff" : "#e4eef8", () => {
+          rect(22, 32, 26, 4, "#4c8bca");
+          label(name, 22, 80, 23, "#244765", "Georgia,serif");
+          bodyLines(22, 105, 145, 7, "#9baec5");
+          rect(22, 211, 145, 1, "#b7c8db");
+          bodyLines(22, 230, 120, 3, "#9baec5");
+          label("0" + (index + 1), 161, 282, 10, "#516b86");
         });
       }
       break;
@@ -132,7 +130,7 @@ function toolkitHomeArtwork(id) {
       slide(356, 168, -.035, "#85505b", "#e7a690", "Wachstum", 3);
       break;
     case "data":
-      backdrop("#5d8a76", "#2c4b46");
+      backdrop("#319479", "#1a4c44");
       surface(199, 101, -.07, 424, 263, "#e8f0ed", () => {
         rect(0, 0, 424, 36, "#316d59");
         label("Projektbudget", 20, 24, 16, "#eef8f0");
@@ -149,10 +147,38 @@ function toolkitHomeArtwork(id) {
         rect(21, 132, 201, 1, "#659282");
       });
       break;
+    case "design":
+      backdrop("#6959ae", "#302554");
+      surface(215, 72, -.085, 245, 314, "#f6e8ed", () => {
+        label("Form", 25, 76, 52, "#3f2a58", "Georgia,serif");
+        label("und Farbe", 29, 107, 22, "#783e80", "Georgia,serif");
+        path([[27,279],[134,132],[215,279]], "#775cad");
+      });
+      surface(438, 98, .115, 245, 314, "#322752", () => {
+        circle(122, 160, 92, "#edb5c6");
+        circle(152, 165, 68, "#a776c8");
+        rect(31, 261, 70, 5, "#cab7e7");
+      });
+      break;
     case "motion":
       path([[0,421],[110,341],[195,364],[346,251],[438,324],[568,202],[704,328],[797,301],[900,390],[900,470],[0,470]], "#594354");
       path([[0,423],[134,373],[246,412],[371,338],[455,358],[568,272],[680,365],[774,347],[900,414],[900,470],[0,470]], "#473445");
       path([[0,441],[150,410],[267,433],[358,406],[447,434],[571,390],[720,423],[813,394],[900,421],[900,470],[0,470]], "#352c3f");
+      break;
+    case "pdf":
+      backdrop("#a15356", "#4b2835");
+      surface(253, 83, -.075, 210, 305, "#eed7d6", () => {
+        label("Bericht", 25, 66, 26, "#713644", "Georgia,serif");
+        bodyLines(25, 91, 158, 12, "#bc9299");
+        rect(25, 253, 73, 4, "#b96872");
+      });
+      surface(438, 72, .07, 223, 319, "#faf0e7", () => {
+        label("Prüfexemplar", 23, 66, 26, "#713644", "Georgia,serif");
+        rect(20, 122, 176, 14, "#f4cf90");
+        bodyLines(23, 100, 177, 11, "#b48a8f");
+        rounded(116, 257, 84, 36, 4, "#b96370");
+        label("Geprüft", 134, 280, 13, "#fff6ee");
+      });
       break;
     case "text":
       backdrop("#4c6a93", "#202940");
@@ -174,8 +200,24 @@ function toolkitHomeArtwork(id) {
         }
       });
       break;
+    case "references":
+      backdrop("#705caf", "#3b2d62");
+      surface(203, 106, -.055, 489, 279, "#f3edf9", () => {
+        rect(0, 0, 489, 43, "#675090");
+        label("Quellenbibliothek", 24, 28, 17, "#f9f4ff");
+        for (const [index, [name, detail]] of [
+          ["Stadt als Archiv", "M. Vogel · 2023"], ["Visuelle Systeme", "E. Berger · 2021"], ["Atlas der Materialkultur", "Institut für Gestaltung · 2024"],
+        ].entries()) {
+          const y = 60 + index * 69;
+          rect(22, y, 44, 49, ["#af91cf", "#a779ac", "#958cc9"][index]);
+          label(name, 86, y + 20, 16, "#44345f", "Georgia,serif");
+          label(detail, 86, y + 43, 12, "#684f83");
+          rect(22, y + 58, 445, 1, "#d4c6e4");
+        }
+      });
+      break;
     case "invoice":
-      backdrop("#5d8b8b", "#31464a");
+      backdrop("#9c6c3e", "#4b3329");
       for (const [index, [x, y, angle, color]] of [[445, 83, .14, "#dce9e4"],[297, 99, -.1, "#f1f0e2"]].entries()) {
         ctx.save();
         ctx.translate(x, y);
@@ -204,19 +246,54 @@ function toolkitHomeArtwork(id) {
   return url;
 }
 
+function toolkitHomeMotionAllowed(reduced) {
+  return document.documentElement.dataset.motion !== "reduce" && !reduced.matches;
+}
+
+function toolkitHomePlaybackButton(button, playing, pauseLabel, playLabel) {
+  const label = playing ? pauseLabel : playLabel;
+  button.innerHTML = _t(playing ? "pause" : "play");
+  button.querySelector("svg")?.setAttribute("aria-hidden", "true");
+  button.setAttribute("aria-label", label);
+  button.title = label;
+}
+
 function installToolkitHomeFeature({catalog, showOverview}) {
   const section = document.querySelector(".home-feature");
   const title = document.getElementById("home-feature-title");
   const action = document.getElementById("home-presentation-templates");
   const artwork = section.querySelector(".home-feature-art");
   const controls = document.getElementById("home-feature-rail");
-  const shell = document.documentElement;
+  const region = section.parentElement;
+  const pause = section.querySelector("[data-feature-pause]");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const buttons = [];
   let activeIndex = -1;
   let activeArt;
-  let startX;
+  let startTouch;
   let suppressClickUntil = 0;
+  let lastWheel = 0;
+  let inView = false;
+  let pointerInside = false;
+  let userPaused = false;
+  let advance;
+  let manualUntil = 0;
+
+  function scheduleAdvance() {
+    clearTimeout(advance);
+    if (!inView || document.hidden || !toolkitHomeMotionAllowed(reduced) || userPaused ||
+      pointerInside || region.contains(document.activeElement)) return;
+    advance = setTimeout(() => {
+      choose(activeIndex + 1);
+      scheduleAdvance();
+    }, Math.max(7200, manualUntil - performance.now()));
+  }
+
+  function chooseManually(index) {
+    manualUntil = performance.now() + 12000;
+    choose(index);
+    scheduleAdvance();
+  }
 
   function choose(index) {
     index = (index + toolkitHomeFeatures.length) % toolkitHomeFeatures.length;
@@ -234,60 +311,94 @@ function installToolkitHomeFeature({catalog, showOverview}) {
     image.src = toolkitHomeArtwork(id);
     if (id === "motion") activeArt.append(Po("span", "", "toolkit-home-motion-sun"));
     activeArt.append(image);
-    const animate = previousArt && shell.dataset.motion !== "reduce" && !reduced.matches;
+    const animate = previousArt && toolkitHomeMotionAllowed(reduced);
     artwork.replaceChildren(...(animate ? [previousArt, activeArt] : [activeArt]));
     if (animate) {
       const current = activeArt;
-      current.animate([{opacity: 0}, {opacity: 1}], {duration: 200, easing: "ease-out"})
+      current.animate([{opacity: 0, transform: "scale(1.025)"}, {opacity: 1, transform: "none"}], {duration: 260, easing: "ease-out"})
         .finished.then(() => { if (activeArt === current && previousArt.isConnected) previousArt.remove(); }, () => {});
-      title.animate([{opacity: .45}, {opacity: 1}], {duration: 200, easing: "ease-out"});
+      title.animate([{opacity: .35, transform: "translateY(3px)"}, {opacity: 1, transform: "none"}], {duration: 240, easing: "ease-out"});
     }
     activeIndex = index;
     buttons.forEach((button, buttonIndex) => {
       button.setAttribute("aria-pressed", String(buttonIndex === index));
       button.tabIndex = buttonIndex === index ? 0 : -1;
     });
-    if (index === 0) {
-      controls.scrollLeft = 0;
-      return;
-    }
     const button = buttons[index];
     const box = button.getBoundingClientRect();
     const rail = controls.getBoundingClientRect();
-    if (box.left < rail.left) controls.scrollLeft += box.left - rail.left - 4;
-    if (box.right > rail.right) controls.scrollLeft += box.right - rail.right + 4;
+    const offset = index === 0 ? -controls.scrollLeft :
+      box.left < rail.left ? box.left - rail.left - 4 :
+        box.right > rail.right ? box.right - rail.right + 4 : 0;
+    if (offset) controls.scrollBy({left: offset, behavior: animate ? "smooth" : "instant"});
   }
   for (const [index, [id]] of toolkitHomeFeatures.entries()) {
     const name = catalog[id]?.name ?? (id === "invoice" ? "Rechnungen" : "Documents");
     const button = Po("button", name);
     button.type = "button";
-    const icon = document.querySelector(`.workspace-switch [data-workspace="${id}"] > svg`);
-    if (icon) {
-      const label = Po("span", name);
-      button.replaceChildren(icon.cloneNode(true), label);
-    }
+    button.innerHTML = BF(id === "home" ? "dokumente" : id);
+    button.append(Po("span", name));
     button.dataset.featureTarget = id;
-    button.addEventListener("click", () => choose(index));
+    button.addEventListener("click", () => chooseManually(index));
     buttons.push(button);
     controls.append(button);
   }
 
   for (const [direction, offset] of [["prev",-1],["next",1]]) {
-    section.querySelector("[data-feature-" + direction + "]").addEventListener("click", () => choose(activeIndex + offset));
+    section.querySelector("[data-feature-" + direction + "]").addEventListener("click", () => chooseManually(activeIndex + offset));
   }
+  function updatePlayback() {
+    pause.hidden = !toolkitHomeMotionAllowed(reduced);
+    toolkitHomePlaybackButton(pause, !userPaused, "Karussell pausieren", "Karussell fortsetzen");
+    scheduleAdvance();
+  }
+  pause.addEventListener("click", () => {
+    userPaused = !userPaused;
+    updatePlayback();
+  });
+  const exposure = new IntersectionObserver(([entry]) => {
+    inView = entry.isIntersecting;
+    scheduleAdvance();
+  }, {threshold: .4});
+  exposure.observe(section);
+  region.addEventListener("pointerenter", event => {
+    if (event.pointerType === "touch") return;
+    pointerInside = true;
+    scheduleAdvance();
+  });
+  region.addEventListener("pointerleave", () => {
+    pointerInside = false;
+    scheduleAdvance();
+  });
+  region.addEventListener("focusin", scheduleAdvance);
+  region.addEventListener("focusout", () => queueMicrotask(scheduleAdvance));
+  document.addEventListener("visibilitychange", scheduleAdvance);
+  reduced.addEventListener("change", updatePlayback);
+  new MutationObserver(updatePlayback).observe(document.documentElement, {attributes: true, attributeFilter: ["data-motion"]});
   controls.addEventListener("keydown", event => {
     const next = {ArrowLeft: activeIndex - 1, ArrowRight: activeIndex + 1, Home: 0, End: buttons.length - 1}[event.key];
     if (next === undefined) return;
     event.preventDefault();
-    choose(next);
+    chooseManually(next);
     buttons[activeIndex].focus({preventScroll: true});
   });
-  section.addEventListener("touchstart", event => { startX = event.touches[0]?.clientX; }, {passive: true});
+  section.addEventListener("wheel", event => {
+    const delta = event.shiftKey && Math.abs(event.deltaY) > Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
+    if (!delta || !event.shiftKey && Math.abs(delta) <= Math.abs(event.deltaY)) return;
+    event.preventDefault();
+    const now = performance.now();
+    if (now - lastWheel < 350) return;
+    lastWheel = now;
+    chooseManually(activeIndex + Math.sign(delta));
+  }, {passive: false});
+  section.addEventListener("touchstart", event => { startTouch = event.touches[0]; }, {passive: true});
   section.addEventListener("touchend", event => {
-    const shift = (event.changedTouches[0]?.clientX ?? startX) - startX;
-    if (Math.abs(shift) <= 48) return;
+    const touch = event.changedTouches[0];
+    if (!startTouch || !touch) return;
+    const shift = touch.clientX - startTouch.clientX;
+    if (Math.abs(shift) <= Math.max(48, Math.abs(touch.clientY - startTouch.clientY))) return;
     suppressClickUntil = performance.now() + 350;
-    choose(activeIndex + (shift < 0 ? 1 : -1));
+    chooseManually(activeIndex + (shift < 0 ? 1 : -1));
   }, {passive: true});
   function open() {
     if (performance.now() < suppressClickUntil) return;
@@ -299,9 +410,10 @@ function installToolkitHomeFeature({catalog, showOverview}) {
   }
   action.addEventListener("click", open);
   section.addEventListener("click", event => {
-    if (!event.target.closest("button, a")) open();
+    if (!event.composedPath().some(node => node instanceof Element && node.matches("button, a"))) open();
   });
   choose(0);
+  updatePlayback();
 }
 
 const toolkitHomeExtensions = {writer:"kwrite", slides:"kpres", data:"kdata", design:"kdesign", motion:"kmotion", pdf:"pdf", text:"txt", invoice:"krech"};
@@ -423,41 +535,150 @@ function toolkitHomePopulateFile(row, main, record, {archive, actions, status}) 
   return row;
 }
 
-function installToolkitHomeExtras(create, open) {
-  const panel = document.getElementById("toolkit-home-invoice");
-  const summary = panel.querySelector("[data-home-invoice-summary]");
-  let invoiceRefresh = 0;
-  async function refreshInvoice() {
-    const attempt = ++invoiceRefresh;
-    const ledger = await Br("decks", toolkitInvoiceKey).catch(() => null);
-    if (attempt !== invoiceRefresh || !ledger?.records) return;
-    const issued = ledger.records.filter(record => record.issue && !record.supersededBy);
-    const outstanding = issued.filter(record => (record.paymentEvents ?? []).reduce((value, event) => value + event.cents, 0) < record.issue.gross).length;
-    const drafts = ledger.records.length - issued.length - ledger.records.filter(record => record.supersededBy).length;
-    const state = [];
-    if (outstanding) state.push(outstanding === 1 ? "1 offene Rechnung" : outstanding + " offene Rechnungen");
-    if (drafts > 0) state.push(drafts === 1 ? "1 Entwurf" : drafts + " Entwürfe");
-    summary.textContent = state.join(" · ") || (issued.length ? "Alle Zahlungen zugeordnet" : "Ausgangsrechnungen, Teilzahlungen und Belege.");
-  }
-  panel.querySelector("[data-home-new-invoice]").addEventListener("click", () => create("invoice"));
-  panel.querySelector("[data-home-open-invoices]").addEventListener("click", () => open("invoice"));
-  ["kulinna:documents", "kulinna:workspace-changed"].forEach(event => document.addEventListener(event, refreshInvoice));
-  const library = document.querySelector("#home-workspace .home-library");
+function installToolkitHomeExtras(openHome) {
+  const home = document.getElementById("home-workspace");
+  const content = home.querySelector(".home-content");
+  const library = home.querySelector(".home-library");
+  const settings = document.getElementById("toolkit-preferences");
   new ResizeObserver(toolkitHomeFitNames).observe(library);
   document.fonts.ready.then(toolkitHomeFitNames);
-  document.querySelector(".toolkit-home-brand .studio-emblem")?.replaceChildren(
+  home.querySelector(".toolkit-home-brand .studio-emblem")?.replaceChildren(
     ...[...document.querySelector("#workspace-title .studio-emblem")?.childNodes ?? []].map(node => node.cloneNode(true))
   );
-  for (const name of ["privacy", "credits"]) {
-    const dialog = document.getElementById("toolkit-home-" + name);
-    const button = document.querySelector("[data-home-" + name + "]");
-    button.addEventListener("click", () => {
-      if (dialog.open) return;
-      dialog.showModal();
-      dialog.querySelector(".toolkit-home-info-content").scrollTop = 0;
-    });
-    dialog.addEventListener("close", () => button.focus({preventScroll:true}));
-    dialog.querySelector("[data-home-info-close]").addEventListener("click", () => dialog.close());
+  const privacy = document.getElementById("toolkit-home-privacy");
+  const privacyButton = home.querySelector("[data-home-privacy]");
+  privacyButton.addEventListener("click", () => {
+    if (privacy.open) return;
+    privacy.showModal();
+    privacy.querySelector(".toolkit-home-info-content").scrollTop = 0;
+  });
+  privacy.addEventListener("close", () => privacyButton.focus({preventScroll:true}));
+  privacy.querySelector("[data-home-info-close]").addEventListener("click", () => privacy.close());
+
+  const credits = document.getElementById("toolkit-home-credits");
+  const link = home.querySelector("[data-home-credits]");
+  const title = credits.querySelector("h1");
+  const scrollport = credits.querySelector(".toolkit-home-info-content");
+  const pause = credits.querySelector("[data-home-credits-pause]");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  let previousTitle = "";
+  let previousScroll = 0;
+  let frame;
+  let lastTime;
+  let position = 0;
+  let paused = false;
+
+  function creditsURL(show) {
+    const search = new URLSearchParams(location.hash.slice(1));
+    if (show) search.set("credits", "1");
+    else search.delete("credits");
+    const url = new URL(location.href);
+    url.hash = search.toString();
+    return url;
   }
-  refreshInvoice();
+  function requested() {
+    return new URLSearchParams(location.hash.slice(1)).get("credits") === "1";
+  }
+  function advance(time) {
+    const elapsed = Math.min(34, time - (lastTime ?? time));
+    const end = scrollport.scrollHeight - scrollport.clientHeight;
+    lastTime = time;
+    position = Math.min(end, position + elapsed * .024);
+    scrollport.scrollTop = position;
+    if (position < end) {
+      frame = requestAnimationFrame(advance);
+    } else {
+      paused = true;
+      playback();
+    }
+  }
+  function playback() {
+    if (credits.hidden) return;
+    cancelAnimationFrame(frame);
+    lastTime = undefined;
+    position = scrollport.scrollTop;
+    pause.hidden = !toolkitHomeMotionAllowed(reduced);
+    toolkitHomePlaybackButton(pause, !paused, "Automatischen Abspann pausieren", "Automatischen Abspann fortsetzen");
+    if (!pause.hidden && !paused && !document.hidden) frame = requestAnimationFrame(advance);
+  }
+  function showCredits() {
+    if (!credits.hidden || home.hidden || !settings.hidden) return;
+    previousTitle = document.title;
+    previousScroll = home.scrollTop;
+    document.title = "Kulinna Toolkit – Credits";
+    content.hidden = true;
+    credits.hidden = false;
+    home.scrollTop = 0;
+    scrollport.scrollTop = 0;
+    paused = false;
+    title.focus({preventScroll: true});
+    playback();
+  }
+  function hideCredits(refocus) {
+    if (credits.hidden) return;
+    credits.hidden = true;
+    cancelAnimationFrame(frame);
+    if (!settings.hidden) return;
+    content.hidden = false;
+    if (home.hidden || document.body.dataset.overview) return;
+    if (refocus) document.title = previousTitle;
+    home.scrollTop = previousScroll;
+    if (refocus) link.focus({preventScroll: true});
+  }
+  function followRoute() {
+    link.href = creditsURL(true).href;
+    if (!requested()) {
+      hideCredits(true);
+      return;
+    }
+    if (home.hidden || document.body.dataset.overview) openHome();
+    showCredits();
+  }
+  function backToDocuments() {
+    if (history.state?.toolkitCredits) history.back();
+    else {
+      history.replaceState(history.state, "", creditsURL(false));
+      followRoute();
+    }
+  }
+  function leaveCredits() {
+    if (credits.hidden) return;
+    history.replaceState({...history.state, toolkitCredits: false}, "", creditsURL(false));
+    hideCredits(false);
+  }
+  link.addEventListener("click", event => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.target) return;
+    event.preventDefault();
+    history.pushState({...history.state, toolkitCredits: true}, "", creditsURL(true));
+    followRoute();
+  });
+  credits.querySelector("[data-home-credits-close]").addEventListener("click", backToDocuments);
+  pause.addEventListener("click", () => {
+    if (paused && scrollport.scrollTop >= scrollport.scrollHeight - scrollport.clientHeight - 1) scrollport.scrollTop = 0;
+    paused = !paused;
+    playback();
+  });
+  function stopForInput() {
+    if (paused) return;
+    paused = true;
+    playback();
+  }
+  scrollport.addEventListener("wheel", stopForInput, {passive: true});
+  scrollport.addEventListener("pointerdown", stopForInput, {passive: true});
+  scrollport.addEventListener("focusin", stopForInput);
+  document.addEventListener("visibilitychange", playback);
+  reduced.addEventListener("change", playback);
+  new MutationObserver(playback).observe(document.documentElement, {attributes: true, attributeFilter: ["data-motion"]});
+  window.addEventListener("popstate", followRoute);
+  window.addEventListener("hashchange", followRoute);
+  document.addEventListener("keydown", event => {
+    if (credits.hidden || event.key !== "Escape" || event.defaultPrevented || document.querySelector("dialog:modal")) return;
+    event.preventDefault();
+    event.stopPropagation();
+    backToDocuments();
+  }, {capture: true});
+  document.addEventListener("kulinna:workspace-changed", leaveCredits);
+  document.addEventListener("kulinna:overview", leaveCredits);
+  settings.addEventListener("kulinna:settings-open", leaveCredits);
+  queueMicrotask(followRoute);
 }

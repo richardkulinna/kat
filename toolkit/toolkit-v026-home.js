@@ -8,7 +8,7 @@ const toolkitHomeFeatures = [
   ["pdf", "PDFs prüfen und kommentieren", "PDF öffnen", "#fc4d4d"],
   ["text", "Code schreiben und ansehen", "Code öffnen", "#0c7ffb"],
   ["references", "Quellen organisieren", "References öffnen", "#7d67fc"],
-  ["invoice", "Rechnungen und Zahlungen verwalten", "Rechnungen öffnen", "#fba529"]
+  ["invoice", "Rechnungen und Zahlungen verwalten", "Rechnungen öffnen", "var(--invoice-accent, #ffcf46)"]
 ];
 const toolkitHomeArtCache = new Map();
 
@@ -217,7 +217,7 @@ function toolkitHomeArtwork(id) {
       });
       break;
     case "invoice":
-      backdrop("#9c6c3e", "#4b3329");
+      backdrop("#af8036", "#4b3329");
       for (const [index, [x, y, angle, color]] of [[445, 83, .14, "#dce9e4"],[297, 99, -.1, "#f1f0e2"]].entries()) {
         ctx.save();
         ctx.translate(x, y);
@@ -250,14 +250,6 @@ function toolkitHomeMotionAllowed(reduced) {
   return document.documentElement.dataset.motion !== "reduce" && !reduced.matches;
 }
 
-function toolkitHomePlaybackButton(button, playing, pauseLabel, playLabel) {
-  const label = playing ? pauseLabel : playLabel;
-  button.innerHTML = _t(playing ? "pause" : "play");
-  button.querySelector("svg")?.setAttribute("aria-hidden", "true");
-  button.setAttribute("aria-label", label);
-  button.title = label;
-}
-
 function installToolkitHomeFeature({catalog, showOverview}) {
   const section = document.querySelector(".home-feature");
   const title = document.getElementById("home-feature-title");
@@ -265,7 +257,6 @@ function installToolkitHomeFeature({catalog, showOverview}) {
   const artwork = section.querySelector(".home-feature-art");
   const controls = document.getElementById("home-feature-rail");
   const region = section.parentElement;
-  const pause = section.querySelector("[data-feature-pause]");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const buttons = [];
   let activeIndex = -1;
@@ -275,13 +266,12 @@ function installToolkitHomeFeature({catalog, showOverview}) {
   let lastWheel = 0;
   let inView = false;
   let pointerInside = false;
-  let userPaused = false;
   let advance;
   let manualUntil = 0;
 
   function scheduleAdvance() {
     clearTimeout(advance);
-    if (!inView || document.hidden || !toolkitHomeMotionAllowed(reduced) || userPaused ||
+    if (!inView || document.hidden || !toolkitHomeMotionAllowed(reduced) ||
       pointerInside || region.contains(document.activeElement)) return;
     advance = setTimeout(() => {
       choose(activeIndex + 1);
@@ -347,15 +337,6 @@ function installToolkitHomeFeature({catalog, showOverview}) {
   for (const [direction, offset] of [["prev",-1],["next",1]]) {
     section.querySelector("[data-feature-" + direction + "]").addEventListener("click", () => chooseManually(activeIndex + offset));
   }
-  function updatePlayback() {
-    pause.hidden = !toolkitHomeMotionAllowed(reduced);
-    toolkitHomePlaybackButton(pause, !userPaused, "Karussell pausieren", "Karussell fortsetzen");
-    scheduleAdvance();
-  }
-  pause.addEventListener("click", () => {
-    userPaused = !userPaused;
-    updatePlayback();
-  });
   const exposure = new IntersectionObserver(([entry]) => {
     inView = entry.isIntersecting;
     scheduleAdvance();
@@ -373,8 +354,8 @@ function installToolkitHomeFeature({catalog, showOverview}) {
   region.addEventListener("focusin", scheduleAdvance);
   region.addEventListener("focusout", () => queueMicrotask(scheduleAdvance));
   document.addEventListener("visibilitychange", scheduleAdvance);
-  reduced.addEventListener("change", updatePlayback);
-  new MutationObserver(updatePlayback).observe(document.documentElement, {attributes: true, attributeFilter: ["data-motion"]});
+  reduced.addEventListener("change", scheduleAdvance);
+  new MutationObserver(scheduleAdvance).observe(document.documentElement, {attributes: true, attributeFilter: ["data-motion"]});
   controls.addEventListener("keydown", event => {
     const next = {ArrowLeft: activeIndex - 1, ArrowRight: activeIndex + 1, Home: 0, End: buttons.length - 1}[event.key];
     if (next === undefined) return;
@@ -413,7 +394,6 @@ function installToolkitHomeFeature({catalog, showOverview}) {
     if (!event.composedPath().some(node => node instanceof Element && node.matches("button, a"))) open();
   });
   choose(0);
-  updatePlayback();
 }
 
 const toolkitHomeExtensions = {writer:"kwrite", slides:"kpres", data:"kdata", design:"kdesign", motion:"kmotion", pdf:"pdf", text:"txt", invoice:"krech"};
@@ -559,14 +539,13 @@ function installToolkitHomeExtras(openHome) {
   const link = home.querySelector("[data-home-credits]");
   const title = credits.querySelector("h1");
   const scrollport = credits.querySelector(".toolkit-home-info-content");
-  const pause = credits.querySelector("[data-home-credits-pause]");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let previousTitle = "";
   let previousScroll = 0;
   let frame;
   let lastTime;
   let position = 0;
-  let paused = false;
+  let autoResume;
 
   function creditsURL(show) {
     const search = new URLSearchParams(location.hash.slice(1));
@@ -585,21 +564,15 @@ function installToolkitHomeExtras(openHome) {
     lastTime = time;
     position = Math.min(end, position + elapsed * .024);
     scrollport.scrollTop = position;
-    if (position < end) {
-      frame = requestAnimationFrame(advance);
-    } else {
-      paused = true;
-      playback();
-    }
+    if (position < end) frame = requestAnimationFrame(advance);
   }
   function playback() {
     if (credits.hidden) return;
     cancelAnimationFrame(frame);
     lastTime = undefined;
     position = scrollport.scrollTop;
-    pause.hidden = !toolkitHomeMotionAllowed(reduced);
-    toolkitHomePlaybackButton(pause, !paused, "Automatischen Abspann pausieren", "Automatischen Abspann fortsetzen");
-    if (!pause.hidden && !paused && !document.hidden) frame = requestAnimationFrame(advance);
+    if (autoResume || scrollport.contains(document.activeElement) || document.hidden || !toolkitHomeMotionAllowed(reduced)) return;
+    if (position < scrollport.scrollHeight - scrollport.clientHeight) frame = requestAnimationFrame(advance);
   }
   function showCredits() {
     if (!credits.hidden || home.hidden || !settings.hidden) return;
@@ -610,7 +583,6 @@ function installToolkitHomeExtras(openHome) {
     credits.hidden = false;
     home.scrollTop = 0;
     scrollport.scrollTop = 0;
-    paused = false;
     title.focus({preventScroll: true});
     playback();
   }
@@ -618,6 +590,8 @@ function installToolkitHomeExtras(openHome) {
     if (credits.hidden) return;
     credits.hidden = true;
     cancelAnimationFrame(frame);
+    clearTimeout(autoResume);
+    autoResume = undefined;
     if (!settings.hidden) return;
     content.hidden = false;
     if (home.hidden || document.body.dataset.overview) return;
@@ -653,19 +627,18 @@ function installToolkitHomeExtras(openHome) {
     followRoute();
   });
   credits.querySelector("[data-home-credits-close]").addEventListener("click", backToDocuments);
-  pause.addEventListener("click", () => {
-    if (paused && scrollport.scrollTop >= scrollport.scrollHeight - scrollport.clientHeight - 1) scrollport.scrollTop = 0;
-    paused = !paused;
-    playback();
-  });
-  function stopForInput() {
-    if (paused) return;
-    paused = true;
+  function pauseForInput() {
+    clearTimeout(autoResume);
+    autoResume = setTimeout(() => {
+      autoResume = undefined;
+      playback();
+    }, 3500);
     playback();
   }
-  scrollport.addEventListener("wheel", stopForInput, {passive: true});
-  scrollport.addEventListener("pointerdown", stopForInput, {passive: true});
-  scrollport.addEventListener("focusin", stopForInput);
+  scrollport.addEventListener("wheel", pauseForInput, {passive: true});
+  scrollport.addEventListener("pointerdown", pauseForInput, {passive: true});
+  scrollport.addEventListener("focusin", playback);
+  scrollport.addEventListener("focusout", () => queueMicrotask(playback));
   document.addEventListener("visibilitychange", playback);
   reduced.addEventListener("change", playback);
   new MutationObserver(playback).observe(document.documentElement, {attributes: true, attributeFilter: ["data-motion"]});

@@ -14,7 +14,7 @@ function installToolkitOverviewScenes() {
     motion: ["#e8a845", 19, -20],
     pdf: ["#dc8090", -11, 12],
     text: ["#568bea", 20, 24],
-    invoice: ["#e3ac59", -15, -19],
+    invoice: ["var(--invoice-accent, #ffcf46)", -15, -19],
   };
   let scene;
 
@@ -34,7 +34,8 @@ function installToolkitOverviewScenes() {
     if (!surface || !Object.hasOwn(palette, workspace)) return;
 
     const [accent, pitch, yaw] = palette[workspace];
-    const duration = 27 + Math.random() * 4;
+    const duration = 19 + Math.random() * 3;
+    const ringCount = 7;
     scene = document.createElement("div");
     scene.className = "tk-overview-scenery";
     scene.dataset.sceneWorkspace = workspace;
@@ -43,14 +44,15 @@ function installToolkitOverviewScenes() {
     scene.style.setProperty("--tunnel-accent", accent);
     scene.style.setProperty("--tunnel-pitch", pitch + "deg");
     scene.style.setProperty("--tunnel-yaw", yaw + "deg");
-    scene.style.setProperty("--tunnel-x", 50 + yaw * .22 + "%");
-    scene.style.setProperty("--tunnel-y", 49 + pitch * .21 + "%");
+    scene.style.setProperty("--tunnel-x", 50 + yaw * .64 + "%");
+    scene.style.setProperty("--tunnel-y", 52 + pitch * .46 + "%");
+    scene.style.setProperty("--tunnel-bank", (pitch - yaw) * .27 + "deg");
     scene.style.setProperty("--tunnel-duration", duration + "s");
-    for (let index = 0; index < 6; index += 1) {
+    for (let index = 0; index < ringCount; index += 1) {
       const ring = document.createElement("i");
-      ring.style.setProperty("--tunnel-phase", duration * -(index + .7) / 6 + "s");
-      ring.style.setProperty("--tunnel-rest-depth", 210 - index * 380 + "px");
-      ring.style.setProperty("--tunnel-rest-opacity", .7 - index * .09);
+      ring.style.setProperty("--tunnel-phase", duration * -(index + .7) / ringCount + "s");
+      ring.style.setProperty("--tunnel-rest-depth", 180 - index * 305 + "px");
+      ring.style.setProperty("--tunnel-rest-opacity", .73 - index * .09);
       scene.append(ring);
     }
     setVisibility();

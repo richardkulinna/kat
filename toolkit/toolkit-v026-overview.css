@@ -103,9 +103,9 @@ body[data-overview] #app-overview,
 
 .toolkit-overview-work-header {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: .55rem;
-  margin-block-end: .38rem;
+  margin-block-end: .4rem;
 }
 
 #app-overview .toolkit-overview-work-header h2 { margin: 0 auto 0 0; }
@@ -115,7 +115,7 @@ body[data-overview] #app-overview,
   box-sizing: border-box;
   inline-size: min(41%, 15rem);
   min-inline-size: 4.4rem;
-  min-block-size: 2rem;
+  min-block-size: max(24px, clamp(1.22rem, 2.44vw, 1.65rem));
   border: 1px solid var(--studio-rule);
   border-radius: .6vmin;
   padding-inline: .5rem;

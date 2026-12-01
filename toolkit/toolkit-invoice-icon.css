@@ -8,3 +8,69 @@
   height: 1.2em;
   flex: none;
 }
+
+:root {
+  --invoice-accent: #ffcf46;
+  --invoice-accent-day: #735300;
+  --invoice-accent-night: #ffdb66;
+  --invoice-on-accent: #2c2108;
+}
+
+body[data-active-workspace="invoice"],
+:where([data-app-appearance="invoice"], [data-feature-target="invoice"], .home-feature[data-feature="invoice"],
+  #home-tool-list .home-area:has([data-home-area="invoice"]),
+  #template-results article:has([data-template-area="invoice"]),
+  #template-library:has(#template-area option[value="invoice"]:checked, #template-detail:not([hidden]) .toolkit-invoice-template-paper)) {
+  --workspace-ink: var(--invoice-accent);
+  --action-day: var(--invoice-accent-day);
+  --action-night: var(--invoice-accent-night);
+  --action-solid: var(--invoice-accent);
+  --studio-action: var(--action-day);
+  --studio-selected: color-mix(in srgb, var(--workspace-ink) 17%, var(--studio-sheet));
+  --action-line: color-mix(in srgb, var(--studio-action) 46%, var(--studio-rule));
+  --focus: var(--studio-action);
+}
+
+html[data-theme="dark"] :where(body[data-active-workspace="invoice"],
+  [data-app-appearance="invoice"], [data-feature-target="invoice"], .home-feature[data-feature="invoice"],
+  #home-tool-list .home-area:has([data-home-area="invoice"]),
+  #template-results article:has([data-template-area="invoice"]),
+  #template-library:has(#template-area option[value="invoice"]:checked, #template-detail:not([hidden]) .toolkit-invoice-template-paper)) {
+  --studio-action: var(--action-night);
+}
+
+html[data-theme] body[data-active-workspace="invoice"] :is(#invoice-workspace, dialog)
+  button:is(.primary, .suite-primary, .overview-primary):enabled,
+html[data-theme] #template-library:has(#template-area option[value="invoice"]:checked,
+  #template-detail:not([hidden]) .toolkit-invoice-template-paper) #template-apply {
+  background-color: var(--invoice-accent);
+  border-color: var(--studio-action);
+  color: var(--invoice-on-accent);
+}
+
+html[data-theme] body[data-active-workspace="invoice"] :is(#invoice-workspace, dialog)
+  button:is(.primary, .suite-primary, .overview-primary):enabled:hover,
+html[data-theme] #template-library:has(#template-area option[value="invoice"]:checked,
+  #template-detail:not([hidden]) .toolkit-invoice-template-paper) #template-apply:enabled:hover {
+  background-color: color-mix(in srgb, var(--invoice-accent) 91%, var(--invoice-on-accent));
+  border-color: var(--studio-action);
+  color: var(--invoice-on-accent);
+}
+
+#invoice-workspace { accent-color: var(--studio-action); scrollbar-color: var(--studio-action) transparent; }
+html[data-theme] .document-strip .global-document-tab[data-app-appearance="invoice"]:has([aria-selected="true"]) {
+  background-color: var(--studio-selected);
+  border-color: var(--action-line);
+}
+html[data-theme] .document-strip .global-document-tab[data-app-appearance="invoice"] [role="tab"][aria-selected="true"] {
+  border-bottom-color: var(--studio-action);
+  color: var(--studio-action);
+}
+
+html[data-theme] :is(#invoice-workspace .toolkit-overview-feature,
+  #invoice-workspace .home-document-open, #invoice-workspace .invoice-company-value,
+  #home-tool-list .home-area:has([data-home-area="invoice"]) .home-area-toggle,
+  #template-results article:has([data-template-area="invoice"]) :is(.template-choice, .template-quick)):hover {
+  background-color: var(--studio-selected);
+  border-color: var(--action-line);
+}

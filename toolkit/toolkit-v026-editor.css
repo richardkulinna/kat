@@ -69,7 +69,7 @@
 :root[data-toolkit-boot-area="pdf"] #toolkit-boot { --boot-tint: #fc4d4d; --boot-left: min(17vw, 10rem); }
 :root[data-toolkit-boot-area="text"] #toolkit-boot { --boot-tint: #0c7ffb; --boot-left: 2.2rem; }
 :root[data-toolkit-boot-area="references"] #toolkit-boot { --boot-tint: #7d67fc; --boot-left: 15vw; --boot-right: 24vw; }
-:root[data-toolkit-boot-area="invoice"] #toolkit-boot { --boot-tint: #fb0c7f; --boot-right: 24vw; }
+:root[data-toolkit-boot-area="invoice"] #toolkit-boot { --boot-tint: #ffcf46; --boot-right: 24vw; }
 :root:is([data-toolkit-boot-area="writer"],[data-toolkit-boot-area="pdf"]) .toolkit-boot-page { width: min(100%, 42rem); }
 :root[data-toolkit-boot-area="slides"] .toolkit-boot-page { min-height: 0; aspect-ratio: 16 / 9; width: min(100%, 55rem); }
 :root:is([data-toolkit-boot-area="slides"],[data-toolkit-boot-area="pdf"]) .toolkit-boot-rail span { height: min(10vh, 3.5rem); }

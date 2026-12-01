@@ -4,8 +4,6 @@ def apply(header, bundle):
     columns = header.index('    <div class="home-columns">', feature)
     banner = header[feature:columns]
     banner = banner.replace('<img alt="">', '')
-    banner = banner.replace('        <button type="button" data-feature-prev', '''        <button type="button" data-feature-pause aria-label="Karussell pausieren" title="Karussell pausieren" data-ui-icon="pause"></button>
-        <button type="button" data-feature-prev''')
     header = header[:feature] + header[columns:]
     footer = header.index('  </main>', home)
     header = header[:footer] + '    <div class="toolkit-home-feature-shell">\n' + banner + '''    </div>
@@ -45,10 +43,7 @@ def apply(header, bundle):
     credits = '''  <section id="toolkit-home-credits" class="toolkit-home-credits-page" aria-labelledby="toolkit-home-credits-title" hidden>
     <header>
       <h1 id="toolkit-home-credits-title" tabindex="-1">Credits</h1>
-      <div class="toolkit-credits-controls">
-        <button type="button" class="toolkit-icon-only" aria-label="Automatischen Abspann pausieren" title="Automatischen Abspann pausieren" data-home-credits-pause data-ui-icon="pause"></button>
-        <button type="button" class="toolkit-icon-only" aria-label="Zurück zu Documents" title="Zurück zu Documents" data-home-credits-close data-ui-icon="x"></button>
-      </div>
+      <button type="button" class="toolkit-icon-only" aria-label="Zurück zu Documents" title="Zurück zu Documents" data-home-credits-close data-ui-icon="x"></button>
     </header>
     <div class="toolkit-home-info-content" tabindex="0" role="region" aria-label="Mitwirkende und Lizenzen">
       <div class="toolkit-home-credits-attributions">

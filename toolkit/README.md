@@ -1,8 +1,9 @@
-# Kulinna Toolkit 0.27.0
+# Kulinna Toolkit 0.27.1
 
 Das Toolkit gibt es als eigenständige HTML-Datei und als Windows-x64-Setup. [Im Browser öffnen](https://tools.kulinna.art/toolkit/studio/) · [Downloads](https://tools.kulinna.art/toolkit/updates/)
 
-- Documents nutzt beide Bildschirmränder und getrennte Scrollbereiche. Die animierten App-Vorschauen und die Credits haben eigene Ansichten.
+- Documents hat eine zentrierte Arbeitsfläche mit getrennten Scrollbereichen. Datenschutz, Credits und Branding stehen an den Bildschirmseiten.
+- „Ansicht“ bündelt Zoom und Reset. Rechnungen verwendet Gelb als Akzent.
 - `Strg+F` öffnet die Dateinamensuche auf Übersichtsseiten. In Code markiert die Auswahl auch einzelne Zeilen deutlich.
 - Beim schnellen Schließen bleiben verworfene Änderungen im Papierkorb wiederherstellbar. `Strg+W` gefolgt von `Strg+S` speichert und schließt.
 - Vorlagen zeigen beim Überfahren oder Tastaturfokus eine Vorschau. References öffnet direkt die Quellenverwaltung. Rechnungen zeigen kopierbare Firmendaten und tragen beim PDF-Export das Rechnungslogo und kulinna.art.

@@ -15,7 +15,7 @@ else:
 if hashlib.sha256(original_bytes).hexdigest() != expected_hash:
     raise ValueError("The Toolkit 0.21.1 baseline does not match its published SHA-256.")
 original = original_bytes.decode("utf-8")
-version = "0.27.0"
+version = "0.27.1"
 start = original.index("<script>") + len("<script>")
 end = original.index("</script>", start)
 header = original[:start]
@@ -319,9 +319,9 @@ e("toolkit-preferences-tour").addEventListener("click",()=>requestSettingsClose(
   e("home-tour-open").click();
 }));'''+prefs[original_submit_end+1:]
 bundle = before + prefs + after
-patches = os.environ.get("KULINNA_BUILD_PATCHES", "editor overview examples home windows settings update actions").split()
+patches = os.environ.get("KULINNA_BUILD_PATCHES", "editor overview examples home windows settings update actions view").split()
 for module_name in patches:
-    generation = "027" if module_name in {"settings", "update", "actions", "gallery"} else "026"
+    generation = "027" if module_name in {"settings", "update", "actions", "gallery", "view"} else "026"
     module_file = root / f"patch-v{generation}-{module_name}.py"
     apply_patch = runpy.run_path(str(module_file))["apply"]
     header, bundle = apply_patch(header, bundle)

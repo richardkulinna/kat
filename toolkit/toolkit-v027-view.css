@@ -1,0 +1,28 @@
+.toolkit-view-zoom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .3rem;
+}
+.toolkit-view-zoom output {
+  min-width: 3.2rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.toolkit-view-zoom button[data-view-step] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .3rem;
+}
+.toolkit-view-popover {
+  position: fixed;
+  inset: var(--view-top, 0) auto auto var(--view-left, 0);
+  max-width: calc(100vw - 16px);
+  margin: 0;
+  padding: .5rem;
+  border: 1px solid var(--studio-rule);
+  border-radius: var(--toolkit-control-radius);
+  background: var(--studio-sheet);
+  color: var(--studio-ink);
+}

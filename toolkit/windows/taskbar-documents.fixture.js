@@ -1,0 +1,27 @@
+// Windows verifier opens two unsaved-free local text documents through the stock file input.
+window.addEventListener('DOMContentLoaded', () => {
+  setTimeout(() => {
+    (async () => {
+        const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+        const input = document.getElementById('file-input');
+        const files = [
+            ['Taskbar-Probe-First.txt', 'A visible first document.'],
+            ['Taskbar-Probe-Second.txt', 'A distinctly different second document.']
+        ];
+        for (const [name,text] of files) {
+            const source = new DataTransfer();
+            source.items.add(new File([text], name, {type:'text/plain'}));
+            input.files = source.files;
+            input.dispatchEvent(new Event('change', {bubbles:true}));
+            const list = document.getElementById('global-document-tabs');
+            const title = name.slice(0,-4);
+            for (let attempt=0; attempt<30 && !list.textContent.includes(title); attempt++) await sleep(100);
+            const button = [...list.querySelectorAll('button')].find(item => item.textContent.includes(title));
+            if (!button) throw new Error('Editor tab did not open: ' + name);
+            button.click();
+            await sleep(650);
+        }
+        return document.body.dataset.activeWorkspace;
+    })().catch(error => { document.title = 'Toolkit taskbar fixture: ' + error.message; });
+  }, 2400);
+}, {once:true});

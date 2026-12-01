@@ -84,31 +84,46 @@ function toolkitHomeArtwork(id) {
       label("0" + number, 269, 159, 12, "#ffede7");
     });
   }
-  function folder(x, y, width, position, front, back, name) {
-    const height = width * .51;
-    const tabWidth = width * .35;
+  function officeFolder() {
     ctx.save();
-    ctx.translate(x, y);
-    ctx.shadowColor = "#1f092867";
-    ctx.shadowBlur = 24;
-    ctx.shadowOffsetY = 11;
-    rounded(0, 18, width, height, 14, back);
-    rounded(position === "right" ? width - tabWidth - 8 : position === "center" ? (width - tabWidth) / 2 : 8, 0, tabWidth, 32, 12, back);
+    ctx.translate(223, 72);
+    const cover = new Path2D("M0 55 Q0 37 18 37 H133 L155 16 Q163 9 173 9 H274 Q284 9 292 17 L311 37 H436 Q453 37 453 55 V302 Q453 319 436 319 H18 Q0 319 0 302 Z");
+    ctx.shadowColor = "#240d245e";
+    ctx.shadowBlur = 27;
+    ctx.shadowOffsetY = 16;
+    ctx.fillStyle = "#b55685";
+    ctx.fill(cover);
     ctx.shadowColor = "transparent";
-    rounded(21, 33, width - 42, height - 23, 8, "#f7e6f0");
-    bodyLines(38, 48, width * .56, 3, "#e4afcf");
-    rounded(0, 64, width, height - 20, 14, front);
+    rounded(178, 21, 90, 8, 4, "#e1a3bf");
+    rounded(32, 61, 390, 168, 8, "#64364f");
+    rounded(46, 65, 366, 173, 7, "#e3ccd2");
+    rounded(58, 76, 350, 173, 7, "#e9d8db");
+    rounded(70, 87, 332, 173, 7, "#f7eded");
+    rounded(344, 78, 42, 18, 3, "#e19ab0");
+    rounded(291, 78, 44, 18, 3, "#c8999b");
+    label("Projektunterlagen", 91, 126, 23, "#644354", "Georgia,serif");
+    bodyLines(92, 142, 205, 3, "#bba4ae");
+    const pocket = new Path2D("M0 170 Q0 156 14 156 H431 Q449 156 448 173 L435 292 Q433 307 418 308 H27 Q11 308 10 292 Z");
+    const finish = ctx.createLinearGradient(90, 148, 370, 322);
+    finish.addColorStop(0, "#cc6292");
+    finish.addColorStop(1, "#91416f");
+    ctx.shadowColor = "#32162e55";
+    ctx.shadowBlur = 12;
+    ctx.shadowOffsetY = 3;
+    ctx.fillStyle = finish;
+    ctx.fill(pocket);
+    ctx.shadowColor = "transparent";
+    rounded(13, 158, 420, 4, 2, "#e897b6");
+    rounded(113, 202, 220, 65, 5, "#6d3558");
+    rounded(118, 207, 210, 55, 4, "#f3dbe4");
     ctx.textAlign = "center";
-    const labelX = position === "left" ? .33 : position === "right" ? .67 : .5;
-    label(name, width * labelX, height + 5, 15, "#fff1fa");
+    label("Ablage", 223, 242, 22, "#553347");
     ctx.restore();
   }
   switch (id) {
     case "home":
-      backdrop("#aa286b", "#471939");
-      folder(103, 113, 294, "left", "#9d4777", "#bd6e9a", "Projekte");
-      folder(503, 113, 294, "right", "#9d4777", "#bd6e9a", "Dokumente");
-      folder(275, 153, 350, "center", "#ae3376", "#cf70a7", "Ablage");
+      backdrop("#a94377", "#4b213d");
+      officeFolder();
       break;
     case "writer":
       backdrop("#337abc", "#182d4e");
@@ -167,18 +182,44 @@ function toolkitHomeArtwork(id) {
       break;
     case "pdf":
       backdrop("#a15356", "#4b2835");
-      surface(253, 83, -.075, 210, 305, "#eed7d6", () => {
-        label("Bericht", 25, 66, 26, "#713644", "Georgia,serif");
-        bodyLines(25, 91, 158, 12, "#bc9299");
-        rect(25, 253, 73, 4, "#b96872");
+      ctx.save();
+      ctx.translate(canvas.width * .05, canvas.height * .05);
+      ctx.scale(.9, .9);
+      surface(153, 52, 0, 594, 366, "#8c5055", () => {
+        rect(0, 0, 594, 32, "#673741");
+        label("Prüfexemplar.pdf", 18, 21, 14, "#fff1ec");
+        rounded(18, 49, 335, 299, 4, "#faf0e7");
+        label("Projektbericht", 46, 91, 31, "#503440", "Georgia,serif");
+        label("Ergebnisse", 46, 125, 15, "#795766");
+        rounded(42, 148, 237, 13, 3, "#ffd287");
+        rounded(42, 163, 187, 13, 3, "#ffd287");
+        bodyLines(46, 140, 230, 6, "#ac8992");
+        label("Nächste Schritte", 46, 245, 15, "#795766");
+        bodyLines(46, 261, 235, 5, "#ac8992");
+        rect(46, 266, 151, 2, "#bd4f68");
+        rounded(42, 303, 120, 12, 3, "#edb7c1");
+        rect(46, 308, 110, 2, "#926b74");
+        label("Anmerkungen", 374, 73, 20, "#fff1ec");
+        const notes = [
+          [154, 89, "Zahlen prüfen", "Quelle für Summe ergänzen.", "#ffd287"],
+          [267, 159, "Text kürzen", "Satz in zwei Teile gliedern.", "#edb7c1"],
+          [308, 229, "Datum ergänzen", "Termin mit Team abstimmen.", "#edb7c1"],
+        ];
+        notes.forEach(([anchorY, top, heading, detail, color], index) => {
+          ctx.beginPath();
+          ctx.moveTo(330, anchorY);
+          ctx.lineTo(367, top + 26);
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = color;
+          ctx.stroke();
+          circle(333, anchorY, 10, "#9d4c61");
+          label(String(index + 1), 330, anchorY + 4, 11, "#fff3eb");
+          rounded(372, top, 204, 57, 6, color);
+          label(heading, 387, top + 22, 16, "#552b39");
+          label(detail, 387, top + 42, 12, "#683d49");
+        });
       });
-      surface(438, 72, .07, 223, 319, "#faf0e7", () => {
-        label("Prüfexemplar", 23, 66, 26, "#713644", "Georgia,serif");
-        rect(20, 122, 176, 14, "#f4cf90");
-        bodyLines(23, 100, 177, 11, "#b48a8f");
-        rounded(116, 257, 84, 36, 4, "#b96370");
-        label("Geprüft", 134, 280, 13, "#fff6ee");
-      });
+      ctx.restore();
       break;
     case "text":
       backdrop("#4c6a93", "#202940");

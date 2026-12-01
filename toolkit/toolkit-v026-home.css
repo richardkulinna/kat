@@ -8,13 +8,19 @@
   max-inline-size: none;
   min-block-size: 100%;
   gap: clamp(.55rem, 1.45vh, 1rem);
-  padding: clamp(.75rem, 1.8vh, 1.25rem) 0 .85rem;
+  padding: clamp(.75rem, 1.8vh, 1.25rem) 0 0;
 }
-#home-workspace .home-content > :is(.home-heading, #desktop-update-banner, .home-columns, .toolkit-home-feature-shell) {
+#home-workspace .home-content > :is(.toolkit-home-work-area, .toolkit-home-feature-shell) {
   margin-inline: max(var(--toolkit-home-gutter), (100% - 1512px) / 2 + var(--toolkit-home-gutter));
   min-inline-size: 0;
 }
-#home-workspace .home-content > .home-heading { margin-block-end: 0; }
+#home-workspace .toolkit-home-work-area {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+  min-block-size: 0;
+}
+#home-workspace .toolkit-home-work-area > .home-heading { margin-block-end: 0; }
 #home-workspace .home-content[hidden] { display: none; }
 #home-workspace .home-columns {
   flex: 1 1 auto;
@@ -50,7 +56,6 @@
   min-block-size: 0;
   padding-inline: var(--toolkit-home-edge);
   overflow: auto;
-  overscroll-behavior: contain;
   scrollbar-gutter: stable;
 }
 #home-workspace :is(.home-library [role="tabpanel"], #home-tool-list, .suite-tabs, #home-feature-rail, .toolkit-home-info-content) {
@@ -59,9 +64,8 @@
 }
 #home-workspace .home-tools .home-area-toggle {
   box-sizing: border-box;
-  block-size: 2rem;
-  min-block-size: 2rem;
-  padding-block: .2rem;
+  min-block-size: 2.7rem;
+  padding-block: .3rem;
 }
 #home-workspace .home-tools #home-settings-open {
   display: inline-grid;
@@ -76,12 +80,15 @@
   border-radius: var(--toolkit-control-radius);
 }
 #home-workspace .home-tools #home-settings-open:hover { background: var(--studio-selected); color: var(--studio-action); }
-#home-workspace .home-tools .home-area-toggle :is(.module-mark, .home-icon),
+#home-workspace .home-tools .home-area-toggle :is(.module-mark, .home-icon) {
+  inline-size: 1.35rem;
+  block-size: 1.35rem;
+}
 #home-workspace .home-tools #home-settings-open > svg {
   inline-size: 1.15rem;
   block-size: 1.15rem;
 }
-#home-workspace .toolkit-home-feature-shell { margin-block-start: auto; }
+#home-workspace .toolkit-home-feature-shell { margin-block-start: .65rem; }
 #home-workspace .home-feature {
   grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
   min-block-size: clamp(265px, 31vh, 325px);
@@ -244,6 +251,7 @@ html[data-theme] #home-workspace #home-presentation-templates[data-toolkit-contr
   flex-wrap: wrap;
   gap: .85rem;
   padding-inline: var(--toolkit-home-edge);
+  padding-block-end: .85rem;
   padding-block-start: .8rem;
   border-block-start: 1px solid var(--studio-rule);
 }
@@ -348,28 +356,21 @@ html[data-theme] #home-workspace #home-presentation-templates[data-toolkit-contr
 .toolkit-home-credits-attributions p { line-height: 1.6; }
 .toolkit-home-credits-attributions li { padding-block: .85rem; }
 
-@media (min-width: 761px) and (min-height: 660px) {
+@media (min-width: 761px) {
   #home-workspace .home-content {
+    display: grid;
+    grid-template-rows: max(100%, 28rem) auto auto;
     block-size: 100%;
   }
-  #home-workspace .home-list-empty { padding-block: clamp(.65rem, 1.65vh, 1rem); }
-  #home-workspace .home-columns {
-    min-block-size: 9.5rem;
+  #home-workspace .home-list-empty {
+    justify-content: center;
+    min-block-size: clamp(11rem, 25vh, 17rem);
   }
-}
-@media (max-width: 760px), (max-height: 659px) {
-  #home-workspace .home-columns > :is(.home-library, .home-tools) { max-block-size: 25rem; }
-  #home-workspace .home-library [role="tabpanel"] { max-block-size: 14rem; }
-  #home-workspace #home-tool-list { max-block-size: 22.25rem; }
 }
 @media (max-width: 760px) {
   #home-workspace .home-columns { grid-template-columns: minmax(0, 1fr); }
-}
-@media (max-width: 760px), (pointer: coarse) {
-  html[data-theme] #home-workspace .home-tools .home-area-toggle[data-toolkit-control] {
-    block-size: 2.5rem;
-    min-block-size: 2.5rem;
-  }
+  #home-workspace .home-library [role="tabpanel"] { max-block-size: clamp(16rem, 40svh, 26rem); }
+  #home-workspace #home-tool-list { max-block-size: 28rem; }
 }
 @media (max-width: 650px) {
   #home-workspace .home-feature {

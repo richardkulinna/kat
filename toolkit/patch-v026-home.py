@@ -6,7 +6,7 @@ def apply(header, bundle):
     banner = banner.replace('<img alt="">', '')
     header = header[:feature] + header[columns:]
     footer = header.index('  </main>', home)
-    header = header[:footer] + '    <div class="toolkit-home-feature-shell">\n' + banner + '''    </div>
+    header = header[:footer] + '    </div>\n    <div class="toolkit-home-feature-shell">\n' + banner + '''    </div>
     <footer class="toolkit-home-footer">
       <nav aria-label="Informationen zum Toolkit">
         <button type="button" data-home-privacy data-ui-icon="shield" aria-haspopup="dialog">Datenschutz</button>
@@ -18,6 +18,8 @@ def apply(header, bundle):
       </div>
     </footer>
 ''' + header[footer:]
+    main = header.index('  <main class="home-content">\n', home) + len('  <main class="home-content">\n')
+    header = header[:main] + '    <div class="toolkit-home-work-area">\n' + header[main:]
     header = header.replace('''        <h2 id="home-tools-title">Arbeitsbereiche</h2>
         <div id="home-tool-list"></div>
         <button type="button" id="home-settings-open" data-ui-icon="settings" aria-controls="toolkit-preferences">Einstellungen</button>''', '''        <header class="toolkit-home-workspace-heading">

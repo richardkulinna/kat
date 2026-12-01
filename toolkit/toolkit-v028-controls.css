@@ -1,0 +1,15 @@
+:root[data-theme] body [data-toolkit-ribbon-panel]:not([hidden],[inert]) {
+  box-sizing: border-box;
+  min-block-size: var(--toolkit-ribbon-height, auto) !important;
+}
+:root[data-theme] body .toolkit-ribbon-probe {
+  position: absolute !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  inset: auto !important;
+  box-sizing: border-box !important;
+}
+
+[data-toolkit-ribbon-panel] button > :where(small, .button-subtitle, [data-button-subtitle]) {
+  display: none;
+}

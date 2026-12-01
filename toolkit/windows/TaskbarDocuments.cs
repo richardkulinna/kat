@@ -1,0 +1,461 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.Wpf;
+
+namespace Kulinna.Toolkit.Host;
+
+internal sealed class TaskbarDocuments : IDisposable
+{
+    private const int Activate = 0x0006;
+    private const int Close = 0x0010;
+    private const int SystemCommand = 0x0112;
+    private const int IconicThumbnail = 0x0323;
+    private const int IconicLivePreview = 0x0326;
+    private const int ForceIconicRepresentation = 7;
+    private const int HasIconicBitmap = 10;
+    private const int MaximumCapturedTabs = 24;
+    private static readonly uint TaskbarButtonCreated = RegisterWindowMessage("TaskbarButtonCreated");
+    private static readonly Brush Background = Freeze(Color.FromRgb(15, 23, 40));
+    private static readonly Brush Secondary = Freeze(Color.FromRgb(178, 191, 215));
+    private static readonly Typeface Typeface = new Typeface("Segoe UI");
+
+    private readonly HwndSource owner;
+    private readonly Window window;
+    private readonly WebView2 view;
+    private readonly IReadOnlyDictionary<string, string> icons;
+    private readonly string group;
+    private readonly Action<string, string, string> command;
+    private readonly DispatcherTimer captureTimer;
+    private readonly Dictionary<(string Workspace, string Id), Tab> tabs = new();
+    private readonly Dictionary<string, BitmapSource> marks = new(StringComparer.Ordinal);
+    private List<Tab> ordered = new();
+    private ITaskbarList3? shell;
+    private Tab? visible;
+    private bool capturing;
+    private bool disposed;
+
+    public TaskbarDocuments(HwndSource owner, Window window, WebView2 view,
+        IReadOnlyDictionary<string, string> icons, int number, Action<string, string, string> command)
+    {
+        this.owner = owner;
+        this.window = window;
+        this.view = view;
+        this.icons = icons;
+        this.command = command;
+        group = "Fenster " + number.ToString(CultureInfo.CurrentUICulture);
+        captureTimer = new DispatcherTimer(DispatcherPriority.Background, owner.Dispatcher)
+        {
+            Interval = TimeSpan.FromMilliseconds(250)
+        };
+        captureTimer.Tick += async (_, _) =>
+        {
+            captureTimer.Stop();
+            await Capture();
+        };
+        owner.AddHook(OwnerMessage);
+    }
+
+    public void Update(IEnumerable<Dictionary<string, object>> documents, string workspace, string visibleId)
+    {
+        var retained = new HashSet<(string, string)>();
+        var next = new List<Tab>();
+        foreach (var document in documents.OrderBy(OpenOrder))
+        {
+            string area = (string)document["workspace"];
+            string id = (string)document["id"];
+            if (id.Length == 0 || !retained.Add((area, id))) continue;
+            if (!tabs.TryGetValue((area, id), out var tab))
+                tabs.Add((area, id), tab = new Tab(this, area, id));
+            tab.SetTitle((string)document["title"], next.Count == 0 ? group : "");
+            next.Add(tab);
+        }
+        foreach (var key in tabs.Keys.Where(key => !retained.Contains(key)).ToArray())
+        {
+            tabs[key].Dispose();
+            tabs.Remove(key);
+        }
+        bool changedOrder = !next.SequenceEqual(ordered);
+        ordered = next;
+        bool changedRegistration = RegisterTabs();
+        if (changedOrder || changedRegistration) OrderTabs();
+
+        tabs.TryGetValue((workspace, visibleId), out var selected);
+        if (visible != selected)
+        {
+            visible = selected;
+            MarkActive();
+        }
+        QueueCapture();
+    }
+
+    private static long OpenOrder(Dictionary<string, object> document)
+    {
+        return document.TryGetValue("order", out var order) ? order switch { long value => value, int value => value, _ => 0 } : 0;
+    }
+
+    public void MarkActive()
+    {
+        if (disposed || !window.IsActive) return;
+        if (RegisterTabs()) OrderTabs();
+        if (visible?.Registered == true) shell?.SetTabActive(visible.Handle, owner.Handle, 0);
+        QueueCapture();
+    }
+
+    private bool RegisterTabs()
+    {
+        if (ordered.Count == 0 || disposed) return false;
+        if (shell == null)
+        {
+            try
+            {
+                var candidate = (ITaskbarList3)new TaskbarList();
+                if (candidate.HrInit() < 0)
+                {
+                    Marshal.ReleaseComObject(candidate);
+                    return false;
+                }
+                shell = candidate;
+            }
+            catch (COMException) { return false; }
+        }
+        bool added = false;
+        foreach (var tab in ordered)
+        {
+            if (!tab.Registered && shell.RegisterTab(tab.Handle, owner.Handle) >= 0)
+                added = tab.Registered = true;
+        }
+        return added;
+    }
+
+    private void OrderTabs()
+    {
+        IntPtr before = IntPtr.Zero;
+        for (int index = ordered.Count - 1; index >= 0; index--)
+        {
+            var tab = ordered[index];
+            if (!tab.Registered) continue;
+            shell?.SetTabOrder(tab.Handle, before);
+            before = tab.Handle;
+        }
+    }
+
+    private IntPtr OwnerMessage(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (message != TaskbarButtonCreated || disposed) return IntPtr.Zero;
+        if (shell != null) Marshal.ReleaseComObject(shell);
+        shell = null;
+        foreach (var tab in ordered) tab.Registered = false;
+        if (RegisterTabs()) OrderTabs();
+        MarkActive();
+        return IntPtr.Zero;
+    }
+
+    private void QueueCapture()
+    {
+        if (disposed || capturing || visible == null || captureTimer.IsEnabled ||
+            window.WindowState == WindowState.Minimized || !view.IsVisible ||
+            DateTime.UtcNow - visible.Captured < TimeSpan.FromSeconds(1)) return;
+        captureTimer.Start();
+    }
+
+    private async Task Capture()
+    {
+        Tab? target = visible;
+        CoreWebView2? core = view.CoreWebView2;
+        if (disposed || target == null || core == null || !Program.IsEntry(core.Source) ||
+            window.WindowState == WindowState.Minimized || !view.IsVisible) return;
+        capturing = true;
+        try
+        {
+            const string editorVisible = "!document.body.dataset.overview && !document.querySelector('dialog:modal') && (document.getElementById('toolkit-preferences')?.hidden ?? true)";
+            if (await core.ExecuteScriptAsync(editorVisible) != "true" || visible != target || disposed) return;
+            using var png = new MemoryStream();
+            await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, png);
+            // A navigation or tab switch can finish while WebView2 is capturing.
+            if (disposed || visible != target || target.Disposed || png.Length == 0) return;
+            png.Position = 0;
+            var image = new BitmapImage();
+            image.BeginInit();
+            image.StreamSource = png;
+            image.CacheOption = BitmapCacheOption.OnLoad;
+            image.DecodePixelWidth = 540;
+            image.EndInit();
+            image.Freeze();
+            target.Preview = image;
+            target.Captured = DateTime.UtcNow;
+            foreach (var stale in ordered.Where(tab => tab.Preview != null)
+                .OrderByDescending(tab => tab.Captured).Skip(MaximumCapturedTabs))
+                stale.Preview = null;
+            DwmInvalidateIconicBitmaps(target.Handle);
+        }
+        catch (Exception error) when (error is COMException || error is InvalidOperationException ||
+                error is ArgumentException || error is IOException || error is NotSupportedException) { }
+        finally
+        {
+            capturing = false;
+            if (visible != target) QueueCapture();
+        }
+    }
+
+    private BitmapSource? Mark(string workspace)
+    {
+        if (marks.TryGetValue(workspace, out var saved)) return saved;
+        if (!icons.TryGetValue(workspace, out var icon)) icon = "kulinna-toolkit";
+        try
+        {
+            var uri = new Uri(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Icons", icon + ".ico"));
+            var decoder = BitmapDecoder.Create(uri, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
+            var frame = decoder.Frames.OrderBy(item => Math.Abs(item.PixelWidth - 48)).First();
+            frame.Freeze();
+            marks.Add(workspace, frame);
+            return frame;
+        }
+        catch (Exception error) when (error is IOException || error is NotSupportedException || error is ArgumentException)
+        { return null; }
+    }
+
+    private void Paint(Tab tab, int width, int height, bool live)
+    {
+        if (width <= 0 || height <= 0) return;
+        var thumbnail = new DrawingVisual();
+        using (var context = thumbnail.RenderOpen())
+        {
+            context.DrawRectangle(Background, null, new Rect(0, 0, width, height));
+            double footer = Math.Min(tab.Group.Length > 0 ? 49 : 34, height * .37);
+            if (tab.Preview is BitmapSource image)
+            {
+                double scale = Math.Min((double)width / image.PixelWidth, (height - footer) / image.PixelHeight);
+                double imageWidth = image.PixelWidth * scale, imageHeight = image.PixelHeight * scale;
+                context.DrawImage(image, new Rect((width - imageWidth) / 2, (height - footer - imageHeight) / 2, imageWidth, imageHeight));
+            }
+            double mark = Math.Min(24, Math.Min(footer * .74, width * .15));
+            if (Mark(tab.Workspace) is BitmapSource icon)
+                context.DrawImage(icon, new Rect(8, height - (footer + mark) / 2, mark, mark));
+            double left = mark + 16;
+            if (width > left + 10 && footer >= 15)
+            {
+                if (tab.Group.Length > 0 && footer >= 30)
+                    DrawLabel(context, tab.Group, left, height - footer + 4, width - left - 8, 10, Secondary);
+                DrawLabel(context, tab.Title, left, height - footer + (tab.Group.Length > 0 ? 18 : 7),
+                    width - left - 8, Math.Min(14, footer * .45), Brushes.White);
+            }
+        }
+        var rendered = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
+        rendered.Render(thumbnail);
+        using var bitmap = new IconicBitmap(rendered);
+        if (bitmap.Handle == IntPtr.Zero) return;
+        if (live) DwmSetIconicLivePreviewBitmap(tab.Handle, bitmap.Handle, IntPtr.Zero, 0);
+        else DwmSetIconicThumbnail(tab.Handle, bitmap.Handle, 0);
+    }
+
+    private static Brush Freeze(Color color)
+    {
+        var brush = new SolidColorBrush(color);
+        brush.Freeze();
+        return brush;
+    }
+
+    private static void DrawLabel(DrawingContext context, string label, double x, double y,
+        double width, double size, Brush brush)
+    {
+        var text = new FormattedText(label, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
+            Typeface, size, brush, 1.0) { MaxTextWidth = width, MaxLineCount = 1, Trimming = TextTrimming.CharacterEllipsis };
+        context.DrawText(text, new Point(x, y));
+    }
+
+    public void Reset()
+    {
+        captureTimer.Stop();
+        visible = null;
+        foreach (var tab in ordered) tab.Dispose();
+        ordered.Clear();
+        tabs.Clear();
+    }
+
+    public void Dispose()
+    {
+        if (disposed) return;
+        disposed = true;
+        Reset();
+        if (!owner.IsDisposed) owner.RemoveHook(OwnerMessage);
+        if (shell != null) Marshal.ReleaseComObject(shell);
+        shell = null;
+    }
+
+    private sealed class Tab : IDisposable
+    {
+        private readonly TaskbarDocuments host;
+        private readonly HwndSource source;
+        public string Workspace { get; }
+        public string Id { get; }
+        public IntPtr Handle => source.Handle;
+        public string Title { get; private set; } = "";
+        public string Group { get; private set; } = "";
+        public bool Registered { get; set; }
+        public bool Disposed { get; private set; }
+        public BitmapSource? Preview { get; set; }
+        public DateTime Captured { get; set; }
+
+        public Tab(TaskbarDocuments host, string workspace, string id)
+        {
+            this.host = host;
+            Workspace = workspace;
+            Id = id;
+            // These are taskbar tab targets only. They are never presented as windows on the desktop.
+            source = new HwndSource(new HwndSourceParameters("Kulinna Toolkit Document", 640, 440)
+            {
+                WindowStyle = unchecked((int)0x80000000), // WS_POPUP, initially hidden
+                ExtendedWindowStyle = 0x00000080, // WS_EX_TOOLWINDOW, no separate taskbar app button
+                PositionX = -32000,
+                PositionY = -32000,
+                HwndSourceHook = HandleMessage
+            });
+            int enabled = 1;
+            DwmSetWindowAttribute(Handle, ForceIconicRepresentation, ref enabled, sizeof(int));
+            DwmSetWindowAttribute(Handle, HasIconicBitmap, ref enabled, sizeof(int));
+            try { TaskbarIdentity.Apply(Handle, TaskbarIdentity.Id); }
+            catch (COMException) { }
+        }
+
+        public void SetTitle(string title, string group)
+        {
+            title = title.Replace('\r', ' ').Replace('\n', ' ').Replace('\0', ' ').Trim();
+            if (title.Length > 180) title = title.Substring(0, 180);
+            if (title.Length == 0) title = "Unbenannt";
+            if (Title == title && Group == group) return;
+            Title = title;
+            Group = group;
+            SetWindowText(Handle, group.Length > 0 ? group + " · " + title : title);
+            DwmInvalidateIconicBitmaps(Handle);
+        }
+
+        private IntPtr HandleMessage(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
+        {
+            if (Disposed || host.disposed) return IntPtr.Zero;
+            string? action = null;
+            switch (message)
+            {
+                case IconicThumbnail:
+                    int width = Math.Min(540, (int)((lParam.ToInt64() >> 16) & 0xFFFF));
+                    int height = Math.Min(400, (int)(lParam.ToInt64() & 0xFFFF));
+                    host.Paint(this, width, height, live: false);
+                    if (host.visible == this) host.QueueCapture();
+                    handled = true;
+                    break;
+                case IconicLivePreview:
+                    host.Paint(this, Math.Min(540, Preview?.PixelWidth ?? 540),
+                        Math.Min(400, Preview?.PixelHeight ?? 320), live: true);
+                    if (host.visible == this) host.QueueCapture();
+                    handled = true;
+                    break;
+                case Activate:
+                    if ((wParam.ToInt64() & 0xFFFF) != 0) action = "select";
+                    break;
+                case Close:
+                    action = "close";
+                    handled = true;
+                    break;
+                case SystemCommand:
+                    long control = wParam.ToInt64() & 0xFFF0;
+                    if (control == 0xF060) action = "close";
+                    if (control == 0xF120 || control == 0xF030) action = "select";
+                    handled = action != null;
+                    break;
+            }
+            if (action != null) host.owner.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (!Disposed && !host.disposed) host.command(Workspace, Id, action);
+            }));
+            return IntPtr.Zero;
+        }
+
+        public void Dispose()
+        {
+            if (Disposed) return;
+            Disposed = true;
+            if (Registered) host.shell?.UnregisterTab(Handle);
+            source.Dispose();
+            Preview = null;
+        }
+    }
+
+    private sealed class IconicBitmap : IDisposable
+    {
+        public IntPtr Handle { get; }
+
+        public IconicBitmap(BitmapSource image)
+        {
+            int width = image.PixelWidth, height = image.PixelHeight, stride = width * 4;
+            var info = new BitmapInfoHeader { Size = 40, Width = width, Height = -height, Planes = 1, Bits = 32 };
+            Handle = CreateDIBSection(IntPtr.Zero, ref info, 0, out var pixels, IntPtr.Zero, 0);
+            if (Handle == IntPtr.Zero) return;
+            var bytes = new byte[height * stride];
+            image.CopyPixels(bytes, stride, 0);
+            Marshal.Copy(bytes, 0, pixels, bytes.Length);
+        }
+
+        public void Dispose()
+        {
+            if (Handle != IntPtr.Zero) DeleteObject(Handle);
+        }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct BitmapInfoHeader
+    {
+        public uint Size;
+        public int Width, Height;
+        public ushort Planes, Bits;
+        public uint Compression, ImageSize;
+        public int XPixelsPerMeter, YPixelsPerMeter;
+        public uint ColorsUsed, ColorsImportant;
+    }
+
+    [ComImport, Guid("56FDF344-FD6D-11D0-958A-006097C9A090")]
+    private class TaskbarList { }
+
+    [ComImport, Guid("EA1AFB91-9E28-4B86-90E9-9E9F8A5EEFAF"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface ITaskbarList3
+    {
+        [PreserveSig] int HrInit();
+        [PreserveSig] int AddTab(IntPtr window);
+        [PreserveSig] int DeleteTab(IntPtr window);
+        [PreserveSig] int ActivateTab(IntPtr window);
+        [PreserveSig] int SetActiveAlt(IntPtr window);
+        [PreserveSig] int MarkFullscreenWindow(IntPtr window, [MarshalAs(UnmanagedType.Bool)] bool fullscreen);
+        [PreserveSig] int SetProgressValue(IntPtr window, ulong completed, ulong total);
+        [PreserveSig] int SetProgressState(IntPtr window, uint state);
+        [PreserveSig] int RegisterTab(IntPtr tab, IntPtr window);
+        [PreserveSig] int UnregisterTab(IntPtr tab);
+        [PreserveSig] int SetTabOrder(IntPtr tab, IntPtr before);
+        [PreserveSig] int SetTabActive(IntPtr tab, IntPtr window, uint reserved);
+    }
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern uint RegisterWindowMessage(string message);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern bool SetWindowText(IntPtr window, string title);
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmInvalidateIconicBitmaps(IntPtr window);
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetIconicThumbnail(IntPtr window, IntPtr bitmap, uint flags);
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetIconicLivePreviewBitmap(IntPtr window, IntPtr bitmap, IntPtr offset, uint flags);
+    [DllImport("gdi32.dll")]
+    private static extern IntPtr CreateDIBSection(IntPtr device, ref BitmapInfoHeader info, uint usage, out IntPtr pixels, IntPtr section, uint offset);
+    [DllImport("gdi32.dll")]
+    private static extern bool DeleteObject(IntPtr handle);
+}

@@ -9,63 +9,29 @@
   position: absolute;
   z-index: -1;
   inset: 0;
-  overflow: hidden;
+  overflow: clip;
   contain: layout paint;
-  perspective: clamp(500px, 54vw, 810px);
-  perspective-origin: var(--tunnel-x) var(--tunnel-y);
   pointer-events: none;
   user-select: none;
-  --tunnel-stroke: color-mix(in srgb, var(--tunnel-accent) 34%, transparent);
-  --tunnel-stroke-shadow: color-mix(in srgb, var(--tunnel-accent) 17%, transparent);
+  --scene-fallback-edge: color-mix(in srgb, var(--scene-tint) 13%, transparent);
+  background: radial-gradient(ellipse at var(--scene-void-x) var(--scene-void-y),
+    transparent 18%, color-mix(in srgb, var(--scene-fallback-edge) 22%, transparent) 57%,
+    var(--scene-fallback-edge) 118%);
 }
 
 html[data-theme="light"] .tk-overview-scenery {
-  --tunnel-stroke: color-mix(in srgb, var(--tunnel-accent) 31%, transparent);
-  --tunnel-stroke-shadow: color-mix(in srgb, var(--tunnel-accent) 14%, transparent);
+  --scene-fallback-edge: color-mix(in srgb, var(--scene-tint) 10%, transparent);
 }
 
-.tk-overview-scenery > i {
-  position: absolute;
-  inset-inline-start: 50%;
-  inset-block-start: 51%;
-  inline-size: clamp(29rem, 89vw, 90rem);
-  aspect-ratio: 1.28;
-  border: 1px solid var(--tunnel-stroke);
-  border-inline-end-color: var(--tunnel-stroke-shadow);
-  border-block-end-color: var(--tunnel-stroke-shadow);
-  border-radius: 50%;
-  box-sizing: border-box;
-  box-shadow: inset 1px 1px 3px var(--tunnel-stroke-shadow);
-  transform: translate3d(-50%, -50%, var(--tunnel-rest-depth)) rotateX(var(--tunnel-pitch)) rotateY(var(--tunnel-yaw)) rotateZ(var(--tunnel-bank));
-  opacity: var(--tunnel-rest-opacity);
+.tk-overview-scenery > canvas {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  visibility: hidden;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .tk-overview-scenery > i {
-    animation: toolkit-tunnel-inward var(--tunnel-duration) linear var(--tunnel-phase) infinite;
-  }
-
-  @keyframes toolkit-tunnel-inward {
-    0% {
-      transform: translate3d(-50%, -50%, 325px) rotateX(var(--tunnel-pitch)) rotateY(var(--tunnel-yaw)) rotateZ(calc(var(--tunnel-bank) - 9deg));
-      opacity: 0;
-    }
-    12% { opacity: .83; }
-    36% { opacity: .58; }
-    72% { opacity: .22; }
-    100% {
-      transform: translate3d(-50%, -50%, -1860px) rotateX(var(--tunnel-pitch)) rotateY(var(--tunnel-yaw)) rotateZ(calc(var(--tunnel-bank) + 10deg));
-      opacity: 0;
-    }
-  }
-}
-
-.tk-overview-scenery[data-scene-offscreen="true"] > i { animation-play-state: paused; }
-html[data-motion="reduce"] .tk-overview-scenery > i { animation: none; }
-
-@media (max-width: 46rem) {
-  .tk-overview-scenery { opacity: .52; }
-}
+.tk-overview-scenery[data-scene-renderer="webgl"] { background: none; }
+.tk-overview-scenery[data-scene-renderer="webgl"] > canvas { visibility: visible; }
 
 @media (forced-colors: active) {
   .tk-overview-scenery { display: none; }

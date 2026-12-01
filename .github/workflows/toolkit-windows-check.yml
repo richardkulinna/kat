@@ -20,9 +20,9 @@ jobs:
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
-          curl.exe --fail --retry 8 --retry-max-time 240 --retry-all-errors --location --output fixture.html https://tools.kulinna.art/toolkit/updates/v0.27.0/kulinna-toolkit.html
+          curl.exe --fail --retry 8 --retry-max-time 240 --retry-all-errors --location --output fixture.html https://tools.kulinna.art/toolkit/updates/v0.27.1/kulinna-toolkit.html
           if ($LASTEXITCODE) { throw 'Fixture download failed.' }
-          if ((Get-FileHash fixture.html).Hash -ne 'feddc52e735a1cf5722524e9d4c3eecb582fc15db81885c0d94be86c0bf27e7f') {
+          if ((Get-FileHash fixture.html).Hash -ne '71cf80a16b634e35125062bcee4c57773abea3d6ddbeb1dcc943269e8ec1704a') {
             throw 'Fixture does not match the known Toolkit release.'
           }
           curl.exe --fail --retry 2 --location --output published-setup.exe https://tools.kulinna.art/toolkit/updates/v0.21.1/Kulinna-Toolkit-0.21.1-Setup-win-x64.exe
@@ -35,7 +35,7 @@ jobs:
           if ($LASTEXITCODE) { throw 'Windows package build failed.' }
       - name: Verify the native v8 Setup and launch WebView2
         shell: powershell
-        run: ./toolkit/windows/verify.ps1 -Setup fixture-win/Kulinna-Toolkit-0.27.0-Setup-win-x64.exe -AppHtml fixture.html -Version 0.27.0 -NativeV8 -ManualUpdateCheck -CaptionCorner
+        run: ./toolkit/windows/verify.ps1 -Setup fixture-win/Kulinna-Toolkit-0.27.1-Setup-win-x64.exe -AppHtml fixture.html -Version 0.27.1 -NativeV8 -ManualUpdateCheck -CaptionCorner
   direct-distribution-smoke:
     runs-on: windows-2025
     timeout-minutes: 8
@@ -47,16 +47,16 @@ jobs:
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
-          curl.exe --fail --retry 8 --retry-max-time 240 --retry-all-errors --location --output fixture.html https://tools.kulinna.art/toolkit/updates/v0.27.0/kulinna-toolkit.html
+          curl.exe --fail --retry 8 --retry-max-time 240 --retry-all-errors --location --output fixture.html https://tools.kulinna.art/toolkit/updates/v0.27.1/kulinna-toolkit.html
           if ($LASTEXITCODE) { throw 'Fixture download failed.' }
-          if ((Get-FileHash fixture.html).Hash -ne 'feddc52e735a1cf5722524e9d4c3eecb582fc15db81885c0d94be86c0bf27e7f') {
+          if ((Get-FileHash fixture.html).Hash -ne '71cf80a16b634e35125062bcee4c57773abea3d6ddbeb1dcc943269e8ec1704a') {
             throw 'The downloaded HTML differs from the frozen build.'
           }
-          curl.exe --fail --retry 8 --retry-max-time 240 --retry-all-errors --location --output release-setup.exe https://tools.kulinna.art/toolkit/updates/v0.27.0/Kulinna-Toolkit-0.27.0-Setup-win-x64.exe
+          curl.exe --fail --retry 8 --retry-max-time 240 --retry-all-errors --location --output release-setup.exe https://tools.kulinna.art/toolkit/updates/v0.27.1/Kulinna-Toolkit-0.27.1-Setup-win-x64.exe
           if ($LASTEXITCODE) { throw 'Setup download failed.' }
-          if ((Get-FileHash release-setup.exe).Hash -ne 'e397ed23a36843936224809a029c82835e7acac7c4b1f2a2cf06fa743cd24c89') {
+          if ((Get-FileHash release-setup.exe).Hash -ne 'e45ae5a4c5343c75b354f875dfdd635217c0a655e112fe4b695318d13e8ddfba') {
             throw 'The downloaded Setup differs from the frozen build.'
           }
       - name: Exercise the released Windows installer and app
         shell: powershell
-        run: ./toolkit/windows/verify.ps1 -Setup release-setup.exe -AppHtml fixture.html -Version 0.27.0 -NativeV8 -ManualUpdateCheck -CaptionCornerClick
+        run: ./toolkit/windows/verify.ps1 -Setup release-setup.exe -AppHtml fixture.html -Version 0.27.1 -NativeV8 -ManualUpdateCheck -CaptionCornerClick

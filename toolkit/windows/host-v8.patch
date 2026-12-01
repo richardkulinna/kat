@@ -172,7 +172,7 @@
 +		Brush toolbar = new SolidColorBrush(System.Windows.Media.Color.FromRgb(32, 36, 40));
 +		Brush sheet = new SolidColorBrush(System.Windows.Media.Color.FromRgb(27, 35, 47));
 +		Brush block = new SolidColorBrush(System.Windows.Media.Color.FromRgb(45, 54, 65));
-+		int accent = area == "invoice" ? 0xFBA529 : area == "home" ? 0xFB0C7F : TaskbarIdentity.CaptionRgb(area);
++		int accent = area == "invoice" ? 0xFFCF46 : area == "home" ? 0xFB0C7F : TaskbarIdentity.CaptionRgb(area);
 +		Brush hint = new SolidColorBrush(System.Windows.Media.Color.FromArgb(86, (byte)(accent >> 16), (byte)(accent >> 8), (byte)accent));
 +
 +		Border Placeholder(double height, double width = double.NaN, Brush? fill = null)

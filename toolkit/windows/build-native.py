@@ -131,6 +131,7 @@ def main():
         patch = (HERE / "host-v8.patch").read_text(encoding="utf-8").encode("utf-8")
         subprocess.run(["git", "-c", "core.autocrlf=false", "apply", "--unsafe-paths", "-"],
                        input=patch, cwd=working, check=True)
+        shutil.copyfile(HERE / "TaskbarDocuments.cs", host_source / "TaskbarDocuments.cs")
         host = working / "bin" / HOST_NAME
         host.parent.mkdir()
         build(args.dotnet, compiler, host_source, references, host, version, host=True)

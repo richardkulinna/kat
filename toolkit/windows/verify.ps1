@@ -5,7 +5,8 @@ param(
     [switch]$NativeV8,
     [switch]$ManualUpdateCheck,
     [switch]$CaptionCorner,
-    [switch]$CaptionCornerClick
+    [switch]$CaptionCornerClick,
+    [switch]$TaskbarTabs
 )
 
 $ErrorActionPreference = 'Stop'
@@ -80,6 +81,9 @@ try {
         throw "Toolkit did not report its Documents view. Window title: $($hostProcess.MainWindowTitle)"
     }
     Write-Host "Native WebView2 opened $($hostProcess.MainWindowTitle) for Toolkit $Version."
+    if ($TaskbarTabs) {
+        & (Join-Path $PSScriptRoot 'verify-taskbar-documents.ps1') -App $hostProcess -Executable $exe -Directory $runtimeRoot
+    }
     if ($CaptionCorner -or $CaptionCornerClick) {
         $clicked = & (Join-Path $PSScriptRoot 'verify-caption-corner.ps1') -Window $hostProcess.MainWindowHandle -Click:$CaptionCornerClick
         if ($clicked -and !$hostProcess.WaitForExit(12000)) { throw 'Clicking the physical top-right pixel did not close the app.' }

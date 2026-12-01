@@ -64,18 +64,21 @@ try {
             -Cache (Join-Path $runtimeRoot 'manual-update-probe') -Version $Version
     }
     Write-Host "Windows CLR loaded both binaries, and the original installer verified and extracted Toolkit $Version."
-    $debugPort = 0
-    $previousBrowserArgs = $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS
+    $previousProfile = $env:WEBVIEW2_USER_DATA_FOLDER
     try {
         if ($TaskbarTabs) {
-            $listener = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0)
-            $listener.Start()
-            $debugPort = $listener.LocalEndpoint.Port
-            $listener.Stop()
-            $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=$debugPort"
+            # Verify the installer against the frozen HTML first. This temporary test copy
+            # then opens two documents through the actual integrated editor controls.
+            $fixture = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'taskbar-documents.fixture.js'))
+            $source = [IO.File]::ReadAllText($installedHtml)
+            $end = $source.LastIndexOf('</body>', [StringComparison]::Ordinal)
+            if ($end -lt 0) { throw 'The packaged Toolkit has no document body.' }
+            $source = $source.Insert($end, ('<script>' + $fixture + '</script>'))
+            [IO.File]::WriteAllText($installedHtml, $source, [Text.UTF8Encoding]::new($false))
+            $env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $runtimeRoot 'TaskbarWebView2'
         }
         $hostProcess = Start-Process -PassThru -FilePath $exe
-    } finally { $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = $previousBrowserArgs }
+    } finally { $env:WEBVIEW2_USER_DATA_FOLDER = $previousProfile }
     $deadline = (Get-Date).AddSeconds(45)
     # The WPF constructor uses "Kulinna Toolkit". The Documents title is set
     # only when the actual document sends its window state through WebView2.
@@ -93,7 +96,7 @@ try {
     }
     Write-Host "Native WebView2 opened $($hostProcess.MainWindowTitle) for Toolkit $Version."
     if ($TaskbarTabs) {
-        & (Join-Path $PSScriptRoot 'verify-taskbar-documents.ps1') -App $hostProcess -DebugPort $debugPort
+        & (Join-Path $PSScriptRoot 'verify-taskbar-documents.ps1') -App $hostProcess
     }
     if ($CaptionCorner -or $CaptionCornerClick) {
         $clicked = & (Join-Path $PSScriptRoot 'verify-caption-corner.ps1') -Window $hostProcess.MainWindowHandle -Click:$CaptionCornerClick

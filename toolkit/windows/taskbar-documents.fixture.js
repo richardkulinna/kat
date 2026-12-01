@@ -4,7 +4,10 @@ window.addEventListener('DOMContentLoaded', () => {
     (async () => {
         const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
         const input = document.getElementById('file-input');
-        const files = [
+        const detached = new URLSearchParams(location.hash.slice(1)).has('detached');
+        const files = detached ? [
+            ['Taskbar-Second-Window.txt', 'The document in a detached Toolkit window.']
+        ] : [
             ['Taskbar-Probe-First.txt', 'A visible first document.'],
             ['Taskbar-Probe-Second.txt', 'A distinctly different second document.']
         ];
@@ -21,7 +24,7 @@ window.addEventListener('DOMContentLoaded', () => {
             button.click();
             await sleep(650);
         }
-        return document.body.dataset.activeWorkspace;
+        if (!detached) window.chrome.webview.postMessage({type:'kulinna.detach-window', workspace:'text', instance:crypto.randomUUID()});
     })().catch(error => { document.title = 'Toolkit taskbar fixture: ' + error.message; });
   }, 2400);
 }, {once:true});

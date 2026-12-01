@@ -96,7 +96,7 @@ try {
     }
     Write-Host "Native WebView2 opened $($hostProcess.MainWindowTitle) for Toolkit $Version."
     if ($TaskbarTabs) {
-        & (Join-Path $PSScriptRoot 'verify-taskbar-documents.ps1') -App $hostProcess
+        & (Join-Path $PSScriptRoot 'verify-taskbar-documents.ps1') -App $hostProcess -Owner $hostProcess.MainWindowHandle
     }
     if ($CaptionCorner -or $CaptionCornerClick) {
         $clicked = & (Join-Path $PSScriptRoot 'verify-caption-corner.ps1') -Window $hostProcess.MainWindowHandle -Click:$CaptionCornerClick

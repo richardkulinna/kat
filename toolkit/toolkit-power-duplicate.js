@@ -19,21 +19,30 @@ function toolkitDuplicateDelta(previous, live) {
     return null;
   }
 
-  const width = toolkitDuplicateRatio(live.width, previous.width);
-  const height = toolkitDuplicateRatio(live.height, previous.height);
-  const scale = toolkitDuplicateRatio(live.scale, previous.scale);
-  const from = previous.angle * Math.PI / 180;
-  const to = live.angle * Math.PI / 180;
+  return {
+    x: live.x - previous.x,
+    y: live.y - previous.y,
+    width: toolkitDuplicateRatio(live.width, previous.width),
+    height: toolkitDuplicateRatio(live.height, previous.height),
+    scale: toolkitDuplicateRatio(live.scale, previous.scale),
+    angle,
+  };
+}
+
+function toolkitDuplicateStep(delta, anchor) {
+  if (!delta) return null;
+  const from = anchor.angle * Math.PI / 180;
+  const to = (anchor.angle + delta.angle) * Math.PI / 180;
   const [cosFrom, sinFrom, cosTo, sinTo] = [Math.cos(from), Math.sin(from), Math.cos(to), Math.sin(to)];
 
-  return {width, height, angle, scale, point(x, y) {
-    const dx = x - previous.x;
-    const dy = y - previous.y;
-    const localX = (dx * cosFrom + dy * sinFrom) * width;
-    const localY = (-dx * sinFrom + dy * cosFrom) * height;
+  return {...delta, point(x, y) {
+    const dx = x - anchor.x;
+    const dy = y - anchor.y;
+    const localX = (dx * cosFrom + dy * sinFrom) * delta.width;
+    const localY = (-dx * sinFrom + dy * cosFrom) * delta.height;
     return {
-      x: live.x + localX * cosTo - localY * sinTo,
-      y: live.y + localX * sinTo + localY * cosTo,
+      x: anchor.x + delta.x + localX * cosTo - localY * sinTo,
+      y: anchor.y + delta.y + localX * sinTo + localY * cosTo,
     };
   }};
 }
@@ -336,7 +345,7 @@ function toolkitPowerDuplicate(area) {
     const continues = prior?.area === area && prior.context === original.context && prior.member === original.member &&
       prior.ids.length === original.ids.length && original.ids.every(id => prior.ids.includes(id));
     const delta = continues ? toolkitDuplicateDelta(prior.anchor, original.anchor) ?? prior.delta : null;
-    original.perform(delta);
+    original.perform(toolkitDuplicateStep(delta, original.anchor));
     const result = selection();
     toolkitDuplicateChain = result && {
       area, context: result.context, ids: result.ids, member: result.member, anchor: result.anchor, delta,

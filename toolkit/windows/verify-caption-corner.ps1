@@ -1,4 +1,7 @@
-param([Parameter(Mandatory = $true)][IntPtr]$Window)
+param(
+    [Parameter(Mandatory = $true)][IntPtr]$Window,
+    [switch]$Click
+)
 
 $ErrorActionPreference = 'Stop'
 Add-Type -TypeDefinition @'
@@ -11,6 +14,30 @@ public static class ToolkitCaptionProbe
     public struct Rect { public int Left, Top, Right, Bottom; }
     [StructLayout(LayoutKind.Sequential)]
     public struct MonitorInfo { public int Size; public Rect Full, Work; public uint Flags; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct Point { public int X, Y; }
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetAncestor(IntPtr window, uint flags);
+    [DllImport("user32.dll")]
+    private static extern IntPtr WindowFromPoint(Point point);
+    [DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(IntPtr window);
+    [DllImport("user32.dll")]
+    private static extern bool SetCursorPos(int x, int y);
+    [DllImport("user32.dll")]
+    private static extern void mouse_event(uint flags, uint x, uint y, uint data, UIntPtr extraInfo);
+
+    public static bool ClickAt(IntPtr window, int x, int y)
+    {
+        SetForegroundWindow(window);
+        var point = new Point { X = x, Y = y };
+        if (GetAncestor(WindowFromPoint(point), 2) != window || !SetCursorPos(x, y)) return false;
+        mouse_event(0x0002, 0, 0, 0, UIntPtr.Zero);
+        mouse_event(0x0004, 0, 0, 0, UIntPtr.Zero);
+        return true;
+    }
 
     [DllImport("user32.dll")]
     public static extern bool IsZoomed(IntPtr window);
@@ -52,3 +79,9 @@ do {
 } while ((Get-Date) -lt $deadline)
 if ($hit -ne 1) { throw "Top-right work-area pixel ($x, $y) returned native hit result $hit. Expected HTCLIENT." }
 Write-Host "Maximized native top-right work-area pixel ($x, $y) returned HTCLIENT."
+
+if ($Click) {
+    $dispatched = [ToolkitCaptionProbe]::ClickAt($Window, $x, $y)
+    if (!$dispatched) { Write-Host 'The runner does not expose a clickable interactive desktop.' }
+    return $dispatched
+}

@@ -64,7 +64,18 @@ try {
             -Cache (Join-Path $runtimeRoot 'manual-update-probe') -Version $Version
     }
     Write-Host "Windows CLR loaded both binaries, and the original installer verified and extracted Toolkit $Version."
-    $hostProcess = Start-Process -PassThru -FilePath $exe
+    $debugPort = 0
+    $previousBrowserArgs = $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS
+    try {
+        if ($TaskbarTabs) {
+            $listener = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0)
+            $listener.Start()
+            $debugPort = $listener.LocalEndpoint.Port
+            $listener.Stop()
+            $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=$debugPort"
+        }
+        $hostProcess = Start-Process -PassThru -FilePath $exe
+    } finally { $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = $previousBrowserArgs }
     $deadline = (Get-Date).AddSeconds(45)
     # The WPF constructor uses "Kulinna Toolkit". The Documents title is set
     # only when the actual document sends its window state through WebView2.
@@ -82,7 +93,7 @@ try {
     }
     Write-Host "Native WebView2 opened $($hostProcess.MainWindowTitle) for Toolkit $Version."
     if ($TaskbarTabs) {
-        & (Join-Path $PSScriptRoot 'verify-taskbar-documents.ps1') -App $hostProcess -Executable $exe -Directory $runtimeRoot
+        & (Join-Path $PSScriptRoot 'verify-taskbar-documents.ps1') -App $hostProcess -DebugPort $debugPort
     }
     if ($CaptionCorner -or $CaptionCornerClick) {
         $clicked = & (Join-Path $PSScriptRoot 'verify-caption-corner.ps1') -Window $hostProcess.MainWindowHandle -Click:$CaptionCornerClick

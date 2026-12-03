@@ -96,18 +96,19 @@ def include_file_types(source, formats):
     text = text.replace('internal string ProgId => "Kulinna.Toolkit." + Area + (Native ? ".Document" : ".Import");',
         '''internal string LegacyProgId => "Kulinna.Toolkit." + Area + (Native ? ".Document" : ".Import");
 		internal string? Canonical { get; set; }
+		internal bool PreviewOnly { get; set; }
 		internal string ProgId => Canonical == null ? LegacyProgId : "Kulinna.Toolkit.File." + Canonical;''')
     text = text.replace("internal static readonly Kind[] All =", "private static readonly Kind[] Legacy =")
     rows = []
     for entry in formats:
-        if entry["opens"] is not True:
-            continue
         area, label, icon, native, extension, aliases = (entry[key] for key in (
             "workspace", "label", "icon", "native", "extension", "aliases"))
+        editable = entry["opens"] is True
         extensions = " ".join("." + item for item in [extension, *aliases])
-        arguments = ", ".join((json.dumps(area), json.dumps(label), json.dumps("Files/" + icon),
-                               "true" if native else "false", json.dumps(extensions)))
-        rows.append(f"\t\tnew Kind({arguments}) {{ Canonical = {json.dumps(extension)} }},")
+        arguments = ", ".join((json.dumps(area if editable else "home"), json.dumps(label), json.dumps("Files/" + icon),
+                               "true" if native and editable else "false", json.dumps(extensions)))
+        preview = ", PreviewOnly = true" if not editable else ""
+        rows.append(f"\t\tnew Kind({arguments}) {{ Canonical = {json.dumps(extension)}{preview} }},")
     anchor = "\n\tinternal static Kind? Find(string path)"
     generated = "\n\tprivate static readonly Kind[] ByFileIcon = new[]\n\t{\n"
     generated += "\n".join(rows) + "\n\t};\n\n\tinternal static Kind[] All => Legacy.Concat(ByFileIcon).ToArray();\n"

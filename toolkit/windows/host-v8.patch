@@ -496,7 +496,7 @@
  				}
  				break;
  			}
-@@ -772,9 +957,10 @@
+@@ -772,9 +957,11 @@
  		}
  	}
  
@@ -506,11 +506,12 @@
 +	private static async Task OpenModule(string area, object? command = null, bool background = false,
 +		string? instanceId = null, string? placement = null, SuiteWindow? origin = null)
 +	{
++		if (instanceId == null && Windows().Any(window => window.ownerId == area)) instanceId = Guid.NewGuid().ToString("D");
 +		SuiteWindow child = new SuiteWindow(area, audience: false, instanceId, command is ExplorerLaunch explorerFile ? explorerFile.Area : area)
  		{
  			ShowActivated = !background
  		};
-@@ -785,6 +971,8 @@
+@@ -785,6 +972,8 @@
  		try
  		{
  			child.Show();
@@ -519,14 +520,16 @@
  			await child.InitializeAsync();
  			child.view.CoreWebView2.Navigate((instanceId != null) ? ("https://toolkit.kulinna.invalid/index.html#fenster=" + instanceId + "&neu=" + area + "&detached=1") : ((area == "home") ? "https://toolkit.kulinna.invalid/index.html" : ("https://toolkit.kulinna.invalid/index.html#fenster=" + area + "&neu=" + area + "&boot=1")));
  		}
-@@ -801,29 +989,75 @@
+@@ -800,30 +989,76 @@
+ 		FileKinds.Kind kind = FileKinds.Find(path);
  		if (kind != null && File.Exists(path))
  		{
- 			ExplorerLaunch command = new ExplorerLaunch(path, kind.Area);
+-			ExplorerLaunch command = new ExplorerLaunch(path, kind.Area);
 -			SuiteWindow suiteWindow = Windows().FirstOrDefault((SuiteWindow w) => w.ownerId == "home");
 -			if (suiteWindow == null)
 -			{
 -				await OpenModule("home", command);
++			ExplorerLaunch command = new ExplorerLaunch(path, kind.Area, kind.PreviewOnly);
 +			SuiteWindow? target = WindowForWorkspace(kind.Area) ?? WindowForWorkspace("home");
 +			if (target == null)
 +			{
@@ -611,17 +614,18 @@
  
  	private static SuiteWindow[] Windows()
  	{
-@@ -861,7 +1095,8 @@
+@@ -861,7 +1096,9 @@
  				view.CoreWebView2.PostWebMessageAsJson(Json.Serialize(new
  				{
  					type = "kulinna.explorer-file",
 -					workspace = explorerLaunch.Area
 +					workspace = explorerLaunch.Area,
++					preview = explorerLaunch.PreviewOnly,
 +					file = DocumentFiles.TrackExplorerFile(explorerLaunch.Path)
  				}), new List<object> { item });
  				return;
  			}
-@@ -874,14 +1109,14 @@
+@@ -874,14 +1111,14 @@
  		view.CoreWebView2.PostWebMessageAsJson(Json.Serialize(message));
  	}
  
@@ -643,7 +647,7 @@
  	}
  
  	private void ApplyCaptionColor(string area)
-@@ -945,13 +1180,16 @@
+@@ -945,13 +1182,16 @@
  		{
  			view.Margin = new Thickness(0.0);
  		}
@@ -667,7 +671,7 @@
  		}
  	}
  
-@@ -968,13 +1206,28 @@
+@@ -968,13 +1208,28 @@
  		}
  	}
  
@@ -1198,7 +1202,6 @@
  		try
  		{
 -			store.SetValue(ref key, ref value);
-+			Write(store, 5, id);
 +			if (workspace != null && icon != null && title != null)
 +			{
 +				string executable = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Kulinna.Toolkit.exe");
@@ -1206,6 +1209,7 @@
 +				Write(store, 3, icon + ",0");
 +				Write(store, 4, title);
 +			}
++			Write(store, 5, id);
  			store.Commit();
  		}
 -		finally
@@ -1365,3 +1369,24 @@
  				{
  					Set("Software\\Classes\\" + text5, "", kind.ProgId);
  				}
+--- a/host48/Kulinna.Toolkit.Host/ExplorerLaunch.cs
++++ b/host48/Kulinna.Toolkit.Host/ExplorerLaunch.cs
+@@ -15,14 +15,17 @@
+ 
+ 	internal readonly string Area;
+ 
++	internal readonly bool PreviewOnly;
++
+ 	private static readonly SecurityIdentifier User = WindowsIdentity.GetCurrent().User;
+ 
+ 	private static string Pipe => "Kulinna.Toolkit.Files." + User.Value + "." + Process.GetCurrentProcess().SessionId;
+ 
+-	internal ExplorerLaunch(string path, string area)
++	internal ExplorerLaunch(string path, string area, bool previewOnly = false)
+ 	{
+ 		Path = path;
+ 		Area = area;
++		PreviewOnly = previewOnly;
+ 	}
+ 
+ 	internal static void Forward(string[] paths)

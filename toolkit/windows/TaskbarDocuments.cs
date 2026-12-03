@@ -10,6 +10,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using Kulinna.Toolkit.Explorer;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
 
@@ -101,6 +102,7 @@ internal sealed class TaskbarDocuments : IDisposable
             if (!tabs.TryGetValue((area, id), out var tab))
                 tabs.Add((area, id), tab = new Tab(this, area, id));
             tab.SetTitle((string)document["title"], next.Count == 0 ? group : "");
+            tab.SetFileFormat(document);
             next.Add(tab);
         }
         foreach (var key in tabs.Keys.Where(key => !retained.Contains(key)).ToArray())
@@ -226,17 +228,19 @@ internal sealed class TaskbarDocuments : IDisposable
         }
     }
 
-    private BitmapSource? Mark(string workspace)
+    private BitmapSource? Mark(string workspace, string? fileIcon = null)
     {
-        if (marks.TryGetValue(workspace, out var saved)) return saved;
-        if (!icons.TryGetValue(workspace, out var icon)) icon = "kulinna-toolkit";
+        string? icon = fileIcon;
+        if (icon == null && !icons.TryGetValue(workspace, out icon)) icon = "kulinna-toolkit";
+        if (icon == null) return null;
+        if (marks.TryGetValue(icon, out var saved)) return saved;
         try
         {
             var uri = new Uri(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Icons", icon + ".ico"));
             var decoder = BitmapDecoder.Create(uri, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
             var frame = decoder.Frames.OrderBy(item => Math.Abs(item.PixelWidth - 48)).First();
             frame.Freeze();
-            marks.Add(workspace, frame);
+            marks.Add(icon, frame);
             return frame;
         }
         catch (Exception error) when (error is IOException || error is NotSupportedException || error is ArgumentException)
@@ -265,6 +269,11 @@ internal sealed class TaskbarDocuments : IDisposable
                     double scale = Math.Min((double)width / image.PixelWidth, (double)height / image.PixelHeight);
                     double imageWidth = image.PixelWidth * scale, imageHeight = image.PixelHeight * scale;
                     context.DrawImage(image, new Rect((width - imageWidth) / 2, (height - imageHeight) / 2, imageWidth, imageHeight));
+                    if (tab.FileIcon != null && Mark(tab.Workspace, tab.FileIcon) is BitmapSource documentIcon)
+                    {
+                        double badge = Math.Min(28, height * .25);
+                        context.DrawImage(documentIcon, new Rect(width - badge - 4, height - badge - 4, badge, badge));
+                    }
                 }
             }
             else
@@ -272,7 +281,7 @@ internal sealed class TaskbarDocuments : IDisposable
                 // A restored document gets its real pixels after its first visible activation.
                 double mark = Math.Min(56, Math.Min(height * .27, width * .23));
                 double y = Math.Max(0, height / 2 - mark);
-                if (Mark(tab.Workspace) is BitmapSource icon)
+                if (Mark(tab.Workspace, tab.FileIcon) is BitmapSource icon)
                     context.DrawImage(icon, new Rect((width - mark) / 2, y, mark, mark));
                 double inset = Math.Min(width * .075, 24);
                 DrawLabel(context, tab.Title, inset, y + mark + 7, width - inset * 2,
@@ -352,6 +361,7 @@ internal sealed class TaskbarDocuments : IDisposable
         public bool Disposed { get; private set; }
         public byte[]? Preview { get; set; }
         public DateTime Captured { get; set; }
+        public string? FileIcon { get; private set; }
 
         public Tab(TaskbarDocuments host, string workspace, string id)
         {
@@ -377,6 +387,26 @@ internal sealed class TaskbarDocuments : IDisposable
         {
             try { TaskbarIdentity.Apply(Handle, id); }
             catch (COMException) { }
+        }
+
+        public void SetFileFormat(Dictionary<string, object> document)
+        {
+            string? filename = document.TryGetValue("filename", out var name) ? name as string : null;
+            if (string.IsNullOrEmpty(filename) && document.TryGetValue("extension", out var extension) && extension is string format)
+                filename = "document." + format.TrimStart('.');
+            string? icon = null;
+            if (!string.IsNullOrEmpty(filename))
+            {
+                try
+                {
+                    var kind = FileKinds.Find(filename);
+                    if (kind?.Canonical != null) icon = kind.Icon;
+                }
+                catch (ArgumentException) { }
+            }
+            if (FileIcon == icon) return;
+            FileIcon = icon;
+            DwmInvalidateIconicBitmaps(Handle);
         }
 
         public void SetTitle(string title, string group)

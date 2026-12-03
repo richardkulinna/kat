@@ -20,6 +20,18 @@ public static class ToolkitTaskbarProbe
     }
 
     [StructLayout(LayoutKind.Sequential)]
+    public struct Rect { public int Left, Top, Right, Bottom; }
+    [DllImport("user32.dll")]
+    private static extern bool GetWindowRect(IntPtr window, out Rect bounds);
+
+    public static Rect Bounds(IntPtr window)
+    {
+        Rect bounds;
+        if (!GetWindowRect(window, out bounds)) throw new InvalidOperationException("Toolkit window bounds unavailable.");
+        return bounds;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
     private struct PropertyKey { public Guid Format; public uint Id; }
     [StructLayout(LayoutKind.Explicit, Size = 24)]
     private struct PropVariant
@@ -103,12 +115,19 @@ do {
     $windows = @([ToolkitTaskbarProbe]::Read($Owner))
     $main = $windows | Where-Object { $_.Visible -and $_.Handle -eq $Owner -and $_.Title -match '^Taskbar-Probe-Second' }
     $detached = $windows | Where-Object { $_.Visible -and $_.Handle -ne $Owner -and $_.Title -match '^Taskbar-Second-Window' }
-    if ($main -and $detached) { break }
+    $writer = $windows | Where-Object { $_.Visible -and $_.Handle -ne $Owner -and $_.Title -eq 'Write | Kulinna Toolkit' }
+    if ($main -and $detached -and $writer) { break }
     Start-Sleep -Milliseconds 250
 } while ((Get-Date) -lt $deadline)
-if (!$main -or !$detached) { throw ('Expected two real Toolkit windows. Observed: ' + ($windows.Title -join ', ')) }
-if ([ToolkitTaskbarProbe]::AppId($main.Handle) -ne 'Kulinna.Toolkit' -or [ToolkitTaskbarProbe]::AppId($detached.Handle) -ne 'Kulinna.Toolkit') {
-    throw 'The Windows Shell sees different application identities for the two Toolkit owner windows.'
+if (!$main -or !$detached -or !$writer) { throw ('Expected two Code windows and one Write window. Observed: ' + ($windows.Title -join ', ')) }
+if ([ToolkitTaskbarProbe]::AppId($main.Handle) -ne 'Kulinna.Toolkit.text' -or [ToolkitTaskbarProbe]::AppId($detached.Handle) -ne 'Kulinna.Toolkit.text' -or
+    [ToolkitTaskbarProbe]::AppId($writer.Handle) -ne 'Kulinna.Toolkit.writer') {
+    throw 'Windows Shell AppIDs did not match the two editor groups.'
+}
+$left = [ToolkitTaskbarProbe]::Bounds($main.Handle)
+$right = [ToolkitTaskbarProbe]::Bounds($detached.Handle)
+if ($left.Top -ne $right.Top -or [Math]::Abs($left.Right - $right.Left) -gt 3 -or $left.Left -ge $right.Left) {
+    throw 'The explicit sibling split did not position real windows side by side.'
 }
 $window = $main.Handle
 Start-Sleep -Milliseconds 500
@@ -120,6 +139,10 @@ $detachedPreview = $proxies | Where-Object { $_.Title -match ('^Fenster 2 ' + [c
 if (!$firstPreview -or !$secondPreview -or !$detachedPreview) { throw 'Native preview titles or the distinct window-group labels are incorrect.' }
 [ToolkitTaskbarProbe]::Message($firstPreview.Handle, 0x0323, 0, (200 -shl 16) -bor 100)
 [ToolkitTaskbarProbe]::Message($firstPreview.Handle, 0x0326, 0, 0)
+$peek = [ToolkitTaskbarProbe]::Bounds($firstPreview.Handle)
+if (($peek.Bottom - $peek.Top) -lt (($left.Bottom - $left.Top) * .8)) {
+    throw 'The DWM Peek proxy did not expand to the full live window viewport.'
+}
 [ToolkitTaskbarProbe]::Message($firstPreview.Handle, 0x0006, 1, 0)
 $deadline = (Get-Date).AddSeconds(10)
 do {
@@ -136,4 +159,4 @@ do {
     Start-Sleep -Milliseconds 250
 } while ((Get-Date) -lt $deadline)
 if ($remaining.Count -ne 0) { throw 'Closing the second document did not remove the corresponding native preview.' }
-Write-Host 'Two real windows share the Kulinna.Toolkit Shell AppUserModelID. Three native tab windows expose distinct Fenster 1 and Fenster 2 boundaries and handle DWM paint, select, and close messages.'
+Write-Host 'Two real Code windows share Kulinna.Toolkit.text and snap side by side. Write has its own AppID. Per-document previews render at live viewport height and support select and close.'

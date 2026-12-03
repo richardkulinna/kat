@@ -95,13 +95,13 @@ try {
         throw "Toolkit did not report its Documents view. Window title: $($hostProcess.MainWindowTitle)"
     }
     Write-Host "Native WebView2 opened $($hostProcess.MainWindowTitle) for Toolkit $Version."
-    if ($TaskbarTabs) {
-        & (Join-Path $PSScriptRoot 'verify-taskbar-documents.ps1') -App $hostProcess -Owner $hostProcess.MainWindowHandle
-    }
     if ($CaptionCorner -or $CaptionCornerClick) {
         $clicked = & (Join-Path $PSScriptRoot 'verify-caption-corner.ps1') -Window $hostProcess.MainWindowHandle -Click:$CaptionCornerClick
         if ($clicked -and !$hostProcess.WaitForExit(12000)) { throw 'Clicking the physical top-right pixel did not close the app.' }
         if ($clicked) { Write-Host 'A physical top-right pointer click closed the maximized app.' }
+    }
+    if ($TaskbarTabs) {
+        & (Join-Path $PSScriptRoot 'verify-taskbar-documents.ps1') -App $hostProcess -Owner $hostProcess.MainWindowHandle
     }
 } finally {
     if ($hostProcess -and !$hostProcess.HasExited) {

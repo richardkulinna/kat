@@ -5,6 +5,7 @@ import argparse
 import gzip
 import hashlib
 import io
+import json
 from pathlib import Path
 import re
 import struct
@@ -155,10 +156,51 @@ class PeImage:
         self.data += native + payload + bytes(raw_payload_size - len(payload))
 
 
-def rebuild_portable(source, html, version, replacement_host=None, invoice_icon=None):
+def load_file_icons():
+    folder = Path(__file__).parent.parent / "file-icons"
+    formats = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+    content = {}
+    extensions = set()
+    sizes = {16, 20, 24, 32, 40, 48, 64, 96, 128, 256}
+    for entry in formats:
+        stem = entry["icon"]
+        keys = [entry["extension"], *entry["aliases"]]
+        if not all(re.fullmatch(r"[a-z0-9][a-z0-9-]*", key) for key in [stem, *keys]):
+            raise ValueError(f"Invalid file icon name: {stem}")
+        if extensions.intersection(keys) or len(set(keys)) != len(keys):
+            raise ValueError(f"Duplicate file icon extension or alias: {stem}")
+        extensions.update(keys)
+        name = f"Icons/Files/{stem}.ico"
+        image = (folder / "windows" / f"{stem}.ico").read_bytes()
+        if name in content or len(image) < 6:
+            raise ValueError(f"Duplicate or invalid Windows file icon: {stem}")
+        reserved, image_type, count = struct.unpack_from("<HHH", image)
+        directory_end = 6 + 16 * count
+        if reserved or image_type != 1 or count != len(sizes) or directory_end > len(image):
+            raise ValueError(f"Invalid ICO directory: {stem}")
+        found = set()
+        for i in range(count):
+            width, height, _, _, _, _, size, offset = struct.unpack_from("<BBBBHHII", image, 6 + i * 16)
+            if width != height or size < 8 or offset < directory_end or offset + size > len(image):
+                raise ValueError(f"Invalid ICO image: {stem}")
+            found.add(width or 256)
+            if not width and sha(image[offset:offset + size]) != entry["sha256"]:
+                raise ValueError(f"Original document icon bytes differ from the approved artwork: {stem}")
+        if found != sizes:
+            raise ValueError(f"Incomplete ICO image sizes: {stem}")
+        content[name] = image
+    return content
+
+
+def rebuild_portable(source, html, version, replacement_host=None, invoice_icon=None, file_icons=None):
     output = io.BytesIO()
+    additional = dict(file_icons or {})
+    if invoice_icon is not None:
+        additional["Icons/invoice.ico"] = invoice_icon
     with ZipFile(io.BytesIO(source)) as archive, ZipFile(output, "w", ZIP_DEFLATED, compresslevel=9) as out:
         for member in archive.infolist():
+            if member.filename in additional:
+                continue
             content = archive.read(member)
             if member.filename == HOST_NAME:
                 if sha(content) != BASE_HOST_SHA256:
@@ -172,11 +214,13 @@ def rebuild_portable(source, html, version, replacement_host=None, invoice_icon=
             if member.filename == "index.html":
                 content = html
             out.writestr(member, content, compress_type=ZIP_DEFLATED, compresslevel=9)
-        if invoice_icon is not None:
-            out.writestr(ZipInfo("Icons/invoice.ico"), invoice_icon, compress_type=ZIP_DEFLATED, compresslevel=9)
+        for name, image in additional.items():
+            out.writestr(ZipInfo(name), image, compress_type=ZIP_DEFLATED, compresslevel=9)
     with ZipFile(io.BytesIO(output.getvalue())) as checked:
         if checked.testzip() or checked.read("index.html") != html:
             raise ValueError("The packaged Toolkit HTML failed ZIP integrity verification.")
+        if any(checked.read(name) != image for name, image in additional.items()):
+            raise ValueError("The packaged file icon assets failed ZIP integrity verification.")
     return output.getvalue()
 
 

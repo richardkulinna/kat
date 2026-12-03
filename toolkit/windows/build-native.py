@@ -3,6 +3,7 @@
 
 import argparse
 import gzip
+import json
 from io import BytesIO
 from pathlib import Path
 import re
@@ -13,7 +14,7 @@ from zipfile import ZipFile
 
 from package import (
     BASE_HOST_SHA256, BASE_SETUP_SHA256, HOST_NAME, PeImage, ZIP_RESOURCE_ROW,
-    rebuild_portable, sha, write_assets,
+    load_file_icons, rebuild_portable, sha, write_assets,
 )
 
 HERE = Path(__file__).resolve().parent
@@ -87,6 +88,46 @@ def build(dotnet, compiler, sources, references, output, version, host=False):
     subprocess.run([dotnet, "exec", str(compiler), *options, *map(str, sorted(sources.rglob("*.cs")))], check=True)
 
 
+def include_file_types(source, formats):
+    """Retain the compatible legacy ProgIDs and add one icon-aware ProgID per openable format."""
+    kinds = source / "Kulinna.Toolkit.Explorer" / "FileKinds.cs"
+    text = kinds.read_text(encoding="utf-8")
+    text = text.replace("using System.IO;", "using System.IO;\nusing System.Linq;")
+    text = text.replace('internal string ProgId => "Kulinna.Toolkit." + Area + (Native ? ".Document" : ".Import");',
+        '''internal string LegacyProgId => "Kulinna.Toolkit." + Area + (Native ? ".Document" : ".Import");
+		internal string? Canonical { get; set; }
+		internal string ProgId => Canonical == null ? LegacyProgId : "Kulinna.Toolkit.File." + Canonical;''')
+    text = text.replace("internal static readonly Kind[] All =", "private static readonly Kind[] Legacy =")
+    rows = []
+    for entry in formats:
+        if entry["opens"] is not True:
+            continue
+        area, label, icon, native, extension, aliases = (entry[key] for key in (
+            "workspace", "label", "icon", "native", "extension", "aliases"))
+        extensions = " ".join("." + item for item in [extension, *aliases])
+        arguments = ", ".join((json.dumps(area), json.dumps(label), json.dumps("Files/" + icon),
+                               "true" if native else "false", json.dumps(extensions)))
+        rows.append(f"\t\tnew Kind({arguments}) {{ Canonical = {json.dumps(extension)} }},")
+    anchor = "\n\tinternal static Kind? Find(string path)"
+    generated = "\n\tprivate static readonly Kind[] ByFileIcon = new[]\n\t{\n"
+    generated += "\n".join(rows) + "\n\t};\n\n\tinternal static Kind[] All => Legacy.Concat(ByFileIcon).ToArray();\n"
+    if text.count(anchor) != 1 or len(rows) == 0:
+        raise ValueError("The Windows file format registry could not be generated.")
+    text = text.replace(anchor, generated + anchor).replace("Kind[] all = All;", "IEnumerable<Kind> all = ByFileIcon.Concat(Legacy);")
+    text = text.replace("using System.Linq;", "using System.Linq;\nusing System.Collections.Generic;")
+    kinds.write_text(text, encoding="utf-8", newline="\n")
+
+
+def include_installer_icons(source, file_icons):
+    install = source / "Kulinna.Toolkit.Setup" / "InstallFiles.cs"
+    text = install.read_text(encoding="utf-8")
+    anchor = "\n\t};\n\n\tinternal static void RemovePayload"
+    if text.count(anchor) != 1:
+        raise ValueError("The Windows installer icon allowlist could not be generated.")
+    text = text.replace(anchor, ",\n" + "\n".join("\t\t" + json.dumps(name) + "," for name in sorted(file_icons)) + anchor)
+    install.write_text(text, encoding="utf-8", newline="\n")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("html", type=Path)
@@ -109,6 +150,8 @@ def main():
         raise ValueError("The original Windows Setup checksum differs from the pinned release.")
     base_portable = PeImage(data).resource(ZIP_RESOURCE_ROW)
     compiler = sdk_compiler(args.dotnet)
+    file_icons = load_file_icons()
+    formats = json.loads((HERE.parent / "file-icons" / "manifest.json").read_text(encoding="utf-8"))
 
     with tempfile.TemporaryDirectory(prefix="kulinna-native-") as temporary:
         working = Path(temporary)
@@ -132,10 +175,14 @@ def main():
         subprocess.run(["git", "-c", "core.autocrlf=false", "apply", "--unsafe-paths", "-"],
                        input=patch, cwd=working, check=True)
         shutil.copyfile(HERE / "TaskbarDocuments.cs", host_source / "TaskbarDocuments.cs")
+        include_file_types(host_source, formats)
+        include_file_types(setup_source, formats)
+        include_installer_icons(setup_source, file_icons)
         host = working / "bin" / HOST_NAME
         host.parent.mkdir()
         build(args.dotnet, compiler, host_source, references, host, version, host=True)
-        portable = rebuild_portable(base_portable, html, version, host.read_bytes(), (HERE / "invoice.ico").read_bytes())
+        portable = rebuild_portable(base_portable, html, version, host.read_bytes(),
+                                    (HERE / "invoice.ico").read_bytes(), file_icons=file_icons)
         (setup_source / "Kulinna.Portable.zip").write_bytes(portable)
         setup = working / "bin" / "Kulinna-Toolkit-Setup.exe"
         build(args.dotnet, compiler, setup_source, references, setup, version)

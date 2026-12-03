@@ -42,17 +42,20 @@ internal sealed class TaskbarDocuments : IDisposable
     private List<Tab> ordered = new();
     private ITaskbarList3? shell;
     private Tab? visible;
+    private Tab? recent;
+    private string applicationId;
     private bool capturing;
     private bool disposed;
 
     public TaskbarDocuments(HwndSource owner, Window window, WebView2 view,
-        IReadOnlyDictionary<string, string> icons, int number, Action<string, string, string> command)
+        IReadOnlyDictionary<string, string> icons, int number, string applicationId, Action<string, string, string> command)
     {
         this.owner = owner;
         this.window = window;
         this.view = view;
         this.icons = icons;
         this.command = command;
+        this.applicationId = applicationId;
         group = "Fenster " + number.ToString(CultureInfo.CurrentUICulture);
         captureTimer = new DispatcherTimer(DispatcherPriority.Background, owner.Dispatcher)
         {
@@ -64,6 +67,26 @@ internal sealed class TaskbarDocuments : IDisposable
             await Capture();
         };
         owner.AddHook(OwnerMessage);
+    }
+
+    public void ChangeApplicationId(string id)
+    {
+        if (disposed || applicationId == id) return;
+        applicationId = id;
+        foreach (var tab in ordered)
+        {
+            if (tab.Registered) shell?.UnregisterTab(tab.Handle);
+            tab.Registered = false;
+            tab.ApplyGroup(id);
+        }
+        if (shell != null)
+        {
+            // Refresh the Shell button after the owner has changed its window property.
+            shell.DeleteTab(owner.Handle);
+            shell.AddTab(owner.Handle);
+        }
+        if (RegisterTabs()) OrderTabs();
+        MarkActive();
     }
 
     public void Update(IEnumerable<Dictionary<string, object>> documents, string workspace, string visibleId)
@@ -87,6 +110,7 @@ internal sealed class TaskbarDocuments : IDisposable
         }
         bool changedOrder = !next.SequenceEqual(ordered);
         ordered = next;
+        if (recent != null && !ordered.Contains(recent)) recent = null;
         bool changedRegistration = RegisterTabs();
         if (changedOrder || changedRegistration) OrderTabs();
 
@@ -94,6 +118,7 @@ internal sealed class TaskbarDocuments : IDisposable
         if (visible != selected)
         {
             visible = selected;
+            if (selected != null) recent = selected;
             MarkActive();
         }
         QueueCapture();
@@ -108,7 +133,8 @@ internal sealed class TaskbarDocuments : IDisposable
     {
         if (disposed || !window.IsActive) return;
         if (RegisterTabs()) OrderTabs();
-        if (visible?.Registered == true) shell?.SetTabActive(visible.Handle, owner.Handle, 0);
+        Tab? target = visible ?? recent;
+        if (target?.Registered == true) shell?.SetTabActive(target.Handle, owner.Handle, 0);
         QueueCapture();
     }
 
@@ -180,19 +206,11 @@ internal sealed class TaskbarDocuments : IDisposable
         {
             const string editorVisible = "!document.body.dataset.overview && !document.querySelector('dialog:modal') && (document.getElementById('toolkit-preferences')?.hidden ?? true)";
             if (await core.ExecuteScriptAsync(editorVisible) != "true" || visible != target || disposed) return;
-            using var png = new MemoryStream();
-            await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, png);
+            using var screenshot = new MemoryStream();
+            await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Jpeg, screenshot);
             // A navigation or tab switch can finish while WebView2 is capturing.
-            if (disposed || visible != target || target.Disposed || png.Length == 0) return;
-            png.Position = 0;
-            var image = new BitmapImage();
-            image.BeginInit();
-            image.StreamSource = png;
-            image.CacheOption = BitmapCacheOption.OnLoad;
-            image.DecodePixelWidth = 540;
-            image.EndInit();
-            image.Freeze();
-            target.Preview = image;
+            if (disposed || visible != target || target.Disposed || screenshot.Length == 0 || screenshot.Length > 6 * 1024 * 1024) return;
+            target.Preview = screenshot.ToArray();
             target.Captured = DateTime.UtcNow;
             foreach (var stale in ordered.Where(tab => tab.Preview != null)
                 .OrderByDescending(tab => tab.Captured).Skip(MaximumCapturedTabs))
@@ -232,23 +250,36 @@ internal sealed class TaskbarDocuments : IDisposable
         using (var context = thumbnail.RenderOpen())
         {
             context.DrawRectangle(Background, null, new Rect(0, 0, width, height));
-            double footer = Math.Min(tab.Group.Length > 0 ? 49 : 34, height * .37);
-            if (tab.Preview is BitmapSource image)
+            if (tab.Preview is byte[] pixels)
             {
-                double scale = Math.Min((double)width / image.PixelWidth, (height - footer) / image.PixelHeight);
-                double imageWidth = image.PixelWidth * scale, imageHeight = image.PixelHeight * scale;
-                context.DrawImage(image, new Rect((width - imageWidth) / 2, (height - footer - imageHeight) / 2, imageWidth, imageHeight));
+                using var screenshot = new MemoryStream(pixels, false);
+                var image = new BitmapImage();
+                image.BeginInit();
+                image.StreamSource = screenshot;
+                image.CacheOption = BitmapCacheOption.OnLoad;
+                image.DecodePixelWidth = width;
+                image.EndInit();
+                if (live) context.DrawImage(image, new Rect(0, 0, width, height));
+                else
+                {
+                    double scale = Math.Min((double)width / image.PixelWidth, (double)height / image.PixelHeight);
+                    double imageWidth = image.PixelWidth * scale, imageHeight = image.PixelHeight * scale;
+                    context.DrawImage(image, new Rect((width - imageWidth) / 2, (height - imageHeight) / 2, imageWidth, imageHeight));
+                }
             }
-            double mark = Math.Min(24, Math.Min(footer * .74, width * .15));
-            if (Mark(tab.Workspace) is BitmapSource icon)
-                context.DrawImage(icon, new Rect(8, height - (footer + mark) / 2, mark, mark));
-            double left = mark + 16;
-            if (width > left + 10 && footer >= 15)
+            else
             {
-                if (tab.Group.Length > 0 && footer >= 30)
-                    DrawLabel(context, tab.Group, left, height - footer + 4, width - left - 8, 10, Secondary);
-                DrawLabel(context, tab.Title, left, height - footer + (tab.Group.Length > 0 ? 18 : 7),
-                    width - left - 8, Math.Min(14, footer * .45), Brushes.White);
+                // A restored document gets its real pixels after its first visible activation.
+                double mark = Math.Min(56, Math.Min(height * .27, width * .23));
+                double y = Math.Max(0, height / 2 - mark);
+                if (Mark(tab.Workspace) is BitmapSource icon)
+                    context.DrawImage(icon, new Rect((width - mark) / 2, y, mark, mark));
+                double inset = Math.Min(width * .075, 24);
+                DrawLabel(context, tab.Title, inset, y + mark + 7, width - inset * 2,
+                    Math.Max(7, Math.Min(24, height * .095)), Brushes.White, centered: true);
+                if (tab.Group.Length > 0)
+                    DrawLabel(context, tab.Group, inset, y + mark + 12 + Math.Min(24, height * .095),
+                        width - inset * 2, Math.Max(6, Math.Min(14, height * .07)), Secondary, centered: true);
             }
         }
         var rendered = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
@@ -259,6 +290,19 @@ internal sealed class TaskbarDocuments : IDisposable
         else DwmSetIconicThumbnail(tab.Handle, bitmap.Handle, 0);
     }
 
+    private void PaintLive(Tab tab)
+    {
+        DpiScale dpi = VisualTreeHelper.GetDpi(view);
+        double width = Math.Max(320, view.ActualWidth * dpi.DpiScaleX);
+        double height = Math.Max(240, view.ActualHeight * dpi.DpiScaleY);
+        double scale = Math.Min(1, Math.Min(4096 / width, 4096 / height));
+        int pixelsWide = (int)Math.Round(width * scale);
+        int pixelsHigh = (int)Math.Round(height * scale);
+        // The proxy remains invisible. DWM's live bitmap may not exceed its client size.
+        SetWindowPos(tab.Handle, IntPtr.Zero, 0, 0, pixelsWide, pixelsHigh, 0x0016);
+        Paint(tab, pixelsWide, pixelsHigh, live: true);
+    }
+
     private static Brush Freeze(Color color)
     {
         var brush = new SolidColorBrush(color);
@@ -267,10 +311,11 @@ internal sealed class TaskbarDocuments : IDisposable
     }
 
     private static void DrawLabel(DrawingContext context, string label, double x, double y,
-        double width, double size, Brush brush)
+        double width, double size, Brush brush, bool centered = false)
     {
         var text = new FormattedText(label, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
-            Typeface, size, brush, 1.0) { MaxTextWidth = width, MaxLineCount = 1, Trimming = TextTrimming.CharacterEllipsis };
+            Typeface, size, brush, 1.0) { MaxTextWidth = width, MaxLineCount = 1, Trimming = TextTrimming.CharacterEllipsis,
+                TextAlignment = centered ? TextAlignment.Center : TextAlignment.Left };
         context.DrawText(text, new Point(x, y));
     }
 
@@ -278,6 +323,7 @@ internal sealed class TaskbarDocuments : IDisposable
     {
         captureTimer.Stop();
         visible = null;
+        recent = null;
         foreach (var tab in ordered) tab.Dispose();
         ordered.Clear();
         tabs.Clear();
@@ -304,7 +350,7 @@ internal sealed class TaskbarDocuments : IDisposable
         public string Group { get; private set; } = "";
         public bool Registered { get; set; }
         public bool Disposed { get; private set; }
-        public BitmapSource? Preview { get; set; }
+        public byte[]? Preview { get; set; }
         public DateTime Captured { get; set; }
 
         public Tab(TaskbarDocuments host, string workspace, string id)
@@ -324,7 +370,12 @@ internal sealed class TaskbarDocuments : IDisposable
             int enabled = 1;
             DwmSetWindowAttribute(Handle, ForceIconicRepresentation, ref enabled, sizeof(int));
             DwmSetWindowAttribute(Handle, HasIconicBitmap, ref enabled, sizeof(int));
-            try { TaskbarIdentity.Apply(Handle, TaskbarIdentity.Id); }
+            ApplyGroup(host.applicationId);
+        }
+
+        public void ApplyGroup(string id)
+        {
+            try { TaskbarIdentity.Apply(Handle, id); }
             catch (COMException) { }
         }
 
@@ -354,8 +405,7 @@ internal sealed class TaskbarDocuments : IDisposable
                     handled = true;
                     break;
                 case IconicLivePreview:
-                    host.Paint(this, Math.Min(540, Preview?.PixelWidth ?? 540),
-                        Math.Min(400, Preview?.PixelHeight ?? 320), live: true);
+                    host.PaintLive(this);
                     if (host.visible == this) host.QueueCapture();
                     handled = true;
                     break;
@@ -442,6 +492,8 @@ internal sealed class TaskbarDocuments : IDisposable
         [PreserveSig] int SetTabActive(IntPtr tab, IntPtr window, uint reserved);
     }
 
+    [DllImport("user32.dll")]
+    private static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern uint RegisterWindowMessage(string message);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]

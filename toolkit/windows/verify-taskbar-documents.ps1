@@ -115,7 +115,7 @@ do {
     $windows = @([ToolkitTaskbarProbe]::Read($Owner))
     $main = $windows | Where-Object { $_.Visible -and $_.Handle -eq $Owner -and $_.Title -match '^Taskbar-Probe-Second' }
     $detached = $windows | Where-Object { $_.Visible -and $_.Handle -ne $Owner -and $_.Title -match '^Taskbar-Second-Window' }
-    $writer = $windows | Where-Object { $_.Visible -and $_.Handle -ne $Owner -and $_.Title -eq 'Write | Kulinna Toolkit' }
+    $writer = $windows | Where-Object { $_.Visible -and $_.Handle -ne $Owner -and $_.Title.EndsWith('Write | Kulinna Toolkit') }
     if ($main -and $detached -and $writer) { break }
     Start-Sleep -Milliseconds 250
 } while ((Get-Date) -lt $deadline)

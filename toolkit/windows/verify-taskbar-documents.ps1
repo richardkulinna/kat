@@ -131,12 +131,20 @@ if ($left.Top -ne $right.Top -or [Math]::Abs($left.Right - $right.Left) -gt 3 -o
 }
 $window = $main.Handle
 Start-Sleep -Milliseconds 500
-$proxies = @([ToolkitTaskbarProbe]::Read($window) | Where-Object { !$_.Visible -and $_.Title -match 'Taskbar-(Probe-(First|Second)|Second-Window)' })
-if ($proxies.Count -ne 3) { throw "Expected three hidden Windows preview HWNDs. Found $($proxies.Count)." }
-$firstPreview = $proxies | Where-Object { $_.Title -match ('^Fenster 1 ' + [char]0x00b7 + ' Taskbar-Probe-First') }
-$secondPreview = $proxies | Where-Object { $_.Title -match '^Taskbar-Probe-Second' }
-$detachedPreview = $proxies | Where-Object { $_.Title -match ('^Fenster 2 ' + [char]0x00b7 + ' Taskbar-Second-Window') }
-if (!$firstPreview -or !$secondPreview -or !$detachedPreview) { throw 'Native preview titles or the distinct window-group labels are incorrect.' }
+$allPreviews = @([ToolkitTaskbarProbe]::Read($window) | Where-Object { !$_.Visible })
+$proxies = @($allPreviews | Where-Object { $_.Title -match 'Taskbar-(Probe-(First|Second)|Second-Window)' })
+if ($proxies.Count -ne 3) { throw ('Expected three named preview HWNDs. Observed: ' + ($allPreviews.Title -join ', ')) }
+$firstPreview = $proxies | Where-Object { $_.Title -match 'Taskbar-Probe-First' }
+$secondPreview = $proxies | Where-Object { $_.Title -match 'Taskbar-Probe-Second' }
+$detachedPreview = $proxies | Where-Object { $_.Title -match 'Taskbar-Second-Window' }
+$groupLabels = @($allPreviews | ForEach-Object {
+    if ($_.Title -match ('^Fenster ([0-9]+) ' + [char]0x00b7)) { $Matches[1] }
+} | Sort-Object -Unique)
+# An older renderer can open a blank tab first. The boundary belongs to the first
+# tab in a window, whichever title the renderer ultimately gives that tab.
+if (!$firstPreview -or !$secondPreview -or !$detachedPreview -or $groupLabels.Count -lt 2) {
+    throw ('Native preview captions or distinct group labels were not found. Observed: ' + ($allPreviews.Title -join ', '))
+}
 [ToolkitTaskbarProbe]::Message($firstPreview.Handle, 0x0323, 0, (200 -shl 16) -bor 100)
 [ToolkitTaskbarProbe]::Message($firstPreview.Handle, 0x0326, 0, 0)
 $peek = [ToolkitTaskbarProbe]::Bounds($firstPreview.Handle)

@@ -50,17 +50,23 @@ if ($PSCmdlet.ParameterSetName -eq 'Install') {
     Set-ClassDefault '.pdf' 'Applications\Kulinna.Toolkit.exe'
     Set-ClassDefault '.docx' 'Fixture.DifferentOfficeApp'
     Set-ExtensionIcon '.docx' 'FixtureOffice.exe,0'
-    $pdfChoice = Get-UserChoice '.pdf'
-    $pdfIcon = Get-ExtensionIcon '.pdf'
+    $foreign = @{}
+    foreach ($extension in @('.txt', '.js', '.csv', '.pdf')) {
+        $choice = Get-UserChoice $extension
+        if ($choice -and $choice -notlike 'Kulinna.Toolkit.*' -and $choice -ne 'Applications\Kulinna.Toolkit.exe') {
+            $foreign[$extension] = @{ Choice = $choice; Icon = (Get-ExtensionIcon $extension) }
+        }
+    }
     $snapshot = Join-Path $env:RUNNER_TEMP 'kulinna-explorer-before.json'
     & (Join-Path $PSScriptRoot 'verify-file-associations.ps1') -RecordBefore $snapshot
     $registration.GetMethod('Install', $flags).Invoke($null, @($installed, $version)) | Out-Null
     if ((Get-ExtensionIcon '.docx') -ne 'FixtureOffice.exe,0') { throw 'Setup replaced an icon owned by a different application.' }
-    if ($pdfChoice -and $pdfChoice -notlike 'Kulinna.Toolkit.*' -and $pdfChoice -ne 'Applications\Kulinna.Toolkit.exe') {
-        if ((Get-UserChoice '.pdf') -ne $pdfChoice -or (Get-ExtensionIcon '.pdf') -ne $pdfIcon) {
-            throw 'Setup applied a Toolkit icon over the explicit PDF choice.'
+    foreach ($extension in $foreign.Keys) {
+        $previous = $foreign[$extension]
+        if ((Get-UserChoice $extension) -ne $previous.Choice -or (Get-ExtensionIcon $extension) -ne $previous.Icon) {
+            throw "Setup applied a Toolkit icon over the explicit choice for $extension."
         }
-        Write-Host "The explicit PDF choice $pdfChoice and its icon were preserved."
+        Write-Host "The explicit $($previous.Choice) choice and its icon were preserved for $extension."
     }
     $env:KULINNA_SHELL_TEST = Join-Path $PSScriptRoot 'verify-file-associations.ps1'
     $env:KULINNA_SHELL_SNAPSHOT = $snapshot
@@ -248,7 +254,9 @@ try {
         }
         $choice = Get-UserChoice $extension
         if ($choice -and $choice -notlike 'Kulinna.Toolkit.*' -and $choice -ne 'Applications\Kulinna.Toolkit.exe') {
-            if ($extension -ne '.pdf') { throw "The fixture runner has an explicit foreign choice for $extension." }
+            if ($ProbePhase -eq 'Canonical' -or $extension -in @('.md', '.markdown')) {
+                throw "The fixture runner has an explicit foreign choice for $extension."
+            }
             Write-Host "Shell custom-icon probe left the explicit $choice choice for $extension alone."
             continue
         }

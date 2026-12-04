@@ -122,16 +122,21 @@ def include_file_types(source, formats):
     kinds.write_text(text, encoding="utf-8", newline="\n")
 
 
-def build_explorer_icon_handler(zig, working, formats):
+def build_explorer_icon_handler(zig, working, formats, legacy_kinds):
     command = [zig] if zig else [sys.executable, "-m", "ziglang"]
     result = subprocess.run([*command, "version"], capture_output=True, text=True)
     if result.returncode or result.stdout.strip() != ZIG_VERSION:
         raise ValueError(f"Install ziglang=={ZIG_VERSION} or specify Zig {ZIG_VERSION} with --zig.")
-    rows = []
+    paths = {}
     for entry in formats:
         icon = "Icons\\Files\\" + entry["icon"] + ".ico"
         for suffix in [entry["extension"], *entry["aliases"]]:
-            rows.append(f'    {{L{json.dumps("." + suffix)}, L{json.dumps(icon)}}},')
+            paths["." + suffix] = icon
+    for icon, extensions in re.findall(r'new Kind\("[^"]+", "[^"]+", "([^"]+)", native: (?:true|false), "([^"]+)"\)',
+                                       legacy_kinds.read_text(encoding="utf-8")):
+        for suffix in extensions.split():
+            paths.setdefault(suffix, "Icons\\" + icon + ".ico")
+    rows = [f'    {{L{json.dumps(suffix)}, L{json.dumps(icon)}}},' for suffix, icon in sorted(paths.items())]
     header = "static const struct { const WCHAR *suffix; const WCHAR *relative_icon; } formats[] = {\n"
     (working / "file-icon-formats.h").write_text(header + "\n".join(rows) + "\n};\n", encoding="ascii")
     output = working / EXPLORER_ICON_HANDLER
@@ -179,7 +184,6 @@ def main():
 
     with tempfile.TemporaryDirectory(prefix="kulinna-native-") as temporary:
         working = Path(temporary)
-        icon_handler = build_explorer_icon_handler(args.zig, working, formats)
         cache = (args.cache or working).resolve()
         cache.mkdir(parents=True, exist_ok=True)
         ilspy = unpack_dependency("ilspy", cache, working) / "tools" / "net8.0" / "any" / "ilspycmd.dll"
@@ -200,6 +204,8 @@ def main():
         subprocess.run(["git", "-c", "core.autocrlf=false", "apply", "--unsafe-paths", "-"],
                        input=patch, cwd=working, check=True)
         shutil.copyfile(HERE / "TaskbarDocuments.cs", host_source / "TaskbarDocuments.cs")
+        icon_handler = build_explorer_icon_handler(args.zig, working, formats,
+                                                   setup_source / "Kulinna.Toolkit.Explorer" / "FileKinds.cs")
         include_file_types(host_source, formats)
         include_file_types(setup_source, formats)
         include_installer_files(setup_source, file_icons)

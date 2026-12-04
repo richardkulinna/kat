@@ -50,7 +50,25 @@ if ($PSCmdlet.ParameterSetName -eq 'Install') {
     Set-ClassDefault '.csv' 'Applications\Kulinna.Toolkit.exe'
     & $powershell -NoProfile -NonInteractive -Sta -File $PSCommandPath -Installed $installed
     if ($LASTEXITCODE) { throw 'Explorer did not resolve the shared Toolkit associations by extension.' }
-    $registration.GetMethod('Uninstall', $flags).Invoke($null, @()) | Out-Null
+    Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+
+public static class KulinnaLoadedIconFixture
+{
+    [DllImport("kernel32.dll", EntryPoint = "LoadLibraryW", CharSet = CharSet.Unicode)]
+    public static extern IntPtr Load(string file);
+    [DllImport("kernel32.dll", EntryPoint = "FreeLibrary")]
+    public static extern bool Release(IntPtr handle);
+}
+'@
+    $iconServer = Join-Path $installed 'Kulinna.Toolkit.ExplorerIcons.dll'
+    $open = [KulinnaLoadedIconFixture]::Load($iconServer)
+    if ($open -eq [IntPtr]::Zero) { throw 'Fixture could not map the native Explorer icon DLL.' }
+    try {
+        $registration.GetMethod('Uninstall', $flags).Invoke($null, @()) | Out-Null
+        if (Test-Path -LiteralPath $iconServer) { throw 'Uninstall left the mapped Explorer icon DLL on disk.' }
+    } finally { [void][KulinnaLoadedIconFixture]::Release($open) }
     return
 }
 

@@ -98,7 +98,7 @@ function Get-IconFile([string]$Location) {
     return [Environment]::ExpandEnvironmentVariables($path)
 }
 
-$types = @(Get-Content -LiteralPath $Manifest -Raw -Encoding UTF8 | ConvertFrom-Json)
+$types = Get-Content -LiteralPath $Manifest -Raw -Encoding UTF8 | ConvertFrom-Json
 if ($types.Count -ne 46) { throw 'Das Manifest muss genau 46 genehmigte Dateitypen enthalten.' }
 $registrations = [ordered]@{}
 foreach ($format in $types) {

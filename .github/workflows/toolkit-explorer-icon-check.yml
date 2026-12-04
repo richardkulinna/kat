@@ -42,3 +42,9 @@ jobs:
           name: explorer-sample-icons
           path: ${{ runner.temp }}/Kulinna-*.png
           if-no-files-found: warn
+      - name: Confirm 256px PNG badge composition over native document thumbnails
+        if: always() && !cancelled()
+        shell: powershell
+        run: |
+          Expand-Archive -LiteralPath 'fixture-win/Kulinna-Toolkit-0.29.2-Portable-win-x64.zip' -DestinationPath 'fixture-installed'
+          ./toolkit/windows/verify-explorer-thumbnail.ps1 -HostExe 'fixture-installed/Kulinna.Toolkit.exe'

@@ -78,8 +78,8 @@ public static class KulinnaExplorerThumbnailProbe
         {
             byte[] ico = File.ReadAllBytes(iconPath);
             int entry = 6;
-            while (entry < 6 + BitConverter.ToUInt16(ico, 4) * 16 && (ico[entry] != size || ico[entry + 1] != size)) entry += 16;
-            if (entry >= 6 + BitConverter.ToUInt16(ico, 4) * 16) throw new InvalidOperationException("The approved icon has no fixture frame: " + iconPath);
+            while (entry < 6 + BitConverter.ToUInt16(ico, 4) * 16 && (ico[entry] != 0 || ico[entry + 1] != 0)) entry += 16;
+            if (entry >= 6 + BitConverter.ToUInt16(ico, 4) * 16) throw new InvalidOperationException("The approved icon has no 256px PNG frame: " + iconPath);
             using (var stream = new MemoryStream(ico, BitConverter.ToInt32(ico, entry + 12), BitConverter.ToInt32(ico, entry + 8)))
             using (var frame = Image.FromStream(stream))
             using (var layer = Graphics.FromImage(expected))

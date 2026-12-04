@@ -1,0 +1,101 @@
+name: Scan and verify the Toolkit Windows candidate
+on:
+  push:
+    branches: [toolkit/windows-defender-check]
+    paths-ignore: ['.github/workflows/toolkit-defender-check.yml']
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: windows-2025
+    timeout-minutes: 18
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: 8.0.419
+      - name: Fetch and verify the Explorer icon compiler
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          curl.exe --fail --retry 2 --location --output zig.zip https://ziglang.org/download/0.15.2/zig-x86_64-windows-0.15.2.zip
+          if ($LASTEXITCODE -ne 0 -or (Get-FileHash -LiteralPath zig.zip -Algorithm SHA256).Hash -ne '3a0ed1e8799a2f8ce2a6e6290a9ff22e6906f8227865911fb7ddedc3cc14cb0c') { throw 'Zig download failed SHA-256 verification.' }
+          Expand-Archive -LiteralPath zig.zip -DestinationPath toolchain
+          $zig = (Resolve-Path toolchain/zig-x86_64-windows-0.15.2/zig.exe).Path
+          "ZIG_EXE=$zig" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Fetch and verify the pinned baseline, then build 0.29.4
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          curl.exe --fail --retry 2 --location --output toolkit/published.html https://tools.kulinna.art/toolkit/updates/v0.21.1/kulinna-toolkit.html
+          if ($LASTEXITCODE) { throw 'Baseline HTML download failed.' }
+          curl.exe --fail --retry 2 --location --output base-setup.exe https://tools.kulinna.art/toolkit/updates/v0.21.1/Kulinna-Toolkit-0.21.1-Setup-win-x64.exe
+          if ($LASTEXITCODE) { throw 'Baseline Setup download failed.' }
+          python toolkit/build-toolkit.py
+          if ($LASTEXITCODE) { throw 'Toolkit web build failed.' }
+          python toolkit/windows/build-native.py toolkit/kulinna-toolkit.html candidate --base-setup base-setup.exe --zig "$env:ZIG_EXE"
+          if ($LASTEXITCODE) { throw 'Toolkit Windows build failed.' }
+          Copy-Item toolkit/kulinna-toolkit.html candidate/kulinna-toolkit.html
+      - name: Scan the installer and extracted package without running them
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $status = Get-MpComputerStatus
+          $status | Select-Object AMRunningMode,AntivirusEnabled,RealTimeProtectionEnabled,AMEngineVersion,AntivirusSignatureVersion | Format-List
+          if (-not $status.AntivirusEnabled -or $status.AMRunningMode -ne 'Normal') { throw 'The Microsoft Defender antivirus engine is unavailable.' }
+          $mp = Get-ChildItem (Join-Path $env:ProgramData 'Microsoft\Windows Defender\Platform') -Directory | Sort-Object Name -Descending | ForEach-Object { Join-Path $_.FullName 'MpCmdRun.exe' } | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+          if (-not $mp) { $mp = Join-Path $env:ProgramFiles 'Windows Defender\MpCmdRun.exe' }
+          & $mp -SignatureUpdate
+          if ($LASTEXITCODE -ne 0) { throw 'Defender signature refresh failed.' }
+          if (-not (Get-MpComputerStatus).RealTimeProtectionEnabled) {
+            try { Set-MpPreference -DisableRealtimeMonitoring $false -ErrorAction Stop }
+            catch { Write-Warning 'The hosted runner did not permit activating real-time Defender monitoring.' }
+          }
+          Get-MpComputerStatus | Select-Object RealTimeProtectionEnabled,AMEngineVersion,AntivirusSignatureVersion,AntivirusSignatureLastUpdated | Format-List
+          $setup = (Resolve-Path candidate/Kulinna-Toolkit-0.29.4-Setup-win-x64.exe).Path
+          Set-Content -LiteralPath $setup -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3`r`nHostUrl=https://tools.kulinna.art/toolkit/updates/v0.29.4/Kulinna-Toolkit-0.29.4-Setup-win-x64.exe"
+          Get-AuthenticodeSignature -LiteralPath $setup | Select-Object Status,StatusMessage | Format-List
+          $before = (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash
+          & $mp -Scan -ScanType 3 -File "$setup"
+          if ($LASTEXITCODE -ne 0) { throw 'Microsoft Defender flagged the setup or could not scan it.' }
+          Expand-Archive -LiteralPath candidate/Kulinna-Toolkit-0.29.4-Portable-win-x64.zip -DestinationPath candidate-unpacked
+          $unpacked = (Resolve-Path candidate-unpacked).Path
+          & $mp -Scan -ScanType 3 -File "$unpacked"
+          if ($LASTEXITCODE -ne 0) { throw 'Microsoft Defender flagged the extracted package or could not scan it.' }
+          $detections = @(Get-MpThreatDetection | Where-Object { $_.Resources -match 'Kulinna-Toolkit-0\.29\.4|candidate-unpacked' })
+          if ($detections.Count -ne 0) {
+            $detections | Select-Object ThreatID,InitialDetectionTime,ActionSuccess,Resources | Format-List
+            Get-MpThreat | Select-Object ThreatID,ThreatName,DidThreatExecute,IsActive | Format-List
+            throw 'Microsoft Defender reported a detection for the candidate.'
+          }
+          if ((Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash -ne $before) { throw 'Setup changed during the scan.' }
+          Write-Host "Microsoft Defender found no threat in this scan of the setup or the extracted package. Setup SHA-256: $before."
+      - name: Launch the scanned candidate and verify core native behavior
+        shell: powershell
+        run: |
+          ./toolkit/windows/verify.ps1 -Setup candidate/Kulinna-Toolkit-0.29.4-Setup-win-x64.exe -AppHtml candidate/kulinna-toolkit.html -Version 0.29.4 -NativeV8 -ManualUpdateCheck -TaskbarTabs -FileIconCheck
+          ./toolkit/windows/verify-explorer-thumbnail.ps1 -HostExe candidate-unpacked/Kulinna.Toolkit.exe
+          ./toolkit/windows/verify-startup.ps1 -HostExe candidate-unpacked/Kulinna.Toolkit.exe
+          ./toolkit/windows/verify-explorer-icon-handler.ps1 -Setup candidate/Kulinna-Toolkit-0.29.4-Setup-win-x64.exe
+      - name: Archive the exact scanned and smoke-tested files
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: Kulinna-Toolkit-0.29.4-verified-Windows
+          path: |
+            candidate/*.exe
+            candidate/*.zip
+            candidate/*.gz
+            candidate/SHA256SUMS.txt
+          if-no-files-found: error
+          compression-level: 0
+      - name: Archive the exact browser document in the Windows package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: Kulinna-Toolkit-0.29.4-verified-HTML
+          path: candidate/kulinna-toolkit.html
+          if-no-files-found: error
+          compression-level: 0

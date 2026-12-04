@@ -180,11 +180,20 @@ def load_file_icons():
             raise ValueError(f"Invalid ICO directory: {stem}")
         found = set()
         for i in range(count):
-            width, height, _, _, _, _, size, offset = struct.unpack_from("<BBBBHHII", image, 6 + i * 16)
-            if width != height or size < 8 or offset < directory_end or offset + size > len(image):
+            width, height, colors, reserved, planes, depth, size, offset = struct.unpack_from(
+                "<BBBBHHII", image, 6 + i * 16)
+            if (width != height or colors or reserved or planes != 1 or depth != 32 or
+                    offset < directory_end or offset + size > len(image)):
                 raise ValueError(f"Invalid ICO image: {stem}")
             found.add(width or 256)
-            if not width and sha(image[offset:offset + size]) != entry["sha256"]:
+            frame = image[offset:offset + size]
+            if width:
+                pixel_bytes = width * height * 4
+                mask_stride = ((width + 31) // 32) * 4
+                if size != 40 + pixel_bytes + mask_stride * height or struct.unpack_from("<IiiHHII", frame) != (
+                        40, width, height * 2, 1, 32, 0, pixel_bytes):
+                    raise ValueError(f"Invalid 32-bit Windows bitmap frame at {width}px: {stem}")
+            elif not frame.startswith(b"\x89PNG\r\n\x1a\n") or sha(frame) != entry["sha256"]:
                 raise ValueError(f"Original document icon bytes differ from the approved artwork: {stem}")
         if found != sizes:
             raise ValueError(f"Incomplete ICO image sizes: {stem}")

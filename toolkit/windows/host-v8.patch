@@ -1573,10 +1573,32 @@
  using Microsoft.Win32;
  
  namespace Kulinna.Toolkit.Host;
-@@ -132,6 +133,41 @@
+@@ -29,7 +30,7 @@
+ 
+ 		private long position;
+ 
+-		private readonly IntPtr count = Marshal.AllocCoTaskMem(4);
++		private IntPtr count = Marshal.AllocCoTaskMem(4);
+ 
+ 		public override bool CanRead => true;
+ 
+@@ -101,9 +102,10 @@
+ 
+ 		protected override void Dispose(bool disposing)
+ 		{
+-			if (disposing)
++			if (disposing && count != IntPtr.Zero)
+ 			{
+ 				Marshal.FreeCoTaskMem(count);
++				count = IntPtr.Zero;
+ 			}
+ 			base.Dispose(disposing);
+ 		}
+@@ -131,6 +133,20 @@
+ 
  	[DllImport("shlwapi.dll")]
  	private static extern IntPtr SHCreateMemStream(byte[] bytes, uint length);
- 
++
 +	[StructLayout(LayoutKind.Sequential)]
 +	private struct NativeBitmap
 +	{
@@ -1585,37 +1607,15 @@
 +		internal IntPtr Bits;
 +	}
 +
-+	[StructLayout(LayoutKind.Sequential)]
-+	private struct BitmapInfoHeader
-+	{
-+		internal uint Size;
-+		internal int Width, Height;
-+		internal ushort Planes, BitsPerPixel;
-+		internal uint Compression, SizeImage;
-+		internal int XPixelsPerMetre, YPixelsPerMetre;
-+		internal uint ColorsUsed, ColorsImportant;
-+	}
-+
-+	[StructLayout(LayoutKind.Sequential)]
-+	private struct NativeDib
-+	{
-+		internal NativeBitmap Bitmap;
-+		internal BitmapInfoHeader Header;
-+		internal uint Mask1, Mask2, Mask3;
-+		internal IntPtr Section;
-+		internal uint Offset;
-+	}
-+
 +	[DllImport("gdi32.dll", EntryPoint = "GetObjectW")]
-+	private static extern int GetDib(IntPtr handle, int size, out NativeDib value);
++	private static extern int GetBitmap(IntPtr handle, int size, out NativeBitmap value);
 +
 +	[DllImport("gdi32.dll")]
 +	private static extern bool DeleteObject(IntPtr handle);
-+
+ 
  	public int Initialize(IStream stream, uint mode)
  	{
- 		if (input != null)
-@@ -157,6 +193,7 @@
+@@ -157,6 +173,7 @@
  			{
  				return -2147467259;
  			}
@@ -1623,7 +1623,7 @@
  			input.Seek(0L, 0, IntPtr.Zero);
  			byte[] array = Read(input, (int)Math.Min(24L, pstatstg.cbSize));
  			bool flag = Encoding.ASCII.GetString(array).StartsWith("Kulinna Documents 1\n", StringComparison.Ordinal);
-@@ -179,6 +216,7 @@
+@@ -179,6 +196,7 @@
  				{
  					return -2147467259;
  				}
@@ -1631,7 +1631,7 @@
  				obj = new Dictionary<string, object>
  				{
  					{ "title", "Dokumentenverzeichnis" },
-@@ -191,17 +229,22 @@
+@@ -191,17 +209,22 @@
  			else if (flag2)
  			{
  				using ZipArchive zipArchive = new ZipArchive(new ShellReadStream(input, pstatstg.cbSize), ZipArchiveMode.Read);
@@ -1656,7 +1656,7 @@
  				if (entry2 == null || entry2.Length > 12582912)
  				{
  					return -2147467259;
-@@ -211,13 +254,14 @@
+@@ -211,13 +234,14 @@
  					byte[] array3 = ReadBounded(stream2, (int)entry2.Length);
  					obj = Parse(array3, 0, array3.Length);
  				}
@@ -1672,7 +1672,7 @@
  						return 0;
  					}
  				}
-@@ -225,9 +269,11 @@
+@@ -225,9 +249,11 @@
  			else
  			{
  				obj = Parse(array2, 0, array2.Length);
@@ -1685,7 +1685,7 @@
  			{
  				alpha = 1u;
  				return 0;
-@@ -240,6 +286,9 @@
+@@ -240,6 +266,9 @@
  			graphics.SmoothingMode = SmoothingMode.AntiAlias;
  			graphics.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
  			Draw(graphics, obj);
@@ -1695,7 +1695,7 @@
  			bitmap = bitmap2.GetHbitmap(Color.White);
  			alpha = 1u;
  			return 0;
-@@ -247,6 +296,117 @@
+@@ -247,6 +276,139 @@
  		catch
  		{
  			return -2147467259;
@@ -1761,8 +1761,13 @@
 +		try
 +		{
 +			string badgePath = Path.Combine(folder, "Icons", format.Icon.Replace('/', Path.DirectorySeparatorChar) + ".ico");
-+			using var icon = new Icon(badgePath, size, size);
-+			graphics.DrawIcon(icon, new Rectangle(canvas.Width - size - padding, canvas.Height - size - padding, size, size));
++			byte[]? frame = ReadIconFrame(badgePath, size);
++			if (frame == null) return false;
++			using var bytes = new MemoryStream(frame, writable: false);
++			using var image = Image.FromStream(bytes, useEmbeddedColorManagement: false, validateImageData: true);
++			graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
++			graphics.DrawImage(image, new Rectangle(canvas.Width - size - padding, canvas.Height - size - padding, size, size),
++				0, 0, image.Width, image.Height, GraphicsUnit.Pixel);
 +			graphics.Flush(FlushIntention.Sync);
 +			return true;
 +		}
@@ -1774,31 +1779,48 @@
 +		}
 +	}
 +
++	private static byte[]? ReadIconFrame(string path, int size)
++	{
++		using var file = File.OpenRead(path);
++		if (file.Length < 22 || file.Length > 1024 * 1024) return null;
++		using var icon = new BinaryReader(file);
++		if (icon.ReadUInt16() != 0 || icon.ReadUInt16() != 1) return null;
++		int entries = icon.ReadUInt16();
++		int directory = 6 + entries * 16;
++		if (entries < 1 || entries > 32 || directory > file.Length) return null;
++
++		uint chosenOffset = 0, chosenLength = 0;
++		int distance = int.MaxValue;
++		for (int index = 0; index < entries; index++)
++		{
++			int width = icon.ReadByte(), height = icon.ReadByte();
++			file.Position += 6;
++			uint length = icon.ReadUInt32(), offset = icon.ReadUInt32();
++			if (width != height || length < 24 || offset < directory || (long)offset + length > file.Length) continue;
++			int delta = Math.Abs((width == 0 ? 256 : width) - size);
++			if (delta >= distance) continue;
++			long next = file.Position;
++			file.Position = offset;
++			bool png = icon.ReadUInt64() == 0x0A1A0A0D474E5089UL;
++			file.Position = next;
++			if (!png) continue;
++			chosenOffset = offset;
++			chosenLength = length;
++			distance = delta;
++		}
++		if (chosenLength == 0) return null;
++		file.Position = chosenOffset;
++		return icon.ReadBytes((int)chosenLength);
++	}
++
 +	private static void DrawExternalBadge(ref IntPtr thumbnail, uint alpha, FileKinds.Kind? format)
 +	{
-+		if (format == null || thumbnail == IntPtr.Zero) return;
++		// Copy only RGB surfaces. An external provider retains control of its original alpha output.
++		if (format == null || thumbnail == IntPtr.Zero || alpha != 1) return;
 +		try
 +		{
-+			int size = Marshal.SizeOf<NativeDib>();
-+			int infoLength = GetDib(thumbnail, size, out var surface);
-+			if (infoLength == 0 || surface.Bitmap.Width < 1 || surface.Bitmap.Width > 4096 ||
-+				surface.Bitmap.Height < 1 || surface.Bitmap.Height > 4096) return;
-+			if (alpha == 2)
-+			{
-+				// Access a standard 32-bit DIB directly so the third-party raster retains its alpha channel.
-+				if (infoLength != size || surface.Bitmap.Bits == IntPtr.Zero ||
-+					surface.Bitmap.BitsPerPixel != 32 || surface.Header.Compression != 0 ||
-+					surface.Bitmap.WidthBytes < 1) return;
-+				bool bottomUp = surface.Header.Height > 0;
-+				int stride = surface.Bitmap.WidthBytes;
-+				IntPtr start = bottomUp ? IntPtr.Add(surface.Bitmap.Bits, (surface.Bitmap.Height - 1) * stride) : surface.Bitmap.Bits;
-+				using var image = new Bitmap(surface.Bitmap.Width, surface.Bitmap.Height, bottomUp ? -stride : stride,
-+					PixelFormat.Format32bppPArgb, start);
-+				using var graphics = Graphics.FromImage(image);
-+				DrawBadge(graphics, image.Size, format);
-+				return;
-+			}
-+
++			if (GetBitmap(thumbnail, Marshal.SizeOf<NativeBitmap>(), out var surface) == 0 ||
++				surface.Width < 1 || surface.Width > 4096 || surface.Height < 1 || surface.Height > 4096) return;
 +			using var copy = Image.FromHbitmap(thumbnail);
 +			using (var graphics = Graphics.FromImage(copy))
 +				if (!DrawBadge(graphics, copy.Size, format)) return;
@@ -1813,7 +1835,7 @@
  		}
  	}
  
-@@ -300,7 +460,7 @@
+@@ -300,7 +462,7 @@
  		return array;
  	}
  
@@ -1822,7 +1844,7 @@
  	{
  		image = IntPtr.Zero;
  		if (bytes.Length < 24 || bytes[0] != 137 || bytes[1] != 80 || bytes[2] != 78 || bytes[3] != 71)
-@@ -320,6 +480,7 @@
+@@ -320,6 +482,7 @@
  			graphics.Clear(Color.White);
  			graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
  			graphics.DrawImage(image2, 0, 0, bitmap.Width, bitmap.Height);

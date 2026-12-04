@@ -6,6 +6,7 @@ if (-not ('KulinnaExplorerThumbnailProbe' -as [type])) {
     Add-Type -ReferencedAssemblies 'System.dll', 'System.Drawing.dll', 'System.IO.Compression.dll' -TypeDefinition @'
 using System;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.IO;
 using System.IO.Compression;
@@ -62,7 +63,7 @@ public static class KulinnaExplorerThumbnailProbe
             if (!shouldRender && status != 0 && bitmap == IntPtr.Zero) return null;
             if (!shouldRender || status != 0 || bitmap == IntPtr.Zero)
                 throw new InvalidOperationException("Unexpected thumbnail result: " + status + " for " + (name ?? "unnamed stream"));
-            return Image.FromHbitmap(bitmap);
+            using (var imported = Image.FromHbitmap(bitmap)) return new Bitmap(imported);
         }
         finally { if (bitmap != IntPtr.Zero) DeleteObject(bitmap); }
     }
@@ -75,8 +76,17 @@ public static class KulinnaExplorerThumbnailProbe
         var badge = new Rectangle(plain.Width - size - padding, plain.Height - size - padding, size, size);
         using (var expected = new Bitmap(plain))
         {
+            byte[] ico = File.ReadAllBytes(iconPath);
+            int entry = 6;
+            while (entry < 6 + BitConverter.ToUInt16(ico, 4) * 16 && (ico[entry] != size || ico[entry + 1] != size)) entry += 16;
+            if (entry >= 6 + BitConverter.ToUInt16(ico, 4) * 16) throw new InvalidOperationException("The approved icon has no fixture frame: " + iconPath);
+            using (var stream = new MemoryStream(ico, BitConverter.ToInt32(ico, entry + 12), BitConverter.ToInt32(ico, entry + 8)))
+            using (var frame = Image.FromStream(stream))
             using (var layer = Graphics.FromImage(expected))
-            using (var icon = new Icon(iconPath, size, size)) layer.DrawIcon(icon, badge);
+            {
+                layer.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                layer.DrawImage(frame, badge, 0, 0, frame.Width, frame.Height, GraphicsUnit.Pixel);
+            }
             int pixels = 0, matching = 0, changedOutside = 0;
             for (int y = 0; y < plain.Height; y++)
             for (int x = 0; x < plain.Width; x++)
@@ -94,7 +104,7 @@ public static class KulinnaExplorerThumbnailProbe
 
     private static byte[] Png()
     {
-        using (var bitmap = new Bitmap(140, 110))
+        using (var bitmap = new Bitmap(140, 140))
         using (var stream = new MemoryStream())
         {
             using (var graphics = Graphics.FromImage(bitmap)) graphics.Clear(Color.Beige);
@@ -122,17 +132,21 @@ public static class KulinnaExplorerThumbnailProbe
         string art = Path.Combine(Path.GetDirectoryName(hostPath), "Icons", "Files");
         byte[] unnamed = Encoding.UTF8.GetBytes("{\"title\":\"Thumbnail fixture\"}");
         byte[] invoice = Encoding.UTF8.GetBytes("{\"title\":\"Thumbnail fixture\",\"kind\":\"kulinna-invoice-archive\"}");
+        Console.WriteLine("Rendering an unnamed invoice archive.");
         using (var plain = Render(provider, unnamed, null, true))
         using (var thumb = Render(provider, invoice, null, true))
             AssertBadge(plain, thumb, Path.Combine(art, "krech-archive.ico"));
+        Console.WriteLine("Rendering an embedded PNG in the legacy Code format.");
         byte[] png = Png();
         byte[] embedded = Encoding.UTF8.GetBytes("{\"explorerThumbnail\":\"data:image/png;base64," + Convert.ToBase64String(png) + "\"}");
         using (var plain = Render(provider, embedded, "example.txt", true))
         using (var thumb = Render(provider, embedded, @"C:\fixture\example.kulinnacode", true))
             AssertBadge(plain, thumb, Path.Combine(art, "kcode.ico"));
+        Console.WriteLine("Rendering the embedded PNG in an unnamed PDF project archive.");
         using (var plain = Render(provider, Zip(png, false), null, true))
         using (var thumb = Render(provider, Zip(png, true), null, true))
             AssertBadge(plain, thumb, Path.Combine(art, "kpdf.ico"));
+        Console.WriteLine("Verifying that malformed content declines the thumbnail.");
         Render(provider, Encoding.UTF8.GetBytes("{broken"), "example.kwrite", false);
     }
 }

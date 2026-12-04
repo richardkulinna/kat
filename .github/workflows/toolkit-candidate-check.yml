@@ -59,17 +59,24 @@ jobs:
           Get-MpComputerStatus | Select-Object RealTimeProtectionEnabled,AMEngineVersion,AntivirusSignatureVersion,AntivirusSignatureLastUpdated | Format-List
           $setup = (Resolve-Path candidate/Kulinna-Toolkit-0.29.4-Setup-win-x64.exe).Path
           $before = (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash
-          $download = Join-Path $env:RUNNER_TEMP (Split-Path -Leaf $setup)
+          $scanRoot = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Kulinna-Defender-verification'
+          New-Item -ItemType Directory -Force -Path $scanRoot | Out-Null
+          $download = Join-Path $scanRoot (Split-Path -Leaf $setup)
           Copy-Item -LiteralPath $setup -Destination $download
           Set-Content -LiteralPath $download -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3`r`nHostUrl=https://tools.kulinna.art/toolkit/updates/v0.29.4/Kulinna-Toolkit-0.29.4-Setup-win-x64.exe"
           if ((Get-FileHash -LiteralPath $download -Algorithm SHA256).Hash -ne $before) { throw 'The internet-zone scan copy differs from the native build.' }
           Get-AuthenticodeSignature -LiteralPath $download | Select-Object Status,StatusMessage | Format-List
-          & $mp -Scan -ScanType 3 -File "$download"
-          if ($LASTEXITCODE -ne 0) { throw 'Microsoft Defender flagged the setup or could not scan it.' }
+          # This custom diagnostic mode includes excluded files without executing or altering the scan copy.
+          $setupScan = & $mp -Scan -ScanType 3 -File "$download" -DisableRemediation | Out-String
+          $setupResult = $LASTEXITCODE
+          Write-Host $setupScan
+          if ($setupResult -ne 0 -or $setupScan -notmatch 'found no threats' -or $setupScan -match 'was skipped') { throw 'Microsoft Defender flagged or did not complete the exact setup scan.' }
           Expand-Archive -LiteralPath candidate/Kulinna-Toolkit-0.29.4-Portable-win-x64.zip -DestinationPath candidate-unpacked
           $unpacked = (Resolve-Path candidate-unpacked).Path
-          & $mp -Scan -ScanType 3 -File "$unpacked"
-          if ($LASTEXITCODE -ne 0) { throw 'Microsoft Defender flagged the extracted package or could not scan it.' }
+          $packageScan = & $mp -Scan -ScanType 3 -File "$unpacked" -DisableRemediation | Out-String
+          $packageResult = $LASTEXITCODE
+          Write-Host $packageScan
+          if ($packageResult -ne 0 -or $packageScan -notmatch 'found no threats' -or $packageScan -match 'was skipped') { throw 'Microsoft Defender flagged or did not complete the extracted package scan.' }
           $detections = @(Get-MpThreatDetection | Where-Object { $_.Resources -match 'Kulinna-Toolkit-0\.29\.4|candidate-unpacked' })
           if ($detections.Count -ne 0) {
             $detections | Select-Object ThreatID,InitialDetectionTime,ActionSuccess,Resources | Format-List

@@ -35,9 +35,11 @@ jobs:
             '0.21.1' = '8f7837a1975cd1a8a1adce990e4db364ac893949484739b63124aa10c5fa1e72'
           }
           $failed = $false
+          $scanRoot = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Kulinna-Defender-verification'
+          New-Item -ItemType Directory -Force -Path $scanRoot | Out-Null
           foreach($version in $versions.Keys) {
             $name = "Kulinna-Toolkit-$version-Setup-win-x64.exe"
-            $path = Join-Path $env:RUNNER_TEMP $name
+            $path = Join-Path $scanRoot $name
             Write-Host "::group::Toolkit $version"
             curl.exe --fail --silent --show-error --location --retry 2 --max-time 35 --output "$path" "https://tools.kulinna.art/toolkit/updates/v$version/$name"
             if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $path)) {
@@ -49,9 +51,11 @@ jobs:
             } else {
               Set-Content -LiteralPath $path -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3`r`nHostUrl=https://tools.kulinna.art/toolkit/updates/v$version/$name"
               Get-AuthenticodeSignature -LiteralPath $path | Select-Object Status,StatusMessage | Format-List
-              & $env:DEFENDER_TOOL -Scan -ScanType 3 -File "$path"
-              Write-Host "Defender on-demand scan returned $LASTEXITCODE for $version."
-              if ($LASTEXITCODE -ne 0) { $failed = $true }
+              # This custom diagnostic mode includes excluded files. The fixture is never executed.
+              $scan = & $env:DEFENDER_TOOL -Scan -ScanType 3 -File "$path" -DisableRemediation | Out-String
+              $result = $LASTEXITCODE
+              Write-Host $scan
+              if ($result -ne 0 -or $scan -notmatch 'found no threats' -or $scan -match 'was skipped') { $failed = $true }
             }
             Write-Host "::endgroup::"
           }

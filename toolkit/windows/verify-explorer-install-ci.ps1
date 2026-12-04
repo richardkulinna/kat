@@ -22,4 +22,9 @@ foreach ($fixture in @(@('.md', 'Kulinna.Toolkit.File.txt'), @('.markdown', 'Kul
 $snapshot = Join-Path $env:RUNNER_TEMP 'kulinna-explorer-before.json'
 & (Join-Path $PSScriptRoot 'verify-file-associations.ps1') -RecordBefore $snapshot
 $registration.GetMethod('Install', $flags).Invoke($null, @($installed, $version)) | Out-Null
-& (Join-Path $PSScriptRoot 'verify-file-associations.ps1') -CompareBefore $snapshot -RequireToolkitDefault @('.md', '.markdown')
+$env:KULINNA_SHELL_TEST = Join-Path $PSScriptRoot 'verify-file-associations.ps1'
+$env:KULINNA_SHELL_SNAPSHOT = $snapshot
+& (Join-Path $PSHOME 'powershell.exe') -NoProfile -NonInteractive -Command {
+    & $env:KULINNA_SHELL_TEST -CompareBefore $env:KULINNA_SHELL_SNAPSHOT -RequireToolkitDefault @('.md', '.markdown')
+}
+if ($LASTEXITCODE) { throw 'Installed Explorer association failed verification.' }

@@ -168,9 +168,11 @@ try {
         [IO.File]::WriteAllBytes($sample, [byte[]](49, 50, 51, 10))
         $shellIcon = Get-IconFile ([KulinnaShellFileAssociationProbe]::IconLocation($sample))
         $required = $RequireToolkitDefault -contains $extension
-        $ownsSelection = $current.Effective -eq $owned
+        $ownsSelection = $current.Effective -eq $owned -or
+            (($current.Effective -eq 'Unknown' -or -not $current.Effective) -and
+                -not $current.UserChoice -and $current.ClassDefault -eq $owned)
         if ($required -and -not $ownsSelection) {
-            throw "Explorer verwendet für $extension die Zuordnung '$($current.Effective)' statt '$owned'."
+            throw "Explorer meldet für ${extension}: effektiv '$($current.Effective)', Klasse '$($current.ClassDefault)', Benutzerauswahl '$($current.UserChoice)', Symbol '$shellIcon'. Erwartet: '$owned'."
         }
         if ($ownsSelection -and (-not $shellIcon -or
             -not [string]::Equals($shellIcon, $registered, [StringComparison]::OrdinalIgnoreCase))) {

@@ -134,7 +134,6 @@ internal sealed class TaskbarDocuments : IDisposable
         if (area != workspace) windowCaptured = default;
         workspace = area;
         windowTitle = title;
-        QueueCapture();
     }
 
     public void Update(IEnumerable<Dictionary<string, object>> documents, string workspace, string visibleId)
@@ -170,7 +169,7 @@ internal sealed class TaskbarDocuments : IDisposable
             if (selected != null) recent = selected;
             MarkActive();
         }
-        QueueCapture();
+        QueueCapture(deferred: true);
     }
 
     private static long OpenOrder(Dictionary<string, object> document)
@@ -235,11 +234,12 @@ internal sealed class TaskbarDocuments : IDisposable
         return IntPtr.Zero;
     }
 
-    private void QueueCapture()
+    private void QueueCapture(bool deferred = false)
     {
         if (disposed || capturing || captureTimer.IsEnabled ||
             window.WindowState == WindowState.Minimized || !view.IsVisible) return;
         var elapsed = DateTime.UtcNow - (visible?.Captured ?? windowCaptured);
+        if (!deferred && elapsed < TimeSpan.FromSeconds(1)) return;
         captureTimer.Interval = TimeSpan.FromMilliseconds(Math.Max(250, 1000 - elapsed.TotalMilliseconds));
         captureTimer.Start();
     }

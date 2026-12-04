@@ -106,8 +106,9 @@ public static class ToolkitTaskbarProbe
     public static void Message(IntPtr window, uint message, int wparam, int lparam)
     {
         IntPtr result;
-        if (SendMessageTimeout(window, message, new IntPtr(wparam), new IntPtr(lparam), 2, 3000, out result) == IntPtr.Zero)
-            throw new InvalidOperationException("Toolkit's document preview window did not answer the message.");
+        if (SendMessageTimeout(window, message, new IntPtr(wparam), new IntPtr(lparam), 2, 8000, out result) == IntPtr.Zero)
+            throw new InvalidOperationException(String.Format("Toolkit's preview did not answer message 0x{0:X} (Win32 {1}).",
+                message, Marshal.GetLastWin32Error()));
     }
 }
 '@

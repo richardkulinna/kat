@@ -83,7 +83,7 @@ public static class KulinnaStartupProbe
 '@
 }
 
-$fixture = Join-Path ([IO.Path]::GetTempPath()) ('kulinna-startup-' + [Guid]::NewGuid().ToString('N'))
+$fixture = Join-Path (Split-Path -Parent $executable) ('kulinna-startup-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $fixture | Out-Null
 $oldProfile = $env:WEBVIEW2_USER_DATA_FOLDER
 $env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $fixture 'WebView'
@@ -116,7 +116,8 @@ function Assert-ColdStartup([Diagnostics.Process]$app, [string]$title, [string]$
         }
         Start-Sleep -Milliseconds 20
     } while ((Get-Date) -lt $deadline)
-    throw "$scenario did not show both windows. Found $($windows.Title -join ', ')."
+    $reported = $windows | ForEach-Object { "$($_.Title) [$($_.AppId)]" }
+    throw "$scenario did not show both windows. Found $($reported -join ', ')."
 }
 
 try {

@@ -5,6 +5,10 @@ window.addEventListener('DOMContentLoaded', () => {
         const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
         const input = document.getElementById('file-input');
         const launch = new URLSearchParams(location.hash.slice(1));
+        if (launch.has('documents-start')) {
+            window.chrome.webview.postMessage({type:'kulinna.open', workspace:'text', view:'overview', instance:crypto.randomUUID()});
+            return;
+        }
         if (launch.has('neu') && launch.get('neu') !== 'text') return;
         const detached = launch.has('detached');
         const files = detached ? [

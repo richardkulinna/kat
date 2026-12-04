@@ -1,0 +1,140 @@
+param([Parameter(Mandatory = $true)][string]$HostExe)
+
+$ErrorActionPreference = 'Stop'
+$executable = (Resolve-Path -LiteralPath $HostExe).Path
+if (-not ('KulinnaStartupProbe' -as [type])) {
+    Add-Type -TypeDefinition @'
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using System.Text;
+
+public static class KulinnaStartupProbe
+{
+    public sealed class Window
+    {
+        public IntPtr Handle;
+        public string Title;
+        public string AppId;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct PropertyKey { public Guid Format; public uint Id; }
+    [StructLayout(LayoutKind.Explicit, Size = 24)]
+    private struct PropVariant
+    {
+        [FieldOffset(0)] public ushort Type;
+        [FieldOffset(8)] public IntPtr Text;
+    }
+    [ComImport, Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IPropertyStore
+    {
+        void GetCount(out uint count);
+        void GetAt(uint index, out PropertyKey key);
+        void GetValue(ref PropertyKey key, out PropVariant value);
+    }
+
+    private delegate bool EnumWindow(IntPtr window, IntPtr context);
+    [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindow callback, IntPtr context);
+    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out int process);
+    [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr window);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr window, StringBuilder title, int count);
+    [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
+    [DllImport("shell32.dll", PreserveSig = false)]
+    private static extern void SHGetPropertyStoreForWindow(IntPtr window, ref Guid iid, [MarshalAs(UnmanagedType.Interface)] out IPropertyStore store);
+    [DllImport("ole32.dll")] private static extern int PropVariantClear(ref PropVariant value);
+
+    private static string ReadAppId(IntPtr handle)
+    {
+        Guid iid = typeof(IPropertyStore).GUID;
+        IPropertyStore store;
+        SHGetPropertyStoreForWindow(handle, ref iid, out store);
+        var key = new PropertyKey { Format = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"), Id = 5 };
+        var value = new PropVariant();
+        try
+        {
+            store.GetValue(ref key, out value);
+            return value.Type == 31 ? Marshal.PtrToStringUni(value.Text) : "";
+        }
+        finally
+        {
+            PropVariantClear(ref value);
+            Marshal.ReleaseComObject(store);
+        }
+    }
+
+    public static Window[] Current(int pid)
+    {
+        var windows = new List<Window>();
+        EnumWindows(delegate(IntPtr handle, IntPtr unused) {
+            int process;
+            GetWindowThreadProcessId(handle, out process);
+            if (process != pid || !IsWindowVisible(handle)) return true;
+            var title = new StringBuilder(240);
+            GetWindowText(handle, title, title.Capacity);
+            string appId = ReadAppId(handle);
+            if (appId.StartsWith("Kulinna.Toolkit", StringComparison.Ordinal))
+                windows.Add(new Window {Handle = handle, Title = title.ToString(), AppId = appId});
+            return true;
+        }, IntPtr.Zero);
+        return windows.ToArray();
+    }
+}
+'@
+}
+
+$fixture = Join-Path ([IO.Path]::GetTempPath()) ('kulinna-startup-' + [Guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $fixture | Out-Null
+$oldProfile = $env:WEBVIEW2_USER_DATA_FOLDER
+$env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $fixture 'WebView'
+$process = $null
+
+function Assert-ColdStartup([Diagnostics.Process]$app, [string]$title, [string]$scenario) {
+    $first = $null
+    $deadline = (Get-Date).AddSeconds(50)
+    do {
+        if ($app.HasExited) { throw "$scenario exited before showing Documents and the editor." }
+        $windows = @([KulinnaStartupProbe]::Current($app.Id))
+        if (!$first -and $windows) {
+            if ($windows.Count -ne 1 -or $windows[0].AppId -ne 'Kulinna.Toolkit' -or
+                !$windows[0].Title.StartsWith('Documents')) {
+                throw "$scenario did not first show a distinct branded Documents HWND. Found $($windows.Title -join ', ')."
+            }
+            $first = $windows[0].Handle
+        }
+        $documents = $windows | Where-Object { $_.Title -eq 'Documents | Kulinna Toolkit' -and $_.AppId -eq 'Kulinna.Toolkit' }
+        $editor = $windows | Where-Object { $_.Title.StartsWith($title) -and $_.Title.EndsWith('Code | Kulinna Toolkit') -and $_.AppId -eq 'Kulinna.Toolkit.text' }
+        if ($windows | Where-Object { !$_.Title -or $_.Title -match '(Unbekanntes Fenster|Unknown Window)' }) {
+            throw "$scenario showed a generic window title."
+        }
+        if ($documents -and $editor) {
+            if ($documents.Handle -ne $first -or $documents.Handle -eq $editor.Handle) {
+                throw "$scenario reused the Documents HWND for Code."
+            }
+            Write-Host "$scenario first showed Documents, then opened $($editor.Title) in its own HWND and taskbar group."
+            return @($editor.Handle, $documents.Handle)
+        }
+        Start-Sleep -Milliseconds 20
+    } while ((Get-Date) -lt $deadline)
+    throw "$scenario did not show both windows. Found $($windows.Title -join ', ')."
+}
+
+try {
+    $name = 'Kulinna-Cold-Startup.md'
+    $file = Join-Path $fixture $name
+    [IO.File]::WriteAllText($file, "# Native startup" + [Environment]::NewLine)
+    $process = Start-Process -PassThru -FilePath $executable -ArgumentList ('--open "' + $file + '"')
+    $windows = Assert-ColdStartup $process $name 'Cold file launch'
+    Start-Sleep -Milliseconds 1600
+    foreach ($window in $windows) {
+        [void][KulinnaStartupProbe]::PostMessage($window, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
+    }
+    if (!$process.WaitForExit(10000)) { throw 'Closing the clean fixture did not end the Toolkit process.' }
+
+    $process = Start-Process -PassThru -FilePath $executable
+    $null = Assert-ColdStartup $process $name 'Cold saved-session restore'
+} finally {
+    if ($process -and !$process.HasExited) { Stop-Process -Id $process.Id }
+    $env:WEBVIEW2_USER_DATA_FOLDER = $oldProfile
+    Remove-Item -LiteralPath $fixture -Recurse -Force -ErrorAction SilentlyContinue
+}

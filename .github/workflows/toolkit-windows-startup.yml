@@ -1,0 +1,37 @@
+name: Kulinna Toolkit native startup validation
+on:
+  push:
+    branches: [toolkit/windows-startup-check]
+permissions:
+  contents: read
+jobs:
+  cold-start:
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: 8.0.419
+      - name: Fetch the pinned baselines
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          curl.exe --fail --retry 2 --location --output toolkit/published.html https://tools.kulinna.art/toolkit/updates/v0.21.1/kulinna-toolkit.html
+          if ($LASTEXITCODE) { throw 'Baseline HTML download failed.' }
+          curl.exe --fail --retry 2 --location --output published-setup.exe https://tools.kulinna.art/toolkit/updates/v0.21.1/Kulinna-Toolkit-0.21.1-Setup-win-x64.exe
+          if ($LASTEXITCODE) { throw 'Published host download failed.' }
+      - name: Build the paired renderer and native startup changes
+        shell: powershell
+        run: |
+          python toolkit/build-toolkit.py
+          if ($LASTEXITCODE) { throw 'Renderer build failed.' }
+          python toolkit/windows/build-native.py toolkit/kulinna-toolkit.html fixture-win --base-setup published-setup.exe
+          if ($LASTEXITCODE) { throw 'Windows package build failed.' }
+      - name: Verify the native start order and saved editor session
+        shell: powershell
+        run: |
+          Expand-Archive -LiteralPath 'fixture-win/Kulinna-Toolkit-0.29.2-Portable-win-x64.zip' -DestinationPath 'fixture-installed'
+          ./toolkit/windows/verify-startup.ps1 -HostExe 'fixture-installed/Kulinna.Toolkit.exe'

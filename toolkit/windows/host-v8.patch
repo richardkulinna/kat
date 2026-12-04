@@ -1662,7 +1662,7 @@
  using System.IO;
  using System.Reflection;
  using System.Runtime.InteropServices;
-@@ -22,6 +23,10 @@
+@@ -22,6 +23,12 @@
  
  	private const string ClassId = "{801F24F6-FDA1-4394-9D25-1829835BE04A}";
  
@@ -1670,10 +1670,12 @@
 +
 +	private const string IconHandler = "\\shellex\\IconHandler";
 +
++	private const string ExtensionIcons = Capabilities + "\\ToolkitFileIconOverrides";
++
  	internal static readonly string Root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Kulinna Toolkit");
  
  	[DllImport("shell32.dll")]
-@@ -49,14 +54,53 @@
+@@ -49,14 +56,77 @@
  
  	private static void Refresh()
  	{
@@ -1682,10 +1684,36 @@
 +		SHChangeNotify(0x08000000, 0x2000, IntPtr.Zero, IntPtr.Zero);
 +	}
 +
-+	private static string StaticIcon(string directory, string relativeIcon)
++	private static string IconPath(string directory, string relativeIcon) =>
++		Path.Combine(directory, "Icons", relativeIcon.Replace('/', Path.DirectorySeparatorChar) + ".ico");
++
++	private static string StaticIcon(string path) => "\"" + path + "\",0";
++
++	private static string? ReadUserChoice(string extension)
 +	{
-+		string path = Path.Combine(directory, "Icons", relativeIcon.Replace('/', Path.DirectorySeparatorChar) + ".ico");
-+		return "\"" + path + "\",0";
++		using RegistryKey choice = Registry.CurrentUser.OpenSubKey(
++			"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\" + extension + "\\UserChoice");
++		return choice?.GetValue("ProgId") as string;
++	}
++
++	private static void UpdateExtensionIcon(string extension, string? icon)
++	{
++		string subkey = extension + "\\DefaultIcon";
++		using RegistryKey registration = Registry.CurrentUser.OpenSubKey(ExtensionIcons);
++		string? previous = registration?.GetValue(extension) as string;
++		using RegistryKey existing = Registry.ClassesRoot.OpenSubKey(subkey);
++		object? current = existing?.GetValue("", null, RegistryValueOptions.DoNotExpandEnvironmentNames);
++		if (icon == null || (current != null && !object.Equals(current, previous)))
++		{
++			if (previous != null)
++			{
++				RemoveValue(Classes + subkey, "", previous);
++				RemoveValue(ExtensionIcons, extension, previous);
++			}
++			return;
++		}
++		Set(ExtensionIcons, extension, icon);
++		Set(Classes + subkey, "", icon);
 +	}
 +
 +	private static HashSet<string> ResolveDynamicIconClasses(FileKinds.Kind[] all, HashSet<string> owned)
@@ -1701,9 +1729,7 @@
 +			foreach (string extension in kind.Extensions)
 +			{
 +				// An older Toolkit association chosen in Windows Settings can outlive our class migration.
-+				using RegistryKey choice = Registry.CurrentUser.OpenSubKey(
-+					"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\" + extension + "\\UserChoice");
-+				string? selected = choice?.GetValue("ProgId") as string;
++				string? selected = ReadUserChoice(extension);
 +				if (selected != null && owned.Contains(selected) && !string.Equals(selected, kind.ProgId, StringComparison.OrdinalIgnoreCase))
 +					dynamicClasses.Add(selected);
 +			}
@@ -1725,11 +1751,11 @@
  		string text = Path.Combine(directory, "Kulinna.Toolkit.exe");
  		string value = "\"" + text + "\" --open \"%1\"";
 -		string value2 = Path.Combine(directory, "Icons", "kulinna-toolkit.ico");
-+		string value2 = StaticIcon(directory, "kulinna-toolkit");
++		string value2 = StaticIcon(IconPath(directory, "kulinna-toolkit"));
  		string text2 = Path.Combine(Root, "Uninstall.exe");
  		string location = Assembly.GetExecutingAssembly().Location;
  		if (!string.Equals(location, text2, StringComparison.OrdinalIgnoreCase))
-@@ -90,16 +134,23 @@
+@@ -90,16 +160,24 @@
  		Set("Software\\Classes\\CLSID\\{801F24F6-FDA1-4394-9D25-1829835BE04A}\\InprocServer32", "CodeBase", new Uri(text).AbsoluteUri);
  		Set("Software\\Classes\\Applications\\Kulinna.Toolkit.exe", "FriendlyAppName", "Kulinna Toolkit");
  		Set("Software\\Classes\\Applications\\Kulinna.Toolkit.exe\\shell\\open\\command", "", value);
@@ -1750,12 +1776,13 @@
  			string text4 = "Software\\Classes\\" + kind.ProgId;
  			Set(text4, "", "Kulinna Toolkit · " + kind.Label);
 -			Set(text4 + "\\DefaultIcon", "", Path.Combine(directory, "Icons", kind.Icon + ".ico"));
-+			SetClassIcon(text4, StaticIcon(directory, kind.Icon), dynamicIconClasses.Contains(kind.ProgId));
++			string iconPath = IconPath(directory, kind.Icon);
++			SetClassIcon(text4, StaticIcon(iconPath), dynamicIconClasses.Contains(kind.ProgId));
 +			Set(text4, "AppUserModelID", kind.Area == "home" ? "Kulinna.Toolkit" : "Kulinna.Toolkit." + kind.Area);
  			Set(text4 + "\\shell\\open\\command", "", value);
  			if (kind.Native)
  			{
-@@ -112,14 +163,17 @@
+@@ -112,14 +190,27 @@
  				Set("Software\\Kulinna\\Toolkit\\Capabilities\\FileAssociations", text5, kind.ProgId);
  				using RegistryKey registryKey = Registry.CurrentUser.CreateSubKey("Software\\Classes\\" + text5 + "\\OpenWithProgids");
  				registryKey.SetValue(kind.ProgId, Array.Empty<byte>(), RegistryValueKind.None);
@@ -1765,7 +1792,17 @@
 +					!string.Equals(currentDefault, kind.ProgId, StringComparison.OrdinalIgnoreCase);
 +				if (toolkitDefault || (kind.Native && string.IsNullOrEmpty(currentDefault)))
 +				{
-+					Set("Software\\Classes\\" + text5, "", kind.ProgId);
++					Set(Classes + text5, "", kind.ProgId);
++					currentDefault = kind.ProgId;
++				}
++				if (kind.Canonical != null)
++				{
++					// Use a file-type icon where Windows may skip an older Toolkit ProgID. A foreign
++					// explicit selection always takes precedence over the associated registry class.
++					string? selected = ReadUserChoice(text5) ?? currentDefault;
++					bool fallback = selected != null && toolkitClasses.Contains(selected) &&
++						(!kind.Native || !string.Equals(selected, kind.ProgId, StringComparison.OrdinalIgnoreCase));
++					UpdateExtensionIcon(text5, fallback ? iconPath : null);
 +				}
  				if (!kind.Native)
  				{
@@ -1778,9 +1815,11 @@
  				}
  				using RegistryKey registryKey3 = Registry.ClassesRoot.OpenSubKey(text5 + "\\shellex\\{e357fccd-a995-4576-b01f-234630154e96}");
  				if (string.IsNullOrEmpty(registryKey3?.GetValue("") as string))
-@@ -156,15 +210,16 @@
+@@ -155,16 +246,18 @@
+ 			string[] extensions = kind.Extensions;
  			foreach (string text in extensions)
  			{
++				if (kind.Canonical != null) UpdateExtensionIcon(text, null);
  				RemoveValue("Software\\Classes\\" + text + "\\OpenWithProgids", kind.ProgId);
 +				RemoveValue("Software\\Classes\\" + text, "", kind.ProgId);
  				if (kind.Native)

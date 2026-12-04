@@ -38,7 +38,7 @@ if ($PSCmdlet.ParameterSetName -eq 'Install') {
     & $powershell -NoProfile -NonInteractive -Command {
         & $env:KULINNA_SHELL_TEST -CompareBefore $env:KULINNA_SHELL_SNAPSHOT -RequireToolkitDefault @('.md', '.markdown')
     }
-    if ($LASTEXITCODE) { throw 'Installed Explorer association failed verification.' }
+    $migrationFailed = $LASTEXITCODE -ne 0
 
     # Force the old class through supported per-user class registrations. A real Windows
     # UserChoice is hash-protected and remains the responsibility of Windows Settings.
@@ -49,7 +49,7 @@ if ($PSCmdlet.ParameterSetName -eq 'Install') {
     Set-ClassDefault '.pdf' 'Applications\Kulinna.Toolkit.exe'
     Set-ClassDefault '.csv' 'Applications\Kulinna.Toolkit.exe'
     & $powershell -NoProfile -NonInteractive -Sta -File $PSCommandPath -Installed $installed
-    if ($LASTEXITCODE) { throw 'Explorer did not resolve the shared Toolkit associations by extension.' }
+    $sharedFailed = $LASTEXITCODE -ne 0
     Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
@@ -69,6 +69,8 @@ public static class KulinnaLoadedIconFixture
         $registration.GetMethod('Uninstall', $flags).Invoke($null, @()) | Out-Null
         if (Test-Path -LiteralPath $iconServer) { throw 'Uninstall left the mapped Explorer icon DLL on disk.' }
     } finally { [void][KulinnaLoadedIconFixture]::Release($open) }
+    if ($migrationFailed) { throw 'Installed Explorer association failed verification.' }
+    if ($sharedFailed) { throw 'Explorer did not resolve the shared Toolkit associations by extension.' }
     return
 }
 
@@ -139,6 +141,7 @@ $fixtures = [ordered]@{
 $directory = Join-Path $env:RUNNER_TEMP ('Kulinna-Shared-Icons-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $directory | Out-Null
 try {
+    $shellFailures = @()
     foreach ($extension in $fixtures.Keys) {
         $sample = Join-Path $directory ('Example' + $extension)
         [IO.File]::WriteAllText($sample, 'Example')
@@ -146,8 +149,10 @@ try {
         if (-not (Test-Path -LiteralPath $target -PathType Leaf)) { throw "$extension has no packaged D3 icon." }
         $handler = [KulinnaExplorerIconFixture]::HandlerIconLocation($sample)
         if ($handler -ne $target) { throw "Toolkit extraction for $extension returned '$handler' instead of '$target'." }
+        Write-Host "The registered COM provider returned $($fixtures[$extension]).ico for $extension."
         $shell = [KulinnaExplorerIconFixture]::ShellIconLocation($sample)
-        if ($shell -ne $target) { throw "Explorer lookup for $extension returned '$shell' instead of '$target'." }
-        Write-Host "Explorer associated $extension with $($fixtures[$extension]).ico through its shared class."
+        if ($shell -ne $target) { $shellFailures += "Explorer lookup for $extension returned '$shell' instead of '$target'." }
+        else { Write-Host "Explorer associated $extension with $($fixtures[$extension]).ico through its shared class." }
     }
+    if ($shellFailures.Count) { throw ($shellFailures -join [Environment]::NewLine) }
 } finally { Remove-Item -LiteralPath $directory -Recurse -Force }

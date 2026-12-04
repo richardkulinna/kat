@@ -9,6 +9,7 @@ async function toolkitPrepareStartupWindows(main) {
     list.slot !== "main" && Array.isArray(list.rows) && list.rows.length && !held.has(Oet + list.slot))];
   const updates = [];
   const windows = [];
+  const moved = new Set();
   const write = (key, value) => updates.push({table: "decks", key, value});
 
   function plan(workspace, instance, rows, source) {
@@ -22,9 +23,10 @@ async function toolkitPrepareStartupWindows(main) {
   for (const source of sources) {
     const groups = new Map();
     const remaining = [];
+    const recoverySlot = source.recoverySource === "main" ? "main" : source.slot;
     for (const row of source.rows) {
       if (row.workspace === "home" || !Met(row.workspace) || !row.originalId ||
-          row.id !== Aet(source.slot, row.workspace, row.originalId)) {
+          row.id !== Aet(recoverySlot, row.workspace, row.originalId)) {
         remaining.push(row);
         continue;
       }
@@ -32,7 +34,7 @@ async function toolkitPrepareStartupWindows(main) {
       groups.get(row.workspace).push(row);
     }
 
-    if (groups.size === 1 && remaining.length === 0) {
+    if (groups.size === 1 && remaining.length === 0 && recoverySlot === source.slot) {
       const [[workspace, rows]] = groups;
       if (source.slot === workspace || /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/iu.test(source.slot)) {
         plan(workspace, source.slot, rows, source);
@@ -45,6 +47,7 @@ async function toolkitPrepareStartupWindows(main) {
       const instance = crypto.randomUUID();
       const target = [];
       for (const row of rows) {
+        if (moved.has(row.id)) continue;
         const [snapshot, clean] = await Promise.all([Br("decks", row.id), Br("decks", Ef + "clean:" + row.id)]);
         if (!snapshot && !clean) {
           remaining.push(row);
@@ -55,6 +58,7 @@ async function toolkitPrepareStartupWindows(main) {
         if (clean) write(Ef + "clean:" + id, clean);
         write(row.id, undefined);
         write(Ef + "clean:" + row.id, undefined);
+        moved.add(row.id);
         target.push({...row, id});
       }
       if (target.length) {
@@ -69,7 +73,7 @@ async function toolkitPrepareStartupWindows(main) {
       // Keep references to unresolved data visible in local recovery without claiming an editor window.
       if (retained.length !== remaining.length) {
         const slot = crypto.randomUUID();
-        write(bwe(slot), {slot, workspace: "home", rows: remaining.filter(row => row.workspace !== "home")});
+        write(bwe(slot), {slot, recoverySource: "main", workspace: "home", rows: remaining.filter(row => row.workspace !== "home")});
       }
     } else {
       write(bwe(source.slot), remaining.length ? {...source, rows: remaining} : undefined);

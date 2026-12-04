@@ -131,8 +131,10 @@ internal sealed class TaskbarDocuments : IDisposable
 
     public void SetWindowTitle(string area, string title)
     {
+        if (area != workspace) windowCaptured = default;
         workspace = area;
         windowTitle = title;
+        QueueCapture();
     }
 
     public void Update(IEnumerable<Dictionary<string, object>> documents, string workspace, string visibleId)
@@ -236,8 +238,9 @@ internal sealed class TaskbarDocuments : IDisposable
     private void QueueCapture()
     {
         if (disposed || capturing || captureTimer.IsEnabled ||
-            window.WindowState == WindowState.Minimized || !view.IsVisible ||
-            DateTime.UtcNow - (visible?.Captured ?? windowCaptured) < TimeSpan.FromSeconds(1)) return;
+            window.WindowState == WindowState.Minimized || !view.IsVisible) return;
+        var elapsed = DateTime.UtcNow - (visible?.Captured ?? windowCaptured);
+        captureTimer.Interval = TimeSpan.FromMilliseconds(Math.Max(250, 1000 - elapsed.TotalMilliseconds));
         captureTimer.Start();
     }
 

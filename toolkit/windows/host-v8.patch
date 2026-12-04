@@ -299,7 +299,7 @@
  		ownerId = instanceId ?? workspace;
  		this.audience = audience;
  		base.Title = (audience ? "Publikumsansicht – Kulinna Present" : "Kulinna Toolkit");
-@@ -127,24 +261,44 @@
+@@ -127,24 +261,47 @@
  		visibleState = base.WindowState;
  		base.WindowStartupLocation = WindowStartupLocation.CenterScreen;
  		base.ShowInTaskbar = true;
@@ -334,9 +334,12 @@
 +				IntPtr handle = new WindowInteropHelper(suiteWindow).Handle;
 +				suiteWindow.ApplyTaskbarWorkspace(taskbarWorkspace, initial: true);
 +				if (!audience && HwndSource.FromHwnd(handle) is HwndSource source)
++				{
 +					suiteWindow.taskbarDocuments = new TaskbarDocuments(source, suiteWindow, suiteWindow.view, Icons,
 +						++taskbarWindowSequence, TaskbarIdentity.ForWorkspace(taskbarWorkspace),
 +						suiteWindow.TaskbarDocumentCommand, suiteWindow.TaskbarWindowCommand);
++					suiteWindow.taskbarDocuments.SetWindowTitle(taskbarWorkspace, WorkspaceTitle(taskbarWorkspace));
++				}
  			}
  			catch (COMException)
  			{
@@ -352,7 +355,7 @@
  		};
  		base.StateChanged += delegate
  		{
-@@ -185,6 +339,7 @@
+@@ -185,6 +342,7 @@
  		base.Closed += delegate
  		{
  			suiteWindow.closing = true;
@@ -360,7 +363,7 @@
  			if (!audience)
  			{
  				SystemEvents.DisplaySettingsChanged -= suiteWindow.DisplaysChanged;
-@@ -207,6 +362,8 @@
+@@ -207,6 +365,8 @@
  		core.Settings.AreHostObjectsAllowed = false;
  		core.Settings.IsWebMessageEnabled = !audience;
  		core.Settings.IsStatusBarEnabled = false;
@@ -369,7 +372,7 @@
  		core.AddWebResourceRequestedFilter("https://toolkit.kulinna.invalid/*", CoreWebView2WebResourceContext.All);
  		core.WebResourceRequested += delegate(object _, CoreWebView2WebResourceRequestedEventArgs args)
  		{
-@@ -261,13 +418,21 @@
+@@ -261,13 +421,21 @@
  			}
  			core.SourceChanged += delegate(object _, CoreWebView2SourceChangedEventArgs args)
  			{
@@ -394,7 +397,7 @@
  			SystemEvents.DisplaySettingsChanged += DisplaysChanged;
  			return;
  		}
-@@ -488,11 +653,13 @@
+@@ -488,11 +656,13 @@
  					if (text == "kulinna.ready")
  					{
  						ready = true;
@@ -409,7 +412,7 @@
  						});
  						PublishWindows();
  						while (pending.Count > 0)
-@@ -582,9 +749,24 @@
+@@ -582,9 +752,24 @@
  					suiteWindow3.activeDirty = (byte)((uint)num4 & (flag5 ? 1u : 0u)) != 0;
  					unsavedNames = Field("dirtyNames");
  					unsavedCount = ((message.TryGetValue("dirtyCount", out object value11) && value11 is int num5) ? num5 : 0);
@@ -435,7 +438,7 @@
  					PublishWindows();
  					break;
  				}
-@@ -596,13 +778,16 @@
+@@ -596,13 +781,16 @@
  				{
  					break;
  				}
@@ -455,7 +458,7 @@
  					}
  					suiteWindow4.Send(new
  					{
-@@ -670,7 +855,7 @@
+@@ -670,7 +858,7 @@
  				}
  				else if (Guid.TryParse(Field("instance"), out result2))
  				{
@@ -464,7 +467,7 @@
  				}
  				break;
  			}
-@@ -703,7 +888,11 @@
+@@ -703,7 +891,11 @@
  				{
  					num = 0;
  				}
@@ -477,7 +480,7 @@
  				bool flag2 = default(bool);
  				int num2;
  				if (message.TryGetValue("background", out object value3))
-@@ -730,6 +919,7 @@
+@@ -730,6 +922,7 @@
  					workspace = area,
  					instance = result.ToString("D"),
  					browse = browse,
@@ -485,7 +488,7 @@
  					template = Field("template"),
  					archive = Field("archive"),
  					handoff = Field("handoff"),
-@@ -739,18 +929,25 @@
+@@ -739,18 +932,25 @@
  					caller = workspace,
  					project = ((workspace == "home" && (area == "writer" || area == "slides") && message.TryGetValue("project", out value4)) ? value4 : null)
  				};
@@ -514,7 +517,7 @@
  				}
  				break;
  			}
-@@ -772,9 +969,11 @@
+@@ -772,9 +972,11 @@
  		}
  	}
  
@@ -529,7 +532,7 @@
  		{
  			ShowActivated = !background
  		};
-@@ -785,6 +984,8 @@
+@@ -785,6 +987,8 @@
  		try
  		{
  			child.Show();
@@ -538,7 +541,7 @@
  			await child.InitializeAsync();
  			child.view.CoreWebView2.Navigate((instanceId != null) ? ("https://toolkit.kulinna.invalid/index.html#fenster=" + instanceId + "&neu=" + area + "&detached=1") : ((area == "home") ? "https://toolkit.kulinna.invalid/index.html" : ("https://toolkit.kulinna.invalid/index.html#fenster=" + area + "&neu=" + area + "&boot=1")));
  		}
-@@ -800,30 +1001,83 @@
+@@ -800,30 +1004,83 @@
  		FileKinds.Kind kind = FileKinds.Find(path);
  		if (kind != null && File.Exists(path))
  		{
@@ -639,17 +642,25 @@
  
  	private static SuiteWindow[] Windows()
  	{
-@@ -838,6 +1092,9 @@
- 		SuiteWindow[] array2 = array;
- 		foreach (SuiteWindow receiver in array2)
- 		{
+@@ -835,9 +1092,14 @@
+ 	private static void PublishWindows()
+ 	{
+ 		SuiteWindow[] array = Windows();
+-		SuiteWindow[] array2 = array;
+-		foreach (SuiteWindow receiver in array2)
+-		{
++		SuiteWindow? documentsOwner = array.Where(w => w.taskbarWorkspace == "home" && w.taskbarDocuments != null)
++			.OrderByDescending(w => w.ownerId == "home").FirstOrDefault();
++		var appWindows = array.Where(w => w.taskbarWorkspace != "home")
++			.Select(w => w.taskbarDocuments).OfType<TaskbarDocuments>().ToArray();
++		foreach (SuiteWindow receiver in array)
++		{
 +			if (receiver.taskbarWorkspace == "home")
-+				receiver.taskbarDocuments?.UpdateWindows(array.Where(w => w.taskbarWorkspace != "home")
-+					.Select(w => w.taskbarDocuments).OfType<TaskbarDocuments>());
++				receiver.taskbarDocuments?.UpdateWindows(receiver == documentsOwner ? appWindows : Array.Empty<TaskbarDocuments>());
  			Dictionary<string, object>[] items = array.Where((SuiteWindow w) => w != receiver).SelectMany((SuiteWindow w) => w.documents).ToArray();
  			receiver.Send(new
  			{
-@@ -861,7 +1118,9 @@
+@@ -861,7 +1123,9 @@
  				view.CoreWebView2.PostWebMessageAsJson(Json.Serialize(new
  				{
  					type = "kulinna.explorer-file",
@@ -660,7 +671,7 @@
  				}), new List<object> { item });
  				return;
  			}
-@@ -874,14 +1133,13 @@
+@@ -874,14 +1138,13 @@
  		view.CoreWebView2.PostWebMessageAsJson(Json.Serialize(message));
  	}
  
@@ -681,7 +692,7 @@
  	}
  
  	private void ApplyCaptionColor(string area)
-@@ -945,13 +1203,16 @@
+@@ -945,13 +1208,16 @@
  		{
  			view.Margin = new Thickness(0.0);
  		}
@@ -705,7 +716,7 @@
  		}
  	}
  
-@@ -968,13 +1229,28 @@
+@@ -968,13 +1234,28 @@
  		}
  	}
  
@@ -1107,7 +1118,7 @@
  
  namespace Kulinna.Toolkit.Host;
  
-@@ -39,6 +41,122 @@
+@@ -39,6 +41,127 @@
  
  	private const uint MonitorDefaultToNearest = 2u;
  
@@ -1143,6 +1154,7 @@
 +				return;
 +			if (frame.Right <= frame.Left || frame.Bottom <= frame.Top) return;
 +
++			DpiScale dpi = VisualTreeHelper.GetDpi(window);
 +			var outline = new Window
 +			{
 +				Title = "Kulinna Toolkit Window Highlight",
@@ -1153,6 +1165,8 @@
 +				ShowActivated = false,
 +				ShowInTaskbar = false,
 +				Owner = window,
++				Width = (frame.Right - frame.Left) / dpi.DpiScaleX,
++				Height = (frame.Bottom - frame.Top) / dpi.DpiScaleY,
 +				Content = new Border
 +				{
 +					IsHitTestVisible = false,
@@ -1185,6 +1199,8 @@
 +				window.SizeChanged -= CloseOutline;
 +			};
 +			outline.Show();
++			SetWindowPos(new WindowInteropHelper(outline).Handle, IntPtr.Zero,
++				frame.Left, frame.Top, frame.Right - frame.Left, frame.Bottom - frame.Top, 0x0014);
 +			timer.Start();
 +		}));
 +	}
@@ -1459,7 +1475,16 @@
  			{
 --- a/setup48/Kulinna.Toolkit.Setup/ExplorerRegistration.cs
 +++ b/setup48/Kulinna.Toolkit.Setup/ExplorerRegistration.cs
-@@ -99,7 +99,8 @@
+@@ -95,11 +95,17 @@
+ 		Set("Software\\Kulinna\\Toolkit\\Capabilities", "ApplicationDescription", "Dokumente mit Kulinna Toolkit öffnen und bearbeiten.");
+ 		Set("Software\\Kulinna\\Toolkit\\Capabilities", "ApplicationIcon", value2);
+ 		FileKinds.Kind[] all = FileKinds.All;
++		var toolkitClasses = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase)
++		{
++			"Applications\\Kulinna.Toolkit.exe"
++		};
++		foreach (FileKinds.Kind kind in all) toolkitClasses.Add(kind.ProgId);
+ 		foreach (FileKinds.Kind kind in all)
  		{
  			string text4 = "Software\\Classes\\" + kind.ProgId;
  			Set(text4, "", "Kulinna Toolkit · " + kind.Label);
@@ -1469,15 +1494,14 @@
  			Set(text4 + "\\shell\\open\\command", "", value);
  			if (kind.Native)
  			{
-@@ -112,14 +113,18 @@
+@@ -112,14 +118,17 @@
  				Set("Software\\Kulinna\\Toolkit\\Capabilities\\FileAssociations", text5, kind.ProgId);
  				using RegistryKey registryKey = Registry.CurrentUser.CreateSubKey("Software\\Classes\\" + text5 + "\\OpenWithProgids");
  				registryKey.SetValue(kind.ProgId, Array.Empty<byte>(), RegistryValueKind.None);
 +				using RegistryKey registryKey2 = Registry.ClassesRoot.OpenSubKey(text5);
 +				string? currentDefault = registryKey2?.GetValue("") as string;
-+				bool toolkitDefault = kind.Canonical != null &&
-+					(string.Equals(currentDefault, kind.LegacyProgId, StringComparison.OrdinalIgnoreCase) ||
-+					 string.Equals(currentDefault, "Applications\\Kulinna.Toolkit.exe", StringComparison.OrdinalIgnoreCase));
++				bool toolkitDefault = kind.Canonical != null && currentDefault != null && toolkitClasses.Contains(currentDefault) &&
++					!string.Equals(currentDefault, kind.ProgId, StringComparison.OrdinalIgnoreCase);
 +				if (toolkitDefault || (kind.Native && string.IsNullOrEmpty(currentDefault)))
 +				{
 +					Set("Software\\Classes\\" + text5, "", kind.ProgId);
@@ -1493,7 +1517,7 @@
  				}
  				using RegistryKey registryKey3 = Registry.ClassesRoot.OpenSubKey(text5 + "\\shellex\\{e357fccd-a995-4576-b01f-234630154e96}");
  				if (string.IsNullOrEmpty(registryKey3?.GetValue("") as string))
-@@ -156,9 +161,9 @@
+@@ -156,9 +165,9 @@
  			foreach (string text in extensions)
  			{
  				RemoveValue("Software\\Classes\\" + text + "\\OpenWithProgids", kind.ProgId);

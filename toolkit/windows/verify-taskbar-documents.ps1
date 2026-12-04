@@ -82,6 +82,10 @@ public static class ToolkitTaskbarProbe
     private static extern int GetWindowText(IntPtr window, StringBuilder text, int limit);
     [DllImport("user32.dll")]
     private static extern bool IsWindowVisible(IntPtr window);
+    [DllImport("user32.dll")]
+    public static extern bool IsIconic(IntPtr window);
+    [DllImport("user32.dll")]
+    public static extern bool ShowWindow(IntPtr window, int command);
     [DllImport("user32.dll", SetLastError = true)]
     private static extern IntPtr SendMessageTimeout(IntPtr window, uint message, IntPtr wparam, IntPtr lparam, uint flags, uint timeout, out IntPtr result);
 
@@ -132,7 +136,10 @@ if ($left.Top -ne $right.Top -or [Math]::Abs($left.Right - $right.Left) -gt 3 -o
 $window = $main.Handle
 Start-Sleep -Milliseconds 500
 $allPreviews = @([ToolkitTaskbarProbe]::Read($window) | Where-Object { !$_.Visible })
-$proxies = @($allPreviews | Where-Object { $_.Title -match 'Taskbar-(Probe-(First|Second)|Second-Window)' })
+$proxies = @($allPreviews | Where-Object {
+    $_.Title -match 'Taskbar-(Probe-(First|Second)|Second-Window)' -and
+    [ToolkitTaskbarProbe]::AppId($_.Handle) -eq 'Kulinna.Toolkit.text'
+})
 if ($proxies.Count -ne 3) { throw ('Expected three named preview HWNDs. Observed: ' + ($allPreviews.Title -join ', ')) }
 $firstPreview = $proxies | Where-Object { $_.Title -match 'Taskbar-Probe-First' }
 $secondPreview = $proxies | Where-Object { $_.Title -match 'Taskbar-Probe-Second' }
@@ -168,3 +175,36 @@ do {
 } while ((Get-Date) -lt $deadline)
 if ($remaining.Count -ne 0) { throw 'Closing the second document did not remove the corresponding native preview.' }
 Write-Host 'Two real Code windows share Kulinna.Toolkit.text and snap side by side. Write has its own AppID. Per-document previews render at live viewport height and support select and close.'
+
+$deadline = (Get-Date).AddSeconds(10)
+do {
+    $current = @([ToolkitTaskbarProbe]::Read($window))
+    $documents = $current | Where-Object { $_.Visible -and $_.Title.EndsWith('Documents | Kulinna Toolkit') }
+    $documentsProxies = @($current | Where-Object {
+        !$_.Visible -and ($_.Title -eq 'Documents' -or $_.Title -match 'Fenster [0-9]+ . (Code|Write)') -and
+        [ToolkitTaskbarProbe]::AppId($_.Handle) -eq 'Kulinna.Toolkit'
+    })
+    if ($documents -and $documentsProxies.Count -eq 4) { break }
+    Start-Sleep -Milliseconds 200
+} while ((Get-Date) -lt $deadline)
+if (!$documents -or $documentsProxies.Count -ne 4 -or !($documentsProxies.Title -contains 'Documents')) {
+    throw ('Expected Documents and three cross-workspace preview windows. Observed: ' + ($current.Title -join ', '))
+}
+$detachedLink = $documentsProxies | Where-Object { $_.Title.EndsWith('Taskbar-Second-Window.txt') }
+if (!$detachedLink) { throw 'Documents did not provide a link to the detached Code window.' }
+[ToolkitTaskbarProbe]::Message($detachedLink.Handle, 0x0326, 0, 0)
+$detachedPeek = [ToolkitTaskbarProbe]::Bounds($detachedLink.Handle)
+if (($detachedPeek.Right - $detachedPeek.Left) -lt (($right.Right - $right.Left) * .8)) {
+    throw 'The Documents-linked preview did not use the target window viewport.'
+}
+[void][ToolkitTaskbarProbe]::ShowWindow($detached.Handle, 6)
+if (![ToolkitTaskbarProbe]::IsIconic($detached.Handle)) { throw 'Fixture failed to minimize the detached Code window.' }
+[ToolkitTaskbarProbe]::Message($detachedLink.Handle, 0x0006, 1, 0)
+$deadline = (Get-Date).AddSeconds(3)
+do {
+    $highlight = [ToolkitTaskbarProbe]::Read($window) | Where-Object { $_.Visible -and $_.Title -eq 'Kulinna Toolkit Window Highlight' }
+    if (!$highlight) { Start-Sleep -Milliseconds 30 }
+} while (!$highlight -and (Get-Date) -lt $deadline)
+if ([ToolkitTaskbarProbe]::IsIconic($detached.Handle)) { throw 'Activating the Documents-linked preview did not restore the detached Code window.' }
+if (!$highlight) { throw 'The restored Code window did not show the pink highlight.' }
+Write-Host 'Documents exposes its own preview and mirrors of three real windows. The detached-window mirror uses the target viewport and restores and highlights its minimized window.'

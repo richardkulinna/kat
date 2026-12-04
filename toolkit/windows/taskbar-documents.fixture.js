@@ -30,6 +30,8 @@ window.addEventListener('DOMContentLoaded', () => {
             window.chrome.webview.postMessage({type:'kulinna.open', workspace:'text', split:true, placement:'right', view:'overview', instance:crypto.randomUUID()});
         } else {
             window.chrome.webview.postMessage({type:'kulinna.open', workspace:'writer', view:'overview', instance:crypto.randomUUID()});
+            await sleep(900);
+            window.chrome.webview.postMessage({type:'kulinna.detach-window', workspace:'home', main:true});
         }
     })().catch(error => { document.title = 'Toolkit taskbar fixture: ' + error.message; });
   }, 2400);

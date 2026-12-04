@@ -118,13 +118,16 @@ do {
     $App.Refresh()
     if ($App.HasExited) { throw 'Toolkit closed while preparing the document previews.' }
     $windows = @([ToolkitTaskbarProbe]::Read($Owner))
-    $main = $windows | Where-Object { $_.Visible -and $_.Handle -eq $Owner -and $_.Title -match '^Taskbar-Probe-Second' }
+    $main = $windows | Where-Object { $_.Visible -and $_.Title -match '^Taskbar-Probe-Second' }
     $detached = $windows | Where-Object { $_.Visible -and $_.Handle -ne $Owner -and $_.Title -match '^Taskbar-Second-Window' }
     $writer = $windows | Where-Object { $_.Visible -and $_.Handle -ne $Owner -and $_.Title.EndsWith('Write | Kulinna Toolkit') }
     if ($main -and $detached -and $writer) { break }
     Start-Sleep -Milliseconds 250
 } while ((Get-Date) -lt $deadline)
 if (!$main -or !$detached -or !$writer) { throw ('Expected two Code windows and one Write window. Observed: ' + ($windows.Title -join ', ')) }
+if ($main.Handle -eq $Owner -or $detached.Handle -eq $main.Handle -or $writer.Handle -eq $main.Handle) {
+    throw 'The Code and Write windows must remain separate from the original Documents window.'
+}
 if ([ToolkitTaskbarProbe]::AppId($main.Handle) -ne 'Kulinna.Toolkit.text' -or [ToolkitTaskbarProbe]::AppId($detached.Handle) -ne 'Kulinna.Toolkit.text' -or
     [ToolkitTaskbarProbe]::AppId($writer.Handle) -ne 'Kulinna.Toolkit.writer') {
     throw 'Windows Shell AppIDs did not match the two editor groups.'
@@ -180,7 +183,7 @@ Write-Host 'Two real Code windows share Kulinna.Toolkit.text and snap side by si
 $deadline = (Get-Date).AddSeconds(10)
 do {
     $current = @([ToolkitTaskbarProbe]::Read($window))
-    $documents = $current | Where-Object { $_.Visible -and $_.Title.EndsWith('Documents | Kulinna Toolkit') }
+    $documents = $current | Where-Object { $_.Visible -and $_.Handle -eq $Owner -and $_.Title -eq 'Documents | Kulinna Toolkit' }
     $documentsProxies = @($current | Where-Object {
         !$_.Visible -and ($_.Title -eq 'Documents' -or $_.Title -match 'Fenster [0-9]+ . (Code|Write)') -and
         [ToolkitTaskbarProbe]::AppId($_.Handle) -eq 'Kulinna.Toolkit'
@@ -188,7 +191,8 @@ do {
     if ($documents -and $documentsProxies.Count -eq 4) { break }
     Start-Sleep -Milliseconds 200
 } while ((Get-Date) -lt $deadline)
-if (!$documents -or $documentsProxies.Count -ne 4 -or !($documentsProxies.Title -contains 'Documents')) {
+if (!$documents -or [ToolkitTaskbarProbe]::AppId($documents.Handle) -ne 'Kulinna.Toolkit' -or
+    $documentsProxies.Count -ne 4 -or !($documentsProxies.Title -contains 'Documents')) {
     throw ('Expected Documents and three cross-workspace preview windows. Observed: ' + ($current.Title -join ', '))
 }
 $detachedLink = $documentsProxies | Where-Object { $_.Title.EndsWith('Taskbar-Second-Window.txt') }

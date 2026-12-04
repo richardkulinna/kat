@@ -1,0 +1,52 @@
+name: Verify focused native Toolkit windows
+on:
+  push:
+    branches: [toolkit/windows-taskbar-fixture-check]
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: windows-2025
+    timeout-minutes: 12
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: 8.0.419
+      - name: Fetch and verify the Explorer icon compiler
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          curl.exe --fail --max-time 60 --retry 2 --location --output zig.whl https://files.pythonhosted.org/packages/b9/6b/8ab0853a312108b4089747486366b824b5da89773cb56f661f9994de17db/ziglang-0.15.2-py3-none-win_amd64.whl
+          if ($LASTEXITCODE -ne 0 -or (Get-FileHash -LiteralPath zig.whl -Algorithm SHA256).Hash -ne 'ca80dc9c70dbdfdd9ee51d000de3501a95d33d9782ab9ab9b56f700484ebcd83') { throw 'Zig download failed SHA-256 verification.' }
+          python -m zipfile -e zig.whl toolchain
+          if ($LASTEXITCODE -ne 0) { throw 'Unable to open the pinned compiler archive.' }
+          $zig = (Resolve-Path toolchain/ziglang/zig.exe).Path
+          "ZIG_EXE=$zig" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Fetch and verify the pinned baseline, then build 0.29.4
+        id: build
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          curl.exe --fail --retry 2 --location --output toolkit/published.html https://tools.kulinna.art/toolkit/updates/v0.21.1/kulinna-toolkit.html
+          if ($LASTEXITCODE) { throw 'Baseline HTML download failed.' }
+          curl.exe --fail --retry 2 --location --output base-setup.exe https://tools.kulinna.art/toolkit/updates/v0.21.1/Kulinna-Toolkit-0.21.1-Setup-win-x64.exe
+          if ($LASTEXITCODE) { throw 'Baseline Setup download failed.' }
+          python toolkit/build-toolkit.py
+          if ($LASTEXITCODE) { throw 'Toolkit web build failed.' }
+          python toolkit/windows/build-native.py toolkit/kulinna-toolkit.html candidate --base-setup base-setup.exe --zig "$env:ZIG_EXE"
+          if ($LASTEXITCODE) { throw 'Toolkit Windows build failed.' }
+          Copy-Item toolkit/kulinna-toolkit.html candidate/kulinna-toolkit.html
+      - name: Verify native taskbar groups, previews and activation
+        shell: powershell
+        run: ./toolkit/windows/verify.ps1 -Setup candidate/Kulinna-Toolkit-0.29.4-Setup-win-x64.exe -AppHtml candidate/kulinna-toolkit.html -Version 0.29.4 -NativeV8 -TaskbarTabs
+      - name: Verify cold Documents and editor session opening
+        if: always() && steps.build.outcome == 'success'
+        shell: powershell
+        run: |
+          Expand-Archive -LiteralPath candidate/Kulinna-Toolkit-0.29.4-Portable-win-x64.zip -DestinationPath candidate-unpacked
+          ./toolkit/windows/verify-startup.ps1 -HostExe candidate-unpacked/Kulinna.Toolkit.exe

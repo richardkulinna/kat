@@ -7,7 +7,9 @@ param(
     [Parameter(ParameterSetName = 'Verify')]
     [string] $CompareBefore,
     [Parameter(ParameterSetName = 'Verify')]
-    [string[]] $RequireToolkitDefault = @()
+    [string[]] $RequireToolkitDefault = @(),
+    [Parameter(ParameterSetName = 'Verify')]
+    [switch] $RegistryOnly
 )
 $ErrorActionPreference = 'Stop'
 if ($env:OS -ne 'Windows_NT') {
@@ -166,7 +168,7 @@ try {
 
         $sample = Join-Path $fixtureDirectory "Datei$extension"
         [IO.File]::WriteAllBytes($sample, [byte[]](49, 50, 51, 10))
-        $shellIcon = Get-IconFile ([KulinnaShellFileAssociationProbe]::IconLocation($sample))
+        $shellIcon = if (-not $RegistryOnly) { Get-IconFile ([KulinnaShellFileAssociationProbe]::IconLocation($sample)) }
         $required = $RequireToolkitDefault -contains $extension
         $ownsSelection = $current.Effective -eq $owned -or
             (($current.Effective -eq 'Unknown' -or -not $current.Effective) -and
@@ -174,7 +176,7 @@ try {
         if ($required -and -not $ownsSelection) {
             throw "Explorer meldet für ${extension}: effektiv '$($current.Effective)', Klasse '$($current.ClassDefault)', Benutzerauswahl '$($current.UserChoice)', Symbol '$shellIcon'. Erwartet: '$owned'."
         }
-        if ($ownsSelection -and (-not $shellIcon -or
+        if (-not $RegistryOnly -and $ownsSelection -and (-not $shellIcon -or
             -not [string]::Equals($shellIcon, $registered, [StringComparison]::OrdinalIgnoreCase))) {
             throw "Explorer liefert für $extension '$shellIcon' statt '$registered'."
         }

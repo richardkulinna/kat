@@ -1287,30 +1287,13 @@
  					{
 --- a/setup48/Kulinna.Toolkit.Setup/InstallFiles.cs
 +++ b/setup48/Kulinna.Toolkit.Setup/InstallFiles.cs
-@@ -3,19 +3,52 @@
- using System.IO;
- using System.IO.Compression;
- using System.Linq;
-+using System.Runtime.InteropServices;
- using System.Security.Cryptography;
- using System.Text;
- using System.Text.RegularExpressions;
-+using Microsoft.Win32.SafeHandles;
- 
- namespace Kulinna.Toolkit.Setup;
+@@ -11,11 +11,42 @@
  
  internal static class InstallFiles
  {
 +	internal const string ExplorerIconHandler = "Kulinna.Toolkit.ExplorerIcons.dll";
 +
-+	[DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
-+	private static extern SafeFileHandle CreateFileW(string path, uint access, FileShare share,
-+		IntPtr security, FileMode creation, uint flags, IntPtr template);
 +
-+	[DllImport("kernel32.dll", ExactSpelling = true)]
-+	[return: MarshalAs(UnmanagedType.Bool)]
-+	private static extern bool SetFileInformationByHandle(SafeFileHandle file, int infoClass,
-+		ref uint flags, uint flagSize);
  	private static readonly HashSet<string> Expected = new HashSet<string>(StringComparer.Ordinal)
  	{
  		"Kulinna.Toolkit.exe", "Kulinna.Toolkit.exe.config", "Microsoft.Web.WebView2.Core.dll", "Microsoft.Web.WebView2.Wpf.dll", "runtimes/win-x64/native/WebView2Loader.dll", "Licenses/Microsoft.Web.WebView2.txt", "index.html", "Icons/kulinna-toolkit.ico", "Icons/dokumente.ico", "Icons/write.ico",
@@ -1324,24 +1307,31 @@
 +		{
 +			File.Delete(path);
 +		}
-+		catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
++		catch (Exception error) when (error is UnauthorizedAccessException ||
++			(error is IOException && (error.HResult & 0xffff) == 32))
 +		{
-+			// Explorer can still have the handler mapped after its registration is removed.
-+			// Delete the filename while preserving any open mappings until their process releases them.
-+			const uint deleteAccess = 0x10000;
-+			const uint openReparsePoint = 0x200000;
-+			const int fileDispositionInfoEx = 21;
-+			uint disposition = 0x1 | 0x2; // FILE_DISPOSITION_DELETE | FILE_DISPOSITION_POSIX_SEMANTICS
-+			using SafeFileHandle file = CreateFileW(path, deleteAccess, FileShare.ReadWrite | FileShare.Delete,
-+				IntPtr.Zero, FileMode.Open, openReparsePoint, IntPtr.Zero);
-+			if (file.IsInvalid || !SetFileInformationByHandle(file, fileDispositionInfoEx, ref disposition, sizeof(uint)))
-+				throw;
++			// Explorer can still have this single file mapped. The association has already been removed.
++			// A later install retries an old version directory that contains only the unregistered DLL.
++		}
++	}
++
++	private static void RemoveRetiredIconHandlers(string root)
++	{
++		foreach (string folder in Directory.EnumerateDirectories(root, "Version-*"))
++		{
++			if (!Regex.IsMatch(Path.GetFileName(folder), "^Version-\\d+\\.\\d+\\.\\d+-[0-9a-f]{16}(-Reparatur-[0-9a-f]{32})?$") ||
++				(File.GetAttributes(folder) & FileAttributes.ReparsePoint) != 0)
++				continue;
++			string[] remaining = Directory.GetFileSystemEntries(folder);
++			if (remaining.Length == 1 && string.Equals(Path.GetFileName(remaining[0]), ExplorerIconHandler, StringComparison.OrdinalIgnoreCase) &&
++				File.Exists(remaining[0]) && (File.GetAttributes(remaining[0]) & FileAttributes.ReparsePoint) == 0)
++				RemovePayload(folder);
 +		}
 +	}
  
  	internal static void RemovePayload(string directory)
  	{
-@@ -38,7 +71,8 @@
+@@ -38,7 +69,8 @@
  			{
  				if (File.Exists(path))
  				{
@@ -1351,6 +1341,14 @@
  				}
  				while (directoryInfo.FullName.Length > directory.Length && directoryInfo.Exists && directoryInfo.GetFileSystemInfos().Length == 0)
  				{
+@@ -118,6 +150,7 @@
+ 			}
+ 		}
+ 		Directory.CreateDirectory(root);
++		RemoveRetiredIconHandlers(root);
+ 		string text2 = "Version-" + version.ToString(3) + "-" + text;
+ 		string text3 = Path.Combine(root, text2);
+ 		if (Matches(text3, zipArchive))
 --- a/host48/Kulinna.Toolkit.Host/TaskbarIdentity.cs
 +++ b/host48/Kulinna.Toolkit.Host/TaskbarIdentity.cs
 @@ -1,10 +1,22 @@

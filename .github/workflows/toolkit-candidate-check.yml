@@ -58,10 +58,13 @@ jobs:
           }
           Get-MpComputerStatus | Select-Object RealTimeProtectionEnabled,AMEngineVersion,AntivirusSignatureVersion,AntivirusSignatureLastUpdated | Format-List
           $setup = (Resolve-Path candidate/Kulinna-Toolkit-0.29.4-Setup-win-x64.exe).Path
-          Set-Content -LiteralPath $setup -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3`r`nHostUrl=https://tools.kulinna.art/toolkit/updates/v0.29.4/Kulinna-Toolkit-0.29.4-Setup-win-x64.exe"
-          Get-AuthenticodeSignature -LiteralPath $setup | Select-Object Status,StatusMessage | Format-List
           $before = (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash
-          & $mp -Scan -ScanType 3 -File "$setup"
+          $download = Join-Path $env:RUNNER_TEMP (Split-Path -Leaf $setup)
+          Copy-Item -LiteralPath $setup -Destination $download
+          Set-Content -LiteralPath $download -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3`r`nHostUrl=https://tools.kulinna.art/toolkit/updates/v0.29.4/Kulinna-Toolkit-0.29.4-Setup-win-x64.exe"
+          if ((Get-FileHash -LiteralPath $download -Algorithm SHA256).Hash -ne $before) { throw 'The internet-zone scan copy differs from the native build.' }
+          Get-AuthenticodeSignature -LiteralPath $download | Select-Object Status,StatusMessage | Format-List
+          & $mp -Scan -ScanType 3 -File "$download"
           if ($LASTEXITCODE -ne 0) { throw 'Microsoft Defender flagged the setup or could not scan it.' }
           Expand-Archive -LiteralPath candidate/Kulinna-Toolkit-0.29.4-Portable-win-x64.zip -DestinationPath candidate-unpacked
           $unpacked = (Resolve-Path candidate-unpacked).Path

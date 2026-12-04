@@ -192,11 +192,14 @@ def load_file_icons():
     return content
 
 
-def rebuild_portable(source, html, version, replacement_host=None, invoice_icon=None, file_icons=None):
+def rebuild_portable(source, html, version, replacement_host=None, invoice_icon=None, file_icons=None,
+                     explorer_icon_handler=None):
     output = io.BytesIO()
     additional = dict(file_icons or {})
     if invoice_icon is not None:
         additional["Icons/invoice.ico"] = invoice_icon
+    if explorer_icon_handler is not None:
+        additional["Kulinna.Toolkit.ExplorerIcons.dll"] = explorer_icon_handler
     with ZipFile(io.BytesIO(source)) as archive, ZipFile(output, "w", ZIP_DEFLATED, compresslevel=9) as out:
         for member in archive.infolist():
             if member.filename in additional:
@@ -220,7 +223,7 @@ def rebuild_portable(source, html, version, replacement_host=None, invoice_icon=
         if checked.testzip() or checked.read("index.html") != html:
             raise ValueError("The packaged Toolkit HTML failed ZIP integrity verification.")
         if any(checked.read(name) != image for name, image in additional.items()):
-            raise ValueError("The packaged file icon assets failed ZIP integrity verification.")
+            raise ValueError("The packaged Explorer assets failed ZIP integrity verification.")
     return output.getvalue()
 
 

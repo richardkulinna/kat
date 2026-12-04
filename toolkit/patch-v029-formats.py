@@ -68,13 +68,17 @@ def apply(header, bundle):
         ('formats:{kulinnapdf:{', 'formats:{kpdf:{'),
         ('r.format==="kulinnapdf"', 'r.format==="kpdf"'),
         ('U.name+" "+U.revision,"kulinnastandard","application/json"', 'U.name+" "+U.revision,"kstd","application/json"'),
+        ('function Bnt(){return wi.map(t=>({id:t.id,title:t.name,dirty:t.dirty,',
+         'function Bnt(){return wi.map(t=>({id:t.id,title:t.name,filename:yK(t),dirty:t.dirty,'),
+        ('return{id:r.id,workspace:e,title:r.title,active:r.active!==!1,dirty:!!r.dirty,owner:nb,',
+         'return{id:r.id,workspace:e,title:r.title,filename:r.filename,active:r.active!==!1,dirty:!!r.dirty,owner:nb,'),
         ('function fileRow(L,V,Q,X){return toolkitWorkspaceFileRow(M(L,"",Q,X),V)}',
          '''function fileRow(L,V,Q,X,file) {
   const row=toolkitWorkspaceFileRow(M(L,"",Q,X),V);
   toolkitOverviewDocumentVisual(row,{workspace:d,...file});
   return row;
 }'''),
-        ('"file-text",()=>Fm(_,t,n));', '"file-text",()=>Fm(_,t,n),{..._,filename:location?.filename??_.filename});'),
+        ('"file-text",()=>Fm(_,t,n));', '"file-text",()=>Fm(_,t,n),{..._,filename:_.filename??location?.filename});'),
         ('fileRow(_.title,sessionMetadata(_),"history",()=>P(_))',
          'fileRow(_.title,sessionMetadata(_),"history",()=>P(_),{..._,snapshotId:_.id})'),
         ('fileRow(_.title,archiveMetadata(_),"archive",()=>T(_))',

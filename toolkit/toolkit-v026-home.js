@@ -421,7 +421,8 @@ let toolkitHomeNameCanvas;
 
 function toolkitHomeName(record, archive) {
   const ext = toolkitHomeExtensions[record.workspace];
-  if (record.filename) return record.filename;
+  const filename = toolkitRecordedDocumentFilename(record);
+  if (filename) return filename;
   if (!ext || archive || record.workspace === "text" && /\.[\w-]{1,14}$/u.test(record.title)) return record.title;
   return record.title + "." + ext;
 }
@@ -507,16 +508,21 @@ function toolkitHomePopulateFile(row, main, record, {archive, actions, status}) 
     });
   }
   toolkitHomeFileLocation(record).then(location => {
-    if (!location?.path || !row.isConnected) return;
-    const filename = location.filename;
+    if (!location || !row.isConnected) return;
+    const recorded = toolkitRecordedDocumentFilename(record);
+    const locationName = toolkitRecordedDocumentFilename({...location, workspace: record.workspace});
+    const matchingRemoteName = locationName?.replace(/\.[^.]+$/u, "") === record.title;
+    const filename = recorded || (matchingRemoteName || !record.nativeWindow ? locationName : null);
     const name = main.querySelector(".toolkit-home-filename");
     if (filename && name && name.dataset.filename !== filename) {
       name.dataset.filename = filename;
       name.title = filename;
       main.setAttribute("aria-label", "Öffnen · " + filename);
+      toolkitSetDocumentBadge(main.querySelector(".toolkit-document-visual"), filename);
       toolkitHomeFitNames();
     }
     const fullPath = location.path;
+    if (!fullPath) return;
     const directory = fullPath.replace(/[/\\][^/\\]+$/u, "") || fullPath;
     path.textContent = directory;
     path.title = fullPath;

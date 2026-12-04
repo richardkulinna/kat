@@ -15,7 +15,7 @@ else:
 if hashlib.sha256(original_bytes).hexdigest() != expected_hash:
     raise ValueError("The Toolkit 0.21.1 baseline does not match its published SHA-256.")
 original = original_bytes.decode("utf-8")
-version = "0.29.2"
+version = "0.29.4"
 start = original.index("<script>") + len("<script>")
 end = original.index("</script>", start)
 header = original[:start]
@@ -342,6 +342,6 @@ for module_name in patches:
 home_visual_anchor = "toolkitHomePopulateFile(G,Y,U,{archive:ne,actions,status:z});"
 if "home" in patches:
     patch(home_visual_anchor, home_visual_anchor + "toolkitHomeDocumentVisual(Y,U,ne);")
-(root / "kulinna-toolkit.html").write_text(header + bundle + tail)
+(root / "kulinna-toolkit.html").write_text(header + bundle + tail, encoding="utf-8", newline="\n")
 if os.environ.get("KULINNA_BUILD_CHECK"):
-    (root / "updated-bundle.js").write_text(bundle)
+    (root / "updated-bundle.js").write_text(bundle, encoding="utf-8", newline="\n")

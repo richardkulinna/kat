@@ -5,10 +5,24 @@ const toolkitDocumentMedia = {
 };
 const toolkitTextPreview = /^(?:txt|md|markdown|log|ini|tex|latex|json|xml|html?|css|js|jsx|ts|tsx|py|sql|ya?ml|bib(?:tex)?|ris|url|webloc)$/u;
 const toolkitOfficePreview = /^(?:odt|odp|xlsx|docm|dotx|dotm)$/u;
+const toolkitMarkdownFormat = /^(?:\.?md|\.?markdown|text\/markdown)(?:;.*)?$/iu;
 const toolkitPreviewLimit = 32 * 1024 * 1024;
 
 function toolkitPreviewExtension(name) {
   return String(name ?? "").split(".").at(-1).toLowerCase();
+}
+
+function toolkitRecordedDocumentFilename(record) {
+  const pathName = typeof record.path === "string" ? record.path.split(/[/\\]/u).at(-1) : null;
+  const filename = record.filename || record.blob?.name || pathName;
+  if (record.workspace !== "text") return filename;
+
+  const name = filename || record.title;
+  if (name && /\.[^./\\]+$/u.test(name)) return name;
+  if (name && (toolkitMarkdownFormat.test(record.format ?? "") ||
+    toolkitMarkdownFormat.test(record.blob?.type ?? "") ||
+    record.mode === "markdown" && record.named !== true)) return name + ".md";
+  return filename;
 }
 
 function toolkitPreviewLocalNames(xml, names) {
@@ -167,7 +181,16 @@ function toolkitDocumentPreviewSurface(filename, oldGlyph, full = false) {
   const badge = toolkitFileBadge(filename) || oldGlyph || kv("file");
   badge.classList.add("toolkit-document-badge");
   frame.append(content, badge);
-  return {frame, content, badge};
+  return {frame, content};
+}
+
+function toolkitSetDocumentBadge(frame, filename) {
+  const current = frame?.querySelector(".toolkit-document-badge");
+  const format = toolkitFileFormat(filename);
+  if (!current || !format || current.dataset.fileExtension === format.extension) return;
+  const badge = toolkitFileBadge(filename);
+  badge.classList.add("toolkit-document-badge");
+  current.replaceWith(badge);
 }
 
 let toolkitDocumentPreviewObserver;
@@ -221,26 +244,22 @@ function toolkitQueueDocumentPreview(frame, content, render) {
 }
 
 function toolkitCompactDocumentVisual(main, record, filename, original, readBlob) {
-  const {frame, content, badge} = toolkitDocumentPreviewSurface(filename, original?.cloneNode(true));
+  const {frame, content} = toolkitDocumentPreviewSurface(filename, original?.cloneNode(true));
   original?.replaceWith(frame);
   if (!original) main.prepend(frame);
   // A different native window can supply its file type, but its unsaved bytes stay in that window.
-  if ((record.nativeWindow && !record.blob) || record.exists === false) return;
+  if ((record.nativeWindow && !record.blob) || record.exists === false) return frame;
   toolkitQueueDocumentPreview(frame, content, async signal => {
     const blob = record.blob ?? await readBlob?.();
     signal.throwIfAborted();
     if (!(blob instanceof Blob) || !frame.isConnected) return;
-    const filenameForPreview = record.filename || blob.name || filename;
-    const format = toolkitFileFormat(filenameForPreview);
-    if (format && badge.dataset.fileExtension !== format.extension) {
-      const actualBadge = toolkitFileBadge(filenameForPreview);
-      actualBadge.classList.add("toolkit-document-badge");
-      badge.replaceWith(actualBadge);
-    }
+    const filenameForPreview = toolkitRecordedDocumentFilename({...record, blob}) || filename;
+    toolkitSetDocumentBadge(frame, filenameForPreview);
     if (await toolkitRenderDocumentPreview({...record, filename:filenameForPreview, blob}, content, signal, true)) {
       frame.dataset.preview = "ready";
     }
   });
+  return frame;
 }
 
 function toolkitHomeDocumentVisual(main, record, archive) {
@@ -248,11 +267,12 @@ function toolkitHomeDocumentVisual(main, record, archive) {
     () => Ls[record.workspace]?.documentFile?.(record.id));
 }
 
-async function toolkitOverviewSnapshotFile(record) {
-  const {data} = await Br("decks", record.snapshotId) ?? {};
+async function toolkitOverviewSnapshotFile(record, snapshot) {
+  const {data} = await (snapshot ?? Br("decks", record.snapshotId)) ?? {};
   if (data instanceof Blob) return data;
   if (record.workspace === "text" && typeof data?.text === "string") {
-    return new File([data.text], data.name || toolkitHomeName(record), {type: "text/plain"});
+    const filename = toolkitHomeName({...record, ...data, filename: data.name || record.filename});
+    return new File([data.text], filename, {type: "text/plain"});
   }
   if (record.workspace === "pdf" && data?.file instanceof Blob) return data.file;
   return null;
@@ -260,6 +280,15 @@ async function toolkitOverviewSnapshotFile(record) {
 
 function toolkitOverviewDocumentVisual(row, record) {
   const main = row.firstElementChild;
-  toolkitCompactDocumentVisual(main, record, toolkitHomeName(record), main.querySelector(":scope > svg"),
-    () => record.snapshotId ? toolkitOverviewSnapshotFile(record) : Ls[record.workspace]?.documentFile?.(record.id));
+  const snapshot = record.snapshotId && record.workspace === "text"
+    ? Br("decks", record.snapshotId).catch(() => undefined)
+    : null;
+  const frame = toolkitCompactDocumentVisual(main, record, toolkitHomeName(record), main.querySelector(":scope > svg"),
+    () => record.snapshotId ? toolkitOverviewSnapshotFile(record, snapshot) : Ls[record.workspace]?.documentFile?.(record.id));
+  snapshot?.then(entry => {
+    if (!frame.isConnected || !entry?.data) return;
+    const data = entry.data;
+    const source = data instanceof Blob ? {...record, blob: data} : {...record, ...data, filename: data.name || record.filename};
+    toolkitSetDocumentBadge(frame, toolkitRecordedDocumentFilename(source));
+  });
 }

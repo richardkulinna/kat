@@ -191,7 +191,10 @@ if ($ProbePhase -eq 'Shared') { $fixtures['.markdown'] = 'md' }
 if ($ProbePhase -eq 'Shared') {
     $fixtures['.txt'] = 'txt'; $fixtures['.js'] = 'js'; $fixtures['.pdf'] = 'pdf'; $fixtures['.csv'] = 'csv'
 }
-$directory = Join-Path $env:RUNNER_TEMP ('Kulinna-Shared-Icons-' + [guid]::NewGuid().ToString('N'))
+$specimenRoot = [Environment]::GetFolderPath('MyDocuments')
+if (-not $specimenRoot -or -not (Test-Path -LiteralPath $specimenRoot -PathType Container)) { $specimenRoot = $env:GITHUB_WORKSPACE }
+$directory = Join-Path $specimenRoot ('Kulinna-Shared-Icons-' + [guid]::NewGuid().ToString('N'))
+Write-Host "Testing real files under $specimenRoot."
 New-Item -ItemType Directory -Path $directory | Out-Null
 try {
     $shellFailures = @()

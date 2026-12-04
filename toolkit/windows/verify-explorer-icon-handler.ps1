@@ -2,7 +2,7 @@
 param(
     [Parameter(Mandatory = $true, ParameterSetName = 'Install')] [string] $Setup,
     [Parameter(Mandatory = $true, ParameterSetName = 'Probe')] [string] $Installed,
-    [Parameter(Mandatory = $true, ParameterSetName = 'Probe')] [ValidateSet('Canonical', 'Shared', 'DirectExtension')] [string] $ProbePhase
+    [Parameter(Mandatory = $true, ParameterSetName = 'Probe')] [ValidateSet('Canonical', 'Shared')] [string] $ProbePhase
 )
 $ErrorActionPreference = 'Stop'
 if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted') {
@@ -12,6 +12,21 @@ if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hoste
 function Set-ClassDefault([string] $Extension, [string] $ProgId) {
     $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey("Software\Classes\$Extension")
     try { $key.SetValue('', $ProgId) } finally { $key.Dispose() }
+}
+
+function Set-ExtensionIcon([string] $Extension, [string] $Icon) {
+    $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey("Software\Classes\$Extension\DefaultIcon")
+    try { $key.SetValue('', $Icon) } finally { $key.Dispose() }
+}
+
+function Get-ExtensionIcon([string] $Extension) {
+    $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey("Software\Classes\$Extension\DefaultIcon")
+    if ($key) { try { $key.GetValue('') } finally { $key.Dispose() } }
+}
+
+function Get-UserChoice([string] $Extension) {
+    $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey("Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\$Extension\UserChoice")
+    if ($key) { try { $key.GetValue('ProgId') } finally { $key.Dispose() } }
 }
 
 if ($PSCmdlet.ParameterSetName -eq 'Install') {
@@ -29,10 +44,24 @@ if ($PSCmdlet.ParameterSetName -eq 'Install') {
 
     Set-ClassDefault '.md' 'Kulinna.Toolkit.File.txt'
     Set-ClassDefault '.markdown' 'Kulinna.Toolkit.text.Import'
+    Set-ClassDefault '.txt' 'Kulinna.Toolkit.text.Import'
+    Set-ClassDefault '.js' 'Kulinna.Toolkit.text.Import'
+    Set-ClassDefault '.csv' 'Applications\Kulinna.Toolkit.exe'
+    Set-ClassDefault '.pdf' 'Applications\Kulinna.Toolkit.exe'
     Set-ClassDefault '.docx' 'Fixture.DifferentOfficeApp'
+    Set-ExtensionIcon '.docx' 'FixtureOffice.exe,0'
+    $pdfChoice = Get-UserChoice '.pdf'
+    $pdfIcon = Get-ExtensionIcon '.pdf'
     $snapshot = Join-Path $env:RUNNER_TEMP 'kulinna-explorer-before.json'
     & (Join-Path $PSScriptRoot 'verify-file-associations.ps1') -RecordBefore $snapshot
     $registration.GetMethod('Install', $flags).Invoke($null, @($installed, $version)) | Out-Null
+    if ((Get-ExtensionIcon '.docx') -ne 'FixtureOffice.exe,0') { throw 'Setup replaced an icon owned by a different application.' }
+    if ($pdfChoice -and $pdfChoice -notlike 'Kulinna.Toolkit.*' -and $pdfChoice -ne 'Applications\Kulinna.Toolkit.exe') {
+        if ((Get-UserChoice '.pdf') -ne $pdfChoice -or (Get-ExtensionIcon '.pdf') -ne $pdfIcon) {
+            throw 'Setup applied a Toolkit icon over the explicit PDF choice.'
+        }
+        Write-Host "The explicit PDF choice $pdfChoice and its icon were preserved."
+    }
     $env:KULINNA_SHELL_TEST = Join-Path $PSScriptRoot 'verify-file-associations.ps1'
     $env:KULINNA_SHELL_SNAPSHOT = $snapshot
     $powershell = Join-Path $PSHOME 'powershell.exe'
@@ -42,14 +71,6 @@ if ($PSCmdlet.ParameterSetName -eq 'Install') {
     $migrationFailed = $LASTEXITCODE -ne 0
     & $powershell -NoProfile -NonInteractive -Sta -File $PSCommandPath -Installed $installed -ProbePhase Canonical
     $canonicalFailed = $LASTEXITCODE -ne 0
-    $extensionIcon = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\Classes\.md\DefaultIcon')
-    try {
-        $extensionIcon.SetValue('', (Join-Path $installed 'Icons\Files\md.ico'))
-        & $powershell -NoProfile -NonInteractive -Sta -File $PSCommandPath -Installed $installed -ProbePhase DirectExtension
-    } finally {
-        $extensionIcon.Dispose()
-        [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKeyTree('Software\Classes\.md\DefaultIcon', $false)
-    }
 
     # Force the old class through supported per-user class registrations. A real Windows
     # UserChoice is hash-protected and remains the responsibility of Windows Settings.
@@ -61,6 +82,12 @@ if ($PSCmdlet.ParameterSetName -eq 'Install') {
     Set-ClassDefault '.csv' 'Applications\Kulinna.Toolkit.exe'
     & $powershell -NoProfile -NonInteractive -Sta -File $PSCommandPath -Installed $installed -ProbePhase Shared
     $sharedFailed = $LASTEXITCODE -ne 0
+    Set-ClassDefault '.js' 'Fixture.DifferentCodeApp'
+    Set-ExtensionIcon '.csv' 'FixtureCSV.exe,0'
+    $registration.GetMethod('Install', $flags).Invoke($null, @($installed, $version)) | Out-Null
+    if ((Get-ExtensionIcon '.js') -or (Get-ExtensionIcon '.csv') -ne 'FixtureCSV.exe,0') {
+        throw 'Setup did not remove only its own stale extension icon after the default changed.'
+    }
     Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
@@ -80,6 +107,10 @@ public static class KulinnaLoadedIconFixture
         $registration.GetMethod('Uninstall', $flags).Invoke($null, @()) | Out-Null
         $classId = '{239DBF2D-6604-4C0F-BFA2-97F925E9D416}'
         if (Test-Path -LiteralPath "HKCU:\Software\Classes\CLSID\$classId") { throw 'Uninstall left the Explorer handler registered.' }
+        if ((Get-ExtensionIcon '.md') -or (Get-ExtensionIcon '.docx') -ne 'FixtureOffice.exe,0' -or
+            (Get-ExtensionIcon '.csv') -ne 'FixtureCSV.exe,0') {
+            throw 'Uninstall removed the wrong extension icon.'
+        }
         if ((Get-ChildItem -LiteralPath $installed -ErrorAction SilentlyContinue | Where-Object Name -ne 'Kulinna.Toolkit.ExplorerIcons.dll')) {
             throw 'Uninstall left unrelated files in the old Toolkit payload.'
         }
@@ -202,7 +233,9 @@ try {
     $known = Join-Path $Installed 'Icons\Files\md.ico'
     Copy-Item -LiteralPath $known -Destination $directIcon
     $name = Join-Path $env:RUNNER_TEMP ("Kulinna-$ProbePhase-known.png")
-    Write-Host "Known .ico file error is $([KulinnaExplorerIconFixture]::RenderedIconDistance($directIcon, $known, $name))."
+    $knownDistance = [KulinnaExplorerIconFixture]::RenderedIconDistance($directIcon, $known, $name)
+    if ($knownDistance -gt 10) { throw "The Windows .ico control did not match (RGB difference $knownDistance)." }
+    Write-Host "Known .ico file matches (RGB difference $knownDistance)."
     foreach ($extension in $fixtures.Keys) {
         $sample = Join-Path $directory ('Example' + $extension)
         [IO.File]::WriteAllText($sample, 'Example')
@@ -212,6 +245,12 @@ try {
             $handler = [KulinnaExplorerIconFixture]::HandlerIconLocation($sample)
             if ($handler -ne $target) { throw "Toolkit extraction for $extension returned '$handler' instead of '$target'." }
             Write-Host "The registered COM provider returned $($fixtures[$extension]).ico for $extension."
+        }
+        $choice = Get-UserChoice $extension
+        if ($choice -and $choice -notlike 'Kulinna.Toolkit.*' -and $choice -ne 'Applications\Kulinna.Toolkit.exe') {
+            if ($extension -ne '.pdf') { throw "The fixture runner has an explicit foreign choice for $extension." }
+            Write-Host "Shell custom-icon probe left the explicit $choice choice for $extension alone."
+            continue
         }
         $diagnostic = Join-Path $env:RUNNER_TEMP ("Kulinna-$ProbePhase-$($fixtures[$extension]).png")
         $distance = [KulinnaExplorerIconFixture]::RenderedIconDistance($sample, $target, $diagnostic)

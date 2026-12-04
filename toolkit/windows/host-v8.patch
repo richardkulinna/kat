@@ -1489,26 +1489,106 @@
  			{
 --- a/setup48/Kulinna.Toolkit.Setup/ExplorerRegistration.cs
 +++ b/setup48/Kulinna.Toolkit.Setup/ExplorerRegistration.cs
-@@ -95,11 +95,17 @@
+@@ -1,4 +1,5 @@
+ using System;
++using System.Collections.Generic;
+ using System.IO;
+ using System.Reflection;
+ using System.Runtime.InteropServices;
+@@ -22,6 +23,10 @@
+ 
+ 	private const string ClassId = "{801F24F6-FDA1-4394-9D25-1829835BE04A}";
+ 
++	private const string IconClassId = "{239DBF2D-6604-4C0F-BFA2-97F925E9D416}";
++
++	private const string IconHandler = "\\shellex\\IconHandler";
++
+ 	internal static readonly string Root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Kulinna Toolkit");
+ 
+ 	[DllImport("shell32.dll")]
+@@ -49,14 +54,53 @@
+ 
+ 	private static void Refresh()
+ 	{
+-		SHChangeNotify(134217728u, 0u, IntPtr.Zero, IntPtr.Zero);
++		// SHCNE_ASSOCCHANGED notifies the Shell about the ProgIDs and cached icons.
++		SHChangeNotify(0x08000000, 0x2000, IntPtr.Zero, IntPtr.Zero);
++	}
++
++	private static string StaticIcon(string directory, string relativeIcon)
++	{
++		string path = Path.Combine(directory, "Icons", relativeIcon.Replace('/', Path.DirectorySeparatorChar) + ".ico");
++		return "\"" + path + "\",0";
++	}
++
++	private static HashSet<string> ResolveDynamicIconClasses(FileKinds.Kind[] all, HashSet<string> owned)
++	{
++		var dynamicClasses = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { App };
++		foreach (FileKinds.Kind kind in all)
++		{
++			if (kind.Canonical == null)
++			{
++				dynamicClasses.Add(kind.ProgId);
++				continue;
++			}
++			foreach (string extension in kind.Extensions)
++			{
++				// An older Toolkit association chosen in Windows Settings can outlive our class migration.
++				using RegistryKey choice = Registry.CurrentUser.OpenSubKey(
++					"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\" + extension + "\\UserChoice");
++				string? selected = choice?.GetValue("ProgId") as string;
++				if (selected != null && owned.Contains(selected) && !string.Equals(selected, kind.ProgId, StringComparison.OrdinalIgnoreCase))
++					dynamicClasses.Add(selected);
++			}
++		}
++		return dynamicClasses;
++	}
++
++	private static void SetClassIcon(string key, string staticIcon, bool fileSpecific)
++	{
++		if (fileSpecific)
++			Set(key + IconHandler, "", IconClassId);
++		else
++			RemoveValue(key + IconHandler, "", IconClassId);
++		Set(key + "\\DefaultIcon", "", fileSpecific ? "%1" : staticIcon);
+ 	}
+ 
+ 	internal static void Install(string directory, Version version)
+ 	{
+ 		string text = Path.Combine(directory, "Kulinna.Toolkit.exe");
+ 		string value = "\"" + text + "\" --open \"%1\"";
+-		string value2 = Path.Combine(directory, "Icons", "kulinna-toolkit.ico");
++		string value2 = StaticIcon(directory, "kulinna-toolkit");
+ 		string text2 = Path.Combine(Root, "Uninstall.exe");
+ 		string location = Assembly.GetExecutingAssembly().Location;
+ 		if (!string.Equals(location, text2, StringComparison.OrdinalIgnoreCase))
+@@ -90,16 +134,23 @@
+ 		Set("Software\\Classes\\CLSID\\{801F24F6-FDA1-4394-9D25-1829835BE04A}\\InprocServer32", "CodeBase", new Uri(text).AbsoluteUri);
+ 		Set("Software\\Classes\\Applications\\Kulinna.Toolkit.exe", "FriendlyAppName", "Kulinna Toolkit");
+ 		Set("Software\\Classes\\Applications\\Kulinna.Toolkit.exe\\shell\\open\\command", "", value);
+-		Set("Software\\Classes\\Applications\\Kulinna.Toolkit.exe\\DefaultIcon", "", value2);
++		string iconServer = Classes + "CLSID\\" + IconClassId + "\\InprocServer32";
++		Set(iconServer, "", Path.Combine(directory, InstallFiles.ExplorerIconHandler));
++		Set(iconServer, "ThreadingModel", "Apartment");
++		SetClassIcon(Classes + App, value2, fileSpecific: true);
+ 		Set("Software\\Kulinna\\Toolkit\\Capabilities", "ApplicationName", "Kulinna Toolkit");
  		Set("Software\\Kulinna\\Toolkit\\Capabilities", "ApplicationDescription", "Dokumente mit Kulinna Toolkit öffnen und bearbeiten.");
  		Set("Software\\Kulinna\\Toolkit\\Capabilities", "ApplicationIcon", value2);
  		FileKinds.Kind[] all = FileKinds.All;
-+		var toolkitClasses = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase)
-+		{
-+			"Applications\\Kulinna.Toolkit.exe"
-+		};
++		var toolkitClasses = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { App };
 +		foreach (FileKinds.Kind kind in all) toolkitClasses.Add(kind.ProgId);
++		HashSet<string> dynamicIconClasses = ResolveDynamicIconClasses(all, toolkitClasses);
  		foreach (FileKinds.Kind kind in all)
  		{
  			string text4 = "Software\\Classes\\" + kind.ProgId;
  			Set(text4, "", "Kulinna Toolkit · " + kind.Label);
 -			Set(text4 + "\\DefaultIcon", "", Path.Combine(directory, "Icons", kind.Icon + ".ico"));
-+			Set(text4 + "\\DefaultIcon", "", Path.Combine(directory, "Icons", kind.Icon.Replace('/', Path.DirectorySeparatorChar) + ".ico"));
++			SetClassIcon(text4, StaticIcon(directory, kind.Icon), dynamicIconClasses.Contains(kind.ProgId));
 +			Set(text4, "AppUserModelID", kind.Area == "home" ? "Kulinna.Toolkit" : "Kulinna.Toolkit." + kind.Area);
  			Set(text4 + "\\shell\\open\\command", "", value);
  			if (kind.Native)
  			{
-@@ -112,14 +118,17 @@
+@@ -112,14 +163,17 @@
  				Set("Software\\Kulinna\\Toolkit\\Capabilities\\FileAssociations", text5, kind.ProgId);
  				using RegistryKey registryKey = Registry.CurrentUser.CreateSubKey("Software\\Classes\\" + text5 + "\\OpenWithProgids");
  				registryKey.SetValue(kind.ProgId, Array.Empty<byte>(), RegistryValueKind.None);
@@ -1531,7 +1611,7 @@
  				}
  				using RegistryKey registryKey3 = Registry.ClassesRoot.OpenSubKey(text5 + "\\shellex\\{e357fccd-a995-4576-b01f-234630154e96}");
  				if (string.IsNullOrEmpty(registryKey3?.GetValue("") as string))
-@@ -156,9 +165,9 @@
+@@ -156,15 +210,16 @@
  			foreach (string text in extensions)
  			{
  				RemoveValue("Software\\Classes\\" + text + "\\OpenWithProgids", kind.ProgId);
@@ -1542,6 +1622,79 @@
  					RemoveValue("Software\\Classes\\" + text + "\\shellex\\{e357fccd-a995-4576-b01f-234630154e96}", "", "{801F24F6-FDA1-4394-9D25-1829835BE04A}");
  				}
  			}
+ 			RemoveTree("Software\\Classes\\" + kind.ProgId);
+ 		}
+-		RemoveTree("Software\\Classes\\Applications\\Kulinna.Toolkit.exe");
++		RemoveTree(Classes + App);
++		RemoveTree(Classes + "CLSID\\" + IconClassId);
+ 		RemoveTree("Software\\Classes\\CLSID\\{801F24F6-FDA1-4394-9D25-1829835BE04A}");
+ 		RemoveValue("Software\\RegisteredApplications", "Kulinna Toolkit", "Software\\Kulinna\\Toolkit\\Capabilities");
+ 		RemoveTree("Software\\Kulinna\\Toolkit\\Capabilities");
+--- a/setup48/Kulinna.Toolkit.Setup/InstallFiles.cs
++++ b/setup48/Kulinna.Toolkit.Setup/InstallFiles.cs
+@@ -3,19 +3,52 @@
+ using System.IO;
+ using System.IO.Compression;
+ using System.Linq;
++using System.Runtime.InteropServices;
+ using System.Security.Cryptography;
+ using System.Text;
+ using System.Text.RegularExpressions;
++using Microsoft.Win32.SafeHandles;
+ 
+ namespace Kulinna.Toolkit.Setup;
+ 
+ internal static class InstallFiles
+ {
++	internal const string ExplorerIconHandler = "Kulinna.Toolkit.ExplorerIcons.dll";
++
++	[DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
++	private static extern SafeFileHandle CreateFileW(string path, uint access, FileShare share,
++		IntPtr security, FileMode creation, uint flags, IntPtr template);
++
++	[DllImport("kernel32.dll", ExactSpelling = true)]
++	[return: MarshalAs(UnmanagedType.Bool)]
++	private static extern bool SetFileInformationByHandle(SafeFileHandle file, int infoClass,
++		ref uint flags, uint flagSize);
+ 	private static readonly HashSet<string> Expected = new HashSet<string>(StringComparer.Ordinal)
+ 	{
+ 		"Kulinna.Toolkit.exe", "Kulinna.Toolkit.exe.config", "Microsoft.Web.WebView2.Core.dll", "Microsoft.Web.WebView2.Wpf.dll", "runtimes/win-x64/native/WebView2Loader.dll", "Licenses/Microsoft.Web.WebView2.txt", "index.html", "Icons/kulinna-toolkit.ico", "Icons/dokumente.ico", "Icons/write.ico",
+ 		"Icons/present.ico", "Icons/data.ico", "Icons/design.ico", "Icons/motion.ico", "Icons/pdf.ico", "Icons/code.ico", "Icons/references.ico"
+ 	};
++
++	private static void RemoveExplorerIconHandler(string path)
++	{
++		try
++		{
++			File.Delete(path);
++		}
++		catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
++		{
++			// Explorer can still have the handler mapped after its registration is removed.
++			// Delete the filename while preserving any open mappings until their process releases them.
++			const uint deleteAccess = 0x10000;
++			const uint openReparsePoint = 0x200000;
++			const int fileDispositionInfoEx = 21;
++			uint disposition = 0x1 | 0x2; // FILE_DISPOSITION_DELETE | FILE_DISPOSITION_POSIX_SEMANTICS
++			using SafeFileHandle file = CreateFileW(path, deleteAccess, FileShare.ReadWrite | FileShare.Delete,
++				IntPtr.Zero, FileMode.Open, openReparsePoint, IntPtr.Zero);
++			if (file.IsInvalid || !SetFileInformationByHandle(file, fileDispositionInfoEx, ref disposition, sizeof(uint)))
++				throw;
++		}
++	}
+ 
+ 	internal static void RemovePayload(string directory)
+ 	{
+@@ -38,7 +71,8 @@
+ 			{
+ 				if (File.Exists(path))
+ 				{
+-					File.Delete(path);
++					if (item == ExplorerIconHandler) RemoveExplorerIconHandler(path);
++					else File.Delete(path);
+ 				}
+ 				while (directoryInfo.FullName.Length > directory.Length && directoryInfo.Exists && directoryInfo.GetFileSystemInfos().Length == 0)
+ 				{
 --- a/host48/Kulinna.Toolkit.Host/ExplorerLaunch.cs
 +++ b/host48/Kulinna.Toolkit.Host/ExplorerLaunch.cs
 @@ -15,14 +15,17 @@

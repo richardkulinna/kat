@@ -1,0 +1,55 @@
+name: Toolkit Microsoft Defender validation
+on:
+  push:
+    branches: [toolkit/windows-defender-check]
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - name: Record Defender version and enabled protections
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Get-MpComputerStatus | Select-Object AMRunningMode,AntivirusEnabled,RealTimeProtectionEnabled,AMEngineVersion,AntivirusSignatureVersion,AntivirusSignatureLastUpdated | Format-List
+          $tool = Get-ChildItem (Join-Path $env:ProgramData 'Microsoft\Windows Defender\Platform') -Directory | Sort-Object Name -Descending | ForEach-Object { Join-Path $_.FullName 'MpCmdRun.exe' } | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+          if (-not $tool) { $tool = Join-Path $env:ProgramFiles 'Windows Defender\MpCmdRun.exe' }
+          if (-not (Test-Path -LiteralPath $tool)) { throw 'Microsoft Defender on-demand scanner is unavailable.' }
+          & $tool -SignatureUpdate
+          Write-Host "Defender signature update returned $LASTEXITCODE."
+          Get-MpComputerStatus | Select-Object AMRunningMode,AntivirusEnabled,RealTimeProtectionEnabled,AMEngineVersion,AntivirusSignatureVersion,AntivirusSignatureLastUpdated | Format-List
+          "DEFENDER_TOOL=$tool" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Scan the exact public installer and compare previous releases
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $versions = [ordered]@{
+            '0.29.2' = 'a6af4018845b5b67861ef16e308fb1ab18afa02e1a837e7d8ec6a1cc9a556564'
+            '0.29.1' = 'f344f25b9ea406f699a75be66cd5e74fe7d7d3f0b55e78a1fa46f04ceb7541ba'
+            '0.21.1' = '8f7837a1975cd1a8a1adce990e4db364ac893949484739b63124aa10c5fa1e72'
+          }
+          $failed = $false
+          foreach($version in $versions.Keys) {
+            $name = "Kulinna-Toolkit-$version-Setup-win-x64.exe"
+            $path = Join-Path $env:RUNNER_TEMP $name
+            Write-Host "::group::Toolkit $version"
+            curl.exe --fail --silent --show-error --location --retry 2 --max-time 35 --output "$path" "https://tools.kulinna.art/toolkit/updates/v$version/$name"
+            if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $path)) {
+              Write-Warning "Download did not produce the expected installer for $version."
+              $failed = $true
+            } elseif ((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $versions[$version]) {
+              Write-Warning "SHA-256 mismatch for $version."
+              $failed = $true
+            } else {
+              Get-AuthenticodeSignature -LiteralPath $path | Select-Object Status,StatusMessage | Format-List
+              & $env:DEFENDER_TOOL -Scan -ScanType 3 -File "$path"
+              Write-Host "Defender on-demand scan returned $LASTEXITCODE for $version."
+              if ($LASTEXITCODE -ne 0) { $failed = $true }
+            }
+            Write-Host "::endgroup::"
+          }
+          Get-MpThreatDetection | Where-Object { $_.Resources -match 'Kulinna-Toolkit' } | Select-Object ThreatID,InitialDetectionTime,ActionSuccess,Resources | Format-List
+          Get-MpThreat | Select-Object ThreatID,ThreatName,DidThreatExecute,IsActive | Format-List
+          if ($failed) { throw 'The scan or integrity check reported a problem.' }

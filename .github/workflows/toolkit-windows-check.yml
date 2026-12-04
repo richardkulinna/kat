@@ -52,16 +52,16 @@ jobs:
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
-          curl.exe --fail --retry 8 --retry-max-time 240 --retry-all-errors --location --output fixture.html https://tools.kulinna.art/toolkit/updates/v0.28.1/kulinna-toolkit.html
+          curl.exe --fail --retry 8 --retry-max-time 240 --retry-all-errors --location --output fixture.html https://tools.kulinna.art/toolkit/updates/v0.29.1/kulinna-toolkit.html
           if ($LASTEXITCODE) { throw 'Fixture download failed.' }
-          if ((Get-FileHash fixture.html).Hash -ne '579398776b312cd797e32ad33491c28b9ec206417059093bc9006a8b729a2d40') {
+          if ((Get-FileHash fixture.html).Hash -ne '88a2d18977b6ff7e05ea63b5f9849bd60f413d0e6aee59bfa19ea4823083d48e') {
             throw 'The downloaded HTML differs from the frozen build.'
           }
-          curl.exe --fail --retry 8 --retry-max-time 240 --retry-all-errors --location --output release-setup.exe https://tools.kulinna.art/toolkit/updates/v0.28.1/Kulinna-Toolkit-0.28.1-Setup-win-x64.exe
+          curl.exe --fail --retry 8 --retry-max-time 240 --retry-all-errors --location --output release-setup.exe https://tools.kulinna.art/toolkit/updates/v0.29.1/Kulinna-Toolkit-0.29.1-Setup-win-x64.exe
           if ($LASTEXITCODE) { throw 'Setup download failed.' }
-          if ((Get-FileHash release-setup.exe).Hash -ne '6c6cb1182c31efff4d515febafebdc00a909c758438b2b9144c0e273ad45dd5f') {
+          if ((Get-FileHash release-setup.exe).Hash -ne 'f344f25b9ea406f699a75be66cd5e74fe7d7d3f0b55e78a1fa46f04ceb7541ba') {
             throw 'The downloaded Setup differs from the frozen build.'
           }
       - name: Exercise the released Windows installer and app
         shell: powershell
-        run: ./toolkit/windows/verify.ps1 -Setup release-setup.exe -AppHtml fixture.html -Version 0.28.1 -NativeV8 -ManualUpdateCheck -CaptionCornerClick
+        run: ./toolkit/windows/verify.ps1 -Setup release-setup.exe -AppHtml fixture.html -Version 0.29.1 -NativeV8 -ManualUpdateCheck -CaptionCornerClick -FileIconCheck

@@ -1287,15 +1287,70 @@
  					{
 --- a/setup48/Kulinna.Toolkit.Setup/InstallFiles.cs
 +++ b/setup48/Kulinna.Toolkit.Setup/InstallFiles.cs
-@@ -14,7 +14,7 @@
+@@ -3,19 +3,52 @@
+ using System.IO;
+ using System.IO.Compression;
+ using System.Linq;
++using System.Runtime.InteropServices;
+ using System.Security.Cryptography;
+ using System.Text;
+ using System.Text.RegularExpressions;
++using Microsoft.Win32.SafeHandles;
+ 
+ namespace Kulinna.Toolkit.Setup;
+ 
+ internal static class InstallFiles
+ {
++	internal const string ExplorerIconHandler = "Kulinna.Toolkit.ExplorerIcons.dll";
++
++	[DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
++	private static extern SafeFileHandle CreateFileW(string path, uint access, FileShare share,
++		IntPtr security, FileMode creation, uint flags, IntPtr template);
++
++	[DllImport("kernel32.dll", ExactSpelling = true)]
++	[return: MarshalAs(UnmanagedType.Bool)]
++	private static extern bool SetFileInformationByHandle(SafeFileHandle file, int infoClass,
++		ref uint flags, uint flagSize);
  	private static readonly HashSet<string> Expected = new HashSet<string>(StringComparer.Ordinal)
  	{
  		"Kulinna.Toolkit.exe", "Kulinna.Toolkit.exe.config", "Microsoft.Web.WebView2.Core.dll", "Microsoft.Web.WebView2.Wpf.dll", "runtimes/win-x64/native/WebView2Loader.dll", "Licenses/Microsoft.Web.WebView2.txt", "index.html", "Icons/kulinna-toolkit.ico", "Icons/dokumente.ico", "Icons/write.ico",
 -		"Icons/present.ico", "Icons/data.ico", "Icons/design.ico", "Icons/motion.ico", "Icons/pdf.ico", "Icons/code.ico", "Icons/references.ico"
 +		"Icons/present.ico", "Icons/data.ico", "Icons/design.ico", "Icons/motion.ico", "Icons/pdf.ico", "Icons/code.ico", "Icons/references.ico", "Icons/invoice.ico"
  	};
++
++	private static void RemoveExplorerIconHandler(string path)
++	{
++		try
++		{
++			File.Delete(path);
++		}
++		catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
++		{
++			// Explorer can still have the handler mapped after its registration is removed.
++			// Delete the filename while preserving any open mappings until their process releases them.
++			const uint deleteAccess = 0x10000;
++			const uint openReparsePoint = 0x200000;
++			const int fileDispositionInfoEx = 21;
++			uint disposition = 0x1 | 0x2; // FILE_DISPOSITION_DELETE | FILE_DISPOSITION_POSIX_SEMANTICS
++			using SafeFileHandle file = CreateFileW(path, deleteAccess, FileShare.ReadWrite | FileShare.Delete,
++				IntPtr.Zero, FileMode.Open, openReparsePoint, IntPtr.Zero);
++			if (file.IsInvalid || !SetFileInformationByHandle(file, fileDispositionInfoEx, ref disposition, sizeof(uint)))
++				throw;
++		}
++	}
  
  	internal static void RemovePayload(string directory)
+ 	{
+@@ -38,7 +71,8 @@
+ 			{
+ 				if (File.Exists(path))
+ 				{
+-					File.Delete(path);
++					if (item == ExplorerIconHandler) RemoveExplorerIconHandler(path);
++					else File.Delete(path);
+ 				}
+ 				while (directoryInfo.FullName.Length > directory.Length && directoryInfo.Exists && directoryInfo.GetFileSystemInfos().Length == 0)
+ 				{
 --- a/host48/Kulinna.Toolkit.Host/TaskbarIdentity.cs
 +++ b/host48/Kulinna.Toolkit.Host/TaskbarIdentity.cs
 @@ -1,10 +1,22 @@
@@ -1630,71 +1685,6 @@
  		RemoveTree("Software\\Classes\\CLSID\\{801F24F6-FDA1-4394-9D25-1829835BE04A}");
  		RemoveValue("Software\\RegisteredApplications", "Kulinna Toolkit", "Software\\Kulinna\\Toolkit\\Capabilities");
  		RemoveTree("Software\\Kulinna\\Toolkit\\Capabilities");
---- a/setup48/Kulinna.Toolkit.Setup/InstallFiles.cs
-+++ b/setup48/Kulinna.Toolkit.Setup/InstallFiles.cs
-@@ -3,19 +3,52 @@
- using System.IO;
- using System.IO.Compression;
- using System.Linq;
-+using System.Runtime.InteropServices;
- using System.Security.Cryptography;
- using System.Text;
- using System.Text.RegularExpressions;
-+using Microsoft.Win32.SafeHandles;
- 
- namespace Kulinna.Toolkit.Setup;
- 
- internal static class InstallFiles
- {
-+	internal const string ExplorerIconHandler = "Kulinna.Toolkit.ExplorerIcons.dll";
-+
-+	[DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
-+	private static extern SafeFileHandle CreateFileW(string path, uint access, FileShare share,
-+		IntPtr security, FileMode creation, uint flags, IntPtr template);
-+
-+	[DllImport("kernel32.dll", ExactSpelling = true)]
-+	[return: MarshalAs(UnmanagedType.Bool)]
-+	private static extern bool SetFileInformationByHandle(SafeFileHandle file, int infoClass,
-+		ref uint flags, uint flagSize);
- 	private static readonly HashSet<string> Expected = new HashSet<string>(StringComparer.Ordinal)
- 	{
- 		"Kulinna.Toolkit.exe", "Kulinna.Toolkit.exe.config", "Microsoft.Web.WebView2.Core.dll", "Microsoft.Web.WebView2.Wpf.dll", "runtimes/win-x64/native/WebView2Loader.dll", "Licenses/Microsoft.Web.WebView2.txt", "index.html", "Icons/kulinna-toolkit.ico", "Icons/dokumente.ico", "Icons/write.ico",
- 		"Icons/present.ico", "Icons/data.ico", "Icons/design.ico", "Icons/motion.ico", "Icons/pdf.ico", "Icons/code.ico", "Icons/references.ico"
- 	};
-+
-+	private static void RemoveExplorerIconHandler(string path)
-+	{
-+		try
-+		{
-+			File.Delete(path);
-+		}
-+		catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
-+		{
-+			// Explorer can still have the handler mapped after its registration is removed.
-+			// Delete the filename while preserving any open mappings until their process releases them.
-+			const uint deleteAccess = 0x10000;
-+			const uint openReparsePoint = 0x200000;
-+			const int fileDispositionInfoEx = 21;
-+			uint disposition = 0x1 | 0x2; // FILE_DISPOSITION_DELETE | FILE_DISPOSITION_POSIX_SEMANTICS
-+			using SafeFileHandle file = CreateFileW(path, deleteAccess, FileShare.ReadWrite | FileShare.Delete,
-+				IntPtr.Zero, FileMode.Open, openReparsePoint, IntPtr.Zero);
-+			if (file.IsInvalid || !SetFileInformationByHandle(file, fileDispositionInfoEx, ref disposition, sizeof(uint)))
-+				throw;
-+		}
-+	}
- 
- 	internal static void RemovePayload(string directory)
- 	{
-@@ -38,7 +71,8 @@
- 			{
- 				if (File.Exists(path))
- 				{
--					File.Delete(path);
-+					if (item == ExplorerIconHandler) RemoveExplorerIconHandler(path);
-+					else File.Delete(path);
- 				}
- 				while (directoryInfo.FullName.Length > directory.Length && directoryInfo.Exists && directoryInfo.GetFileSystemInfos().Length == 0)
- 				{
 --- a/host48/Kulinna.Toolkit.Host/ExplorerLaunch.cs
 +++ b/host48/Kulinna.Toolkit.Host/ExplorerLaunch.cs
 @@ -15,14 +15,17 @@

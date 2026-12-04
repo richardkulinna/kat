@@ -79,10 +79,22 @@ def apply(header, bundle):
     bundle = replace(bundle, 'o.remove(),JU===u&&(JU=null),h&&', 'o.remove(),JU===u&&(JU=null),onClose?.(),h&&')
     bundle = replace(bundle, 'c=m2(o,null,u),document.addEventListener("scroll"', 'c=m2(o,keepTrigger?n:null,u),document.addEventListener("scroll"')
     bundle = replace(bundle, 'window.addEventListener("resize",()=>u(!1),l)}var JU', 'window.addEventListener("resize",()=>u(!1),l);return o}var JU')
+    bundle = replace(bundle, 'async function jet(t){',
+                     (ROOT / 'toolkit-v029-startup.js').read_text() + '\nlet toolkitStartupWindows = [];\nasync function jet(t){')
+    bundle = replace(bundle, 'let r=e?[e]:[];if(vh==="main"&&navigator.locks)',
+                     'let r=e?[e]:[];if(toolkitIsNativeDocumentsStartup()){toolkitStartupWindows=await toolkitPrepareStartupWindows(e);e=await Br("decks",bwe(vh));r=e?[e]:[]}else if(vh==="main"&&navigator.locks)')
+    bundle = replace(bundle, r'ywe("Ein lokaler Arbeitsstand konnte nicht wiederhergestellt werden. "+r.message)}return document.addEventListener',
+                     r'ywe("Ein lokaler Arbeitsstand konnte nicht wiederhergestellt werden. "+r.message);if(toolkitIsNativeDocumentsStartup())return"home"}return document.addEventListener')
+    bundle = replace(bundle, 'function p7e(){go&&bE({type:"kulinna.ready"})}',
+                     'function p7e(){go&&bE({type:"kulinna.ready",startupRestore:toolkitIsNativeDocumentsStartup()})}')
     bundle = replace(bundle, 'var bct=d7e();go&&new URLSearchParams(location.hash.slice(1)).has("boot")?us(vE,{focus:!1}):new URLSearchParams(location.hash.slice(1)).has("detached")?kL.then(t=>us(t||vE,{focus:!1})):bct?kL.then(()=>Act(bct)):(us("home",{focus:!1}),kL.then(t=>{t&&_u==="home"&&us(t,{focus:!1})}));', '''const startRoute = new URLSearchParams(location.hash.slice(1));
 const opening = d7e();
 let toolkitLaunchView;
-if (go && startRoute.has("boot")) {
+if (toolkitIsNativeDocumentsStartup()) {
+  us("home", {focus: false});
+  const launch = () => bE({type: "kulinna.restore-windows", windows: toolkitStartupWindows});
+  toolkitLaunchView = kL.then(launch, launch);
+} else if (go && startRoute.has("boot")) {
   us(vE, {focus: false});
   toolkitLaunchView = kL;
 } else if (startRoute.has("detached")) {

@@ -35,3 +35,10 @@ jobs:
       - name: Verify the installed Explorer icon associations
         shell: powershell
         run: ./toolkit/windows/verify-explorer-icon-handler.ps1 -Setup fixture-win/Kulinna-Toolkit-0.29.2-Setup-win-x64.exe
+      - name: Save Shell bitmap diagnostics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: explorer-sample-icons
+          path: ${{ runner.temp }}/Kulinna-*.png
+          if-no-files-found: warn

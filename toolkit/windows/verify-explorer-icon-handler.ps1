@@ -2,7 +2,7 @@
 param(
     [Parameter(Mandatory = $true, ParameterSetName = 'Install')] [string] $Setup,
     [Parameter(Mandatory = $true, ParameterSetName = 'Probe')] [string] $Installed,
-    [Parameter(Mandatory = $true, ParameterSetName = 'Probe')] [ValidateSet('Canonical', 'Shared')] [string] $ProbePhase
+    [Parameter(Mandatory = $true, ParameterSetName = 'Probe')] [ValidateSet('Canonical', 'Shared', 'DirectExtension')] [string] $ProbePhase
 )
 $ErrorActionPreference = 'Stop'
 if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted') {
@@ -42,6 +42,14 @@ if ($PSCmdlet.ParameterSetName -eq 'Install') {
     $migrationFailed = $LASTEXITCODE -ne 0
     & $powershell -NoProfile -NonInteractive -Sta -File $PSCommandPath -Installed $installed -ProbePhase Canonical
     $canonicalFailed = $LASTEXITCODE -ne 0
+    $extensionIcon = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\Classes\.md\DefaultIcon')
+    try {
+        $extensionIcon.SetValue('', (Join-Path $installed 'Icons\Files\md.ico'))
+        & $powershell -NoProfile -NonInteractive -Sta -File $PSCommandPath -Installed $installed -ProbePhase DirectExtension
+    } finally {
+        $extensionIcon.Dispose()
+        [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKeyTree('Software\Classes\.md\DefaultIcon', $false)
+    }
 
     # Force the old class through supported per-user class registrations. A real Windows
     # UserChoice is hash-protected and remains the responsibility of Windows Settings.
@@ -163,7 +171,8 @@ public static class KulinnaExplorerIconFixture
                     }
                 }
                 var mean = pixels == 0 ? 255 : (double)distance / (3 * pixels);
-                if (mean > 10) actual.Save(diagnostic);
+                Console.WriteLine("Shell bitmap {0}x{1}, expected {2}x{3}, opaque samples {4}.", actual.Width, actual.Height, expected.Width, expected.Height, pixels);
+                actual.Save(diagnostic, System.Drawing.Imaging.ImageFormat.Png);
                 return mean;
             }
         } finally {
@@ -176,7 +185,9 @@ public static class KulinnaExplorerIconFixture
 '@
 
 [KulinnaExplorerIconFixture]::SHChangeNotify(0x08000000, 0x1000, [IntPtr]::Zero, [IntPtr]::Zero)
-$fixtures = [ordered]@{ '.md' = 'md'; '.markdown' = 'md' }
+$fixtures = [ordered]@{ '.md' = 'md' }
+if ($ProbePhase -eq 'Canonical') { $fixtures['.markdown'] = 'md'; $fixtures['.kstd'] = 'kstd' }
+if ($ProbePhase -eq 'Shared') { $fixtures['.markdown'] = 'md' }
 if ($ProbePhase -eq 'Shared') {
     $fixtures['.txt'] = 'txt'; $fixtures['.js'] = 'js'; $fixtures['.pdf'] = 'pdf'; $fixtures['.csv'] = 'csv'
 }
@@ -184,6 +195,11 @@ $directory = Join-Path $env:RUNNER_TEMP ('Kulinna-Shared-Icons-' + [guid]::NewGu
 New-Item -ItemType Directory -Path $directory | Out-Null
 try {
     $shellFailures = @()
+    $directIcon = Join-Path $directory 'KnownContent.ico'
+    $known = Join-Path $Installed 'Icons\Files\md.ico'
+    Copy-Item -LiteralPath $known -Destination $directIcon
+    $name = Join-Path $env:RUNNER_TEMP ("Kulinna-$ProbePhase-known.png")
+    Write-Host "Known .ico file error is $([KulinnaExplorerIconFixture]::RenderedIconDistance($directIcon, $known, $name))."
     foreach ($extension in $fixtures.Keys) {
         $sample = Join-Path $directory ('Example' + $extension)
         [IO.File]::WriteAllText($sample, 'Example')

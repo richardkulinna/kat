@@ -1,4 +1,4 @@
-# Kulinna Toolkit 0.29.2
+# Kulinna Toolkit 0.29.3
 
 Das Toolkit gibt es als eigenständige HTML-Datei und als Windows-x64-Setup. [Im Browser öffnen](https://tools.kulinna.art/toolkit/studio/) · [Downloads](https://tools.kulinna.art/toolkit/updates/)
 

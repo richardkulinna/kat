@@ -11,7 +11,7 @@ Das Toolkit gibt es als eigenständige HTML-Datei und als Windows-x64-Setup. [Im
 - Beim schnellen Schließen bleiben verworfene Änderungen im Papierkorb wiederherstellbar. `Strg+W` gefolgt von `Strg+S` speichert und schließt.
 - Vorlagen zeigen beim Überfahren oder Tastaturfokus eine Vorschau. References öffnet direkt die Quellenverwaltung. Rechnungen zeigen kopierbare Firmendaten und tragen beim PDF-Export das Rechnungslogo und kulinna.art.
 - Windows gruppiert Fenster nach Editor. Ein Dokument kann in ein zweites Fenster derselben App verschoben werden. Die Dokumentleiste zeigt die App-Logos. Dokumente anderer Apps zeigen ihren Namen beim Überfahren oder Tastaturfokus. „Offene Docs“ listet geöffnete Dateien aller Fenster.
-- Documents und die App-Übersichten zeigen eine Vorschau mit kleinem Dateisymbol, wenn der Inhalt lesbar ist. Für Formate ohne lesbare Vorschau erscheint das Dateisymbol. Windows registriert ein eigenes Symbol pro Dateityp und aktualisiert ältere Toolkit-Zuordnungen. Der Toolkit-Thumbnailhandler im Explorer ergänzt seine Inhaltsvorschauen unten rechts um das passende Dateisymbol.
+- Documents und die App-Übersichten zeigen eine Vorschau mit kleinem Dateisymbol, wenn der Inhalt lesbar ist. Für Formate ohne lesbare Vorschau erscheint das Dateisymbol. Windows registriert ein eigenes Symbol pro Dateityp. Bei früheren Toolkit-Zuordnungen liest der Explorer die Dateiendung für das passende Symbol. Der Toolkit-Thumbnailhandler im Explorer ergänzt seine Inhaltsvorschauen unten rechts um das passende Dateisymbol.
 - Neue Dateien verwenden `.kcode`, `.kpdf`, `.kstd`, `.kpresent` und `.krech-archive`. Die bisherigen Endungen bleiben für das Öffnen vorhandener Projekte gültig. Normale PDF-Dateien behalten `.pdf`.
 - Die Windows-Version prüft die öffentlich angebotene Setup-Version über `/toolkit/updates/windows.json` und zeigt den manuellen Download mit kontrastreichem Banner an.
 
@@ -24,3 +24,5 @@ python3 toolkit/build-toolkit.py
 Das Skript baut `toolkit/kulinna-toolkit.html` aus dem veröffentlichten Stand 0.21.1 und den Toolkit-Erweiterungen. Es prüft die SHA-256-Prüfsumme der Basis. Eine bereits heruntergeladene Basisdatei kann als `toolkit/published.html` bereitliegen.
 
 `toolkit/cloudflare-browser-release.mjs` enthält das Routing für Browser, Windows-Downloads und die öffentliche Setup-Versionsabfrage. Das Toolkit nutzt dieselben persistenten Profile in Browser und Desktop wie in früheren Versionen.
+
+Der native Windows-Build in `toolkit/windows/build-native.py` verwendet .NET SDK 8.0.419 und Zig 0.15.2. Zig kann mit `python -m pip install ziglang==0.15.2` installiert oder mit `--zig` angegeben werden.

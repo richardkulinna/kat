@@ -1,0 +1,37 @@
+name: Toolkit Explorer icon validation
+on:
+  push:
+    branches: [toolkit/explorer-icon-check]
+permissions:
+  contents: read
+jobs:
+  explorer-icon:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: 8.0.419
+      - name: Fetch the Toolkit fixtures and native compiler
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          curl.exe --fail --retry 4 --location --output fixture.html https://tools.kulinna.art/toolkit/updates/v0.29.2/kulinna-toolkit.html
+          if ($LASTEXITCODE -or (Get-FileHash fixture.html).Hash -ne '431329350b222d91fc3c516a91eeb40e9595bc8c5c3c9fc9afd1e63c81f5a452') {
+            throw 'The downloaded HTML differs from the frozen build.'
+          }
+          curl.exe --fail --retry 3 --location --output published-setup.exe https://tools.kulinna.art/toolkit/updates/v0.21.1/Kulinna-Toolkit-0.21.1-Setup-win-x64.exe
+          if ($LASTEXITCODE) { throw 'Published host download failed.' }
+          python -m pip install ziglang==0.15.2
+          if ($LASTEXITCODE) { throw 'Pinned Zig installation failed.' }
+      - name: Rebuild the x64 Setup
+        shell: powershell
+        run: |
+          python toolkit/windows/build-native.py fixture.html fixture-win --base-setup published-setup.exe
+          if ($LASTEXITCODE) { throw 'Windows package build failed.' }
+      - name: Verify the installed Explorer icon associations
+        shell: powershell
+        run: ./toolkit/windows/verify-explorer-icon-handler.ps1 -Setup fixture-win/Kulinna-Toolkit-0.29.2-Setup-win-x64.exe

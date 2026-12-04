@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 from zipfile import ZipFile
 
@@ -19,6 +20,8 @@ from package import (
 
 HERE = Path(__file__).resolve().parent
 SDK = "8.0.419"
+ZIG_VERSION = "0.15.2"
+EXPLORER_ICON_HANDLER = "Kulinna.Toolkit.ExplorerIcons.dll"
 DEPENDENCIES = {
     "ilspy": (
         "ilspycmd", "9.1.0.7988", "2b5058f5ccc164c33b7aabf1a5eb0cf3d3a6af6c145aaf58efd3ed891443af7c"
@@ -119,13 +122,32 @@ def include_file_types(source, formats):
     kinds.write_text(text, encoding="utf-8", newline="\n")
 
 
-def include_installer_icons(source, file_icons):
+def build_explorer_icon_handler(zig, working, formats):
+    command = [zig] if zig else [sys.executable, "-m", "ziglang"]
+    result = subprocess.run([*command, "version"], capture_output=True, text=True)
+    if result.returncode or result.stdout.strip() != ZIG_VERSION:
+        raise ValueError(f"Install ziglang=={ZIG_VERSION} or specify Zig {ZIG_VERSION} with --zig.")
+    rows = []
+    for entry in formats:
+        icon = "Icons\\Files\\" + entry["icon"] + ".ico"
+        for suffix in [entry["extension"], *entry["aliases"]]:
+            rows.append(f'    {{L{json.dumps("." + suffix)}, L{json.dumps(icon)}}},')
+    header = "static const struct { const WCHAR *suffix; const WCHAR *relative_icon; } formats[] = {\n"
+    (working / "file-icon-formats.h").write_text(header + "\n".join(rows) + "\n};\n", encoding="ascii")
+    output = working / EXPLORER_ICON_HANDLER
+    subprocess.run([*command, "cc", "-target", "x86_64-windows-gnu", "-shared", "-Oz", "-Wall", "-Wextra",
+                    "-Werror", "-Wno-dll-attribute-on-redeclaration", "-s", "-I", str(working),
+                    str(HERE / "ExplorerFileIcon.c"), "-luuid", "-o", str(output)], check=True)
+    return output.read_bytes()
+
+
+def include_installer_files(source, file_icons):
     install = source / "Kulinna.Toolkit.Setup" / "InstallFiles.cs"
     text = install.read_text(encoding="utf-8")
     anchor = "\n\t};\n\n\tinternal static void RemovePayload"
     if text.count(anchor) != 1:
         raise ValueError("The Windows installer icon allowlist could not be generated.")
-    text = text.replace(anchor, ",\n" + "\n".join("\t\t" + json.dumps(name) + "," for name in sorted(file_icons)) + anchor)
+    text = text.replace(anchor, ",\n" + "\n".join("\t\t" + json.dumps(name) + "," for name in sorted([*file_icons, EXPLORER_ICON_HANDLER])) + anchor)
     install.write_text(text, encoding="utf-8", newline="\n")
 
 
@@ -136,6 +158,7 @@ def main():
     parser.add_argument("--base-setup", required=True, type=Path)
     parser.add_argument("--dotnet", default="dotnet")
     parser.add_argument("--cache", type=Path)
+    parser.add_argument("--zig", help="Path to Zig executable (defaults to the ziglang Python module)")
     args = parser.parse_args()
 
     html = args.html.read_bytes()
@@ -156,6 +179,7 @@ def main():
 
     with tempfile.TemporaryDirectory(prefix="kulinna-native-") as temporary:
         working = Path(temporary)
+        icon_handler = build_explorer_icon_handler(args.zig, working, formats)
         cache = (args.cache or working).resolve()
         cache.mkdir(parents=True, exist_ok=True)
         ilspy = unpack_dependency("ilspy", cache, working) / "tools" / "net8.0" / "any" / "ilspycmd.dll"
@@ -178,12 +202,13 @@ def main():
         shutil.copyfile(HERE / "TaskbarDocuments.cs", host_source / "TaskbarDocuments.cs")
         include_file_types(host_source, formats)
         include_file_types(setup_source, formats)
-        include_installer_icons(setup_source, file_icons)
+        include_installer_files(setup_source, file_icons)
         host = working / "bin" / HOST_NAME
         host.parent.mkdir()
         build(args.dotnet, compiler, host_source, references, host, version, host=True)
         portable = rebuild_portable(base_portable, html, version, host.read_bytes(),
-                                    (HERE / "invoice.ico").read_bytes(), file_icons=file_icons)
+                                    (HERE / "invoice.ico").read_bytes(), file_icons=file_icons,
+                                    explorer_icon_handler=icon_handler)
         (setup_source / "Kulinna.Portable.zip").write_bytes(portable)
         setup = working / "bin" / "Kulinna-Toolkit-Setup.exe"
         build(args.dotnet, compiler, setup_source, references, setup, version)

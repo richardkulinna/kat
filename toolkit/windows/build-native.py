@@ -149,7 +149,7 @@ def build_explorer_icon_handler(zig, working, formats, legacy_kinds):
 def include_installer_files(source, file_icons):
     install = source / "Kulinna.Toolkit.Setup" / "InstallFiles.cs"
     text = install.read_text(encoding="utf-8")
-    anchor = "\n\t};\n\n\tinternal static void RemovePayload"
+    anchor = "\n\t};\n\n\tprivate static void RemoveExplorerIconHandler"
     if text.count(anchor) != 1:
         raise ValueError("The Windows installer icon allowlist could not be generated.")
     text = text.replace(anchor, ",\n" + "\n".join("\t\t" + json.dumps(name) + "," for name in sorted([*file_icons, EXPLORER_ICON_HANDLER])) + anchor)

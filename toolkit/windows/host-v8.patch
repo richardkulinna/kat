@@ -1563,3 +1563,213 @@
  	}
  
  	internal static void Forward(string[] paths)
+--- a/host48/Kulinna.Toolkit.Host/DocumentThumbnail.cs
++++ b/host48/Kulinna.Toolkit.Host/DocumentThumbnail.cs
+@@ -12,6 +12,7 @@
+ using System.Runtime.InteropServices.ComTypes;
+ using System.Text;
+ using System.Web.Script.Serialization;
++using Kulinna.Toolkit.Explorer;
+ using Microsoft.Win32;
+ 
+ namespace Kulinna.Toolkit.Host;
+@@ -132,6 +133,30 @@
+ 	[DllImport("shlwapi.dll")]
+ 	private static extern IntPtr SHCreateMemStream(byte[] bytes, uint length);
+ 
++	[StructLayout(LayoutKind.Sequential)]
++	private struct NativeBitmap
++	{
++		internal int Type, Width, Height, WidthBytes;
++		internal ushort Planes, BitsPerPixel;
++		internal IntPtr Bits;
++	}
++
++	[DllImport("gdi32.dll", EntryPoint = "GetObjectW")]
++	private static extern int GetBitmap(IntPtr handle, int size, out NativeBitmap value);
++
++	[DllImport("gdi32.dll")]
++	private static extern IntPtr CreateCompatibleDC(IntPtr dc);
++
++	[DllImport("gdi32.dll")]
++	private static extern IntPtr SelectObject(IntPtr dc, IntPtr obj);
++
++	[DllImport("gdi32.dll")]
++	private static extern bool DeleteDC(IntPtr dc);
++
++	[DllImport("user32.dll")]
++	private static extern bool DrawIconEx(IntPtr dc, int x, int y, IntPtr icon, int width, int height,
++		uint step, IntPtr background, uint flags);
++
+ 	public int Initialize(IStream stream, uint mode)
+ 	{
+ 		if (input != null)
+@@ -157,6 +182,7 @@
+ 			{
+ 				return -2147467259;
+ 			}
++			var badge = GetStreamFormat(input);
+ 			input.Seek(0L, 0, IntPtr.Zero);
+ 			byte[] array = Read(input, (int)Math.Min(24L, pstatstg.cbSize));
+ 			bool flag = Encoding.ASCII.GetString(array).StartsWith("Kulinna Documents 1\n", StringComparison.Ordinal);
+@@ -179,6 +205,7 @@
+ 				{
+ 					return -2147467259;
+ 				}
++				badge ??= GetNativeFormat("document.kdoc");
+ 				obj = new Dictionary<string, object>
+ 				{
+ 					{ "title", "Dokumentenverzeichnis" },
+@@ -191,17 +218,23 @@
+ 			else if (flag2)
+ 			{
+ 				using ZipArchive zipArchive = new ZipArchive(new ShellReadStream(input, pstatstg.cbSize), ZipArchiveMode.Read);
++				ZipArchiveEntry entry2 = zipArchive.GetEntry("project.json");
++				ZipArchiveEntry entry3 = zipArchive.GetEntry("original.pdf");
++				if (entry2 != null && entry3 != null)
++				{
++					badge ??= GetNativeFormat("document.kpdf");
++				}
+ 				ZipArchiveEntry entry = zipArchive.GetEntry("thumbnail.png");
+ 				if (entry != null && entry.Length > 0 && entry.Length <= 524288)
+ 				{
+ 					using Stream stream = entry.Open();
+ 					if (TryPng(ReadBounded(stream, (int)entry.Length), size, out bitmap))
+ 					{
++						DrawBadge(bitmap, badge);
+ 						alpha = 1u;
+ 						return 0;
+ 					}
+ 				}
+-				ZipArchiveEntry entry2 = zipArchive.GetEntry("project.json");
+ 				if (entry2 == null || entry2.Length > 12582912)
+ 				{
+ 					return -2147467259;
+@@ -211,13 +244,14 @@
+ 					byte[] array3 = ReadBounded(stream2, (int)entry2.Length);
+ 					obj = Parse(array3, 0, array3.Length);
+ 				}
++				badge ??= GetContentFormat(obj);
+ 				object obj2 = Items(Field(obj, "pages")).FirstOrDefault();
+-				ZipArchiveEntry entry3 = zipArchive.GetEntry("original.pdf");
+ 				if (entry3 != null && entry3.Length <= 12582912 && Number(obj2, "source", 0f) == 0f && Number(obj2, "rotation", 0f) == 0f && !Items(Field(obj2, "marks")).Any())
+ 				{
+ 					using Stream stream3 = entry3.Open();
+ 					if (TryPdf(ReadBounded(stream3, (int)entry3.Length), size, out bitmap, out alpha))
+ 					{
++						DrawBadge(bitmap, badge);
+ 						return 0;
+ 					}
+ 				}
+@@ -225,10 +259,12 @@
+ 			else
+ 			{
+ 				obj = Parse(array2, 0, array2.Length);
++				badge ??= GetContentFormat(obj);
+ 			}
+ 			string text = Text(obj, "explorerThumbnail");
+ 			if (text.StartsWith("data:image/png;base64,", StringComparison.Ordinal) && text.Length < 710000 && TryPng(Convert.FromBase64String(text.Substring(22)), size, out bitmap))
+ 			{
++				DrawBadge(bitmap, badge);
+ 				alpha = 1u;
+ 				return 0;
+ 			}
+@@ -241,12 +277,98 @@
+ 			graphics.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+ 			Draw(graphics, obj);
+ 			bitmap = bitmap2.GetHbitmap(Color.White);
++			DrawBadge(bitmap, badge);
+ 			alpha = 1u;
+ 			return 0;
+ 		}
+ 		catch
+ 		{
+ 			return -2147467259;
++		}
++	}
++
++	private static FileKinds.Kind? GetStreamFormat(IStream stream)
++	{
++		try
++		{
++			// Shell can supply an unnamed stream. Reading the name is optional and never opens a path.
++			stream.Stat(out var stat, 0);
++			return GetNativeFormat(stat.pwcsName);
++		}
++		catch (Exception error) when (error is COMException || error is NotSupportedException || error is NotImplementedException)
++		{
++			return null;
++		}
++	}
++
++	private static FileKinds.Kind? GetNativeFormat(string? name)
++	{
++		if (string.IsNullOrEmpty(name)) return null;
++		try
++		{
++			var format = FileKinds.Find(name);
++			return format?.Canonical != null && format.Native ? format : null;
++		}
++		catch (ArgumentException) { return null; }
++	}
++
++	private static FileKinds.Kind? GetContentFormat(object? document)
++	{
++		string format = Text(document, "format");
++		if (format.Length == 0) format = Text(document, "type");
++		if (format.Length == 0) format = Text(document, "kind");
++		string? suffix = format switch
++		{
++			"kulinna-code" => "kcode",
++			"kulinna-writer" or "kulinna-write" => "kwrite",
++			"kulinna-slides" => "kpresent",
++			"kulinna-data" => "kdata",
++			"kulinna-pdf" => "kpdf",
++			"kulinna-standards" => "kstd",
++			"kulinna-design" => "kdesign",
++			"kulinnamotion" => "kmotion",
++			"kulinna-references" => "kref",
++			"kulinna-invoice-draft" => "krech",
++			"kulinna-invoice-archive" => "krech-archive",
++			_ => null
++		};
++		return suffix == null ? null : GetNativeFormat("document." + suffix);
++	}
++
++	private static void DrawBadge(IntPtr thumbnail, FileKinds.Kind? format)
++	{
++		if (format == null || thumbnail == IntPtr.Zero ||
++			GetBitmap(thumbnail, Marshal.SizeOf<NativeBitmap>(), out var surface) == 0) return;
++		int edge = Math.Min(surface.Width, surface.Height);
++		if (edge < 12) return;
++		int size = Math.Min(96, Math.Max(6, edge * 30 / 100));
++		int padding = Math.Max(1, size / 10);
++		var folder = Path.GetDirectoryName(typeof(DocumentThumbnail).Assembly.Location);
++		if (string.IsNullOrEmpty(folder)) return;
++		try
++		{
++			string badgePath = Path.Combine(folder, "Icons", format.Icon.Replace('/', Path.DirectorySeparatorChar) + ".ico");
++			using var icon = new Icon(badgePath, size, size);
++			IntPtr dc = CreateCompatibleDC(IntPtr.Zero);
++			if (dc == IntPtr.Zero) return;
++			IntPtr previous = SelectObject(dc, thumbnail);
++			try
++			{
++				// Paint onto the provider's bitmap to keep its dimensions, ownership and alpha type.
++				if (previous != IntPtr.Zero && previous != new IntPtr(-1))
++					DrawIconEx(dc, surface.Width - size - padding, surface.Height - size - padding,
++						icon.Handle, size, size, 0, IntPtr.Zero, 3);
++			}
++			finally
++			{
++				if (previous != IntPtr.Zero && previous != new IntPtr(-1)) SelectObject(dc, previous);
++				DeleteDC(dc);
++			}
++		}
++		catch (Exception error) when (error is IOException || error is UnauthorizedAccessException ||
++				error is ArgumentException || error is ExternalException)
++		{
++			// Embedded or rendered content remains a valid thumbnail if the optional art cannot be opened.
+ 		}
+ 	}
+ 

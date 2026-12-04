@@ -1,0 +1,546 @@
+[
+  {
+    "extension": "txt",
+    "sourceExtension": "txt",
+    "label": "Klartext",
+    "workspace": "text",
+    "icon": "txt",
+    "native": false,
+    "opens": true,
+    "aliases": [],
+    "sha256": "b4110d012b9d892152e663c40e807ac9082602f8916f4274bc1efdcf13f96b99"
+  },
+  {
+    "extension": "md",
+    "sourceExtension": "md",
+    "label": "Markdown",
+    "workspace": "text",
+    "icon": "md",
+    "native": false,
+    "opens": true,
+    "aliases": [
+      "markdown"
+    ],
+    "sha256": "94bc397c4895b41e034b87d86292396512122d1a643480f8989bb55490c9944d"
+  },
+  {
+    "extension": "tex",
+    "sourceExtension": "tex",
+    "label": "LaTeX",
+    "workspace": "text",
+    "icon": "tex",
+    "native": false,
+    "opens": true,
+    "aliases": [],
+    "sha256": "5da3e39b0bb2ca2d848d9604a56d4e46f0efd57ec6cd1bc474a7480656eed4f5"
+  },
+  {
+    "extension": "html",
+    "sourceExtension": "html",
+    "label": "HTML",
+    "workspace": "text",
+    "icon": "html",
+    "native": false,
+    "opens": true,
+    "aliases": [
+      "htm"
+    ],
+    "sha256": "216aa4c04b00124cb1d3fd0d7791831516490d2d7eaaa231ec42e3855203db90"
+  },
+  {
+    "extension": "css",
+    "sourceExtension": "css",
+    "label": "Stylesheet",
+    "workspace": "text",
+    "icon": "css",
+    "native": false,
+    "opens": true,
+    "aliases": [],
+    "sha256": "99fe37ec727be6c0e6b5a199cd6bc160320782fe1c4e71f5755ee7388fe08deb"
+  },
+  {
+    "extension": "js",
+    "sourceExtension": "js",
+    "label": "JavaScript",
+    "workspace": "text",
+    "icon": "js",
+    "native": false,
+    "opens": true,
+    "aliases": [
+      "mjs",
+      "cjs"
+    ],
+    "sha256": "dac6021722662f58cc758178097c046d906ac8b9c997fe5ccd95cc5ee2cb8d7d"
+  },
+  {
+    "extension": "jsx",
+    "sourceExtension": "jsx",
+    "label": "JavaScript JSX",
+    "workspace": "text",
+    "icon": "jsx",
+    "native": false,
+    "opens": true,
+    "aliases": [],
+    "sha256": "abf6e8a07b6f8b8494fccb1611bbc9e278dac4f709d7011ca633c85cbab5d7ed"
+  },
+  {
+    "extension": "ts",
+    "sourceExtension": "ts",
+    "label": "TypeScript",
+    "workspace": "text",
+    "icon": "ts",
+    "native": false,
+    "opens": true,
+    "aliases": [
+      "mts",
+      "cts"
+    ],
+    "sha256": "a883516c52b1982c114a1bcf2865a622a7761e4b0a35c9601b9a0dd0e8f3f37d"
+  },
+  {
+    "extension": "tsx",
+    "sourceExtension": "tsx",
+    "label": "TypeScript TSX",
+    "workspace": "text",
+    "icon": "tsx",
+    "native": false,
+    "opens": true,
+    "aliases": [],
+    "sha256": "0ce250db5fd682d2aadacbb09ded1e36675651b5a303a61c9e2907e1f342d6ec"
+  },
+  {
+    "extension": "json",
+    "sourceExtension": "json",
+    "label": "JSON",
+    "workspace": "text",
+    "icon": "json",
+    "native": false,
+    "opens": true,
+    "aliases": [],
+    "sha256": "2fc4b5c5377a31d3b5c1d1e72722c869ed43a7c550de8cdbd81365844a9f1caa"
+  },
+  {
+    "extension": "py",
+    "sourceExtension": "py",
+    "label": "Python",
+    "workspace": "text",
+    "icon": "py",
+    "native": false,
+    "opens": true,
+    "aliases": [
+      "pyw"
+    ],
+    "sha256": "34da0783a4f384e840f58c8f8fab8658244d1e62393d8b26454452ea535f1a86"
+  },
+  {
+    "extension": "sql",
+    "sourceExtension": "sql",
+    "label": "SQL",
+    "workspace": "text",
+    "icon": "sql",
+    "native": false,
+    "opens": true,
+    "aliases": [],
+    "sha256": "c9da4221cea87671c6f9be06e68bd0157c0c6afb7f9bd1108a2df304a574f6e7"
+  },
+  {
+    "extension": "xml",
+    "sourceExtension": "xml",
+    "label": "XML",
+    "workspace": "text",
+    "icon": "xml",
+    "native": false,
+    "opens": true,
+    "aliases": [],
+    "sha256": "af8798f555bb6eb669e78cc3e2399abeb73f08c42b6a328e66207ac7170308b7"
+  },
+  {
+    "extension": "kcode",
+    "sourceExtension": "kulinnacode",
+    "label": "Code-Projekt",
+    "workspace": "text",
+    "icon": "kcode",
+    "native": true,
+    "opens": true,
+    "aliases": [
+      "kulinnacode"
+    ],
+    "sha256": "6d60ccef2bb0bc0672e898c1cd423225c26c209a1f4f6eb960a9b61f44c7df86"
+  },
+  {
+    "extension": "zip",
+    "sourceExtension": "zip",
+    "label": "ZIP-Archiv",
+    "workspace": "text",
+    "icon": "zip",
+    "native": false,
+    "opens": false,
+    "aliases": [],
+    "sha256": "2c51ecd2ba102c49d9dd66656aae0d6a5868ee27beb2f153bf1bf4e13ee7ae40"
+  },
+  {
+    "extension": "kwrite",
+    "sourceExtension": "kwrite",
+    "label": "Write-Dokument",
+    "workspace": "writer",
+    "icon": "kwrite",
+    "native": true,
+    "opens": true,
+    "aliases": [
+      "kulinna"
+    ],
+    "sha256": "a7c67272d91ac95fbb2209120515a3c2cdbebc00b17c99d67c2f07627a3da7dc"
+  },
+  {
+    "extension": "docx",
+    "sourceExtension": "docx",
+    "label": "Word-Dokument",
+    "workspace": "writer",
+    "icon": "docx",
+    "native": false,
+    "opens": true,
+    "aliases": [],
+    "sha256": "c1aaae17d4edcd28c9cd7cdd774d410bc88c7c1d1a32be1804604676ab6b5f4d"
+  },
+  {
+    "extension": "odt",
+    "sourceExtension": "odt",
+    "label": "OpenDocument Text",
+    "workspace": "writer",
+    "icon": "odt",
+    "native": false,
+    "opens": false,
+    "aliases": [],
+    "sha256": "566ddd253a0e5af5e219ada8d564944c7c2d7fbd696539c5cd4ce729c4acb5f7"
+  },
+  {
+    "extension": "doc",
+    "sourceExtension": "doc",
+    "label": "Word-Dokument",
+    "workspace": "writer",
+    "icon": "doc",
+    "native": false,
+    "opens": false,
+    "aliases": [],
+    "sha256": "06665fac4286a589bdc18f242f3b76bf43b84a1cfbdb921b45fcb0c3f2d25def"
+  },
+  {
+    "extension": "docm",
+    "sourceExtension": "docm",
+    "label": "Word mit Makros",
+    "workspace": "writer",
+    "icon": "docm",
+    "native": false,
+    "opens": false,
+    "aliases": [],
+    "sha256": "5b01b87efb6830e4ae5306387c8b8546e111e6b1603a8e5eef1549696cf0b9d5"
+  },
+  {
+    "extension": "dot",
+    "sourceExtension": "dot",
+    "label": "Word-Vorlage",
+    "workspace": "writer",
+    "icon": "dot",
+    "native": false,
+    "opens": false,
+    "aliases": [],
+    "sha256": "5760806859fdaf7af6d1b337b2782bff5f998a89ef64fb16f070bf6ae8ef1f52"
+  },
+  {
+    "extension": "dotx",
+    "sourceExtension": "dotx",
+    "label": "Word-XML-Vorlage",
+    "workspace": "writer",
+    "icon": "dotx",
+    "native": false,
+    "opens": false,
+    "aliases": [],
+    "sha256": "000dab10db15ec25f1ef5ef58e450304b6664e0f58375a9c7ddc018b71343647"
+  },
+  {
+    "extension": "dotm",
+    "sourceExtension": "dotm",
+    "label": "Vorlage mit Makros",
+    "workspace": "writer",
+    "icon": "dotm",
+    "native": false,
+    "opens": false,
+    "aliases": [],
+    "sha256": "7a2356dc5a8bb6652a04728678fe210e9b709396bf1c16e392502abaa96f5089"
+  },
+  {
+    "extension": "kpresent",
+    "sourceExtension": "kpres",
+    "label": "Present-Dokument",
+    "workspace": "slides",
+    "icon": "kpresent",
+    "native": true,
+    "opens": true,
+    "aliases": [
+      "kpres",
+      "kulinnaslides"
+    ],
+    "sha256": "703a76a21a0c55dc6c4660c5b3d30e7a17eccc20a01abf49de87be89c6c510ac"
+  },
+  {
+    "extension": "pptx",
+    "sourceExtension": "pptx",
+    "label": "PowerPoint",
+    "workspace": "slides",
+    "icon": "pptx",
+    "native": false,
+    "opens": true,
+    "aliases": [],
+    "sha256": "2ee6effb82e18661f37f9c4c7304f1050332ec3620c50795f9f2f81986180509"
+  },
+  {
+    "extension": "odp",
+    "sourceExtension": "odp",
+    "label": "OpenDocument Folien",
+    "workspace": "slides",
+    "icon": "odp",
+    "native": false,
+    "opens": false,
+    "aliases": [],
+    "sha256": "a9f8724ee3dcdf3d40cd0af2635c3ca9cbcd92b48099de18ff26a28d9804d4ca"
+  },
+  {
+    "extension": "kdata",
+    "sourceExtension": "kdata",
+    "label": "Data-Dokument",
+    "workspace": "data",
+    "icon": "kdata",
+    "native": true,
+    "opens": true,
+    "aliases": [
+      "kulinnadata"
+    ],
+    "sha256": "9396f8dd9ff215876672136223e251ef6882d9fa481b72dbd1453a77fb0bd259"
+  },
+  {
+    "extension": "csv",
+    "sourceExtension": "csv",
+    "label": "CSV-Tabelle",
+    "workspace": "data",
+    "icon": "csv",
+    "native": false,
+    "opens": true,
+    "aliases": [],
+    "sha256": "8450fb6f175b3a35376432b0eceb0e2add3dff0b8b6404092d7bcf2cf8c645e2"
+  },
+  {
+    "extension": "pdf",
+    "sourceExtension": "pdf",
+    "label": "PDF-Dokument",
+    "workspace": "pdf",
+    "icon": "pdf",
+    "native": false,
+    "opens": true,
+    "aliases": [],
+    "sha256": "0a45d9f91153b97190a3fcb3ec23ba62a86741ba1b962572b2411e04e53c95c9"
+  },
+  {
+    "extension": "kpdf",
+    "sourceExtension": "kulinnapdf",
+    "label": "PDF-Projekt",
+    "workspace": "pdf",
+    "icon": "kpdf",
+    "native": true,
+    "opens": true,
+    "aliases": [
+      "kulinnapdf"
+    ],
+    "sha256": "cafe51f4680829a6401c48039ce28c9fe49cb0769f6f611e3c020f0225724b4d"
+  },
+  {
+    "extension": "kdoc",
+    "sourceExtension": "kdoc",
+    "label": "Dateiverzeichnis",
+    "workspace": "home",
+    "icon": "kdoc",
+    "native": true,
+    "opens": true,
+    "aliases": [],
+    "sha256": "b1fafcaeb2856aaa679de78f5bcba675c3aeec191037a0dd06df20dacb49693b"
+  },
+  {
+    "extension": "kstd",
+    "sourceExtension": "kulinnastandard",
+    "label": "Toolkit-Standard",
+    "workspace": "home",
+    "icon": "kstd",
+    "native": true,
+    "opens": true,
+    "aliases": [
+      "kulinnastandard"
+    ],
+    "sha256": "e63042ad5ccf527ff0f36ade2f8ff6a1be348d40c0e83cda524489c3a69a482b"
+  },
+  {
+    "extension": "kdesign",
+    "sourceExtension": "kdesign",
+    "label": "Design-Dokument",
+    "workspace": "design",
+    "icon": "kdesign",
+    "native": true,
+    "opens": true,
+    "aliases": [
+      "kulinnadesign"
+    ],
+    "sha256": "c0d1aaa957fcb8dbdb619a8ba36fc6c61f19ed86e2c48071a83bae58aa92379d"
+  },
+  {
+    "extension": "svg",
+    "sourceExtension": "svg",
+    "label": "Vektorgrafik",
+    "workspace": "design",
+    "icon": "svg",
+    "native": false,
+    "opens": false,
+    "aliases": [],
+    "sha256": "760ca915dbda2996e2de3cd7920ea1bfd022ea39a42949695ef4bdcafbd183ae"
+  },
+  {
+    "extension": "png",
+    "sourceExtension": "png",
+    "label": "PNG-Bild",
+    "workspace": "design",
+    "icon": "png",
+    "native": false,
+    "opens": false,
+    "aliases": [],
+    "sha256": "537e6b65d7e6981f5a603a13482f37b27f5b0ab4637b787d3569ae735057faf2"
+  },
+  {
+    "extension": "webp",
+    "sourceExtension": "webp",
+    "label": "WebP-Bild",
+    "workspace": "design",
+    "icon": "webp",
+    "native": false,
+    "opens": false,
+    "aliases": [],
+    "sha256": "49d350b4b0a8e117b3efcdc12910778c4971bf0b8c09d542d5d60898b6678c66"
+  },
+  {
+    "extension": "gif",
+    "sourceExtension": "gif",
+    "label": "GIF-Bild",
+    "workspace": "design",
+    "icon": "gif",
+    "native": false,
+    "opens": false,
+    "aliases": [],
+    "sha256": "db06729f4415efebe7ee6a65f8b60045d6f457e559e6be8a5f8088ccef084c01"
+  },
+  {
+    "extension": "kmotion",
+    "sourceExtension": "kmotion",
+    "label": "Motion-Projekt",
+    "workspace": "motion",
+    "icon": "kmotion",
+    "native": true,
+    "opens": true,
+    "aliases": [
+      "kulinnamotion",
+      "kmot"
+    ],
+    "sha256": "6af9b86d6ca8d57f0a5754cb85ff86c2072925074eda3904280d5c1d38a7fbc3"
+  },
+  {
+    "extension": "webm",
+    "sourceExtension": "webm",
+    "label": "WebM-Video",
+    "workspace": "motion",
+    "icon": "webm",
+    "native": false,
+    "opens": false,
+    "aliases": [],
+    "sha256": "716a2806a952294add6abf807c9ca0468c04707c118e6121bd89d1cc71c9e43a"
+  },
+  {
+    "extension": "kref",
+    "sourceExtension": "kref",
+    "label": "Quellenbibliothek",
+    "workspace": "references",
+    "icon": "kref",
+    "native": true,
+    "opens": true,
+    "aliases": [
+      "kulinnarefs"
+    ],
+    "sha256": "718fefa3a045a16d41c2bd4665f0ce225bc160945dc354853673a816ef5f06bd"
+  },
+  {
+    "extension": "bib",
+    "sourceExtension": "bib",
+    "label": "BibTeX-Quellen",
+    "workspace": "references",
+    "icon": "bib",
+    "native": false,
+    "opens": true,
+    "aliases": [
+      "bibtex"
+    ],
+    "sha256": "be22a551e59dc83be057a5433f18fd296fc5a663b51b4b36f4bbbfa43c67dc1c"
+  },
+  {
+    "extension": "ris",
+    "sourceExtension": "ris",
+    "label": "RIS-Quellen",
+    "workspace": "references",
+    "icon": "ris",
+    "native": false,
+    "opens": true,
+    "aliases": [],
+    "sha256": "174c27f42daaf66abf18a0ebd4130a325561b2d63f8b69b3e16cb18a71cc97e4"
+  },
+  {
+    "extension": "url",
+    "sourceExtension": "url",
+    "label": "Weblink",
+    "workspace": "references",
+    "icon": "url",
+    "native": false,
+    "opens": true,
+    "aliases": [],
+    "sha256": "6f16968ee00e024822fac2a642ad8ca5d425582098a8e66acf00b4b8bed42ea8"
+  },
+  {
+    "extension": "webloc",
+    "sourceExtension": "webloc",
+    "label": "Web-Lesezeichen",
+    "workspace": "references",
+    "icon": "webloc",
+    "native": false,
+    "opens": true,
+    "aliases": [],
+    "sha256": "a5debf3aa4c47ee4b9af9fed3c78acd48116b0306181a60823016b575bd40ef8"
+  },
+  {
+    "extension": "krech",
+    "sourceExtension": "krech",
+    "label": "Rechnungsentwurf",
+    "workspace": "invoice",
+    "icon": "krech",
+    "native": true,
+    "opens": true,
+    "aliases": [
+      "kinvoice"
+    ],
+    "sha256": "c6f4f96955b6a86fc791be99547be36ba0b15baae8757430ffe574e71b0a260a"
+  },
+  {
+    "extension": "krech-archive",
+    "sourceExtension": "kinv-archive",
+    "label": "Rechnungsarchiv",
+    "workspace": "invoice",
+    "icon": "krech-archive",
+    "native": true,
+    "opens": true,
+    "aliases": [
+      "kinv-archive"
+    ],
+    "sha256": "25afef3a2c066efe5ed85077edf368b7bfff93352f846af5b7f5729542eb3812"
+  }
+]

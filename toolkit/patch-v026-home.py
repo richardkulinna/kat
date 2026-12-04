@@ -4,19 +4,22 @@ def apply(header, bundle):
     columns = header.index('    <div class="home-columns">', feature)
     banner = header[feature:columns]
     banner = banner.replace('<img alt="">', '')
+    rail = banner.index('    <nav id="home-feature-rail"')
+    banner = banner[rail:] + banner[:rail]
     header = header[:feature] + header[columns:]
     footer = header.index('  </main>', home)
-    header = header[:footer] + '    </div>\n    <div class="toolkit-home-feature-shell">\n' + banner + '''    </div>
+    header = header[:footer] + '    </div>\n    <div class="toolkit-home-presentation">\n' + banner + '''
     <footer class="toolkit-home-footer">
       <nav aria-label="Informationen zum Toolkit">
-        <button type="button" data-home-privacy data-ui-icon="shield" aria-haspopup="dialog">Datenschutz</button>
-        <a href="#credits=1" data-home-credits data-ui-icon="info">Credits</a>
+        <button type="button" data-home-privacy data-ui-icon="shield" aria-haspopup="dialog" title="Datenschutz"><span>Datenschutz</span></button>
+        <a href="#credits=1" data-home-credits data-ui-icon="info" title="Credits"><span>Credits</span></a>
       </nav>
       <div class="toolkit-home-brand">
-        <span><span class="studio-emblem" aria-hidden="true"></span><strong>Kulinna Toolkit</strong></span>
-        <span><small>Eine App-Collection von</small> <a href="https://kulinna.art/" target="_blank" rel="noopener">kulinna<span>.art</span></a></span>
+        <span><a class="toolkit-home-brand-domain" href="https://kulinna.art/" target="_blank" rel="noopener">kulinna<span>.art</span></a></span>
+        <span><a class="toolkit-home-wordmark" href="https://tools.kulinna.art/" target="_blank" rel="noopener" aria-label="Kulinna Toolkit auf tools.kulinna.art öffnen"><span class="studio-emblem" aria-hidden="true"></span><strong>Kulinna Toolkit</strong></a></span>
       </div>
     </footer>
+    </div>
 ''' + header[footer:]
     main = header.index('  <main class="home-content">\n', home) + len('  <main class="home-content">\n')
     header = header[:main] + '    <div class="toolkit-home-work-area">\n' + header[main:]

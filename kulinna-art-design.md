@@ -9,4 +9,10 @@
 - Lass die gesamte aktive Schaltfläche beim Überfahren mit der Maus höchstens 2 CSS-Pixel in Richtung des Zeigers mitgehen. Hintergrund, Rahmen, Symbol und Text bewegen sich gemeinsam. Berechne die Bewegung anhand der Ruheposition. Ein dezenter Schein kann die Rückmeldung unterstützen. Bei Touch, Tastaturbedienung oder reduzierter Bewegung entfällt das Mitgehen.
 - Nutze den Button, der ein Untermenü oder eine Einstellungsansicht öffnet, im geöffneten Zustand auch zum Schließen. Wechsle Symbol und zugänglichen Namen passend zur Aktion und kennzeichne den Zustand mit `aria-expanded`. Führe den Fokus nach dem Schließen zur auslösenden Stelle zurück. Bei ungespeicherten Änderungen biete Speichern, Verwerfen und Weiterbearbeiten an.
 
+### Dateisymbole
+
+- Nutze für Dateisymbole eine Blattform mit gefalteter Ecke und einen schräg abgetrennten Fuß. Setze die Dateiendung oder einen kurzen Formatnamen in Montserrat Bold (700) in diesen Fuß.
+- Zeige im oberen Blattbereich ein einfaches Motiv, das den Inhalt oder Dateityp erkennbar macht. Verwende für Falte, Schräge oder Motiv die Akzentfarbe der zugehörigen App. Prüfe Kontur, Motiv und Schrift im hellen und dunklen Modus bei 16 und 32 Pixeln.
+- Als Referenz dient das [Markdown-Dateisymbol D3](assets/design-reference/markdown-document.svg) mit dem Code-Zeichen, der blauen Schräge und `.md` im dunklen Fuß.
+
 Der vollständige Designstandard und das Formatmodul werden in Notion gepflegt. [Kulinna-Designstandard](https://app.notion.com/p/3f42804dbc6981c4a8bee4d156b71a46) · [Apps und Web](https://app.notion.com/p/41f2804dbc6981458064c9d32684a228)

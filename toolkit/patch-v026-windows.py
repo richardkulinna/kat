@@ -147,7 +147,11 @@ def apply(header, bundle):
         'document.documentElement.toggleAttribute("data-desktop-caption",!a.fullscreen),document.documentElement.toggleAttribute("data-desktop-maximized",a.maximized&&!a.fullscreen)')
     styles = """
       :root[data-desktop-caption] .workspace-header { padding-inline-end: 0; }
-      :root[data-desktop-caption] .workspace-header .studio-utilities { justify-self: end; }
+      :root[data-desktop-caption] .workspace-header .studio-utilities {
+        justify-self: end;
+        -webkit-app-region: no-drag;
+        app-region: no-drag;
+      }
       :root[data-desktop-caption] .desktop-caption-buttons { padding-inline-start: 0; border: 0; }
       :root[data-desktop-caption] .desktop-caption-buttons button { border: 0; border-radius: 0; }
       :root[data-desktop-caption] .desktop-caption-buttons button:focus-visible {
@@ -162,7 +166,8 @@ def apply(header, bundle):
       }
       .toolkit-native-focus-pulse {
         position: fixed; inset: 0; z-index: 9999; pointer-events: none;
-        outline: 2px solid var(--workspace-ink, #83aaff); outline-offset: -2px;
+        border: 5px solid #fb0c7f; box-sizing: border-box;
+        box-shadow: inset 0 0 18px 4px #fb0c7fb8, inset 0 0 42px 8px #fb0c7f42;
       }
     """
     header = replace_one(header, '</head>', '<style>' + styles + '</style></head>')
@@ -196,16 +201,23 @@ def apply(header, bundle):
 }
 '''
     bundle += """
+function toolkitShowWindowFocus() {
+  document.querySelector(".toolkit-native-focus-pulse")?.remove();
+  const pulse = document.createElement("div");
+  pulse.className = "toolkit-native-focus-pulse";
+  pulse.setAttribute("aria-hidden", "true");
+  document.body.append(pulse);
+  if (document.documentElement.dataset.motion === "reduce" || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    setTimeout(() => pulse.remove(), 220);
+  } else {
+    pulse.animate([{opacity:1}, {opacity:1, offset:.16}, {opacity:0}], {duration:620,easing:"ease-out"})
+      .finished.then(() => pulse.remove(), () => pulse.remove());
+  }
+}
+document.addEventListener("kulinna:focus-window", toolkitShowWindowFocus);
 if (window.chrome?.webview && location.origin === "https://toolkit.kulinna.invalid") {
   window.chrome.webview.addEventListener("message", ({data}) => {
-    if (data?.type !== "kulinna.focus") return;
-    document.querySelector(".toolkit-native-focus-pulse")?.remove();
-    const pulse = document.createElement("div");
-    pulse.className = "toolkit-native-focus-pulse";
-    pulse.setAttribute("aria-hidden", "true");
-    document.body.append(pulse);
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) setTimeout(()=>pulse.remove(), 220);
-    else pulse.animate([{opacity:.95}, {opacity:0}], {duration:420,easing:"ease-out"}).finished.then(()=>pulse.remove());
+    if (data?.type === "kulinna.focus") toolkitShowWindowFocus();
   });
 }
 """

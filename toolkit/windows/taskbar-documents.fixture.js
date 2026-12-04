@@ -4,7 +4,9 @@ window.addEventListener('DOMContentLoaded', () => {
     (async () => {
         const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
         const input = document.getElementById('file-input');
-        const detached = new URLSearchParams(location.hash.slice(1)).has('detached');
+        const launch = new URLSearchParams(location.hash.slice(1));
+        if (launch.has('neu') && launch.get('neu') !== 'text') return;
+        const detached = launch.has('detached');
         const files = detached ? [
             ['Taskbar-Second-Window.txt', 'The document in a detached Toolkit window.']
         ] : [
@@ -24,7 +26,13 @@ window.addEventListener('DOMContentLoaded', () => {
             button.click();
             await sleep(650);
         }
-        if (!detached) window.chrome.webview.postMessage({type:'kulinna.detach-window', workspace:'text', instance:crypto.randomUUID()});
+        if (!detached) {
+            window.chrome.webview.postMessage({type:'kulinna.open', workspace:'text', split:true, placement:'right', view:'overview', instance:crypto.randomUUID()});
+        } else {
+            window.chrome.webview.postMessage({type:'kulinna.open', workspace:'writer', view:'overview', instance:crypto.randomUUID()});
+            await sleep(900);
+            window.chrome.webview.postMessage({type:'kulinna.detach-window', workspace:'home', main:true});
+        }
     })().catch(error => { document.title = 'Toolkit taskbar fixture: ' + error.message; });
   }, 2400);
 }, {once:true});

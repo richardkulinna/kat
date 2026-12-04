@@ -15,7 +15,7 @@ else:
 if hashlib.sha256(original_bytes).hexdigest() != expected_hash:
     raise ValueError("The Toolkit 0.21.1 baseline does not match its published SHA-256.")
 original = original_bytes.decode("utf-8")
-version = "0.28.1"
+version = "0.29.2"
 start = original.index("<script>") + len("<script>")
 end = original.index("</script>", start)
 header = original[:start]
@@ -29,7 +29,7 @@ def replace(source, old, new):
     return source.replace(old, new, 1)
 
 header = replace(header, '<meta name="kulinna-version" content="0.21.1">', f'<meta name="kulinna-version" content="{version}">')
-styles = ["toolkit-extension.css", "toolkit-polish.css", "toolkit-app-drawer.css", "toolkit-invoice-icon.css", "toolkit-overview-scenes.css", "toolkit-menu-guard.css", "toolkit-control-alignment.css", "toolkit-v026-home.css"]
+styles = ["toolkit-extension.css", "toolkit-polish.css", "toolkit-app-drawer.css", "toolkit-invoice-icon.css", "toolkit-overview-scenes.css", "toolkit-menu-guard.css", "toolkit-control-alignment.css", "toolkit-v026-home.css", "toolkit-v029-document-previews.css"]
 header = replace(header, '</style>', "\n".join((root / style).read_text() for style in styles) + '</style>')
 header = replace(header, '.studio-utilities button:hover:not(:disabled){background:#eff0ed!important;border-color:var(--studio-rule)!important}', '.studio-utilities button:hover:not(:disabled){background:var(--hover);border-color:var(--studio-rule)}')
 header = replace(header, '      <span class="workspace-divider" aria-hidden="true"></span>\n      <button type="button" data-workspace="pdf"', '      <button type="button" data-workspace="pdf"')
@@ -88,7 +88,7 @@ def patch(old, new):
     global bundle
     bundle = replace(bundle, old, new)
 
-scripts = ["toolkit-extension.js", "toolkit-invoice.js", "toolkit-polish.js", "toolkit-invoice-icon.js", "toolkit-overview-scenes.js", "toolkit-menu-guard.js", "toolkit-v026-home.js"]
+scripts = ["toolkit-extension.js", "toolkit-invoice.js", "toolkit-polish.js", "toolkit-invoice-icon.js", "toolkit-overview-scenes.js", "toolkit-menu-guard.js", "toolkit-v026-home.js", "toolkit-v029-document-previews.js"]
 extension = "\n" + "\n".join((root / script).read_text() for script in scripts) + "\n"
 patch("var va=t=>document.getElementById(t),yct=", extension + "var va=t=>document.getElementById(t),yct=")
 patch('yct=[...document.querySelectorAll("[data-workspace]")],Ls={writer:', 'yct=[...document.querySelectorAll("[data-workspace]")],Ls={invoice:createToolkitInvoiceApp(),writer:')
@@ -220,12 +220,14 @@ prefs = replace(prefs, 'function m(){if(!n.open){a={...i};for(let g of s)u(g,i[g
 let priorTrigger;
 let priorScrollTop = 0;
 const homeWorkspace = e("home-workspace");
+const homeContent = homeWorkspace.querySelector(".home-content");
 const optionButton = e("toolkit-options");
+const homeOptionButton = e("home-settings-open");
 function closeSettings(refocus = true, returnToPrevious = true) {
   if (n.hidden) return;
   n.hidden = true;
   toolkitSettingsNavigation = undefined;
-  document.querySelector("#home-workspace .home-content").hidden = false;
+  homeContent.hidden = false;
   homeWorkspace.scrollTop = priorScrollTop;
   toolkitSetSettingsButton(optionButton, false);
   if (!refocus) return;
@@ -240,12 +242,17 @@ function m() {
   priorView = view();
   priorTrigger = document.activeElement;
   priorScrollTop = homeWorkspace.scrollTop;
-  t();
   a = {...i};
   for (let g of s) u(g,i[g]);
   n.dispatchEvent(new Event("kulinna:settings-open"));
-  document.querySelector("#home-workspace .home-content").hidden = true;
+  homeContent.hidden = true;
   n.hidden = false;
+  t();
+  if (homeWorkspace.hidden) {
+    n.hidden = true;
+    homeContent.hidden = false;
+    return;
+  }
   toolkitSettingsNavigation = continueNavigation => {
     const leave = () => { closeSettings(false); continueNavigation(); };
     if (requestExit(leave)) return true;
@@ -270,6 +277,8 @@ document.addEventListener("keydown", event => {
 }, {capture:true});
 e("toolkit-settings-back").onclick=()=>requestSettingsClose(()=>closeSettings(true,false));
 e("toolkit-settings-close").onclick=()=>requestSettingsClose();''')
+prefs = replace(prefs, 'e("toolkit-options").addEventListener("click",m),r.addEventListener',
+                'optionButton.addEventListener("click",m);homeOptionButton.addEventListener("click",m),r.addEventListener')
 prefs = replace(prefs, 'if(i={...HY,...JSON.parse(localStorage.getItem(zC))},n.open)', 'if(i={...HY,...JSON.parse(localStorage.getItem(zC))},!n.hidden)')
 original_submit_start=prefs.index('r.addEventListener("submit",async g=>')
 original_submit_end=prefs.index(',p(),e(i.documents===',original_submit_start)
@@ -319,12 +328,20 @@ e("toolkit-preferences-tour").addEventListener("click",()=>requestSettingsClose(
   e("home-tour-open").click();
 }));'''+prefs[original_submit_end+1:]
 bundle = before + prefs + after
-patches = os.environ.get("KULINNA_BUILD_PATCHES", "editor overview examples home windows settings update actions view controls duplicate taskbar").split()
+patches = os.environ.get("KULINNA_BUILD_PATCHES", "editor overview examples home windows settings update actions view controls duplicate taskbar formats windows-web").split()
+patch_generations = {
+    "settings": "027", "update": "027", "actions": "027", "gallery": "027", "view": "027",
+    "controls": "028", "duplicate": "028", "taskbar": "028",
+    "formats": "029", "windows-web": "029",
+}
 for module_name in patches:
-    generation = "028" if module_name in {"controls", "duplicate", "taskbar"} else "027" if module_name in {"settings", "update", "actions", "gallery", "view"} else "026"
+    generation = patch_generations.get(module_name, "026")
     module_file = root / f"patch-v{generation}-{module_name}.py"
     apply_patch = runpy.run_path(str(module_file))["apply"]
     header, bundle = apply_patch(header, bundle)
+home_visual_anchor = "toolkitHomePopulateFile(G,Y,U,{archive:ne,actions,status:z});"
+if "home" in patches:
+    patch(home_visual_anchor, home_visual_anchor + "toolkitHomeDocumentVisual(Y,U,ne);")
 (root / "kulinna-toolkit.html").write_text(header + bundle + tail)
 if os.environ.get("KULINNA_BUILD_CHECK"):
     (root / "updated-bundle.js").write_text(bundle)

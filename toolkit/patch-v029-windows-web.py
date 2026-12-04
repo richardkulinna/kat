@@ -1,0 +1,147 @@
+"""Connect application-scoped tabs and the document switcher to Toolkit windows."""
+
+from pathlib import Path
+
+
+ROOT = Path(__file__).parent
+
+
+def replace(source, old, new):
+    count = source.count(old)
+    if count != 1:
+        raise ValueError(f'Expected one window routing anchor for {old[:100]!r}, found {count}')
+    return source.replace(old, new, 1)
+
+
+def apply(header, bundle):
+    header = header.replace('</style>', (ROOT / 'toolkit-v029-windows-web.css').read_text() + '\n</style>', 1)
+    header = replace(header, '<span class="document-strip-caption">Offene Dokumente</span>', '''<button type="button" class="toolkit-open-documents" id="toolkit-open-documents" data-ui-icon="chevron-down" popovertarget="toolkit-open-documents-panel" aria-controls="toolkit-open-documents-panel" aria-expanded="false"><span>Offene Docs</span></button>
+    <div id="toolkit-open-documents-panel" popover role="region" aria-labelledby="toolkit-open-documents">
+      <p id="toolkit-open-documents-empty">Keine Dokumente geöffnet.</p>
+      <div id="toolkit-open-documents-list"></div>
+    </div>''')
+    tabs = '<div id="global-document-tabs" role="tablist" aria-label="Geöffnete Dokumente"></div>'
+    header = replace(header, tabs, tabs.replace('Geöffnete Dokumente', 'Offene Dokumenttabs') + '''
+    <button type="button" id="toolkit-split-window" class="toolkit-split-window toolkit-icon-only" data-ui-icon="columns-2" title="Dokument in geteiltem Fenster öffnen" aria-label="Dokument in geteiltem Fenster öffnen" hidden></button>''')
+
+    def patch(old, new):
+        nonlocal bundle
+        bundle = replace(bundle, old, new)
+
+    definitions = 'var va=t=>document.getElementById(t),yct='
+    patch(definitions, (ROOT / 'toolkit-v029-windows-web.js').read_text() + '\n' + definitions)
+    install = 'installToolkitRibbonSizing();'
+    patch(install, install + 'installToolkitWindowDocuments(Ls,us,()=>_u);')
+    patch('new Map(sp(t).filter(m=>!m.nativeWindow).map(m=>[m.documentKey,{...m,app:t[m.workspace]}]))',
+          'new Map(toolkitStripDocuments(t,document.body.dataset.overview||n()).map(m=>[m.documentKey,{...m,app:t[m.workspace]}]))')
+    patch('let v=!g.nativeWindow&&g.workspace===n()&&g.active;',
+          'w.node.toggleAttribute("data-toolkit-compact",g.workspace!==(document.body.dataset.overview||n())),w.node.toggleAttribute("data-toolkit-remote",!!g.nativeWindow);let v=!document.body.dataset.overview&&!g.nativeWindow&&g.workspace===n()&&g.active;')
+    patch('m.innerHTML=_t(h.app.icon),m.firstElementChild?.setAttribute("aria-hidden","true");',
+          'm.innerHTML=toolkitTabLogo(h.workspace,h.app.icon),m.firstElementChild?.setAttribute("aria-hidden","true");')
+    patch('w.button.title=g.title+" \\xB7 "+g.app.name+" \\xB7 Doppelklick zum Umbenennen"',
+          'w.button.title=g.title+" \\xB7 "+g.app.name+(g.nativeWindow?"":" \\xB7 Doppelklick zum Umbenennen")')
+    patch('m.addEventListener("dblclick",()=>d(w))', 'm.addEventListener("dblclick",()=>{if(!w.record.nativeWindow)d(w)})')
+    patch('||(Fm(w.record,t,e),c())', '||(Fm(w.record,t,e),!w.record.nativeWindow&&document.dispatchEvent(new Event("kulinna:focus-window")),c())')
+    patch('?.record;O&&(yE(t,w.record.workspace,w.record.id,{workspace:O.workspace,id:O.id,after:j})',
+          '?.record;O&&!w.record.nativeWindow&&!O.nativeWindow&&O.workspace===w.record.workspace&&(yE(t,w.record.workspace,w.record.id,{workspace:O.workspace,id:O.id,after:j})')
+    patch('let a=o.target.closest(".global-document-tab");if(r(),!a)return{};',
+          'let a=o.target.closest(".global-document-tab:not([data-toolkit-remote])");if(r(),!a)return{};')
+    patch('document.addEventListener("kulinna:workspace-changed",c),c(),c}Ea();Ea();',
+          'document.addEventListener("kulinna:workspace-changed",c),document.addEventListener("kulinna:overview",c),c(),c}Ea();Ea();')
+    focus_start = bundle.index('function toolkitFlashDocumentWindow()')
+    focus_end = bundle.index('function toolkitCutEditorText(', focus_start)
+    bundle = bundle[:focus_start] + '''function toolkitFlashDocumentWindow() {
+  if (!go) document.dispatchEvent(new Event("kulinna:focus-window"));
+}
+
+''' + bundle[focus_end:]
+    patch('let h=ure(t),f=n(),p=h.find(b=>b.workspace===f&&b.active)',
+          'let h=ure(t),overview=document.body.dataset.overview,f=overview||n(),windowWorkspace=toolkitWindowWorkspace(f,h),p=overview?null:h.find(b=>b.workspace===f&&b.active)')
+    patch('type:"kulinna.window",owner:nb,workspace:f,module:e[f].name',
+          'type:"kulinna.window",owner:nb,workspace:f,windowWorkspace,borrowedOverview:toolkitBorrowedDocumentsOverview,module:e[f].name')
+    patch('function c(d){if(d?.type==="kulinna.windows"&&Array.isArray(d.items)&&go)',
+          'function c(d){if(d?.type==="kulinna.return-to-documents"&&go)toolkitReturnToDocuments();else if(d?.type==="kulinna.windows"&&Array.isArray(d.items)&&go)')
+    patch('if(t.nativeWindow)return kE(t,"select");n(t.workspace,{focus:!1})',
+          'if(t.nativeWindow){kE(t,"select");if(toolkitBorrowedDocumentsOverview)toolkitReturnToDocuments();return}n(t.workspace,{focus:!1})')
+
+    patch('background:c=!1,project:u}={}){let d={type:"kulinna.open"',
+          'background:c=!1,project:u,view,split=false,placement,returnToDocuments=false}={}){let d={type:"kulinna.open"')
+    patch('back:s,background:c,project:u};if(go)return bE(d)',
+          'back:s,background:c,project:u,view,split,placement,returnToDocuments};if(go)return bE(d)')
+    patch('...n&&{browse:"1"}}).toString(),f.location.replace',
+          '...n&&{browse:"1"},...view&&{view}}).toString(),f.location.replace')
+    patch('back:x2.get("back"),browse:x2.has("browse")}',
+          'back:x2.get("back"),browse:x2.has("browse"),view:x2.get("view")}')
+    patch('function JGt(t,e,n=!1){if(go)return window.chrome.webview.postMessage({type:"kulinna.detach-window",workspace:t,instance:e,main:n})',
+          'function JGt(t,e,n=!1,placement){if(go)return window.chrome.webview.postMessage({type:"kulinna.detach-window",workspace:t,instance:e,main:n,placement})')
+    patch('await n.closeDocument(e.id,{transferred:!0}),await hk(),P1("Dokument im Zielfenster ge\\xF6ffnet."),vh!=="main"&&!Iet?.()&&!Object.values(z5).some(i=>i.documents().length)&&(go?window.chrome.webview.postMessage({type:"kulinna.close-empty"}):window.close())',
+          'await n.closeDocument(e.id,{transferred:!0}),await hk(),P1("Dokument im Zielfenster ge\\xF6ffnet.")')
+
+    patch('if(toolkitGuardWorkspaceChange(()=>AL(t)))return;',
+          'if(toolkitGuardWorkspaceChange(()=>AL(t))||toolkitRouteAppWindow(t))return;')
+    patch('for(let t of yct)t.addEventListener("click",()=>{let e=t.dataset.workspace;e==="home"||e==="invoice"||e==="references"?wm(e):Q0.show(e)});',
+          'for(let t of yct)t.addEventListener("click",()=>toolkitOpenWorkspaceOverview(t.dataset.workspace));')
+    patch('va("workspace-title").addEventListener("click",()=>wm("home"));',
+          'va("workspace-title").addEventListener("click",()=>toolkitOpenWorkspaceOverview("home"));')
+    patch('let e=Q0.area;us(_u,{focus:!1}),document.querySelector',
+          'let e=Q0.area;toolkitBorrowedDocumentsOverview?toolkitReturnToDocuments():us(_u,{focus:!1}),document.querySelector')
+    patch('pct({apps:Ls,workspaces:$k,go:wm,current:()=>_u});',
+          'pct({apps:Ls,workspaces:$k,go:wm,current:()=>document.body.dataset.overview||_u});')
+    patch('function p(){let v=r(),k=e[v].name,x=document.getElementById(v+"-workspace");return[f(document.getElementById("toolkit-options"),"einstellungen darstellung bewegung","Toolkit"),...Urn[v].map(([y,A])=>f(x.querySelector(y),A,k)),',
+          '''function p(){let v=r(),k=e[v].name,overview=Boolean(document.body.dataset.overview),x=document.getElementById(overview?"app-overview":v+"-workspace");const scope=overview?[
+  ["#overview-new","neu erstellen leeres dokument"],
+  ["#overview-open","öffnen importieren datei"],
+  ["#overview-template-toggle","vorlage vorlagen"]
+]:(Urn[v]??[]);return[f(document.getElementById("toolkit-options"),"einstellungen darstellung bewegung","Toolkit"),...scope.map(([y,A])=>f(x.querySelector(y),A,k)),''')
+    patch(r'category:"Arbeitsbereich",terms:(y==="home"?"start startseite bibliothek":y)+" \xF6ffnen wechseln",run:()=>n(y)',
+          r'category:"Arbeitsbereich",terms:(y==="home"?"start startseite bibliothek":y)+" \xF6ffnen wechseln",run:()=>toolkitOpenWorkspaceOverview(y)')
+    patch('showOverview:t=>t==="invoice"?wm(t):Q0.show(t),goToLocalDocument:us,apps:Ls',
+          'showOverview:toolkitOpenWorkspaceOverview,goToLocalDocument:us,apps:Ls')
+    patch('document.addEventListener("kulinna:workspace",({detail:t})=>wm(t.workspace,t));',
+          'document.addEventListener("kulinna:workspace",({detail:t})=>t.workspace==="references"?toolkitOpenWorkspaceOverview(t.workspace,{...t,back:_u}):wm(t.workspace,t));')
+    patch('t.addEventListener("click",()=>wm("references"));xL.addEventListener("click",()=>{Jk&&wm(Jk)});',
+          't.addEventListener("click",()=>toolkitOpenWorkspaceOverview("references",{back:_u}));xL.addEventListener("click",()=>{if(Jk)toolkitOpenWorkspaceOverview(Jk)});')
+    patch('if(me){await Fm(me,r,n);return}if(await re.openFile(_,{restoreId:ne.documentId})',
+          'if(me){await Fm(me,r,n);return}if(await toolkitSendWorkspaceFile(q,_,{...ne,archiveEntryId:ne.blob instanceof Blob?ne.id:undefined}))return;if(await re.openFile(_,{restoreId:ne.documentId})')
+    patch('if(q.workspace==="references"){let{importFiles:ne}=',
+          'if(q.workspace==="references"){if(await toolkitSendWorkspaceFile(q.workspace,_))return;let{importFiles:ne}=')
+    patch('async function O(L,V){return await t[L].openFile(V)===!1?!1:(n(L,{focus:!1}),!0)}let T=async L=>O(L.workspace,L.nativeFileId&&gy()?await OO(L.nativeFileId):new File([L.blob],L.filename,{type:L.blob.type,lastModified:L.modified}));',
+          '''async function O(L,V,record={}){
+  if(record.documentId){
+    const open=sp(t).find(item=>item.workspace===L&&item.id===record.documentId);
+    if(open){Fm(open,t,n);return true;}
+  }
+  if(await toolkitSendWorkspaceFile(L,V,{...record,archiveEntryId:record.id}))return true;
+  return await t[L].openFile(V,{restoreId:record.documentId})===!1?!1:(n(L,{focus:!1}),!0);
+}let T=async L=>O(L.workspace,L.nativeFileId&&gy()?await OO(L.nativeFileId):new File([L.blob],L.filename,{type:L.blob.type,lastModified:L.modified}),L);''')
+    patch('await UY[area];\n  if (!file || await Ls[area].openFile(file, {recoveredDirty: true}) === false)',
+          'await UY[area];\n  if (file && await toolkitSendWorkspaceFile(area, file, {recoveredDirty:true, editorTab:tab, activateSlide:area==="slides"&&kind==="transition"?2:undefined})) return;\n  if (!file || await Ls[area].openFile(file, {recoveredDirty: true}) === false)')
+    patch('if(await Ls[t].openFile(e,{recoveredDirty:!0})===!1)',
+          'if(await toolkitSendWorkspaceFile(t,e,{recoveredDirty:true}))return;if(await Ls[t].openFile(e,{recoveredDirty:!0})===!1)')
+    patch('t==="references"){us(t,{focus:!1}),await lA([e]);return}if(await toolkitSendWorkspaceFile',
+          't==="references"){if(await toolkitSendWorkspaceFile(t,e))return;us(t,{focus:!1}),await lA([e]);return}if(await toolkitSendWorkspaceFile')
+    patch('else{if(await Ls[t].openFile(e)===!1)throw new Error(',
+          'else{if(await toolkitSendWorkspaceFile(t,e))return;if(await Ls[t].openFile(e)===!1)throw new Error(')
+    patch('t==="references")us(t,{focus:!1}),await lA([e]);else',
+          't==="references"){if(await toolkitSendWorkspaceFile(t,e))return;us(t,{focus:!1}),await lA([e]);}else')
+    patch('try{if(await(e.receive??e.openFile)(t.file,t)===!1)return;',
+          'try{if(await toolkitSendWorkspaceFile(t.target,t.file,{...t,receive:true}))return;if(await(e.receive??e.openFile)(t.file,t)===!1)return;')
+    patch('us(e,t),Ls[t.back]&&(Jk=t.back,xL.hidden=!1,',
+          'us(e,t);if(t.archive||t.handoff)await toolkitOpenHandedOffDocument(t);Ls[t.back]&&(Jk=t.back,xL.hidden=!1,')
+    patch('let e=await Br("decks",t);return e?t===Aet(vh,e.workspace,e.originalId)',
+          'let e=await Br("decks",t);if(e&&await toolkitSendWorkspaceData(e.workspace,{sessionId:t}))return true;return e?t===Aet(vh,e.workspace,e.originalId)')
+    patch('root.querySelector("#invoice-new").onclick = () => create();',
+          'root.querySelector("#invoice-new").onclick = () => { if (!toolkitRouteAppWindow("invoice")) create(); };')
+    patch('const open = action("", () => openDocument(record.id), "home-document-open");',
+          '''const open = action("", async () => {
+        if (!await toolkitSendWorkspaceData("invoice", {invoiceId: record.id})) openDocument(record.id);
+      }, "home-document-open");''')
+    patch('if (await Ls.invoice.openFile(file) === false)',
+          'if (await toolkitSendWorkspaceFile("invoice", file)) return;\n      if (await Ls.invoice.openFile(file) === false)')
+    patch('t.archive||t.handoff?await h7e(t,n):t.template&&e==="slides"?await jV():t.browse&&n.documents().length||!t.fresh?n.focus?.()',
+          't.archive||t.handoff?await toolkitOpenHandedOffDocument(t,n):t.template&&e==="slides"?await jV():t.browse||!t.fresh?(t.view==="overview"&&!n.documents().length&&e!=="invoice"?Q0.show(e):n.focus?.())')
+    patch('if (current() === workspace && !preferences.includes(workspace) && !apps[workspace].documents().length)',
+          'if (current() === workspace && !apps[workspace].documents().length)')
+    patch('const target = earlier.findLast(item => live.has(item.documentKey));',
+          'const target = earlier.findLast(item => item.workspace === record.workspace && live.has(item.documentKey)) ??\n        ure(apps).find(item => item.workspace === record.workspace && item.active);')
+    return header, bundle

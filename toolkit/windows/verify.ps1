@@ -6,7 +6,8 @@ param(
     [switch]$ManualUpdateCheck,
     [switch]$CaptionCorner,
     [switch]$CaptionCornerClick,
-    [switch]$TaskbarTabs
+    [switch]$TaskbarTabs,
+    [switch]$FileIconCheck
 )
 
 $ErrorActionPreference = 'Stop'
@@ -58,6 +59,33 @@ try {
         }
         Write-Host 'Native and Setup file handling both include .krech with the supplied Rechnungen icon.'
     }
+    if ($FileIconCheck) {
+        $hostAssembly = [Reflection.Assembly]::LoadFrom($exe)
+        $hostKinds = $hostAssembly.GetType('Kulinna.Toolkit.Explorer.FileKinds', $true)
+        $setupKinds = $assembly.GetType('Kulinna.Toolkit.Explorer.FileKinds', $true)
+        $manifest = Get-Content -LiteralPath (Join-Path $PSScriptRoot '../file-icons/manifest.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+        $methods = [Reflection.BindingFlags]'Static, Public, NonPublic'
+        $fields = [Reflection.BindingFlags]'Instance, Public, NonPublic'
+        foreach ($format in $manifest) {
+            $icon = Join-Path $installed ('Icons/Files/' + $format.icon + '.ico')
+            if (!(Test-Path -LiteralPath $icon)) { throw "Packaged Explorer icon missing at $icon" }
+            foreach ($extension in @($format.extension) + @($format.aliases)) {
+                foreach ($kinds in @($hostKinds, $setupKinds)) {
+                    $entry = $kinds.GetMethod('Find', $methods).Invoke($null, @('file.' + $extension))
+                    if (!$entry) { throw "No compatibility route for .$extension" }
+                    $type = $entry.GetType()
+                    $previewOnly = $type.GetProperty('PreviewOnly', $fields).GetValue($entry)
+                    $iconStem = $type.GetField('Icon', $fields).GetValue($entry)
+                    $application = $type.GetField('Area', $fields).GetValue($entry)
+                    if ($format.opens) { $expectedApp = $format.workspace } else { $expectedApp = 'home' }
+                    if ($iconStem -ne ('Files/' + $format.icon) -or $application -ne $expectedApp -or $previewOnly -eq $format.opens) {
+                        throw "Wrong Explorer route or icon for .$extension"
+                    }
+                }
+            }
+        }
+        Write-Host "Explorer sees $($manifest.Count) shipped ICO formats plus aliases in both host and Setup. Preview-only types are routed to Documents."
+    }
     if ($ManualUpdateCheck) {
         $hostAssembly = [Reflection.Assembly]::LoadFrom($exe)
         & (Join-Path $PSScriptRoot 'verify-manual-update.ps1') -HostAssembly $hostAssembly -AppHtml $installedHtml `
@@ -95,13 +123,13 @@ try {
         throw "Toolkit did not report its Documents view. Window title: $($hostProcess.MainWindowTitle)"
     }
     Write-Host "Native WebView2 opened $($hostProcess.MainWindowTitle) for Toolkit $Version."
-    if ($TaskbarTabs) {
-        & (Join-Path $PSScriptRoot 'verify-taskbar-documents.ps1') -App $hostProcess -Owner $hostProcess.MainWindowHandle
-    }
     if ($CaptionCorner -or $CaptionCornerClick) {
         $clicked = & (Join-Path $PSScriptRoot 'verify-caption-corner.ps1') -Window $hostProcess.MainWindowHandle -Click:$CaptionCornerClick
         if ($clicked -and !$hostProcess.WaitForExit(12000)) { throw 'Clicking the physical top-right pixel did not close the app.' }
         if ($clicked) { Write-Host 'A physical top-right pointer click closed the maximized app.' }
+    }
+    if ($TaskbarTabs) {
+        & (Join-Path $PSScriptRoot 'verify-taskbar-documents.ps1') -App $hostProcess -Owner $hostProcess.MainWindowHandle
     }
 } finally {
     if ($hostProcess -and !$hostProcess.HasExited) {

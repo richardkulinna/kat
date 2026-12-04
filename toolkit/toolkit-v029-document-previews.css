@@ -1,0 +1,113 @@
+.toolkit-document-visual {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 38px;
+  block-size: 38px;
+  flex: 0 0 auto;
+  line-height: 1;
+  isolation: isolate;
+}
+.toolkit-document-visual .toolkit-document-badge {
+  display: grid;
+  place-items: center;
+  inline-size: 36px;
+  block-size: 36px;
+  object-fit: contain;
+}
+.toolkit-document-visual:not([data-preview="ready"]) .toolkit-document-preview {
+  visibility: hidden;
+}
+.toolkit-document-visual:not(.toolkit-document-visual-full) .toolkit-document-preview {
+  position: absolute;
+  inset: 3px;
+  overflow: hidden;
+  display: block;
+  padding: 2px;
+  border: 1px solid var(--studio-rule);
+  border-radius: 4px;
+  background: #f8fafb;
+  color: #0f1728;
+  font: 5px/1.2 Inter, sans-serif;
+  text-align: start;
+  pointer-events: none;
+}
+.toolkit-document-visual:not(.toolkit-document-visual-full) :is(h1,h2,h3,p,pre,ul,table,td,th) {
+  font: inherit;
+  margin: 0;
+}
+.toolkit-document-visual:not(.toolkit-document-visual-full) pre {
+  font-family: monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.toolkit-document-visual:not(.toolkit-document-visual-full) :is(canvas,img,svg) {
+  display: block;
+  max-inline-size: 100%;
+  max-block-size: 100%;
+  object-fit: contain;
+}
+.toolkit-document-visual[data-preview="ready"] .toolkit-document-badge {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-end: 0;
+  inline-size: 18px;
+  block-size: 18px;
+  border-radius: 3px;
+  background: var(--studio-sheet);
+}
+#app-overview #overview-list li.toolkit-work-file-row .toolkit-work-file-main:has(> .toolkit-document-visual),
+#app-overview #overview-file-head.toolkit-work-file-head {
+  padding-inline-start: 2.85rem;
+}
+#app-overview #overview-list .toolkit-work-file-main > .toolkit-document-visual {
+  position: absolute;
+  inset-inline-start: .45rem;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  inline-size: 32px;
+  block-size: 32px;
+}
+#app-overview #overview-list .toolkit-work-file-main .toolkit-document-visual:not([data-preview="ready"]) .toolkit-document-badge {
+  inline-size: 30px;
+  block-size: 30px;
+}
+#app-overview #overview-list .toolkit-work-file-main .toolkit-document-visual[data-preview="ready"] .toolkit-document-badge {
+  inline-size: 15px;
+  block-size: 15px;
+}
+.toolkit-document-visual-full {
+  inline-size: min(100%, 50rem);
+  block-size: auto;
+  min-block-size: 9rem;
+  margin-block: .5rem;
+  justify-items: stretch;
+}
+.toolkit-document-visual-full:not([data-preview="ready"]) .toolkit-document-preview:not(.toolkit-document-preview-measuring) {
+  display: none;
+}
+.toolkit-document-preview-measuring {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.toolkit-trash-file-label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: .45rem;
+}
+.toolkit-trash-file-label > .toolkit-document-visual {
+  grid-row: span 2;
+}
+.toolkit-document-visual-full:not([data-preview="ready"]) .toolkit-document-badge {
+  inline-size: 8rem;
+  block-size: 8rem;
+  justify-self: center;
+}
+.toolkit-document-visual-full[data-preview="ready"] .toolkit-document-badge {
+  inset-inline-end: .5rem;
+  inset-block-end: .5rem;
+  inline-size: 44px;
+  block-size: 44px;
+}

@@ -183,41 +183,14 @@ function toolkitHomeArtwork(id) {
     case "pdf":
       backdrop("#a15356", "#4b2835");
       ctx.save();
-      ctx.translate(canvas.width * .05, canvas.height * .05);
-      ctx.scale(.9, .9);
-      surface(153, 52, 0, 594, 366, "#8c5055", () => {
-        rect(0, 0, 594, 32, "#673741");
-        label("Prüfexemplar.pdf", 18, 21, 14, "#fff1ec");
-        rounded(18, 49, 335, 299, 4, "#faf0e7");
-        label("Projektbericht", 46, 91, 31, "#503440", "Georgia,serif");
-        label("Ergebnisse", 46, 125, 15, "#795766");
-        rounded(42, 148, 237, 13, 3, "#ffd287");
-        rounded(42, 163, 187, 13, 3, "#ffd287");
-        bodyLines(46, 140, 230, 6, "#ac8992");
-        label("Nächste Schritte", 46, 245, 15, "#795766");
-        bodyLines(46, 261, 235, 5, "#ac8992");
-        rect(46, 266, 151, 2, "#bd4f68");
-        rounded(42, 303, 120, 12, 3, "#edb7c1");
-        rect(46, 308, 110, 2, "#926b74");
-        label("Anmerkungen", 374, 73, 20, "#fff1ec");
-        const notes = [
-          [154, 89, "Zahlen prüfen", "Quelle für Summe ergänzen.", "#ffd287"],
-          [267, 159, "Text kürzen", "Satz in zwei Teile gliedern.", "#edb7c1"],
-          [308, 229, "Datum ergänzen", "Termin mit Team abstimmen.", "#edb7c1"],
-        ];
-        notes.forEach(([anchorY, top, heading, detail, color], index) => {
-          ctx.beginPath();
-          ctx.moveTo(330, anchorY);
-          ctx.lineTo(367, top + 26);
-          ctx.lineWidth = 2;
-          ctx.strokeStyle = color;
-          ctx.stroke();
-          circle(333, anchorY, 10, "#9d4c61");
-          label(String(index + 1), 330, anchorY + 4, 11, "#fff3eb");
-          rounded(372, top, 204, 57, 6, color);
-          label(heading, 387, top + 22, 16, "#552b39");
-          label(detail, 387, top + 42, 12, "#683d49");
-        });
+      ctx.translate(450, 235);
+      ctx.scale(.77, .77);
+      surface(-112, -162, .075, 225, 325, "#faf0e7", () => {
+        label("Prüfexemplar", 22, 65, 26, "#713644", "Georgia,serif");
+        rounded(20, 118, 175, 16, 3, "#f4cf90");
+        bodyLines(23, 100, 177, 11, "#b48a8f");
+        rounded(116, 257, 84, 36, 4, "#b96370");
+        label("Geprüft", 134, 280, 13, "#fff6ee");
       });
       ctx.restore();
       break;
@@ -343,8 +316,11 @@ function installToolkitHomeFeature({catalog, showOverview}) {
     if (id === "motion") activeArt.append(Po("span", "", "toolkit-home-motion-sun"));
     activeArt.append(image);
     const animate = previousArt && toolkitHomeMotionAllowed(reduced);
-    artwork.replaceChildren(...(animate ? [previousArt, activeArt] : [activeArt]));
-    if (animate) {
+    artwork.replaceChildren(...(animate && id !== "pdf" ? [previousArt, activeArt] : [activeArt]));
+    if (animate && id === "pdf") {
+      activeArt.animate([{opacity: .25, transform: "translateY(4%)"}, {opacity: 1, transform: "none"}],
+        {duration: 580, easing: "ease-out"});
+    } else if (animate) {
       const current = activeArt;
       current.animate([{opacity: 0, transform: "scale(1.025)"}, {opacity: 1, transform: "none"}], {duration: 260, easing: "ease-out"})
         .finished.then(() => { if (activeArt === current && previousArt.isConnected) previousArt.remove(); }, () => {});
@@ -367,6 +343,7 @@ function installToolkitHomeFeature({catalog, showOverview}) {
     const name = catalog[id]?.name ?? (id === "invoice" ? "Rechnungen" : "Documents");
     const button = Po("button", name);
     button.type = "button";
+    button.title = name;
     button.innerHTML = BF(id === "home" ? "dokumente" : id);
     button.append(Po("span", name));
     button.dataset.featureTarget = id;

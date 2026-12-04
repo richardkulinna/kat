@@ -322,7 +322,6 @@ function installToolkitNavigation(apps, goTo, current) {
   document.addEventListener("kulinna:documents", update);
   document.addEventListener("kulinna:workspace-changed", update);
   document.addEventListener("kulinna:overview", update);
-  document.getElementById("home-settings-open").addEventListener("click", () => document.getElementById("toolkit-options").click());
   update();
   return function afterClosing(workspace) {
     if (current() === workspace && !preferences.includes(workspace) && !apps[workspace].documents().length) {
@@ -360,41 +359,33 @@ async function toolkitPreview(record) {
   close.onclick = () => dialog.close();
   const header = Po("header");
   header.append(heading, close);
-  const content = Po("div", "", "saved-preview-content");
+  const {frame, content} = toolkitDocumentPreviewSurface(record.filename, null, true);
   const status = Po("p", "Vorschau wird geladen …");
   status.setAttribute("role", "status");
   const download = Po("button", "Datei herunterladen");
   download.type = "button";
   download.onclick = () => Jf(record.blob, record.filename);
-  dialog.append(header, status, content, download);
+  dialog.append(header, status, frame, download);
   document.body.append(dialog);
   const controller = new AbortController();
-  let url;
   dialog.addEventListener("close", () => {
     controller.abort();
-    if (url) URL.revokeObjectURL(url);
     dialog.remove();
   }, {once: true});
   dialog.showModal();
+  // Keep the content measurable while rendering the first page at the dialog width.
+  frame.dataset.preview = "loading";
+  content.classList.add("toolkit-document-preview-measuring");
   try {
-    if (record.workspace === "invoice") {
-      const snapshot = JSON.parse(await record.blob.text());
-      content.append(Po("p", snapshot.form?.recipientName || "Rechnungsentwurf"));
-    } else if (record.workspace !== "external") {
-      await HGt(record, content, controller.signal);
-    } else if (/\.(?:jpe?g|png|gif|webp|avif|bmp)$/i.test(record.filename)) {
-      const image = Po("img");
-      image.alt = record.filename;
-      url = URL.createObjectURL(record.blob);
-      image.src = url;
-      await image.decode();
-      content.append(image);
-    } else if (/\.(?:txt|md|csv|log|ini|json|xml|svg|html?|css|js|ts|yaml|yml)$/i.test(record.filename)) {
-      content.append(Po("pre", await record.blob.slice(0, 32000).text()));
-    }
-    status.textContent = content.childNodes.length ? "" : "Für dieses Dateiformat ist ein Download verfügbar.";
+    const available = await toolkitRenderDocumentPreview(record, content,
+      AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]));
+    if (controller.signal.aborted) return;
+    if (available) frame.dataset.preview = "ready";
+    status.textContent = available ? "" : "Für diese Datei ist keine Vorschau verfügbar.";
   } catch {
     if (!controller.signal.aborted) status.textContent = "Die Vorschau konnte nicht geladen werden.";
+  } finally {
+    content.classList.remove("toolkit-document-preview-measuring");
   }
 }
 
@@ -428,6 +419,8 @@ function toolkitUpdateTrash() {
       const caption = Po("span", "", "home-document-name");
       caption.append(Po("strong", record.title), Po("small", "Wiederherstellbar bis " + IG.format(deletedAt + toolkitTrashLifetime)));
       row.append(caption);
+      toolkitHomeDocumentVisual(caption, record, true);
+      caption.classList.add("toolkit-trash-file-label");
       function action(icon, label, operation) {
         const button = Frn(icon, label + " · " + record.title, async () => {
           button.disabled = true;

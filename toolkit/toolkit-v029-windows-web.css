@@ -1,0 +1,106 @@
+html[data-theme] body .document-strip #toolkit-open-documents {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 1.65rem;
+  margin-inline-end: .3rem;
+  padding: .18rem .37rem;
+  gap: .24rem;
+  font-size: .73rem;
+  font-weight: 500;
+  color: var(--studio-muted);
+  background: transparent;
+  border: 1px solid transparent;
+}
+html[data-theme] body .document-strip #toolkit-open-documents:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  color: var(--studio-ink);
+  background: var(--studio-selected);
+  border-color: var(--studio-rule);
+}
+.toolkit-open-documents .lucide {
+  order: 2;
+  inline-size: .8rem;
+  block-size: .8rem;
+}
+.toolkit-open-documents[aria-expanded="true"] .lucide { transform: rotate(180deg); }
+.toolkit-split-window .lucide { flex: 0 0 auto; }
+#toolkit-open-documents-panel {
+  position: fixed;
+  inset: auto;
+  inset-block-start: var(--open-documents-y, 5rem);
+  inset-inline-start: clamp(.5rem, var(--open-documents-x, .5rem), calc(100vw - min(27rem, 100vw - 1rem) - .5rem));
+  inline-size: min(27rem, 100vw - 1rem);
+  max-block-size: min(28rem, calc(100dvh - var(--open-documents-y, 5rem) - 1rem));
+  box-sizing: border-box;
+  margin: 0;
+  padding: .5rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--studio-ink);
+  background: var(--studio-surface);
+  border: 1px solid var(--studio-rule);
+  border-radius: var(--toolkit-control-radius);
+  box-shadow: 0 .45rem 1.65rem #0f172840;
+}
+.toolkit-open-documents-group {
+  margin: .45rem .45rem .2rem;
+  color: var(--studio-muted);
+  font-size: .79rem;
+  font-weight: 650;
+}
+.toolkit-open-documents-group-list { margin: 0 0 .35rem; padding: 0; list-style: none; }
+#toolkit-open-documents-panel button {
+  display: flex;
+  inline-size: 100%;
+  min-block-size: var(--toolkit-control-size);
+  align-items: center;
+  gap: .55rem;
+  padding: .25rem .45rem;
+  color: var(--studio-ink);
+  background: transparent;
+  border: 1px solid transparent;
+  text-align: start;
+}
+#toolkit-open-documents-panel button:is(:hover, :focus-visible, [aria-current="true"]) {
+  color: var(--studio-action);
+  background: var(--studio-selected);
+  border-color: var(--studio-rule);
+}
+#toolkit-open-documents-panel button > .module-mark {
+  flex: 0 0 1.25rem;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+.toolkit-open-document-name { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toolkit-open-document-dirty { flex: 0 0 .42rem; block-size: .42rem; border-radius: 50%; background: var(--studio-action); }
+.toolkit-open-document-window { flex: 0 0 auto; }
+#toolkit-open-documents-empty { margin: .45rem; color: var(--studio-muted); font-size: .86rem; }
+
+#global-document-tabs:not([data-toolkit-fixed-widths]) .global-document-tab {
+  container-type: normal;
+  flex: 0 0 auto;
+  inline-size: max-content;
+  min-inline-size: 2.15rem;
+  max-inline-size: none;
+}
+#global-document-tabs .global-document-tab > [role="tab"] {
+  justify-content: flex-start;
+  padding-inline: .43rem;
+}
+#global-document-tabs .global-document-tab > [role="tab"] > span { display: inline; }
+#global-document-tabs .global-document-tab > [role="tab"] > .module-mark {
+  inline-size: 1.12rem;
+  block-size: 1.12rem;
+}
+#global-document-tabs:not([data-toolkit-fixed-widths]) .global-document-tab[data-toolkit-compact]:not(:is(:hover, :focus-within)) {
+  inline-size: 2.15rem;
+}
+#global-document-tabs .global-document-tab[data-toolkit-compact]:not(:is(:hover, :focus-within)) > [role="tab"] {
+  justify-content: center;
+  padding-inline: 0;
+}
+#global-document-tabs .global-document-tab[data-toolkit-compact]:not(:is(:hover, :focus-within)) > .global-document-close,
+#global-document-tabs .global-document-tab[data-toolkit-compact]:not(:is(:hover, :focus-within)) > [role="tab"] > span {
+  display: none;
+}

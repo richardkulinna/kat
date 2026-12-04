@@ -1,17 +1,19 @@
-# Kulinna Toolkit 0.28.1
+# Kulinna Toolkit 0.29.2
 
 Das Toolkit gibt es als eigenständige HTML-Datei und als Windows-x64-Setup. [Im Browser öffnen](https://tools.kulinna.art/toolkit/studio/) · [Downloads](https://tools.kulinna.art/toolkit/updates/)
 
-- Documents hat eine zentrierte Arbeitsfläche mit getrennten Scrollbereichen. Die App-Vorstellungen folgen unter dem Arbeitsbereich. Datenschutz, Credits und Branding stehen an den Bildschirmseiten.
-- Die App-Übersichten verwenden einen durchgängigen Tiefen-Shader mit einer auf die App abgestimmten Farbgebung. Bei reduzierter Bewegung und auf Systemen ohne WebGL erscheint ein statischer Verlauf.
+- Documents zeigt die Arbeitsfläche und App-Vorstellung gemeinsam im Fenster. Die Dokumente und Arbeitsbereiche haben eigene Scrollbereiche. Datenschutz, Credits und die verlinkte Wortmarke sitzen auf Höhe der randlosen Unterkante.
+- Der Tiefen-Shader der App-Übersichten beschleunigt dezente Partikel zur abgedunkelten Mitte. Vor der Textfläche blenden die Partikel aus. Bei reduzierter Bewegung und ohne WebGL erscheint ein statischer Verlauf.
 - `Strg+T` öffnet die Befehlssuche, `Strg+,` die Einstellungen. `Strg+D` und `Strg+J` duplizieren markierten Text oder ausgewählte Objekte. Bei wiederholtem Objektduplizieren übernimmt die nächste Kopie die Verschiebung, Skalierung und Drehung der vorigen Kopie.
 - Die Werkzeugleiste eines Editors hält beim Tabwechsel ihre Höhe.
 - „Ansicht“ bündelt Zoom und Reset. Rechnungen verwendet Gelb als Akzent.
 - `Strg+F` öffnet die Dateinamensuche auf Übersichtsseiten. In Code markiert die Auswahl auch einzelne Zeilen deutlich.
 - Beim schnellen Schließen bleiben verworfene Änderungen im Papierkorb wiederherstellbar. `Strg+W` gefolgt von `Strg+S` speichert und schließt.
 - Vorlagen zeigen beim Überfahren oder Tastaturfokus eine Vorschau. References öffnet direkt die Quellenverwaltung. Rechnungen zeigen kopierbare Firmendaten und tragen beim PDF-Export das Rechnungslogo und kulinna.art.
-- Windows verwendet eine gemeinsame Toolkit-Taskleistengruppe. Dokumentvorschauen zeigen den Namen und das App-Symbol. Die erste Vorschau jeder tatsächlichen Fenstergruppe ist mit „Fenster N“ gekennzeichnet. Die Darstellung der Gruppe richtet sich nach der Windows-Einstellung für kombinierte Taskleistenschaltflächen.
-- Die Windows-Version prüft die öffentlich angebotene Setup-Version über `/toolkit/updates/windows.json` und weist bei einer höheren Version auf den manuellen Download hin.
+- Windows gruppiert Fenster nach Editor. Ein Dokument kann in ein zweites Fenster derselben App verschoben werden. Die Dokumentleiste zeigt die App-Logos. Dokumente anderer Apps zeigen ihren Namen beim Überfahren oder Tastaturfokus. „Offene Docs“ listet geöffnete Dateien aller Fenster.
+- Documents und die App-Übersichten zeigen eine Vorschau mit kleinem Dateisymbol, wenn der Inhalt lesbar ist. Für Formate ohne lesbare Vorschau erscheint das Dateisymbol. Windows registriert ein eigenes Symbol pro Dateityp und aktualisiert ältere Toolkit-Zuordnungen. Der Toolkit-Thumbnailhandler im Explorer ergänzt seine Inhaltsvorschauen unten rechts um das passende Dateisymbol.
+- Neue Dateien verwenden `.kcode`, `.kpdf`, `.kstd`, `.kpresent` und `.krech-archive`. Die bisherigen Endungen bleiben für das Öffnen vorhandener Projekte gültig. Normale PDF-Dateien behalten `.pdf`.
+- Die Windows-Version prüft die öffentlich angebotene Setup-Version über `/toolkit/updates/windows.json` und zeigt den manuellen Download mit kontrastreichem Banner an.
 
 ## Build
 

@@ -13,14 +13,15 @@
   contain: layout paint;
   pointer-events: none;
   user-select: none;
-  --scene-fallback-edge: color-mix(in srgb, var(--scene-tint) 13%, transparent);
+  --scene-fallback-tint: color-mix(in srgb, var(--scene-tint) 68%, #0f1728);
+  --scene-fallback-edge: color-mix(in srgb, var(--scene-fallback-tint) 8.5%, transparent);
   background: radial-gradient(ellipse at var(--scene-void-x) var(--scene-void-y),
-    transparent 18%, color-mix(in srgb, var(--scene-fallback-edge) 22%, transparent) 57%,
-    var(--scene-fallback-edge) 118%);
+    transparent 40%, color-mix(in srgb, var(--scene-fallback-edge) 24%, transparent) 70%,
+    var(--scene-fallback-edge) 114%);
 }
 
 html[data-theme="light"] .tk-overview-scenery {
-  --scene-fallback-edge: color-mix(in srgb, var(--scene-tint) 10%, transparent);
+  --scene-fallback-edge: color-mix(in srgb, var(--scene-fallback-tint) 5.5%, transparent);
 }
 
 .tk-overview-scenery > canvas {

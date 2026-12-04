@@ -4,24 +4,30 @@ function createToolkitOverviewShader(canvas) {
     antialias: false,
     depth: false,
     failIfMajorPerformanceCaveat: true,
-    premultipliedAlpha: false,
+    premultipliedAlpha: true,
     stencil: false,
   });
   if (!gl) return null;
 
-  const vertexSource = `
-    attribute vec2 position;
-    void main() {
-      gl_Position = vec4(position, 0.0, 1.0);
-    }
-  `;
-  const fragmentSource = `
+  const precision = `
     #ifdef GL_FRAGMENT_PRECISION_HIGH
     precision highp float;
     #else
     precision mediump float;
     #endif
-
+  `;
+  const wallMask = `
+    float outsideVoid(vec2 screen, vec2 center) {
+      return smoothstep(0.52, 0.94, length((screen - 0.28 * center) * vec2(0.96, 0.59)));
+    }
+  `;
+  const surfaceVertex = `
+    attribute vec2 position;
+    void main() {
+      gl_Position = vec4(position, 0.0, 1.0);
+    }
+  `;
+  const surfaceFragment = precision + wallMask + `
     uniform vec2 resolution;
     uniform vec2 vanishingPoint;
     uniform vec3 tint;
@@ -36,22 +42,53 @@ function createToolkitOverviewShader(canvas) {
       vec2 origin = vec2(0.08 * sin(phase), 0.12 * cos(phase)) / metric;
       vec2 ray = (view - vanishingPoint) * vec2(aspect, 1.0) / metric;
 
-      // Intersect the view ray with an elliptical passage. Its open end recedes
-      // along camera Z, while the light travels continuously along the walls.
+      // Intersect a view ray with the passage. The central wall absorbs both
+      // the color field and particles before they reach the reading area.
       float a = max(dot(ray, ray), 0.00005);
       float b = dot(origin, ray);
       float c = dot(origin, origin) - 1.0;
       float depth = (-b + sqrt(b * b - a * c)) / a;
       vec2 wall = normalize(origin + ray * depth + vec2(0.0001));
 
-      float heading = phase + 0.17 * time - 0.26 * depth;
+      float heading = phase + 0.36 * time - 0.32 * depth;
       vec2 key = vec2(cos(heading), sin(heading));
       float sideLight = smoothstep(-0.74, 0.94, dot(wall, key));
-      float drift = 0.5 + 0.5 * sin(0.73 * depth - 0.68 * time + 1.9 * wall.y + 0.85 * wall.x);
-      float gleam = mix(0.25, 1.0, sideLight) * mix(0.64, 1.0, drift);
-      float fog = exp(-0.59 * depth);
-      vec3 color = mix(0.49 * tint, tint, 0.31 + 0.69 * sideLight);
-      gl_FragColor = vec4(color, strength * fog * gleam);
+      float inward = 0.5 + 0.5 * sin(0.92 * depth - 2.28 * time + 1.6 * wall.y + 0.72 * wall.x);
+      float fog = exp(-0.77 * depth);
+      float alpha = strength * fog * mix(0.48, 1.0, sideLight) * mix(0.75, 1.0, inward) *
+        outsideVoid(view, vanishingPoint);
+      vec3 color = mix(vec3(0.035, 0.051, 0.091), tint, 0.54 + 0.19 * sideLight);
+      gl_FragColor = vec4(color * alpha, alpha);
+    }
+  `;
+  const particleVertex = wallMask + `
+    attribute float seed;
+    uniform vec2 vanishingPoint;
+    uniform float time;
+    uniform float strength;
+    uniform float phase;
+    varying mediump float opacity;
+
+    void main() {
+      float lane = fract(seed * 0.61803398875 + phase * 0.117);
+      float lifetime = fract(time * (0.28 + 0.10 * lane) + seed * 0.75487766);
+      float angle = 6.2831853 * lane + 0.024 * sin(0.7 * time + seed);
+      float startRadius = 0.86 + 0.47 * fract(seed * 0.423);
+      float radius = mix(startRadius, 0.045, lifetime * lifetime);
+      vec2 screen = vanishingPoint + vec2(cos(angle), 0.8 * sin(angle)) * radius;
+      gl_Position = vec4(screen, 0.0, 1.0);
+      gl_PointSize = 1.5 * (1.0 + 1.35 * (1.0 - lifetime) * (0.6 + 0.4 * lane));
+      opacity = strength * outsideVoid(screen, vanishingPoint) *
+        smoothstep(0.04, 0.22, lifetime) * (1.0 - smoothstep(0.62, 0.94, lifetime));
+    }
+  `;
+  const particleFragment = precision + `
+    uniform vec3 tint;
+    varying mediump float opacity;
+    void main() {
+      float softness = 1.0 - smoothstep(0.12, 0.48, length(gl_PointCoord - 0.5));
+      float alpha = softness * opacity;
+      gl_FragColor = vec4(tint * alpha, alpha);
     }
   `;
 
@@ -65,39 +102,60 @@ function createToolkitOverviewShader(canvas) {
     return null;
   }
 
-  const vertex = compile(gl.VERTEX_SHADER, vertexSource);
-  const fragment = compile(gl.FRAGMENT_SHADER, fragmentSource);
-  const program = gl.createProgram();
-  if (program && vertex && fragment) {
-    gl.attachShader(program, vertex);
-    gl.attachShader(program, fragment);
-    gl.linkProgram(program);
-  }
-  if (vertex) gl.deleteShader(vertex);
-  if (fragment) gl.deleteShader(fragment);
-  if (!program || !gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    if (program) gl.deleteProgram(program);
-    return null;
+  function build(vertexSource, fragmentSource, attribute, data, names) {
+    const vertex = compile(gl.VERTEX_SHADER, vertexSource);
+    const fragment = compile(gl.FRAGMENT_SHADER, fragmentSource);
+    const program = gl.createProgram();
+    if (program && vertex && fragment) {
+      gl.attachShader(program, vertex);
+      gl.attachShader(program, fragment);
+      gl.linkProgram(program);
+    }
+    if (vertex) gl.deleteShader(vertex);
+    if (fragment) gl.deleteShader(fragment);
+    if (!program || !gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      if (program) gl.deleteProgram(program);
+      return null;
+    }
+    const geometry = gl.createBuffer();
+    if (!geometry) {
+      gl.deleteProgram(program);
+      return null;
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER, geometry);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
+    return {
+      program, geometry, attribute: gl.getAttribLocation(program, attribute),
+      uniforms: Object.fromEntries(names.map(name => [name, gl.getUniformLocation(program, name)])),
+    };
   }
 
-  gl.useProgram(program);
-  const geometry = gl.createBuffer();
-  if (!geometry) {
-    gl.deleteProgram(program);
-    return null;
-  }
-  gl.bindBuffer(gl.ARRAY_BUFFER, geometry);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  const position = gl.getAttribLocation(program, "position");
-  gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
-  gl.enableVertexAttribArray(position);
+  const fields = ["vanishingPoint", "tint", "phase", "time", "strength"];
+  const surface = build(surfaceVertex, surfaceFragment, "position", [-1, -1, 3, -1, -1, 3], [...fields, "resolution"]);
+  if (!surface) return null;
+  const particles = build(particleVertex, particleFragment, "seed", Array.from({length: 28}, (_, index) => index), fields);
+  let particleCount = 28;
 
-  const uniforms = Object.fromEntries(
-    ["resolution", "vanishingPoint", "tint", "phase", "time", "strength"].map(name => [name, gl.getUniformLocation(program, name)]),
-  );
+  function setStyle(layer, style, strength) {
+    gl.useProgram(layer.program);
+    gl.uniform2f(layer.uniforms.vanishingPoint, style.x, style.y);
+    gl.uniform1f(layer.uniforms.phase, style.phase);
+    gl.uniform1f(layer.uniforms.strength, strength);
+  }
+
+  function paint(layer, stride, mode, count, seconds, color) {
+    gl.useProgram(layer.program);
+    gl.bindBuffer(gl.ARRAY_BUFFER, layer.geometry);
+    gl.vertexAttribPointer(layer.attribute, stride, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(layer.attribute);
+    gl.uniform3fv(layer.uniforms.tint, color);
+    gl.uniform1f(layer.uniforms.time, seconds);
+    gl.drawArrays(mode, 0, count);
+  }
+
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   return {
     configure(width, height, style, light) {
-      // The soft scenery only needs a small fraction of the display resolution.
       const scale = Math.min(0.66, 680 / width, 460 / height, Math.sqrt(238000 / (width * height)));
       const pixelsWide = Math.max(1, Math.round(width * scale));
       const pixelsHigh = Math.max(1, Math.round(height * scale));
@@ -106,15 +164,19 @@ function createToolkitOverviewShader(canvas) {
         canvas.height = pixelsHigh;
       }
       gl.viewport(0, 0, pixelsWide, pixelsHigh);
-      gl.uniform2f(uniforms.resolution, pixelsWide, pixelsHigh);
-      gl.uniform2f(uniforms.vanishingPoint, style.x, style.y);
-      gl.uniform3fv(uniforms.tint, style.color);
-      gl.uniform1f(uniforms.phase, style.phase);
-      gl.uniform1f(uniforms.strength, (light ? .225 : .36) * (width <= 720 ? .76 : 1));
+      const compact = width <= 720;
+      setStyle(surface, style, (light ? .115 : .2) * (compact ? .72 : 1));
+      gl.uniform2f(surface.uniforms.resolution, pixelsWide, pixelsHigh);
+      if (particles) setStyle(particles, style, 1.5 * (light ? .14 : .22) * (compact ? .66 : 1));
+      particleCount = compact ? 17 : 28;
     },
-    draw(seconds) {
-      gl.uniform1f(uniforms.time, seconds);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    draw(seconds, color) {
+      gl.disable(gl.BLEND);
+      paint(surface, 2, gl.TRIANGLES, 3, seconds, color);
+      if (particles) {
+        gl.enable(gl.BLEND);
+        paint(particles, 1, gl.POINTS, particleCount, seconds, color);
+      }
     },
   };
 }
@@ -153,11 +215,23 @@ function installToolkitOverviewScenes() {
   let lastFrame;
   let elapsed = 0;
   let style;
+  let transition;
   let changed = true;
 
   function canAnimate() {
     return scene.isConnected && !document.hidden && !reduced.matches && !forced.matches &&
       root.dataset.motion !== "reduce" && !unavailable;
+  }
+
+  function sceneColor() {
+    if (!transition) return style.color;
+    const progress = Math.min(1, (elapsed - transition.start) / .56);
+    if (progress === 1) {
+      transition = null;
+      return style.color;
+    }
+    const blend = progress * progress * (3 - 2 * progress);
+    return transition.from.map((channel, index) => channel + (style.color[index] - channel) * blend);
   }
 
   function draw(now) {
@@ -181,7 +255,7 @@ function installToolkitOverviewScenes() {
       }
       elapsed += Math.min(interval, 68) / 1000;
       lastFrame = now;
-      shader.draw(elapsed);
+      shader.draw(elapsed, sceneColor());
       if (scene.dataset.sceneRenderer !== "webgl") scene.dataset.sceneRenderer = "webgl";
     }
     frame = requestAnimationFrame(draw);
@@ -193,6 +267,7 @@ function installToolkitOverviewScenes() {
       if (frame) cancelAnimationFrame(frame);
       frame = 0;
       lastFrame = undefined;
+      transition = null;
       scene.dataset.sceneRenderer = "static";
     } else if (!frame) frame = requestAnimationFrame(draw);
   }
@@ -215,6 +290,7 @@ function installToolkitOverviewScenes() {
     }
     const [accent, x, y, phase] = styles[workspace];
     const color = [1, 3, 5].map(start => parseInt(accent.slice(start, start + 2), 16) / 255);
+    transition = style && scene.isConnected && canAnimate() ? {from: sceneColor(), start: elapsed} : null;
     style = {x, y, color, phase};
     scene.dataset.sceneWorkspace = workspace;
     scene.style.setProperty("--scene-tint", accent);

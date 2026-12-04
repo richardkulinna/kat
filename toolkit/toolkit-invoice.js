@@ -365,7 +365,14 @@ function createToolkitInvoiceApp() {
       }
       metadata.append(Po("span", statusLabel(record, false)), Po("span", "Lokales Rechnungsarchiv"),
         date, Po("span", displayAmount(record)));
-      open.append(kv(record.issue ? "file-check" : "file-text"), label, metadata);
+      const icon = kv(record.issue ? "file-check" : "file-text");
+      open.append(icon, label, metadata);
+      if (typeof toolkitCompactDocumentVisual === "function" && typeof toolkitFileFormat === "function") {
+        const title = record.issue?.number ?? record.form.recipientName ?? "Rechnungsentwurf";
+        const filename = P8(title, record.issue ? "pdf" : "krech");
+        toolkitCompactDocumentVisual(open, {workspace: "invoice", title, filename, blob: record.issue?.pdf},
+          filename, icon, () => toolkitInvoiceDraftFile(title, record.form));
+      }
       row.append(open);
       return row;
     });
@@ -448,6 +455,10 @@ function createToolkitInvoiceApp() {
   }
 
   async function openFile(file, options = {}) {
+    if (/\.(krech-archive|kinv-archive)$/iu.test(file.name)) {
+      await restoreRegister(file);
+      return true;
+    }
     if (file.size > 100000) throw new Error("Der Rechnungsentwurf ist zu groß.");
     const data = JSON.parse(await file.text());
     if (data.kind !== "kulinna-invoice-draft" || data.version !== 1) return false;
@@ -736,7 +747,7 @@ function createToolkitInvoiceApp() {
     }
     const backup = {kind: "kulinna-invoice-archive", version: 1, records, sequence: register.sequence,
       organization: register.organization};
-    Jf(new Blob([JSON.stringify(backup)], {type: "application/json"}), "Rechnungsarchiv-" + toolkitInvoiceDate() + ".kinv-archive");
+    Jf(new Blob([JSON.stringify(backup)], {type: "application/json"}), "Rechnungsarchiv-" + toolkitInvoiceDate() + ".krech-archive");
   }
 
   async function restoreRegister(file) {

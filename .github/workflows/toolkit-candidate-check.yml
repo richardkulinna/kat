@@ -89,18 +89,20 @@ jobs:
         shell: powershell
         run: |
           $powershell = Join-Path $PSHOME 'powershell.exe'
+          $failed = @()
           # Keep each probe in its own CLR so assemblies loaded from a temporary
           # install cannot resolve later calls against its deleted resource folder.
           & $powershell -NoProfile -File toolkit/windows/verify.ps1 -Setup candidate/Kulinna-Toolkit-0.31.0-Setup-win-x64.exe -AppHtml candidate/kulinna-toolkit.html -Version 0.31.0 -NativeV8 -ManualUpdateCheck -TaskbarTabs -FileIconCheck
-          if ($LASTEXITCODE) { throw 'Installed app and taskbar smoke test failed.' }
+          if ($LASTEXITCODE) { $failed += 'Installed app and taskbar smoke test' }
           & $powershell -NoProfile -File toolkit/windows/verify-explorer-thumbnail.ps1 -HostExe candidate-unpacked/Kulinna.Toolkit.exe
-          if ($LASTEXITCODE) { throw 'Explorer thumbnail test failed.' }
+          if ($LASTEXITCODE) { $failed += 'Explorer thumbnail test' }
           & $powershell -NoProfile -File toolkit/windows/verify-startup.ps1 -HostExe candidate-unpacked/Kulinna.Toolkit.exe
-          if ($LASTEXITCODE) { throw 'Windows startup order test failed.' }
+          if ($LASTEXITCODE) { $failed += 'Windows startup order' }
           & $powershell -NoProfile -File toolkit/windows/verify-startup.ps1 -HostExe candidate-unpacked/Kulinna.Toolkit.exe -Isolation -ExistingFile
-          if ($LASTEXITCODE) { throw 'Standalone and integrated session isolation test failed.' }
+          if ($LASTEXITCODE) { $failed += 'Standalone and integrated session isolation and same-file routing' }
           & $powershell -NoProfile -File toolkit/windows/verify-explorer-icon-handler.ps1 -Setup candidate/Kulinna-Toolkit-0.31.0-Setup-win-x64.exe
-          if ($LASTEXITCODE) { throw 'Explorer icon association test failed.' }
+          if ($LASTEXITCODE) { $failed += 'Explorer icon association' }
+          if ($failed.Count -gt 0) { throw ('Windows checks failed: ' + ($failed -join ', ')) }
       - name: Archive the exact scanned and smoke-tested files
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:

@@ -328,11 +328,11 @@ e("toolkit-preferences-tour").addEventListener("click",()=>requestSettingsClose(
   e("home-tour-open").click();
 }));'''+prefs[original_submit_end+1:]
 bundle = before + prefs + after
-patches = os.environ.get("KULINNA_BUILD_PATCHES", "editor overview examples home windows settings update actions view controls duplicate taskbar formats windows-web latex").split()
+patches = os.environ.get("KULINNA_BUILD_PATCHES", "editor overview examples home windows settings update actions view controls duplicate taskbar formats windows-web isolated latex").split()
 patch_generations = {
     "settings": "027", "update": "027", "actions": "027", "gallery": "027", "view": "027",
     "controls": "028", "duplicate": "028", "taskbar": "028",
-    "formats": "029", "windows-web": "029", "latex": "030",
+    "formats": "029", "windows-web": "029", "isolated": "029", "latex": "030",
 }
 for module_name in patches:
     generation = patch_generations.get(module_name, "026")

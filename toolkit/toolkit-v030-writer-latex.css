@@ -1,12 +1,7 @@
-#writer-tex-panel .writer-tex-export-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 0 12px 8px;
-}
 #writer-tex-standard {
-  margin-inline-start: auto;
+  align-self: stretch;
+  padding: 3px 12px;
+  text-align: end;
   font-size: .75rem;
   color: var(--studio-muted);
   overflow: hidden;

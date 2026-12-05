@@ -1,5 +1,10 @@
 let toolkitAssignedWindowWorkspace = "home";
 let toolkitBorrowedDocumentsOverview = "";
+let toolkitPeerWindowAreas = new Set();
+
+function toolkitSetPeerWindowAreas(workspaces) {
+  toolkitPeerWindowAreas = new Set(Array.isArray(workspaces) ? workspaces.filter(toolkitIsEditorArea) : []);
+}
 
 function toolkitWindowWorkspace(activeWorkspace, documents) {
   if (!go) return activeWorkspace;
@@ -60,6 +65,11 @@ function toolkitOpenWorkspaceOverview(workspace, details = {}) {
       else Fm(active, Ls, us);
       return;
     }
+    if (toolkitPeerWindowAreas.has(workspace)) {
+      if (toolkitBorrowedDocumentsOverview) toolkitReturnToDocuments();
+      u7e(workspace, {...details, browse: true, view: overview || forceOverview ? "overview" : undefined});
+      return;
+    }
   }
   if (workspace === "home" && toolkitIsDocumentsOrigin()) { toolkitReturnToDocuments(); return; }
   if (workspace !== "home" && !details.sourceId && toolkitIsDocumentsOrigin()) {
@@ -91,7 +101,7 @@ function toolkitOpenWorkspaceFromBar(event) {
   // Raising another HWND on the first click would intercept the second click.
   if (event.detail === 1 && workspace !== "home" && workspace !== "references" &&
       go && !Ls[workspace]?.documents().length &&
-      (Cwt().some(record => record.workspace === workspace) ||
+      (toolkitPeerWindowAreas.has(workspace) || Cwt().some(record => record.workspace === workspace) ||
        toolkitWorkspaceNeedsWindow(workspace, {browse: true, view: "overview"}))) {
     toolkitWorkspaceClickTimers.set(button, setTimeout(() => toolkitOpenWorkspaceOverview(workspace), 420));
   } else toolkitOpenWorkspaceOverview(workspace);

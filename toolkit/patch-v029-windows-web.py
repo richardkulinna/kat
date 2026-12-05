@@ -63,8 +63,8 @@ def apply(header, bundle):
           'let h=toolkitPublishBrowserFileKeys(ure(t)),overview=document.body.dataset.overview,f=overview||n(),windowWorkspace=toolkitWindowWorkspace(f,h),p=overview?null:h.find(b=>b.workspace===f&&b.active)')
     patch('type:"kulinna.window",owner:nb,workspace:f,module:e[f].name',
           'type:"kulinna.window",owner:nb,workspace:f,windowWorkspace,borrowedOverview:toolkitBorrowedDocumentsOverview,module:e[f].name')
-    patch('function c(d){if(d?.type==="kulinna.windows"&&Array.isArray(d.items)&&go)',
-          'function c(d){if(d?.type==="kulinna.return-to-documents"&&go)toolkitReturnToDocuments();else if(d?.type==="kulinna.windows"&&Array.isArray(d.items)&&go)')
+    patch('function c(d){if(d?.type==="kulinna.windows"&&Array.isArray(d.items)&&go)o7e=d.items.filter(h=>h.owner!==nb&&Object.hasOwn(t,h.workspace)).map(h=>({...h,nativeWindow:!0})),_F();',
+          'function c(d){if(d?.type==="kulinna.return-to-documents"&&go)toolkitReturnToDocuments();else if(d?.type==="kulinna.windows"&&Array.isArray(d.items)&&go){toolkitSetPeerWindowAreas(d.workspaces);o7e=d.items.filter(h=>h.owner!==nb&&Object.hasOwn(t,h.workspace)).map(h=>({...h,nativeWindow:!0}));_F();}')
     patch('Fm(d,t,r),toolkitFlashDocumentWindow()', 'Fm(d,t,r),toolkitFlashDocumentWindow(d.workspace)')
     patch('if(t.nativeWindow)return kE(t,"select");n(t.workspace,{focus:!1})',
           'if(t.nativeWindow){kE(t,"select");if(toolkitBorrowedDocumentsOverview)toolkitReturnToDocuments();return}n(t.workspace,{focus:!1})')

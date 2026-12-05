@@ -16,6 +16,12 @@ Das Toolkit gibt es als eigenständige HTML-Datei und als Windows-x64-Setup. [Im
 - Neue Dateien verwenden `.kcode`, `.kpdf`, `.kstd`, `.kpresent` und `.krech-archive`. Die bisherigen Endungen bleiben für das Öffnen vorhandener Projekte gültig. Normale PDF-Dateien behalten `.pdf`.
 - Die Windows-Version prüft die öffentlich angebotene Setup-Version über `/toolkit/updates/windows.json` und zeigt den manuellen Download mit kontrastreichem Banner an.
 
+## Rechnungen in Deutschland
+
+Stand 5. Dezember 2026. Das Modul stellt gewöhnliche PDFs für inländische Standardfälle aus und prüft vor der Ausstellung Empfänger, Versandweg und die anwendbare B2B-Übergangsregel. Für den elektronischen Versand einer gewöhnlichen PDF-Rechnung ist die Zustimmung des Empfängers erforderlich. Bei der Übergangsfrist für 2027 kommt es zusätzlich auf den Vorjahresumsatz des Ausstellers von höchstens 800.000 Euro an. Ausnahmen für Kleinbetragsrechnungen bis 250 Euro und Rechnungen von Kleinunternehmern sind berücksichtigt. XRechnung, ZUGFeRD, den Empfang strukturierter E-Rechnungen sowie grenzüberschreitende und weitere steuerliche Sonderfälle unterstützt das Modul derzeit nicht. [§ 14 UStG](https://www.gesetze-im-internet.de/ustg_1980/__14.html) · [§ 27 Abs. 38 UStG](https://www.gesetze-im-internet.de/ustg_1980/__27.html) · [§§ 33 und 34a UStDV](https://www.gesetze-im-internet.de/ustdv_1980/) · [BMF zur E-Rechnung](https://www.bundesfinanzministerium.de/Content/DE/FAQ/e-rechnung.html)
+
+Das Toolkit speichert das Original-PDF mit einer Prüfsumme. Berichtigungen behalten einen eindeutigen Bezug zur ursprünglichen Rechnung. Die lokale Prüfsumme hilft, beschädigte Dateien zu erkennen. Für eine nachvollziehbare Aufbewahrung gehören die Originale, Berichtigungen und Zahlungsbelege in den betrieblichen Prüfpfad. Unternehmer bewahren Rechnungen im Regelfall acht Jahre ab Jahresende auf. Das lokale Toolkit-Archiv und sein Export helfen bei der Sicherung. Ein revisionssicheres Archiv und eine unabhängige Bestätigung des Bankeingangs erfordern zusätzliche Maßnahmen. [§ 14 Abs. 3 UStG](https://www.gesetze-im-internet.de/ustg_1980/__14.html) · [§ 14b UStG](https://www.gesetze-im-internet.de/ustg_1980/__14b.html) · [§ 31 UStDV](https://www.gesetze-im-internet.de/ustdv_1980/__31.html) · [§ 146 Abs. 4 AO](https://www.gesetze-im-internet.de/ao_1977/__146.html) · [GoBD](https://ao.bundesfinanzministerium.de/ao/2026/Anhaenge/BMF-Schreiben-und-gleichlautende-Laendererlasse/Anhang-33/inhalt.html)
+
 ## Build
 
 ```sh

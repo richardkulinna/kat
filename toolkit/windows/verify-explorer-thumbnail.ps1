@@ -165,18 +165,22 @@ public static class KulinnaExplorerThumbnailProbe
         Console.WriteLine("Rendering a local Markdown file and unnamed UTF-16 plain text.");
         Type textProvider = provider.Assembly.GetType("Kulinna.Toolkit.Host.PlainTextThumbnail", true);
         using (var markdown = Render(textProvider, Encoding.UTF8.GetBytes("# Ueberschrift\r\nBetrag und Lieferdatum\r\n"), "example.md", true))
+        using (var other = Render(textProvider, Encoding.UTF8.GetBytes("Ein anderer Inhalt\r\nZwei Zeilen\r\n"), "example.md", true))
         using (var plain = new Bitmap(markdown))
         {
             Rectangle badge = BadgeRect(plain.Size);
             using (var graphics = Graphics.FromImage(plain)) graphics.FillRectangle(Brushes.White, badge);
-            int dark = 0;
+            int ink = 0, differences = 0;
             for (int y = 0; y < badge.Y; y++)
             for (int x = 0; x < plain.Width; x++)
             {
                 Color pixel = plain.GetPixel(x, y);
-                if (pixel.R < 140 && pixel.G < 140 && pixel.B < 140) dark++;
+                if (pixel.R < 215 && pixel.G < 215 && pixel.B < 215) ink++;
+                if (pixel.ToArgb() != other.GetPixel(x, y).ToArgb()) differences++;
             }
-            if (dark < 40) throw new InvalidOperationException("The Markdown preview did not draw the file contents.");
+            if (ink < 40 || differences < 40)
+                throw new InvalidOperationException("The Markdown preview did not draw the file contents: " + ink + " ink pixels; " + differences + " pixels changed with the input text.");
+            Console.WriteLine("Markdown rendered " + ink + " ink pixels and changed " + differences + " pixels when the input changed.");
             AssertBadge(plain, markdown, Path.Combine(art, "code.ico"));
         }
         using (var utf16 = new MemoryStream())

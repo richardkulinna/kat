@@ -122,7 +122,8 @@ async function toolkitRenderDocumentPreview(record, panel, signal, compact = fal
   const extension = toolkitPreviewExtension(record.filename);
   const type = toolkitDocumentMedia[extension];
   const format = toolkitFileFormat(record.filename);
-  const workspace = record.workspace === "external" ? format?.workspace : record.workspace || format?.workspace;
+  const workspace = record.workspace === "external" || extension === "pdf"
+    ? format?.workspace : record.workspace || format?.workspace;
   const file = new File([record.blob], record.filename, {type: record.blob.type});
   if (!file.size || file.size > toolkitPreviewLimit && (compact || workspace !== "pdf")) return false;
   if (type) {
@@ -201,6 +202,51 @@ let toolkitActiveDocumentPeek;
 let toolkitDocumentPeekChannel;
 const toolkitDocumentPeekRequests = new Map();
 
+function toolkitPreviewJsonFile(source, extension) {
+  return new File([source], "Vorschau." + extension, {type: "application/json"});
+}
+
+async function toolkitSessionPreviewFile(record, data) {
+  if (data instanceof Blob) return data;
+  if (record.workspace === "text" && typeof data?.text === "string") {
+    const filename = toolkitHomeName({...record, ...data, filename: data.name || record.filename});
+    return new File([data.text], filename, {type: "text/plain"});
+  }
+  if (record.workspace === "pdf" && data?.file instanceof Blob) {
+    if (!data.project) return data.file;
+    return new File([await Xqe(data.project, data.file)], "Vorschau.kpdf", {type: "application/vnd.kulinna.pdf+zip"});
+  }
+  if (record.workspace === "data" && typeof data?.source === "string") {
+    if (!data.pending) return toolkitPreviewJsonFile(data.source, "kdata");
+    const sheet = JSON.parse(data.source);
+    const {row, column, raw} = data.pending;
+    const address = Ma(row, column);
+    const cells = new Map(sheet.cells);
+    if (raw) cells.set(address, raw);
+    else cells.delete(address);
+    sheet.cells = [...cells];
+    return toolkitPreviewJsonFile(JSON.stringify(sheet), "kdata");
+  }
+  return null;
+}
+
+function toolkitOpenDocumentPreviewFile(record) {
+  const app = Ls[record.workspace];
+  if (record.workspace === "invoice") return app.speechFile(record.id);
+  if (record.workspace === "writer") {
+    const entry = Ui.find(({documentId}) => documentId === record.id);
+    return entry ? toolkitPreviewJsonFile(JSON.stringify(HQ(entry)), "kwrite") : null;
+  }
+  if (record.workspace === "motion") {
+    const entry = ls.get(record.id);
+    return entry ? toolkitPreviewJsonFile(VT(entry.project), "kmotion") : null;
+  }
+  if (record.workspace === "data" || record.workspace === "design") {
+    return toolkitSessionPreviewFile(record, app.sessionData(record.id));
+  }
+  return app?.documentFile?.(record.id);
+}
+
 function toolkitRemoteDocumentPreviewChannel() {
   if (toolkitDocumentPeekChannel || !globalThis.BroadcastChannel) return toolkitDocumentPeekChannel;
   try {
@@ -215,7 +261,7 @@ function toolkitRemoteDocumentPreviewChannel() {
       const record = ure(Ls).find(item => item.documentKey === data.documentKey);
       if (!record) return;
       try {
-        const blob = await Ls[record.workspace]?.documentFile?.(record.id);
+        const blob = await toolkitOpenDocumentPreviewFile(record);
         toolkitDocumentPeekChannel.postMessage({type: "preview", target: data.sender, request: data.request,
           blob: blob instanceof Blob && blob.size <= toolkitPreviewLimit ? blob : null});
       } catch {
@@ -308,12 +354,16 @@ function toolkitShowDocumentPeek(anchor, record, readBlob, delay) {
     }, {once:true});
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]);
     try {
-      const blob = record.blob ?? (record.nativeWindow
-        ? await toolkitReadRemoteDocumentPreview(record, signal)
-        : await readBlob?.());
+      const live = record.documentId && !record.snapshotId && sp(Ls).find(item =>
+        item.workspace === record.workspace && item.id === record.documentId);
+      const remote = live?.nativeWindow ? live : record.nativeWindow ? record : null;
+      const current = remote ? await toolkitReadRemoteDocumentPreview(remote, signal)
+        : live ? await toolkitOpenDocumentPreviewFile(live) : null;
+      const blob = current ?? record.blob ?? await readBlob?.();
       signal.throwIfAborted();
-      const available = blob instanceof Blob && await toolkitRenderDocumentPreview(
-        {...record, filename:blob.name || filename, blob}, content, signal, true);
+      const available = blob instanceof Blob && await toolkitRenderDocumentPreview({...record,
+        filename: blob.name || (blob.type === "application/pdf" ? "Vorschau.pdf" : filename), blob
+      }, content, signal, true);
       signal.throwIfAborted();
       status.textContent = available ? "" : "Keine Vorschau verfügbar.";
       status.hidden = Boolean(available);
@@ -390,18 +440,12 @@ function toolkitCompactDocumentVisual(main, record, filename, original, readBlob
 
 function toolkitHomeDocumentVisual(main, record, archive) {
   toolkitCompactDocumentVisual(main, record, toolkitHomeName(record, archive), main.querySelector(".home-doc-icon"),
-    () => Ls[record.workspace]?.documentFile?.(record.id));
+    () => toolkitOpenDocumentPreviewFile(record));
 }
 
 async function toolkitOverviewSnapshotFile(record, snapshot) {
   const {data} = await (snapshot ?? Br("decks", record.snapshotId)) ?? {};
-  if (data instanceof Blob) return data;
-  if (record.workspace === "text" && typeof data?.text === "string") {
-    const filename = toolkitHomeName({...record, ...data, filename: data.name || record.filename});
-    return new File([data.text], filename, {type: "text/plain"});
-  }
-  if (record.workspace === "pdf" && data?.file instanceof Blob) return data.file;
-  return null;
+  return toolkitSessionPreviewFile(record, data);
 }
 
 function toolkitOverviewDocumentVisual(row, record) {
@@ -410,7 +454,7 @@ function toolkitOverviewDocumentVisual(row, record) {
     ? Br("decks", record.snapshotId).catch(() => undefined)
     : null;
   toolkitCompactDocumentVisual(main, record, toolkitHomeName(record), main.querySelector(":scope > svg"),
-    () => record.snapshotId ? toolkitOverviewSnapshotFile(record, snapshot) : Ls[record.workspace]?.documentFile?.(record.id));
+    () => record.snapshotId ? toolkitOverviewSnapshotFile(record, snapshot) : toolkitOpenDocumentPreviewFile(record));
   snapshot?.then(entry => {
     if (!main.isConnected || !entry?.data) return;
     const data = entry.data;

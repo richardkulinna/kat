@@ -358,7 +358,7 @@ function toolkitWriterMergeTocText(current, previous, fresh) {
 }
 
 async function toolkitWriterMinimalPdf(article) {
-  const {PDFDocument, StandardFonts, PDFString} = await Promise.resolve().then(() => (eP(), oBe));
+  const {PDFDocument, StandardFonts, PDFHexString} = await Promise.resolve().then(() => (eP(), oBe));
   const pdf = await PDFDocument.create();
   const fonts = await Promise.all([
     StandardFonts.TimesRoman, StandardFonts.TimesRomanBold, StandardFonts.TimesRomanItalic,
@@ -372,9 +372,10 @@ async function toolkitWriterMinimalPdf(article) {
   }
   function hyperlink(url, x, bottom, right, top) {
     if (!url || url.startsWith("#")) return;
+    const destination = Array.from(new TextEncoder().encode(url), byte => byte.toString(16).padStart(2, "0")).join("");
     const annotation = pdf.context.obj({
       Type: "Annot", Subtype: "Link", Rect: [x, bottom, right, top], Border: [0, 0, 0],
-      A: {S: "URI", URI: PDFString.of(url)}
+      A: {S: "URI", URI: PDFHexString.of(destination)}
     });
     page.node.addAnnot(pdf.context.register(annotation));
   }

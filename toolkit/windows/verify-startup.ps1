@@ -1,4 +1,4 @@
-param([Parameter(Mandatory = $true)][string]$HostExe)
+param([Parameter(Mandatory = $true)][string]$HostExe, [switch]$Isolation)
 
 $ErrorActionPreference = 'Stop'
 $executable = (Resolve-Path -LiteralPath $HostExe).Path
@@ -38,6 +38,7 @@ public static class KulinnaStartupProbe
     [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindow callback, IntPtr context);
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out int process);
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr window);
+    [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr window);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr window, StringBuilder title, int count);
     [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
     [DllImport("shell32.dll", PreserveSig = false)]
@@ -88,6 +89,7 @@ New-Item -ItemType Directory -Path $fixture | Out-Null
 $oldProfile = $env:WEBVIEW2_USER_DATA_FOLDER
 $env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $fixture 'WebView'
 $process = $null
+$standalone = $null
 
 function Assert-ColdStartup([Diagnostics.Process]$app, [string]$title, [string]$scenario) {
     $first = $null
@@ -120,6 +122,21 @@ function Assert-ColdStartup([Diagnostics.Process]$app, [string]$title, [string]$
     throw "$scenario did not show both windows. Found $($reported -join ', ')."
 }
 
+function Assert-Standalone([Diagnostics.Process]$app, [string]$expected, [string]$foreign) {
+    $deadline = (Get-Date).AddSeconds(50)
+    do {
+        if ($app.HasExited) { throw 'Standalone Code exited before showing its editor.' }
+        $current = @([KulinnaStartupProbe]::Current($app.Id))
+        if ($current | Where-Object { $_.AppId -ne 'Kulinna.Toolkit.Isolated.text' -or $_.Title.Contains($foreign) }) {
+            throw "Standalone Code showed an integrated window or document. Found $($current.Title -join ', ')."
+        }
+        $editor = $current | Where-Object { $_.Title.StartsWith($expected) -and $_.Title.EndsWith('Code | Kulinna') }
+        if ($current.Count -eq 1 -and $editor) { return $editor.Handle }
+        Start-Sleep -Milliseconds 50
+    } while ((Get-Date) -lt $deadline)
+    throw "Standalone Code did not open $expected. Found $($current.Title -join ', ')."
+}
+
 try {
     $name = 'Kulinna-Cold-Startup.md'
     $file = Join-Path $fixture $name
@@ -133,8 +150,30 @@ try {
     if (!$process.WaitForExit(10000)) { throw 'Closing the clean fixture did not end the Toolkit process.' }
 
     $process = Start-Process -PassThru -FilePath $executable
-    $null = Assert-ColdStartup $process $name 'Cold saved-session restore'
+    $windows = Assert-ColdStartup $process $name 'Cold saved-session restore'
+    if ($Isolation) {
+        $isolatedName = 'Kulinna-Standalone-Code.md'
+        $isolatedFile = Join-Path $fixture $isolatedName
+        [IO.File]::WriteAllText($isolatedFile, "# Standalone Code" + [Environment]::NewLine)
+        $standalone = Start-Process -PassThru -FilePath $executable -ArgumentList ('--isolated text --open "' + $isolatedFile + '"')
+        $isolatedHandle = Assert-Standalone $standalone $isolatedName $name
+        $integrated = @([KulinnaStartupProbe]::Current($process.Id))
+        if ($integrated.Count -ne 2 -or ($integrated | Where-Object { $_.Title.Contains($isolatedName) })) {
+            throw 'Isolated launch changed the integrated session.'
+        }
+        [void][KulinnaStartupProbe]::PostMessage($windows[1], 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
+        $deadline = (Get-Date).AddSeconds(5)
+        while (![KulinnaStartupProbe]::IsIconic($windows[1]) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 50 }
+        if (![KulinnaStartupProbe]::IsIconic($windows[1])) { throw 'The integrated Documents anchor closed instead of minimizing.' }
+        Start-Sleep -Milliseconds 1600
+        [void][KulinnaStartupProbe]::PostMessage($isolatedHandle, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
+        if (!$standalone.WaitForExit(10000)) { throw 'The clean standalone Code fixture failed to close.' }
+        $standalone = Start-Process -PassThru -FilePath $executable -ArgumentList '--isolated text'
+        $null = Assert-Standalone $standalone $isolatedName $name
+        Write-Host 'Standalone Code opened in its own process and group, restored only its own file, and left integrated Documents and Code intact.'
+    }
 } finally {
+    if ($standalone -and !$standalone.HasExited) { Stop-Process -Id $standalone.Id }
     if ($process -and !$process.HasExited) { Stop-Process -Id $process.Id }
     $env:WEBVIEW2_USER_DATA_FOLDER = $oldProfile
     Remove-Item -LiteralPath $fixture -Recurse -Force -ErrorAction SilentlyContinue

@@ -1,0 +1,54 @@
+#writer-tex-panel .writer-tex-export-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 12px 8px;
+}
+#writer-tex-standard {
+  margin-inline-start: auto;
+  font-size: .75rem;
+  color: var(--studio-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#writer-tex-panel #writer-tex-code { position: relative; }
+#writer-tex-slash-menu {
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-start: 3.25rem;
+  z-index: 3;
+  min-width: min(16rem, calc(100% - 3.5rem));
+  max-width: calc(100% - 3.5rem);
+  max-height: min(15rem, 80%);
+  overflow: auto;
+  border: 1px solid var(--studio-rule);
+  background: var(--studio-surface);
+  border-radius: 10px;
+  padding: 4px;
+  box-shadow: 0 8px 22px #0003;
+}
+#writer-tex-slash-menu > div {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 9px;
+  min-height: 32px;
+  font-size: .75rem;
+  cursor: pointer;
+  border-radius: 6px;
+}
+#writer-tex-slash-menu > div:hover,
+#writer-tex-slash-menu > div[aria-selected="true"] {
+  background: color-mix(in srgb, var(--studio-action) 19%, transparent);
+}
+#writer-tex-panel .writer-tex-tabs { flex-wrap: wrap; }
+#writer-tex-export-status {
+  margin: 0;
+  padding: 6px 12px 8px;
+  color: var(--studio-muted);
+  border-top: 1px solid var(--studio-rule);
+  font-size: .75rem;
+}

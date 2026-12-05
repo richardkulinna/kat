@@ -1,0 +1,15 @@
+#toolkit-speech-open[hidden], #toolkit-speech-audio[hidden] { display: none !important }
+.toolkit-speech-dialog { width: min(440px, calc(100vw - 32px)); max-height: calc(100dvh - 32px) }
+.toolkit-speech-heading, .toolkit-speech-actions { display: flex; align-items: center; gap: 8px }
+.toolkit-speech-heading { justify-content: space-between }
+.toolkit-speech-heading h2, .toolkit-speech-document { margin: 0 }
+.toolkit-speech-document { color: var(--muted); margin: 5px 0 16px; overflow-wrap: anywhere }
+#toolkit-speech-language { width: 100%; margin: 4px 0 12px }
+.toolkit-speech-actions { flex-wrap: wrap }
+#toolkit-speech-audio { width: 100%; margin-top: 12px }
+#toolkit-speech-status { margin-block: 8px; overflow-wrap: anywhere }
+#toolkit-speech-status:empty { margin: 0 }
+#toolkit-speech-status[data-error="true"] { font-weight: 600 }
+.toolkit-speech-credits { color: var(--muted); margin-top: 12px; font-size: .85rem }
+.toolkit-speech-credits p { margin: .4em 0; overflow-wrap: anywhere }
+.toolkit-speech-credits pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 12rem; overflow: auto }

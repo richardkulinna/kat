@@ -218,7 +218,7 @@ html[data-theme] #home-workspace #home-presentation-templates[data-toolkit-contr
 }
 #home-workspace .toolkit-home-file-row .home-document-open {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) max-content;
+  grid-template-columns: auto minmax(0, 1fr) clamp(5rem, 8vw, 7rem) max-content;
   gap: .55rem;
   inline-size: 100%;
   padding-inline: .35rem;
@@ -256,11 +256,6 @@ html[data-theme] #home-workspace #home-presentation-templates[data-toolkit-contr
   direction: rtl;
   text-align: left;
 }
-#home-workspace .toolkit-home-path:is(button):hover {
-  background: var(--studio-selected);
-  color: var(--studio-action);
-}
-#home-workspace .toolkit-home-path > svg { display: none; }
 #home-workspace .toolkit-home-footer {
   grid-column: 1 / -1;
   grid-row: 2;

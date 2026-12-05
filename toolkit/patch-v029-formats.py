@@ -33,6 +33,7 @@ def artwork():
 
 
 def apply(header, bundle):
+    header = replace(header, '<span>Name</span><span>Status</span><span>Speicherort</span>', '<span>Name</span><span>Endung</span><span>Status</span><span>Speicherort</span>')
     for old, new in (
         ('accept=".pptx,.kpres,.kulinnaslides"', 'accept=".pptx,.kpresent,.kpres,.kulinnaslides"'),
         ('accept=".pdf,.kulinnapdf,application/pdf"', 'accept=".pdf,.kpdf,.kulinnapdf,application/pdf"'),
@@ -72,6 +73,18 @@ def apply(header, bundle):
          'function Bnt(){return wi.map(t=>({id:t.id,title:t.name,filename:yK(t),dirty:t.dirty,'),
         ('return{id:r.id,workspace:e,title:r.title,active:r.active!==!1,dirty:!!r.dirty,owner:nb,',
          'return{id:r.id,workspace:e,title:r.title,filename:r.filename,active:r.active!==!1,dirty:!!r.dirty,owner:nb,'),
+        ('function wrn(){return gm.map(t=>({id:t.id,title:t.project.title,dirty:DY(t),',
+         'function wrn(){return gm.map(t=>({id:t.id,title:t.project.title,filename:t.sourceFilename??t.file?.name,dirty:DY(t),'),
+        ('_n(e)?.attachment&&(r.project.sourceId=e),BY(r);',
+         '_n(e)?.attachment&&(r.project.sourceId=e),BY({...r,sourceFilename:t.name});'),
+        ('return e&&{file:e.file,project:structuredClone(e.project),page:e.page,zoom:e.zoom}',
+         'return e&&{file:e.file,sourceFilename:e.sourceFilename,project:structuredClone(e.project),page:e.page,zoom:e.zoom}'),
+        ('return BY({file:t.file,project:structuredClone(t.project),dimensions:[]}',
+         'return BY({file:t.file,sourceFilename:t.sourceFilename,project:structuredClone(t.project),dimensions:[]}'),
+        ('r.format==="kpdf"&&(t.saved=e),yv()',
+         'r.format==="kpdf"&&(t.saved=e,t.sourceFilename=r.filename),yv()'),
+        ('columnHead.children[3].textContent=h==="recent"', 'columnHead.children[4].textContent=h==="recent"'),
+        ('installToolkitOverviewScenes();', 'installToolkitDocumentRowPreviews();installToolkitOverviewScenes();'),
         ('function fileRow(L,V,Q,X){return toolkitWorkspaceFileRow(M(L,"",Q,X),V)}',
          '''function fileRow(L,V,Q,X,file) {
   const row=toolkitWorkspaceFileRow(M(L,"",Q,X),V);

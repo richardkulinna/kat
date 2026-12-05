@@ -43,13 +43,7 @@ html[data-theme] body .document-strip #toolkit-open-documents:is(:hover, :focus-
   border-radius: var(--toolkit-control-radius);
   box-shadow: 0 .45rem 1.65rem #0f172840;
 }
-.toolkit-open-documents-group {
-  margin: .45rem .45rem .2rem;
-  color: var(--studio-muted);
-  font-size: .79rem;
-  font-weight: 650;
-}
-.toolkit-open-documents-group-list { margin: 0 0 .35rem; padding: 0; list-style: none; }
+.toolkit-open-documents-group-list { margin: 0; padding: 0; list-style: none; }
 #toolkit-open-documents-panel button {
   display: flex;
   inline-size: 100%;
@@ -86,21 +80,58 @@ html[data-theme] body .document-strip #toolkit-open-documents:is(:hover, :focus-
 }
 #global-document-tabs .global-document-tab > [role="tab"] {
   justify-content: flex-start;
-  padding-inline: .43rem;
+  gap: 0;
+  max-inline-size: none;
+  padding-inline: .48rem .18rem;
 }
-#global-document-tabs .global-document-tab > [role="tab"] > span { display: inline; }
+#global-document-tabs .global-document-tab > [role="tab"] > span {
+  display: block;
+  max-inline-size: min(28vw, 11rem);
+  margin-inline-start: .37rem;
+  opacity: 1;
+}
+#global-document-tabs .global-document-tab[data-dirty] > [role="tab"]::after {
+  position: absolute;
+  inset: .19rem auto auto 1.33rem;
+  inline-size: .35rem;
+  block-size: .35rem;
+  color: var(--studio-action);
+  box-shadow: 0 0 0 1.5px var(--studio-surface);
+}
 #global-document-tabs .global-document-tab > [role="tab"] > .module-mark {
   inline-size: 1.12rem;
   block-size: 1.12rem;
 }
-#global-document-tabs:not([data-toolkit-fixed-widths]) .global-document-tab[data-toolkit-compact]:not(:is(:hover, :focus-within)) {
-  inline-size: 2.15rem;
-}
-#global-document-tabs .global-document-tab[data-toolkit-compact]:not(:is(:hover, :focus-within)) > [role="tab"] {
-  justify-content: center;
+#global-document-tabs .global-document-tab > [role="tab"] + .global-document-close {
+  display: grid;
+  align-self: center;
+  flex: none;
+  inline-size: 1.5rem;
+  max-inline-size: 1.5rem;
+  min-inline-size: 0;
   padding-inline: 0;
+  margin-inline-end: .12rem;
+  overflow: hidden;
+  border-radius: var(--toolkit-control-radius);
+  opacity: 1;
 }
-#global-document-tabs .global-document-tab[data-toolkit-compact]:not(:is(:hover, :focus-within)) > .global-document-close,
-#global-document-tabs .global-document-tab[data-toolkit-compact]:not(:is(:hover, :focus-within)) > [role="tab"] > span {
-  display: none;
+#global-document-tabs .global-document-tab[data-toolkit-compact]:not([data-toolkit-expanded]) > [role="tab"] {
+  padding-inline-end: .42rem;
+}
+#global-document-tabs .global-document-tab[data-toolkit-compact]:not([data-toolkit-expanded]) > [role="tab"] > span,
+#global-document-tabs .global-document-tab[data-toolkit-compact]:not([data-toolkit-expanded]) > [role="tab"] + .global-document-close {
+  max-inline-size: 0;
+  margin-inline: 0;
+  opacity: 0;
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduce"]) #global-document-tabs .global-document-tab > [role="tab"] > span,
+  html:not([data-motion="reduce"]) #global-document-tabs .global-document-tab > [role="tab"] + .global-document-close {
+    transition: max-inline-size .18s ease, margin-inline .18s ease, opacity .15s ease;
+  }
+  html:not([data-motion="reduce"]) #global-document-tabs .global-document-tab[data-toolkit-compact]:not([data-toolkit-expanded]) > [role="tab"] > span,
+  html:not([data-motion="reduce"]) #global-document-tabs .global-document-tab[data-toolkit-compact]:not([data-toolkit-expanded]) > [role="tab"] + .global-document-close {
+    transition: max-inline-size .18s ease, margin-inline .18s ease, opacity .15s ease, visibility 0s .18s;
+  }
 }

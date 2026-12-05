@@ -18,35 +18,6 @@
 .toolkit-document-visual:not([data-preview="ready"]) .toolkit-document-preview {
   visibility: hidden;
 }
-.toolkit-document-visual:not(.toolkit-document-visual-full) .toolkit-document-preview {
-  position: absolute;
-  inset: 3px;
-  overflow: hidden;
-  display: block;
-  padding: 2px;
-  border: 1px solid var(--studio-rule);
-  border-radius: 4px;
-  background: #f8fafb;
-  color: #0f1728;
-  font: 5px/1.2 Inter, sans-serif;
-  text-align: start;
-  pointer-events: none;
-}
-.toolkit-document-visual:not(.toolkit-document-visual-full) :is(h1,h2,h3,p,pre,ul,table,td,th) {
-  font: inherit;
-  margin: 0;
-}
-.toolkit-document-visual:not(.toolkit-document-visual-full) pre {
-  font-family: monospace;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.toolkit-document-visual:not(.toolkit-document-visual-full) :is(canvas,img,svg) {
-  display: block;
-  max-inline-size: 100%;
-  max-block-size: 100%;
-  object-fit: contain;
-}
 .toolkit-document-visual[data-preview="ready"] .toolkit-document-badge {
   position: absolute;
   inset-inline-end: 0;
@@ -55,26 +26,6 @@
   block-size: 18px;
   border-radius: 3px;
   background: var(--studio-sheet);
-}
-#app-overview #overview-list li.toolkit-work-file-row .toolkit-work-file-main:has(> .toolkit-document-visual),
-#app-overview #overview-file-head.toolkit-work-file-head {
-  padding-inline-start: 2.85rem;
-}
-#app-overview #overview-list .toolkit-work-file-main > .toolkit-document-visual {
-  position: absolute;
-  inset-inline-start: .45rem;
-  inset-block-start: 50%;
-  transform: translateY(-50%);
-  inline-size: 32px;
-  block-size: 32px;
-}
-#app-overview #overview-list .toolkit-work-file-main .toolkit-document-visual:not([data-preview="ready"]) .toolkit-document-badge {
-  inline-size: 30px;
-  block-size: 30px;
-}
-#app-overview #overview-list .toolkit-work-file-main .toolkit-document-visual[data-preview="ready"] .toolkit-document-badge {
-  inline-size: 15px;
-  block-size: 15px;
 }
 .toolkit-document-visual-full {
   inline-size: min(100%, 50rem);
@@ -93,13 +44,12 @@
 }
 .toolkit-trash-file-label {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) max-content;
   align-items: center;
   column-gap: .45rem;
 }
-.toolkit-trash-file-label > .toolkit-document-visual {
-  grid-row: span 2;
-}
+.toolkit-trash-file-label > .toolkit-file-app-icon { grid-row: span 2; }
+.toolkit-trash-file-label > small { grid-column: 2 / -1; }
 .toolkit-document-visual-full:not([data-preview="ready"]) .toolkit-document-badge {
   inline-size: 8rem;
   block-size: 8rem;
@@ -110,4 +60,90 @@
   inset-block-end: .5rem;
   inline-size: 44px;
   block-size: 44px;
+}
+
+.toolkit-file-app-icon {
+  display: grid;
+  place-items: center;
+  inline-size: 1.32rem;
+  block-size: 1.32rem;
+  flex: none;
+}
+.toolkit-file-app-icon > svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.toolkit-file-extension {
+  display: block;
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--studio-muted);
+  font-size: .73rem;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#app-overview #overview-list .toolkit-work-file-main > .toolkit-file-app-icon {
+  position: absolute;
+  inset-inline-start: .45rem;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+}
+.toolkit-document-peek {
+  position: fixed;
+  inset: auto;
+  box-sizing: border-box;
+  width: min(22rem, 100vw - 1.2rem);
+  max-height: min(22rem, 100dvh - 1.2rem);
+  margin: 0;
+  padding: .65rem;
+  overflow: hidden;
+  color: var(--studio-ink);
+  background: var(--studio-surface);
+  border: 1px solid var(--studio-rule);
+  border-radius: .6rem;
+  box-shadow: 0 .45rem 1.6rem #0f172840;
+  pointer-events: none;
+}
+.toolkit-document-peek > strong {
+  display: block;
+  margin-block-end: .45rem;
+  overflow: hidden;
+  font-size: .82rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.toolkit-document-peek-content:not(:empty) {
+  min-block-size: 2.3rem;
+  max-block-size: min(18rem, 100dvh - 4.5rem);
+  padding: .38rem;
+  overflow: hidden;
+  background: #f8fafb;
+  color: #0f1728;
+  border-radius: var(--toolkit-control-radius);
+  font-size: .76rem;
+}
+.toolkit-document-peek-content :is(img, canvas, svg) {
+  display: block;
+  max-inline-size: 100%;
+  max-block-size: 16rem;
+  margin-inline: auto;
+  object-fit: contain;
+}
+.toolkit-document-peek-content pre {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  font-size: .72rem;
+}
+.toolkit-document-peek-status { margin: 0; color: var(--studio-muted); font-size: .78rem; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduce"]) .toolkit-document-peek:popover-open {
+    animation: toolkit-doc-peek-in .16s ease-out both;
+  }
+}
+@keyframes toolkit-doc-peek-in {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: none; }
 }

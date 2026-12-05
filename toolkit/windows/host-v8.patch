@@ -25,7 +25,61 @@
  	{
 --- a/host48/Kulinna.Toolkit.Host/DocumentFiles.cs
 +++ b/host48/Kulinna.Toolkit.Host/DocumentFiles.cs
-@@ -87,6 +87,51 @@
+@@ -5,6 +5,8 @@
+ using System.IO;
+ using System.Linq;
+ using System.Runtime.InteropServices;
++using System.Security.Principal;
++using System.Threading;
+ using System.Web.Script.Serialization;
+ using System.Windows;
+ using Kulinna.Toolkit.Explorer;
+@@ -33,7 +35,8 @@
+ 
+ 	private static readonly string HistoryFile = Path.Combine(Root, "download-history.json");
+ 
+-	private static List<Entry>? history;
++	private static readonly Mutex HistoryAccess = new Mutex(false, "Local\\Kulinna.Toolkit.FileHistory." +
++		WindowsIdentity.GetCurrent().User?.Value);
+ 
+ 	private static readonly HashSet<string> Reserved = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+ 
+@@ -45,22 +48,18 @@
+ 
+ 	private bool dialogOpen;
+ 
+-	private static List<Entry> History
+-	{
+-		get
+-		{
+-			if (history != null)
+-			{
+-				return history;
+-			}
+-			try
+-			{
+-				history = Json.Deserialize<List<Entry>>(File.ReadAllText(HistoryFile));
+-			}
+-			catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is InvalidOperationException)
+-			{
+-			}
+-			return history ?? (history = new List<Entry>());
++	private static List<Entry> ReadHistory()
++	{
++		try
++		{
++			using var stream = new FileStream(HistoryFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
++			using var input = new StreamReader(stream);
++			return Json.Deserialize<List<Entry>>(input.ReadToEnd()) ?? new List<Entry>();
++		}
++		catch (Exception error) when (error is FileNotFoundException || error is DirectoryNotFoundException ||
++			error is ArgumentException || error is InvalidOperationException)
++		{
++			return new List<Entry>();
+ 		}
+ 	}
+ 
+@@ -87,6 +86,56 @@
  		return text;
  	}
  
@@ -57,27 +111,51 @@
 +
 +	private static Entry Track(string path, DateTime modified)
 +	{
-+		Entry? existing = History.Find(entry => entry.path.Equals(path, StringComparison.OrdinalIgnoreCase));
-+		var next = new Entry {
-+			id = existing?.id ?? Guid.NewGuid().ToString("D"), path = path,
-+			modified = new DateTimeOffset(modified).ToUnixTimeMilliseconds(),
-+		};
-+		var records = new List<Entry>(History);
-+		if (existing != null) records.Remove(existing);
-+		records.Insert(0, next);
-+		Directory.CreateDirectory(Root);
-+		string temporary = HistoryFile + ".tmp";
-+		File.WriteAllText(temporary, Json.Serialize(records));
-+		if (File.Exists(HistoryFile)) File.Replace(temporary, HistoryFile, null);
-+		else File.Move(temporary, HistoryFile);
-+		history = records;
-+		return next;
++		try { HistoryAccess.WaitOne(); }
++		catch (AbandonedMutexException) { }
++		try
++		{
++			var records = ReadHistory();
++			Entry? existing = records.Find(entry => entry.path.Equals(path, StringComparison.OrdinalIgnoreCase));
++			var next = new Entry {
++				id = existing?.id ?? Guid.NewGuid().ToString("D"), path = path,
++				modified = new DateTimeOffset(modified).ToUnixTimeMilliseconds(),
++			};
++			if (existing != null) records.Remove(existing);
++			records.Insert(0, next);
++			Directory.CreateDirectory(Root);
++			string temporary = HistoryFile + ".tmp";
++			File.WriteAllText(temporary, Json.Serialize(records));
++			if (File.Exists(HistoryFile)) File.Replace(temporary, HistoryFile, null);
++			else File.Move(temporary, HistoryFile);
++			return next;
++		}
++		finally { HistoryAccess.ReleaseMutex(); }
 +	}
 +
  	private static bool ValidName(string filename)
  	{
  		if (filename.Length > 0 && filename.Length <= 225 && Path.GetFileName(filename) == filename && filename.IndexOfAny(Path.GetInvalidFileNameChars()) < 0 && !string.IsNullOrEmpty(Path.GetExtension(filename)) && !filename.EndsWith(".", StringComparison.Ordinal))
-@@ -181,6 +226,15 @@
+@@ -115,7 +164,8 @@
+ 		}
+ 		try
+ 		{
+-			Entry entry = History.Find((Entry entry2) => entry2.id == fileId);
++			var history = ReadHistory();
++			Entry entry = history.Find((Entry entry2) => entry2.id == fileId);
+ 			switch (action)
+ 			{
+ 			case "prepare":
+@@ -125,7 +175,7 @@
+ 				}
+ 				break;
+ 			case "list":
+-				Reply(requestId, "listed", "", (from item2 in History.Take(200)
++				Reply(requestId, "listed", "", (from item2 in history.Take(200)
+ 					select Describe(item2)).ToArray());
+ 				break;
+ 			case "open":
+@@ -181,6 +231,15 @@
  		if (destination == "existing" && entry != null && Path.GetExtension(entry.path).Equals(extension, StringComparison.OrdinalIgnoreCase))
  		{
  			text = entry.path;
@@ -93,7 +171,7 @@
  		}
  		else if (destination == "file")
  		{
-@@ -229,7 +283,7 @@
+@@ -229,7 +288,7 @@
  			Reply(requestId, "error", "Diese Datei wird bereits gespeichert.");
  			return;
  		}
@@ -102,7 +180,7 @@
  		Reply(requestId, "ready");
  	}
  
-@@ -307,29 +361,7 @@
+@@ -307,29 +366,7 @@
  					}
  					try
  					{
@@ -157,7 +235,7 @@
  	};
  
  	private static readonly JavaScriptSerializer Json = new JavaScriptSerializer
-@@ -109,13 +113,147 @@
+@@ -109,13 +113,171 @@
  
  	private string captionWorkspace = "";
  
@@ -174,6 +252,7 @@
 +	private TaskCompletionSource<bool>? startupRestore;
 +	private bool startupRestoreStarted;
 +	private bool activateRestored;
++	private bool documentsAnchor;
 +
 +	private static string WorkspaceTitle(string area) => area switch
 +	{
@@ -182,6 +261,29 @@
 +	};
 +
 +	internal static bool IsWorkspace(string area) => Icons.ContainsKey(area);
++	internal static bool IsEditor(string area) => area != "home" && IsWorkspace(area);
++
++	internal static void InstallStandaloneTasks(Application application)
++	{
++		try
++		{
++			var tasks = new JumpList();
++			string executable = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Kulinna.Toolkit.exe");
++			foreach (string area in Icons.Keys.Where(IsEditor))
++			{
++				tasks.JumpItems.Add(new JumpTask
++				{
++					Title = WorkspaceTitle(area) + " eigenständig öffnen",
++					ApplicationPath = executable,
++					Arguments = "--isolated " + area,
++					IconResourcePath = IconPath(area),
++					IconResourceIndex = 0
++				});
++			}
++			JumpList.SetJumpList(application, tasks);
++		}
++		catch (Exception error) when (error is COMException || error is InvalidOperationException) { }
++	}
 +
 +	private (string Workspace, string Id)? recentTaskbarDocument;
 +	private (string Workspace, string Id)? visibleTaskbarDocument;
@@ -303,11 +405,11 @@
  		ownerId = instanceId ?? workspace;
  		this.audience = audience;
 -		base.Title = (audience ? "Publikumsansicht – Kulinna Present" : "Kulinna Toolkit");
-+		base.Title = audience ? "Publikumsansicht – Kulinna Present" : WorkspaceTitle(workspace) + " · Kulinna Toolkit";
++		base.Title = audience ? "Publikumsansicht – Kulinna Present" : WorkspaceTitle(workspace) + (Program.IsolatedArea == null ? " · Kulinna Toolkit" : " · Kulinna");
  		base.Width = Math.Min(1380.0, SystemParameters.WorkArea.Width);
  		base.Height = Math.Min(900.0, SystemParameters.WorkArea.Height);
  		base.MinWidth = 320.0;
-@@ -127,24 +265,47 @@
+@@ -127,24 +289,47 @@
  		visibleState = base.WindowState;
  		base.WindowStartupLocation = WindowStartupLocation.CenterScreen;
  		base.ShowInTaskbar = true;
@@ -363,7 +465,7 @@
  		};
  		base.StateChanged += delegate
  		{
-@@ -185,6 +346,8 @@
+@@ -185,6 +370,8 @@
  		base.Closed += delegate
  		{
  			suiteWindow.closing = true;
@@ -372,7 +474,7 @@
  			if (!audience)
  			{
  				SystemEvents.DisplaySettingsChanged -= suiteWindow.DisplaysChanged;
-@@ -207,6 +370,8 @@
+@@ -207,6 +394,8 @@
  		core.Settings.AreHostObjectsAllowed = false;
  		core.Settings.IsWebMessageEnabled = !audience;
  		core.Settings.IsStatusBarEnabled = false;
@@ -381,7 +483,7 @@
  		core.AddWebResourceRequestedFilter("https://toolkit.kulinna.invalid/*", CoreWebView2WebResourceContext.All);
  		core.WebResourceRequested += delegate(object _, CoreWebView2WebResourceRequestedEventArgs args)
  		{
-@@ -261,13 +426,22 @@
+@@ -261,19 +450,28 @@
  			}
  			core.SourceChanged += delegate(object _, CoreWebView2SourceChangedEventArgs args)
  			{
@@ -407,7 +509,14 @@
  			SystemEvents.DisplaySettingsChanged += DisplaysChanged;
  			return;
  		}
-@@ -421,6 +595,16 @@
+ 		core.DocumentTitleChanged += delegate
+ 		{
+-			if (!string.IsNullOrWhiteSpace(core.DocumentTitle))
++			if (Program.IsolatedArea == null && !documentsAnchor && !string.IsNullOrWhiteSpace(core.DocumentTitle))
+ 			{
+ 				base.Title = core.DocumentTitle.Substring(0, Math.Min(210, core.DocumentTitle.Length));
+ 			}
+@@ -421,6 +619,30 @@
  			if (text == null)
  			{
  				return;
@@ -417,6 +526,20 @@
 +				await RestoreStartupWindows(message.TryGetValue("windows", out var windows) ? windows as IEnumerable : null);
 +				return;
 +			}
++			if (text == "kulinna.open-isolated")
++			{
++				string area = Field("workspace");
++				if (Program.IsolatedArea == null && IsEditor(area))
++				{
++					try
++					{
++						Process.Start(new ProcessStartInfo(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Kulinna.Toolkit.exe"),
++							"--isolated " + area) { UseShellExecute = false });
++					}
++					catch (Win32Exception error) { Program.StartupError(error); }
++				}
++				return;
++			}
 +			if (startupRestore != null && (text == "kulinna.open" || text == "kulinna.detach-window"))
 +			{
 +				await startupRestore.Task;
@@ -424,7 +547,7 @@
  			}
  			switch (text.Length)
  			{
-@@ -488,11 +672,15 @@
+@@ -488,11 +710,15 @@
  					if (text == "kulinna.ready")
  					{
  						ready = true;
@@ -441,15 +564,30 @@
  						});
  						PublishWindows();
  						while (pending.Count > 0)
-@@ -582,9 +770,27 @@
+@@ -527,7 +753,9 @@
+ 					{
+ 						foreach (Dictionary<string, object> item in source.OfType<Dictionary<string, object>>())
+ 						{
+-							if (item.TryGetValue("workspace", out var value6) && value6 is string text2 && Icons.ContainsKey(text2) && item.TryGetValue("id", out var value7) && value7 is string && item.TryGetValue("title", out var value8) && value8 is string)
++							if (item.TryGetValue("workspace", out var value6) && value6 is string text2 && Icons.ContainsKey(text2) &&
++								(Program.IsolatedArea == null || text2 == Program.IsolatedArea) &&
++								item.TryGetValue("id", out var value7) && value7 is string && item.TryGetValue("title", out var value8) && value8 is string)
+ 							{
+ 								item["owner"] = ownerId;
+ 								item["documentKey"] = ownerId + ":" + text2 + ":" + value7;
+@@ -582,9 +810,35 @@
  					suiteWindow3.activeDirty = (byte)((uint)num4 & (flag5 ? 1u : 0u)) != 0;
  					unsavedNames = Field("dirtyNames");
  					unsavedCount = ((message.TryGetValue("dirtyCount", out object value11) && value11 is int num5) ? num5 : 0);
 -					ApplyCaptionColor(Field("workspace"));
-+					string currentWorkspace = Field("workspace");
+-					string text3 = Field("module");
+-					base.Title = ((documentTitle.Length == 0) ? "" : (documentTitle + (activeDirty ? " *" : "") + " – ")) + text3 + " | Kulinna Toolkit";
++					string currentWorkspace = Program.IsolatedArea ?? Field("workspace");
 +					ApplyCaptionColor(currentWorkspace);
 +					string windowWorkspace = Field("windowWorkspace");
 +					if (!IsWorkspace(windowWorkspace)) windowWorkspace = currentWorkspace;
++					if (documentsAnchor) windowWorkspace = "home";
++					if (Program.IsolatedArea != null) windowWorkspace = Program.IsolatedArea;
 +					borrowedOverview = windowWorkspace != "home" && Field("borrowedOverview") == windowWorkspace && documents.Count == 0;
 +					ApplyTaskbarWorkspace(windowWorkspace);
 +					string visibleId = message.ContainsKey("previewDocument") ? Field("previewDocument") :
@@ -462,15 +600,21 @@
 +						RecordTaskbarActivity();
 +					}
 +					taskbarDocuments?.Update(documents.Where(row => (string)row["workspace"] == taskbarWorkspace), currentWorkspace, visibleId);
- 					string text3 = Field("module");
++					string text3 = Program.IsolatedArea != null ? WorkspaceTitle(Program.IsolatedArea) : Field("module");
++					if (documentsAnchor)
++					{
++						text3 = WorkspaceTitle("home");
++						documentTitle = "";
++					}
 +					if (string.IsNullOrWhiteSpace(text3)) text3 = WorkspaceTitle(currentWorkspace);
- 					base.Title = ((documentTitle.Length == 0) ? "" : (documentTitle + (activeDirty ? " *" : "") + " – ")) + text3 + " | Kulinna Toolkit";
++					base.Title = ((documentTitle.Length == 0) ? "" : (documentTitle + (activeDirty ? " *" : "") + " – ")) +
++						text3 + (Program.IsolatedArea == null ? " | Kulinna Toolkit" : " | Kulinna");
 +					string module = WorkspaceTitle(taskbarWorkspace);
 +					taskbarDocuments?.SetWindowTitle(taskbarWorkspace, documentTitle.Length > 0 ? module + " · " + documentTitle : module);
  					PublishWindows();
  					break;
  				}
-@@ -596,13 +802,16 @@
+@@ -596,13 +850,16 @@
  				{
  					break;
  				}
@@ -490,7 +634,7 @@
  					}
  					suiteWindow4.Send(new
  					{
-@@ -670,7 +879,7 @@
+@@ -670,7 +927,7 @@
  				}
  				else if (Guid.TryParse(Field("instance"), out result2))
  				{
@@ -499,7 +643,17 @@
  				}
  				break;
  			}
-@@ -703,7 +912,11 @@
+@@ -681,7 +938,8 @@
+ 					break;
+ 				}
+ 				string area = Field("workspace");
+-				if (!Icons.ContainsKey(area) || !Guid.TryParse(Field("instance"), out var result))
++				if (!Icons.ContainsKey(area) || (Program.IsolatedArea != null && area != Program.IsolatedArea) ||
++					!Guid.TryParse(Field("instance"), out var result))
+ 				{
+ 					break;
+ 				}
+@@ -703,7 +961,11 @@
  				{
  					num = 0;
  				}
@@ -512,7 +666,7 @@
  				bool flag2 = default(bool);
  				int num2;
  				if (message.TryGetValue("background", out object value3))
-@@ -730,6 +943,7 @@
+@@ -730,6 +992,7 @@
  					workspace = area,
  					instance = result.ToString("D"),
  					browse = browse,
@@ -520,7 +674,7 @@
  					template = Field("template"),
  					archive = Field("archive"),
  					handoff = Field("handoff"),
-@@ -739,18 +953,20 @@
+@@ -739,18 +1002,20 @@
  					caller = workspace,
  					project = ((workspace == "home" && (area == "writer" || area == "slides") && message.TryGetValue("project", out value4)) ? value4 : null)
  				};
@@ -544,7 +698,7 @@
  				}
  				break;
  			}
-@@ -772,11 +988,48 @@
+@@ -772,11 +1037,50 @@
  		}
  	}
  
@@ -589,16 +743,18 @@
 +		string? instanceId = null, string? placement = null, SuiteWindow? origin = null, bool startup = false,
 +		bool activateRestored = false, bool restoring = false)
 +	{
++		if (Program.IsolatedArea != null && area != Program.IsolatedArea) return;
 +		if (instanceId == null && Windows().Any(window => window.ownerId == area)) instanceId = Guid.NewGuid().ToString("D");
 +		SuiteWindow child = new SuiteWindow(area, audience: false, instanceId, command is ExplorerLaunch explorerFile ? explorerFile.Area : area)
 +		{
 +			ShowActivated = !background,
++			documentsAnchor = startup,
 +			startupRestore = startup ? new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously) : null,
 +			activateRestored = activateRestored
  		};
  		if (command != null)
  		{
-@@ -785,12 +1038,22 @@
+@@ -785,12 +1089,23 @@
  		try
  		{
  			child.Show();
@@ -610,6 +766,7 @@
 +			if (startup) entry += "#neu=home&boot=1&documents-start=1";
 +			else if (instanceId != null) entry += "#fenster=" + instanceId + "&neu=" + area + (restoring ? "&boot=1" : "&detached=1");
 +			else if (area != "home") entry += "#fenster=" + area + "&neu=" + area + "&boot=1";
++			if (Program.IsolatedArea != null) entry += "&isolated=" + Program.IsolatedArea;
 +			child.view.CoreWebView2.Navigate(entry);
 +			if (child.startupRestore != null &&
 +				await Task.WhenAny(child.startupRestore.Task, Task.Delay(TimeSpan.FromSeconds(30))) != child.startupRestore.Task)
@@ -622,15 +779,19 @@
  			Program.StartupError(error);
  		}
  	}
-@@ -800,30 +1063,99 @@
+@@ -798,32 +1113,103 @@
+ 	internal static async Task ShowExplorerFile(string path)
+ 	{
  		FileKinds.Kind kind = FileKinds.Find(path);
- 		if (kind != null && File.Exists(path))
- 		{
+-		if (kind != null && File.Exists(path))
+-		{
 -			ExplorerLaunch command = new ExplorerLaunch(path, kind.Area);
 -			SuiteWindow suiteWindow = Windows().FirstOrDefault((SuiteWindow w) => w.ownerId == "home");
 -			if (suiteWindow == null)
 -			{
 -				await OpenModule("home", command);
++		if (kind != null && File.Exists(path) && (Program.IsolatedArea == null || kind.Area == Program.IsolatedArea))
++		{
 +			ExplorerLaunch command = new ExplorerLaunch(path, kind.Area, kind.PreviewOnly);
 +			SuiteWindow? target = WindowForWorkspace(kind.Area, opensDocument: !kind.PreviewOnly);
 +			if (target == null)
@@ -657,6 +818,7 @@
 -			await OpenModule("home");
 -		}
 -	}
++		if (Program.IsolatedArea != null) return;
 +		SuiteWindow? target = WindowForWorkspace("home");
 +		if (target != null) target.BringForward(flash: true);
 +		else await OpenModule("home", instanceId: Windows().Any(w => w.ownerId == "home") ? Guid.NewGuid().ToString("D") : null);
@@ -664,6 +826,7 @@
 +
 +	internal static Task ShowRecentDocument(string? area = null)
 +	{
++		if (Program.IsolatedArea != null) area = Program.IsolatedArea;
 +		if (area == "home") return ShowDocuments();
 +		var candidates = Windows().Where(w => area == null || w.taskbarWorkspace == area)
 +			.OrderByDescending(w => w.taskbarActivity).ToArray();
@@ -739,7 +902,7 @@
  
  	private static SuiteWindow[] Windows()
  	{
-@@ -835,9 +1167,14 @@
+@@ -835,9 +1221,14 @@
  	private static void PublishWindows()
  	{
  		SuiteWindow[] array = Windows();
@@ -757,7 +920,7 @@
  			Dictionary<string, object>[] items = array.Where((SuiteWindow w) => w != receiver).SelectMany((SuiteWindow w) => w.documents).ToArray();
  			receiver.Send(new
  			{
-@@ -861,7 +1198,9 @@
+@@ -861,7 +1252,9 @@
  				view.CoreWebView2.PostWebMessageAsJson(Json.Serialize(new
  				{
  					type = "kulinna.explorer-file",
@@ -768,7 +931,7 @@
  				}), new List<object> { item });
  				return;
  			}
-@@ -874,14 +1213,13 @@
+@@ -874,14 +1267,13 @@
  		view.CoreWebView2.PostWebMessageAsJson(Json.Serialize(message));
  	}
  
@@ -789,7 +952,7 @@
  	}
  
  	private void ApplyCaptionColor(string area)
-@@ -945,13 +1283,16 @@
+@@ -945,13 +1337,16 @@
  		{
  			view.Margin = new Thickness(0.0);
  		}
@@ -813,7 +976,7 @@
  		}
  	}
  
-@@ -968,13 +1309,28 @@
+@@ -968,13 +1363,28 @@
  		}
  	}
  
@@ -849,6 +1012,19 @@
  	}
  
  	private void DisplaysChanged(object? sender, EventArgs args)
+@@ -1139,6 +1549,12 @@
+ 
+ 	private void OnClosing(object? sender, CancelEventArgs args)
+ 	{
++		if (documentsAnchor && Windows().Any(window => window != this))
++		{
++			args.Cancel = true;
++			WindowState = WindowState.Minimized;
++			return;
++		}
+ 		if (dirty && !audience)
+ 		{
+ 			string text = ((unsavedCount > 3) ? ("\n… und " + (unsavedCount - 3) + " weitere.") : "");
 --- a/host48/Kulinna.Toolkit.Host/UpdateService.cs
 +++ b/host48/Kulinna.Toolkit.Host/UpdateService.cs
 @@ -3,6 +3,7 @@
@@ -1434,7 +1610,7 @@
  		if (Matches(text3, zipArchive))
 --- a/host48/Kulinna.Toolkit.Host/TaskbarIdentity.cs
 +++ b/host48/Kulinna.Toolkit.Host/TaskbarIdentity.cs
-@@ -1,10 +1,22 @@
+@@ -1,10 +1,23 @@
  using System;
 +using System.IO;
  using System.Runtime.InteropServices;
@@ -1446,18 +1622,19 @@
 +	internal const string Id = "Kulinna.Toolkit";
 +	internal const string RelaunchPrefix = "kulinna:workspace:";
 +
-+	internal static string ForWorkspace(string workspace) => workspace == "home" ? Id : Id + "." + workspace;
++	internal static string ForWorkspace(string workspace) =>
++		Program.IsolatedArea != null ? Id + Program.InstanceScope : workspace == "home" ? Id : Id + "." + workspace;
 +
 +
 +	[DllImport("shell32.dll", CharSet = CharSet.Unicode)]
 +	private static extern int SetCurrentProcessExplicitAppUserModelID(string id);
 +
-+	internal static void ApplyProcess() => SetCurrentProcessExplicitAppUserModelID(Id);
++	internal static void ApplyProcess() => SetCurrentProcessExplicitAppUserModelID(ForWorkspace("home"));
 +
  	private struct PropertyKey
  	{
  		internal Guid Format;
-@@ -78,29 +90,30 @@
+@@ -78,29 +91,30 @@
  		return true;
  	}
  
@@ -1482,7 +1659,7 @@
 +			if (workspace != null && icon != null && title != null)
 +			{
 +				string executable = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Kulinna.Toolkit.exe");
-+				Write(store, 2, "\"" + executable + "\" --workspace " + workspace);
++				Write(store, 2, "\"" + executable + (Program.IsolatedArea != null ? "\" --isolated " + Program.IsolatedArea : "\" --workspace " + workspace));
 +				Write(store, 3, icon + ",0");
 +				Write(store, 4, title);
 +			}
@@ -1507,14 +1684,27 @@
  }
 --- a/host48/Kulinna.Toolkit.Host/Program.cs
 +++ b/host48/Kulinna.Toolkit.Host/Program.cs
-@@ -22,14 +22,16 @@
+@@ -18,29 +18,43 @@
+ 	internal static string EntryFile { get; private set; } = "";
+ 
+ 	internal static Task<CoreWebView2Environment> EnvironmentTask { get; private set; } = null;
++	internal static string? IsolatedArea { get; private set; }
++	internal static string InstanceScope => IsolatedArea == null ? "" : ".Isolated." + IsolatedArea;
+ 
  	[STAThread]
  	public static void Main(string[] args)
  	{
+-		using EventWaitHandle eventWaitHandle = new EventWaitHandle(initialState: false, EventResetMode.AutoReset, "Local\\Kulinna.Toolkit.ShowDocuments");
++		if (args.Length >= 2 && args[0] == "--isolated" && SuiteWindow.IsEditor(args[1]))
++		{
++			IsolatedArea = args[1];
++			args = args.Skip(2).ToArray();
++		}
 +		TaskbarIdentity.ApplyProcess();
- 		using EventWaitHandle eventWaitHandle = new EventWaitHandle(initialState: false, EventResetMode.AutoReset, "Local\\Kulinna.Toolkit.ShowDocuments");
++		using EventWaitHandle eventWaitHandle = new EventWaitHandle(initialState: false, EventResetMode.AutoReset, "Local\\Kulinna.Toolkit.ShowDocuments" + InstanceScope);
  		bool createdNew;
- 		using (new Mutex(initiallyOwned: true, "Local\\Kulinna.Toolkit.Windows", out createdNew))
+-		using (new Mutex(initiallyOwned: true, "Local\\Kulinna.Toolkit.Windows", out createdNew))
++		using (new Mutex(initiallyOwned: true, "Local\\Kulinna.Toolkit.Windows" + InstanceScope, out createdNew))
  		{
 +			string? area = args.Length == 2 && args[0] == "--workspace" && SuiteWindow.IsWorkspace(args[1]) ? args[1] : null;
  			string[] files;
@@ -1525,7 +1715,12 @@
  				string[] array = files;
  				foreach (string text in array)
  				{
-@@ -40,7 +42,11 @@
+-					if (FileKinds.Find(text) == null || !File.Exists(text))
++					var kind = FileKinds.Find(text);
++					if (kind == null || !File.Exists(text) || (IsolatedArea != null && kind.Area != IsolatedArea))
+ 					{
+ 						throw new IOException("Datei nicht gefunden oder Dateiformat nicht unterstützt: " + text);
+ 					}
  				}
  				if (!createdNew)
  				{
@@ -1538,7 +1733,7 @@
  					{
  						eventWaitHandle.Set();
  					}
-@@ -69,6 +75,7 @@
+@@ -69,35 +83,50 @@
  				{
  					ShutdownMode = ShutdownMode.OnLastWindowClose
  				};
@@ -1546,7 +1741,12 @@
  				app.Startup += async delegate(object _, StartupEventArgs __)
  				{
  					_ = 1;
-@@ -80,24 +87,34 @@
+ 					try
+ 					{
++						if (IsolatedArea == null) SuiteWindow.InstallStandaloneTasks(app);
+ 						CoreWebView2Environment.SetLoaderDllFolderPath(Path.Combine(root, "runtimes", "win-x64", "native"));
+ 						EnvironmentTask = CoreWebView2Environment.CreateAsync(null, data);
+ 						_ = ExplorerLaunch.Listen(delegate(string path)
  						{
  							app.Dispatcher.BeginInvoke((Action)async delegate
  							{
@@ -1561,7 +1761,10 @@
  							});
  						});
 -						if (files.Length == 0)
-+						await SuiteWindow.StartDocuments(activateRestored: area == null && files.Length == 0);
++						if (IsolatedArea == null)
++							await SuiteWindow.StartDocuments(activateRestored: area == null && files.Length == 0);
++						else
++							await SuiteWindow.ShowRecentDocument(IsolatedArea);
 +						if (app.Dispatcher.HasShutdownStarted)
  						{
 -							await SuiteWindow.ShowDocuments();
@@ -1590,7 +1793,7 @@
  						StartupError(error3);
  						app.Shutdown(1);
  					}
-@@ -108,7 +125,8 @@
+@@ -108,7 +137,8 @@
  					{
  						app.Dispatcher.BeginInvoke((Action)async delegate
  						{
@@ -1602,10 +1805,17 @@
  				}, null, -1, executeOnlyOnce: false);
 --- a/setup48/Kulinna.Toolkit.Setup/StartMenu.cs
 +++ b/setup48/Kulinna.Toolkit.Setup/StartMenu.cs
-@@ -9,6 +9,43 @@
+@@ -9,6 +9,50 @@
  
  internal static class StartMenu
  {
++	private static readonly (string Area, string Name, string Icon)[] Standalone =
++	{
++		("writer", "Write", "write"), ("slides", "Present", "present"), ("data", "Data", "data"),
++		("design", "Design", "design"), ("motion", "Motion", "motion"), ("pdf", "PDF", "pdf"),
++		("text", "Code", "code"), ("references", "References", "references"), ("invoice", "Rechnungen", "invoice")
++	};
++
 +	[StructLayout(LayoutKind.Sequential)]
 +	private struct PropertyKey
 +	{
@@ -1630,10 +1840,10 @@
 +		void Commit();
 +	}
 +
-+	private static void SetTaskbarIdentity(IShellLinkW link)
++	private static void SetTaskbarIdentity(IShellLinkW link, string appId)
 +	{
 +		var key = new PropertyKey { Format = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"), Id = 5 };
-+		var value = new PropVariant { Type = 31, Text = Marshal.StringToCoTaskMemUni("Kulinna.Toolkit") };
++		var value = new PropVariant { Type = 31, Text = Marshal.StringToCoTaskMemUni(appId) };
 +		try
 +		{
 +			var properties = (IPropertyStore)link;
@@ -1646,11 +1856,52 @@
  	[ComImport]
  	[Guid("00021401-0000-0000-C000-000000000046")]
  	private class ShellLink
-@@ -97,6 +134,7 @@
+@@ -62,7 +106,14 @@
+ 
+ 	internal static void Remove(string root)
+ 	{
+-		string text = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Kulinna Toolkit.lnk");
++		string programs = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
++		RemoveShortcut(Path.Combine(programs, "Kulinna Toolkit.lnk"), root);
++		string group = Path.Combine(programs, "Kulinna Toolkit");
++		foreach (var app in Standalone) RemoveShortcut(Path.Combine(group, "Kulinna " + app.Name + ".lnk"), root);
++	}
++
++	private static void RemoveShortcut(string text, string root)
++	{
+ 		if (!File.Exists(text))
+ 		{
+ 			return;
+@@ -87,16 +138,29 @@
+ 	internal static void Install(string application)
+ 	{
+ 		string folderPath = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
++		InstallShortcut(application, folderPath, "Kulinna Toolkit", "kulinna-toolkit", "Kulinna.Toolkit",
++			"Kulinna Toolkit – Dokumente und Arbeitsbereiche", "");
++		string group = Path.Combine(folderPath, "Kulinna Toolkit");
++		foreach (var app in Standalone)
++			InstallShortcut(application, group, "Kulinna " + app.Name, app.Icon, "Kulinna.Toolkit.Isolated." + app.Area,
++				app.Name + " eigenständig öffnen", "--isolated " + app.Area);
++	}
++
++	private static void InstallShortcut(string application, string folderPath, string name, string icon,
++		string appId, string description, string arguments)
++	{
+ 		Directory.CreateDirectory(folderPath);
+-		string replacement = Path.Combine(folderPath, "Kulinna Toolkit.lnk");
++		string replacement = Path.Combine(folderPath, name + ".lnk");
+ 		string text = Path.Combine(folderPath, ".Kulinna-" + Guid.NewGuid().ToString("N") + ".lnk");
+ 		IShellLinkW shellLinkW = (IShellLinkW)new ShellLink();
+ 		try
+ 		{
+ 			shellLinkW.SetPath(Path.Combine(application, "Kulinna.Toolkit.exe"));
  			shellLinkW.SetWorkingDirectory(application);
- 			shellLinkW.SetIconLocation(Path.Combine(application, "Icons", "kulinna-toolkit.ico"), 0);
- 			shellLinkW.SetDescription("Kulinna Toolkit – Dokumente und Arbeitsbereiche");
-+			SetTaskbarIdentity(shellLinkW);
+-			shellLinkW.SetIconLocation(Path.Combine(application, "Icons", "kulinna-toolkit.ico"), 0);
+-			shellLinkW.SetDescription("Kulinna Toolkit – Dokumente und Arbeitsbereiche");
++			shellLinkW.SetIconLocation(Path.Combine(application, "Icons", icon + ".ico"), 0);
++			shellLinkW.SetDescription(description);
++			shellLinkW.SetArguments(arguments);
++			SetTaskbarIdentity(shellLinkW, appId);
  			((IPersistFile)shellLinkW).Save(text, fRemember: true);
  			if (!MoveFileEx(text, replacement, 9))
  			{
@@ -1846,7 +2097,8 @@
 +
  	private static readonly SecurityIdentifier User = WindowsIdentity.GetCurrent().User;
  
- 	private static string Pipe => "Kulinna.Toolkit.Files." + User.Value + "." + Process.GetCurrentProcess().SessionId;
+-	private static string Pipe => "Kulinna.Toolkit.Files." + User.Value + "." + Process.GetCurrentProcess().SessionId;
++	private static string Pipe => "Kulinna.Toolkit.Files." + User.Value + "." + Process.GetCurrentProcess().SessionId + Program.InstanceScope;
  
 -	internal ExplorerLaunch(string path, string area)
 +	internal ExplorerLaunch(string path, string area, bool previewOnly = false)

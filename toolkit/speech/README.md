@@ -2,6 +2,8 @@
 
 Der Worker erstellt die Sprachausgabe und MP3-Dateien vollständig auf dem Gerät. Die Einzel-HTML-Datei enthält die deutschen und englischen Stimmen. Das Toolkit lädt keine Dokumentinhalte oder Audiodaten hoch. Die Content Security Policy gestattet WebAssembly und lokale Audio-Objekt-URLs. PDF-Dateien benötigen für gescannte Seiten eine vorhandene Textebene.
 
+In den Editoren bündelt „Erweitert“ Start, Pause, Stopp und MP3-Export. Über das Kontextmenü liest das Toolkit ab dem Abschnitt der Auswahl weiter. In PDFs ist die sichtbare Textzeile der Startpunkt. Code beginnt am Quelltextblock, Write am Absatz oder an der Tabellenzeile, Data an der Zellebene ab Zeilenbeginn. Folien, Zeichenflächen, Animationen, Rechnungen und Quellen folgen der Reihenfolge verfügbarer Textobjekte oder Eingabefelder. Das Toolkit bereitet jeweils den nächsten Audioabschnitt während der Wiedergabe vor. Der MP3-Export enthält das vollständige Dokument und verarbeitet bis zu 60.000 Zeichen pro Datei.
+
 ## Komponenten
 
 - `vendor/svoxpico.js` und `vendor/svoxpico.wasm` stammen unverändert aus `@echogarden/svoxpico-wasm` 0.2.0. [Quellcode](https://github.com/echogarden-project/svoxpico-wasm)

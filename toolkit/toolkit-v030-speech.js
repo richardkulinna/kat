@@ -22,10 +22,13 @@ function toolkitSpeechWriterText(node) {
   return parts.join("");
 }
 
-function toolkitSpeechSlideText({deck}) {
-  return toolkitSpeechJoin((deck?.slides ?? []).map((slide, index) => {
+function toolkitSpeechSlideText({deck}, bookmark) {
+  const first = bookmark?.slideIndex ?? 0;
+  return toolkitSpeechJoin((deck?.slides ?? []).slice(first).map((slide, index) => {
     const objects = [...(slide.objects ?? [])].sort((a, b) => (a.y ?? 0) - (b.y ?? 0) || (a.x ?? 0) - (b.x ?? 0));
-    const parts = objects.map(object => {
+    const start = index === 0 && bookmark?.notes ? objects.length : index === 0
+      ? Math.max(0, objects.findIndex(object => object.id === bookmark?.objectId)) : 0;
+    const parts = objects.slice(start).map(object => {
       if (object.type === "table") {
         return toolkitSpeechJoin((object.rows ?? []).map(row => toolkitSpeechJoin(
           (Array.isArray(row) ? row : []).map(cell => cell?.text ?? cell), "; ")));
@@ -35,23 +38,24 @@ function toolkitSpeechSlideText({deck}) {
     });
     if (slide.notes?.trim()) parts.push(`Notizen: ${slide.notes}`);
     const text = toolkitSpeechJoin(parts);
-    return text ? `Folie ${index + 1}. ${text}` : "";
+    return text ? `Folie ${first + index + 1}. ${text}` : "";
   }), "\n\n");
 }
 
-function toolkitSpeechLayerText(layers) {
-  return toolkitSpeechJoin((layers ?? []).filter(layer => !layer.hidden).map(layer => (
+function toolkitSpeechLayerText(layers = [], bookmark) {
+  const start = Math.max(0, layers.findIndex(layer => layer.id === bookmark?.layerId));
+  return toolkitSpeechJoin(layers.slice(start).filter(layer => !layer.hidden && layer.visible !== false).map(layer => (
     layer.type === "text" || layer.kind === "text" ? layer.text : layer.alt || layer.htmlItem?.description
   )));
 }
 
-function toolkitSpeechDesignText({document: design}) {
-  return toolkitSpeechJoin([toolkitSpeechLayerText(design?.layers), ...(design?.otherArtboards ?? []).map(board => (
+function toolkitSpeechDesignText({document: design}, bookmark) {
+  return toolkitSpeechJoin([toolkitSpeechLayerText(design?.layers, bookmark), ...(design?.otherArtboards ?? []).map(board => (
     toolkitSpeechLayerText(board.layers)
   ))]);
 }
 
-async function toolkitSpeechDataText(file, signal) {
+async function toolkitSpeechDataText(file, signal, bookmark) {
   const sheet = await zV(file);
   signal.throwIfAborted();
   const calculate = eb(sheet.cells, {formulaCache: sheet.formulaCache});
@@ -59,28 +63,31 @@ async function toolkitSpeechDataText(file, signal) {
   const rows = new Map();
   for (const key of keys) {
     const row = Math.floor(key / 80);
+    if (row < (bookmark?.row ?? 0)) continue;
     const media = sheet.media?.get(key);
     const text = _a(calculate(row, key % 80)) || media?.alt || media?.text;
     if (!toolkitSpeechPlain(text)) continue;
     if (!rows.has(row)) rows.set(row, []);
     rows.get(row).push(text);
   }
-  return toolkitSpeechJoin([sheet.chart?.title, ...[...rows.entries()].map(([row, cells]) => (
+  return toolkitSpeechJoin([bookmark ? "" : sheet.chart?.title, ...[...rows.entries()].map(([row, cells]) => (
     `Zeile ${row + 1}: ${toolkitSpeechJoin(cells, "; ")}`
   ))]);
 }
 
-async function toolkitSpeechPdfText(file, signal) {
+async function toolkitSpeechPdfText(file, signal, bookmark, limit) {
   const {project, openedReader: reader} = await o7(file, signal);
   const cancel = () => reader.close();
   signal.addEventListener("abort", cancel, {once: true});
   try {
     const pages = [];
     let characters = 0;
-    for (const [index, page] of project.pages.entries()) {
+    const first = bookmark?.pageIndex ?? 0;
+    for (const [index, page] of project.pages.slice(first).entries()) {
       signal.throwIfAborted();
       const pageNumber = page.source + 1;
-      const original = await reader.toolkitSpeechPageText(pageNumber);
+      const pageText = await reader.toolkitSpeechPageText(pageNumber);
+      const original = index === 0 ? toolkitSpeechPdfFrom(pageText, bookmark) : pageText;
       const notes = new Set(page.marks.filter(mark => mark.kind === "text" || mark.kind === "note").map(mark => (
         toolkitSpeechPlain(mark.text)
       )).filter(Boolean));
@@ -93,9 +100,9 @@ async function toolkitSpeechPdfText(file, signal) {
       }
       const text = toolkitSpeechJoin([original, ...notes]);
       if (!text) continue;
-      const content = `Seite ${index + 1}. ${text}`;
+      const content = `Seite ${first + index + 1}. ${text}`;
       characters += content.length + 2;
-      if (characters > toolkitSpeechMaxCharacters) throw toolkitSpeechLengthError();
+      if (characters > limit) throw toolkitSpeechLengthError();
       pages.push(content);
     }
     return pages.join("\n\n");
@@ -105,50 +112,62 @@ async function toolkitSpeechPdfText(file, signal) {
   }
 }
 
-function toolkitSpeechInvoiceText({form}) {
+function toolkitSpeechInvoiceText({form}, bookmark) {
   if (!form) return "";
-  const rows = (form.items ?? []).filter(item => item.description?.trim() || item.price?.trim()).map(item => (
-    toolkitSpeechJoin([item.description, item.quantity, item.unit, item.price], "; ")
-  ));
-  return toolkitSpeechJoin([form.issuerName, form.issuerAddress, form.recipientName, form.recipientAddress,
-    form.service, ...rows, form.due]);
+  const fields = ["issuerName", "issuerAddress", "recipientName", "recipientAddress", "service", "performanceDate"];
+  const parts = fields.map(field => [field, form[field]]);
+  for (const [index, item] of (form.items ?? []).entries()) {
+    if (item.description?.trim() || item.price?.trim()) {
+      parts.push([`line:${index}`, toolkitSpeechJoin([item.description, item.quantity, item.unit, item.price], "; ")]);
+    }
+  }
+  parts.push(["due", form.due], ["reductionTerms", form.reductionTerms]);
+  const key = bookmark?.line != null ? `line:${bookmark.line}` : bookmark?.field;
+  const start = Math.max(0, parts.findIndex(([field]) => field === key));
+  return toolkitSpeechJoin(parts.slice(start).map(([, text]) => text));
 }
 
-function toolkitSpeechReferenceText(reference) {
+function toolkitSpeechReferenceText(reference, bookmark) {
   if (!reference) return "";
   const form = document.getElementById("refs-form");
   const metadata = reference.csl ?? {};
   const authors = (metadata.author ?? []).map(author => author.literal || toolkitSpeechJoin([author.given, author.family], " "));
-  return toolkitSpeechJoin([form?.elements.namedItem("title")?.value || metadata.title,
-    toolkitSpeechJoin(authors, ", "), metadata["container-title"], metadata.abstract,
-    document.getElementById("refs-notes-text")?.value || reference.notes,
-    ...(reference.annotations ?? []).map(note => toolkitSpeechJoin([note.quote, note.text]))]);
+  const parts = [
+    ["title", form?.elements.namedItem("title")?.value ?? metadata.title],
+    ["authors", form?.elements.namedItem("authors")?.value ?? toolkitSpeechJoin(authors, ", ")],
+    ["container-title", form?.elements.namedItem("container-title")?.value ?? metadata["container-title"]],
+    ["abstract", form?.elements.namedItem("abstract")?.value ?? metadata.abstract], ["notes", document.getElementById("refs-notes-text")?.value ?? reference.notes],
+    ...(reference.annotations ?? []).map(note => ["annotation", toolkitSpeechJoin([note.quote, note.text])]),
+  ];
+  const start = Math.max(0, parts.findIndex(([field]) => field === bookmark?.field));
+  return toolkitSpeechJoin(parts.slice(start).map(([, text]) => text));
 }
 
 function toolkitSpeechLengthError() {
-  return new Error("Die Sprachausgabe unterstützt bis zu 60.000 Zeichen je Lauf. Teile den Text in kleinere Dokumente.");
+  return new Error("Der MP3-Export unterstützt bis zu 60.000 Zeichen je Datei. Teile den Text in kleinere Dokumente.");
 }
 
-async function toolkitSpeechContent(scope, signal) {
+async function toolkitSpeechContent(scope, signal, bookmark, limit) {
   const {area, app, record, reference} = scope;
-  if (area === "references") return toolkitSpeechReferenceText(reference);
+  if (typeof bookmark?.literal === "string") return bookmark.literal;
+  if (area === "references") return toolkitSpeechReferenceText(reference, bookmark);
   const specialized = await app.speechFile?.(record.id);
   const file = specialized ?? await app.documentFile?.(record.id);
   signal.throwIfAborted();
   if (!(file instanceof Blob)) return "";
   if (file.type === "application/pdf" || area === "pdf" || /\.pdf$/iu.test(file.name ?? "")) {
-    return toolkitSpeechPdfText(file, signal);
+    return toolkitSpeechPdfText(file, signal, bookmark, limit);
   }
-  if (area === "text") return (await oh(file)).text;
-  if (area === "data") return toolkitSpeechDataText(file, signal);
+  if (area === "text") return (await oh(file)).text.slice(bookmark?.offset ?? 0);
+  if (area === "data") return toolkitSpeechDataText(file, signal, bookmark);
   const data = JSON.parse(await file.text());
   signal.throwIfAborted();
   switch (area) {
-    case "writer": return toolkitSpeechWriterText(data.content);
-    case "slides": return toolkitSpeechSlideText(data);
-    case "design": return toolkitSpeechDesignText(data);
-    case "motion": return toolkitSpeechLayerText(data.project?.layers);
-    case "invoice": return toolkitSpeechInvoiceText(data);
+    case "writer": return toolkitSpeechWriterText(toolkitSpeechWriterFrom(data.content, bookmark?.path));
+    case "slides": return toolkitSpeechSlideText(data, bookmark);
+    case "design": return toolkitSpeechDesignText(data, bookmark);
+    case "motion": return toolkitSpeechLayerText(data.project?.layers, bookmark);
+    case "invoice": return toolkitSpeechInvoiceText(data, bookmark);
     default: return "";
   }
 }
@@ -158,149 +177,14 @@ function toolkitSpeechScope() {
   if (Q0?.area || area === "home") return null;
   if (area === "references") {
     const reference = Ah();
-    return {area, reference, title: reference?.csl?.title || "Quelle", key: `references:${reference?.id ?? ""}`};
+    return {area, reference, title: document.getElementById("refs-form")?.elements.namedItem("title")?.value || reference?.csl?.title || "Quelle", key: `references:${reference?.id ?? ""}`};
   }
   const app = Ls[area];
   const record = app?.documents().find(item => item.active);
   return record ? {area, app, record, title: record.title, key: `${area}:${record.id}`} : null;
 }
 
-function installToolkitSpeech() {
-  const launcher = va("toolkit-speech-open");
-  const dialog = va("toolkit-speech-dialog");
-  const play = va("toolkit-speech-play");
-  const stop = va("toolkit-speech-stop");
-  const download = va("toolkit-speech-download");
-  const voice = va("toolkit-speech-language");
-  const audio = va("toolkit-speech-audio");
-  const status = va("toolkit-speech-status");
-  let scope = null;
-  let job = null;
-  let audioUrl = null;
-  let clip = null;
-
-  function updateButtons() {
-    play.disabled = download.disabled = Boolean(job);
-    const canStopAudio = audioUrl && !audio.ended && (!audio.paused || audio.currentTime > 0);
-    stop.disabled = !job && !canStopAudio;
-    va("toolkit-speech-actions").setAttribute("aria-busy", String(Boolean(job)));
-  }
-
-  function setStatus(message, error = false) {
-    status.textContent = message;
-    status.dataset.error = error ? "true" : "false";
-  }
-
-  function stopWork() {
-    job?.controller.abort();
-    job = null;
-    audio.pause();
-    if (audioUrl) {
-      audio.removeAttribute("src");
-      audio.load();
-      URL.revokeObjectURL(audioUrl);
-      audioUrl = null;
-    }
-    audio.hidden = true;
-    updateButtons();
-  }
-
-  function refresh() {
-    const next = toolkitSpeechScope();
-    launcher.hidden = !next;
-    if (dialog.open && next?.key !== scope?.key) dialog.close();
-  }
-
-  async function run(action) {
-    if (job || !scope) return;
-    const language = voice.value;
-    const request = {scope, controller: new AbortController()};
-    job = request;
-    updateButtons();
-    setStatus("Text wird gelesen …");
-    try {
-      const signal = request.controller.signal;
-      const content = (await toolkitSpeechContent(request.scope, signal)).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/gu, " ").trim();
-      signal.throwIfAborted();
-      if (!content) throw new Error(scope.area === "pdf" ? "Dieses PDF enthält keinen vorlesbaren Text. Gescannte Seiten brauchen zuerst eine Texterkennung." :
-        scope.area === "references" && !scope.reference ? "Wähle zuerst eine Quelle aus." : "Dieses Dokument enthält keinen vorlesbaren Text.");
-      if (content.length > toolkitSpeechMaxCharacters) throw toolkitSpeechLengthError();
-      if (clip?.content !== content || clip.language !== language) {
-        setStatus("Audio wird lokal erstellt …");
-        const mp3 = await toolkitSpeechSynthesize(content, language, signal, progress => {
-          if (job === request) setStatus(`Audio wird lokal erstellt … ${Math.round(progress * 100)} %`);
-        });
-        clip = {content, language, blob: new Blob([mp3], {type: "audio/mpeg"})};
-      }
-      signal.throwIfAborted();
-      if (action === "download") {
-        const filename = ri(clip.blob, scope.title, "mp3", "audio/mpeg");
-        setStatus(`MP3 „${filename}“ an Downloads übergeben.`);
-      } else {
-        if (audioUrl) URL.revokeObjectURL(audioUrl);
-        audioUrl = URL.createObjectURL(clip.blob);
-        audio.src = audioUrl;
-        audio.hidden = false;
-        try {
-          await audio.play();
-          if (!signal.aborted) setStatus("Wiedergabe läuft.");
-        } catch {
-          if (!signal.aborted) {
-            if (audio.error) setStatus("Der Browser kann das MP3 nicht abspielen. Der Download ist verfügbar.", true);
-            else setStatus("Audio ist bereit. Starte die Wiedergabe am Player.");
-          }
-        }
-      }
-    } catch (error) {
-      if (!request.controller.signal.aborted) setStatus(error.message || "Die Sprachausgabe ist gerade nicht verfügbar.", true);
-    } finally {
-      if (job === request) job = null;
-      updateButtons();
-    }
-  }
-
-  launcher.addEventListener("click", () => {
-    scope = toolkitSpeechScope();
-    if (!scope) return;
-    va("toolkit-speech-document").textContent = scope.title;
-    setStatus("");
-    dialog.showModal();
-    launcher.setAttribute("aria-expanded", "true");
-    play.focus();
-  });
-  va("toolkit-speech-close").addEventListener("click", () => dialog.close());
-  dialog.addEventListener("close", () => {
-    stopWork();
-    clip = null;
-    scope = null;
-    launcher.setAttribute("aria-expanded", "false");
-    if (!launcher.hidden) launcher.focus({preventScroll: true});
-  });
-  play.addEventListener("click", () => void run("play"));
-  download.addEventListener("click", () => void run("download"));
-  stop.addEventListener("click", () => {
-    const busy = Boolean(job);
-    stopWork();
-    setStatus(busy ? "Audioerstellung abgebrochen." : "Wiedergabe gestoppt.");
-  });
-  voice.addEventListener("change", () => {
-    stopWork();
-    clip = null;
-    setStatus("");
-  });
-  for (const event of ["play", "pause", "ended"]) audio.addEventListener(event, updateButtons);
-  audio.addEventListener("pause", () => {
-    if (!job && audioUrl && audio.currentTime > 0 && !audio.ended) setStatus("Wiedergabe pausiert.");
-  });
-  audio.addEventListener("ended", () => setStatus("Wiedergabe beendet."));
-  for (const event of ["kulinna:workspace-changed", "kulinna:documents", "kulinna:overview"]) {
-    document.addEventListener(event, () => queueMicrotask(refresh));
-  }
-  window.addEventListener("pagehide", stopWork);
-  refresh();
-}
-
-function toolkitSpeechSynthesize(text, language, signal, onProgress) {
+function toolkitSpeechSynthesize(text, language, signal, onProgress = () => {}, mode = "mp3") {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(new Blob([toolkitSpeechWorkerSource], {type: "text/javascript"}));
     let worker;
@@ -318,11 +202,11 @@ function toolkitSpeechSynthesize(text, language, signal, onProgress) {
       worker.onerror = () => finish(new Error("Die lokale Audioerstellung konnte nicht gestartet werden."));
       worker.onmessage = ({data}) => {
         if (typeof data.progress === "number") onProgress(data.progress);
-        else if (data.mp3 instanceof ArrayBuffer) finish(null, data.mp3);
+        else if (data[mode] instanceof ArrayBuffer) finish(null, data[mode]);
         else finish(new Error(data.error || "Die lokale Audioerstellung ist fehlgeschlagen."));
       };
       signal.addEventListener("abort", cancel, {once: true});
-      worker.postMessage({text, language, assets: toolkitSpeechAssets});
+      worker.postMessage({text, language, mode, assets: toolkitSpeechAssets});
     } catch {
       finish(new Error("Dieser Browser unterstützt die lokale Audioerstellung nicht."));
     }

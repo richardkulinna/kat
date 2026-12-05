@@ -31,7 +31,7 @@ function splitText(text, language) {
   return chunks;
 }
 
-function picoEncoder(module, resources, Mp3Encoder, text, language) {
+function picoEncoder(module, resources, Mp3Encoder, text, language, mode) {
   const allocate = length => {
     const pointer = module._malloc(length);
     if (!pointer) throw new Error("Der Speicher für die Sprachausgabe reicht nicht aus.");
@@ -74,7 +74,7 @@ function picoEncoder(module, resources, Mp3Encoder, text, language) {
   const dataType = allocate(2);
   const bufferBytes = 8192;
   const output = allocate(bufferBytes);
-  const mp3 = new Mp3Encoder(1, 16000, 48);
+  const mp3 = mode === "pcm" ? null : new Mp3Encoder(1, 16000, 48);
   const frames = [];
   let total = 0;
   let sounds = false;
@@ -98,7 +98,7 @@ function picoEncoder(module, resources, Mp3Encoder, text, language) {
       if (length) {
         const samples = new Int16Array(module.HEAPU8.buffer, output, length / 2);
         sounds ||= samples.some(value => Math.abs(value) > 20);
-        append(mp3.encodeBuffer(samples));
+        append(mp3 ? mp3.encodeBuffer(samples) : new Uint8Array(samples.buffer, samples.byteOffset, length));
       }
     } while (status === 201);
   };
@@ -116,8 +116,8 @@ function picoEncoder(module, resources, Mp3Encoder, text, language) {
     }
     if ((index + 1) % 8 === 0) self.postMessage({progress: (index + 1) / chunks.length});
   }
-  append(mp3.flush());
-  if (!total || !sounds) throw new Error("Aus diesem Inhalt konnte keine Sprache erzeugt werden.");
+  if (mp3) append(mp3.flush());
+  if (!total || (!sounds && mode !== "pcm")) throw new Error("Aus diesem Inhalt konnte keine Sprache erzeugt werden.");
   const result = new Uint8Array(total);
   let offset = 0;
   for (const frame of frames) {
@@ -129,15 +129,15 @@ function picoEncoder(module, resources, Mp3Encoder, text, language) {
 
 self.onmessage = async ({data}) => {
   try {
-    const {assets, text, language} = data;
+    const {assets, text, language, mode} = data;
     const files = voiceFiles[language];
     if (!files) throw new Error("Für diese Sprache ist keine lokale Stimme verfügbar.");
     const [wasmBinary, ...resources] = await Promise.all([
       unpack(assets["svoxpico.wasm"]), ...files.map(name => unpack(assets[name])),
     ]);
     const module = await createPico({wasmBinary, locateFile: () => "svoxpico.wasm", print() {}, printErr() {}});
-    const mp3 = picoEncoder(module, resources, Mp3Encoder, text, language);
-    self.postMessage({mp3: mp3.buffer}, [mp3.buffer]);
+    const audio = picoEncoder(module, resources, Mp3Encoder, text, language, mode);
+    self.postMessage({[mode === "pcm" ? "pcm" : "mp3"]: audio.buffer}, [audio.buffer]);
   } catch (error) {
     self.postMessage({error: error instanceof Error ? error.message : String(error)});
   }

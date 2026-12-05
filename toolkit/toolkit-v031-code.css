@@ -1,0 +1,77 @@
+#text-workspace {
+  --code-pair-fill: #dceaff;
+  --code-pair-ink: #0f1728;
+  --code-pair-mark: #396dae;
+  --code-unpaired-fill: #fde4df;
+  --code-unpaired-ink: #651d14;
+  --code-unpaired-mark: #a63b2c;
+  --code-markdown-title: #164776;
+  --code-markdown-quiet: #546372;
+  --code-markdown-mono: #6a2860;
+}
+html[data-theme="dark"] #text-workspace {
+  --code-pair-fill: #193e65;
+  --code-pair-ink: #f0f7ff;
+  --code-pair-mark: #91c3ff;
+  --code-unpaired-fill: #612f2a;
+  --code-unpaired-ink: #ffe8e2;
+  --code-unpaired-mark: #ff9a89;
+  --code-markdown-title: #a8cfff;
+  --code-markdown-quiet: #b6c1ca;
+  --code-markdown-mono: #e8b6dc;
+}
+
+/* Apply the ink to nested syntax tokens as well as the bracket's decoration. */
+:root[data-theme] #editor .cm-matchingBracket {
+  background-color: var(--code-pair-fill);
+  box-shadow: inset 0 -2px var(--code-pair-mark);
+}
+:root[data-theme] #editor .cm-nonmatchingBracket {
+  background-color: var(--code-unpaired-fill);
+  text-decoration: underline wavy var(--code-unpaired-mark);
+  text-underline-offset: .15em;
+}
+:root[data-theme] #editor :is(.cm-matchingBracket, .cm-matchingBracket *) {
+  color: var(--code-pair-ink);
+}
+:root[data-theme] #editor :is(.cm-nonmatchingBracket, .cm-nonmatchingBracket *) {
+  color: var(--code-unpaired-ink);
+}
+#editor .toolkit-code-markdown-heading {
+  color: var(--code-markdown-title);
+  font-weight: 700;
+  text-decoration: none;
+}
+#editor .toolkit-code-markdown-link {
+  color: var(--code-markdown-title);
+  text-underline-offset: .16em;
+}
+#editor .toolkit-code-markdown-mono { color: var(--code-markdown-mono); }
+#editor :is(.toolkit-code-markdown-quote,.toolkit-code-markdown-mark) { color: var(--code-markdown-quiet); }
+
+.toolkit-code-editor-help {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  min-block-size: 32px;
+  font-size: .9rem;
+  line-height: 1.35;
+}
+.toolkit-code-editor-help input {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+  margin: 0;
+  accent-color: var(--studio-action);
+}
+@media (forced-colors: active) {
+  :root[data-theme] #editor :is(.cm-matchingBracket, .cm-matchingBracket *) {
+    color: HighlightText;
+    background: Highlight;
+  }
+  :root[data-theme] #editor :is(.cm-nonmatchingBracket, .cm-nonmatchingBracket *) {
+    color: CanvasText;
+    background: Canvas;
+    text-decoration-color: Mark;
+  }
+}

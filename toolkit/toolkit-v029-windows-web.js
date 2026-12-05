@@ -239,16 +239,26 @@ const toolkitBrowserFileReads = new WeakMap();
 const toolkitPendingBrowserFiles = new Map();
 const toolkitRemoteFileReused = Symbol("remote file reused");
 
+async function toolkitFingerprintBrowserFile(file) {
+  // Browser pickers hide the path. Hash fixed-size slices so large PDFs stay range-readable.
+  const sliceBytes = 4 * 1024 * 1024;
+  let contents;
+  if (file.size <= sliceBytes) contents = await file.arrayBuffer();
+  else {
+    contents = new Uint8Array(Math.ceil(file.size / sliceBytes) * 32);
+    for (let offset = 0; offset < file.size; offset += sliceBytes) {
+      const slice = await file.slice(offset, offset + sliceBytes).arrayBuffer();
+      contents.set(new Uint8Array(await crypto.subtle.digest("SHA-256", slice)), offset / sliceBytes * 32);
+    }
+  }
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", contents));
+  return JSON.stringify([file.name, file.size, Array.from(digest, byte => byte.toString(16).padStart(2, "0")).join("")]);
+}
+
 function toolkitBrowserFileKey(file) {
   if (!toolkitBrowserFileReads.has(file)) {
-    // Opaque selections have no filesystem path. Compare the selected bytes and identity metadata.
-    // Keep very large range-read PDFs out of a second full-file allocation.
-    const read = file.size <= 64 * 1024 * 1024 && globalThis.crypto?.subtle
-      ? file.arrayBuffer().then(async bytes => {
-        const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
-        return JSON.stringify([file.name, file.size,
-          Array.from(digest, byte => byte.toString(16).padStart(2, "0")).join("")]);
-      }).catch(() => $e())
+    const read = globalThis.crypto?.subtle
+      ? toolkitFingerprintBrowserFile(file).catch(() => $e())
       : Promise.resolve($e());
     toolkitBrowserFileReads.set(file, read);
   }

@@ -420,8 +420,10 @@ function createToolkitInvoiceApp() {
     const buttons = records.map(record => {
       const row = Po("li", "", "home-document");
       const label = Po("span", "", "home-document-name");
-      label.dataset.toolkitFileName = "";
-      label.append(Po("strong", (record.issue ? record.issue.number + " · " : "") + (record.form.recipientName || "Rechnungsentwurf")));
+      const title = record.issue ? "Rechnung-" + record.issue.number : record.form.recipientName || "Rechnungsentwurf";
+      const name = Po("strong", title);
+      name.dataset.toolkitFileName = "";
+      label.append(name);
       const open = action("", () => openDocument(record.id), "home-document-open");
       open.classList.add("invoice-document-open");
       const metadata = Po("span", "", "invoice-document-metadata");
@@ -431,12 +433,11 @@ function createToolkitInvoiceApp() {
         date.dateTime = record.issue?.date ?? savedDate.toISOString();
         date.textContent = toolkitInvoiceStatus.format(savedDate);
       }
-      metadata.append(Po("span", statusLabel(record, false)), Po("span", "Lokales Rechnungsarchiv"),
+      metadata.append(Po("span", statusLabel(record, false)), Po("span", record.issue ? record.form.recipientName : "Lokales Rechnungsarchiv"),
         date, Po("span", displayAmount(record)));
       const icon = kv(record.issue ? "file-check" : "file-text");
       open.append(icon, label, metadata);
       if (typeof toolkitCompactDocumentVisual === "function" && typeof toolkitFileFormat === "function") {
-        const title = record.issue?.number ?? record.form.recipientName ?? "Rechnungsentwurf";
         const filename = P8(title, record.issue ? "pdf" : "krech");
         toolkitCompactDocumentVisual(open, {workspace: "invoice", title, filename, blob: record.issue?.pdf},
           filename, icon, () => toolkitInvoiceDraftFile(title, record.form));

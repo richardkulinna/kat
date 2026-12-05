@@ -68,18 +68,34 @@ public static class KulinnaExplorerThumbnailProbe
         finally { if (bitmap != IntPtr.Zero) DeleteObject(bitmap); }
     }
 
+    private static Rectangle BadgeRect(Size canvas)
+    {
+        int size = Math.Min(64, Math.Max(6, Math.Min(canvas.Width, canvas.Height) * 22 / 100));
+        int padding = Math.Max(1, size / 10);
+        return new Rectangle(padding, canvas.Height - size - padding, size, size);
+    }
+
     private static void AssertBadge(Bitmap plain, Bitmap actual, string iconPath)
     {
         if (plain.Size != actual.Size) throw new InvalidOperationException("The badge changed the thumbnail size.");
-        int size = Math.Min(96, Math.Max(6, Math.Min(plain.Width, plain.Height) * 30 / 100));
-        int padding = Math.Max(1, size / 10);
-        var badge = new Rectangle(plain.Width - size - padding, plain.Height - size - padding, size, size);
+        Rectangle badge = BadgeRect(plain.Size);
+        int size = badge.Width;
         using (var expected = new Bitmap(plain))
         {
             byte[] ico = File.ReadAllBytes(iconPath);
-            int entry = 6;
-            while (entry < 6 + BitConverter.ToUInt16(ico, 4) * 16 && (ico[entry] != 0 || ico[entry + 1] != 0)) entry += 16;
-            if (entry >= 6 + BitConverter.ToUInt16(ico, 4) * 16) throw new InvalidOperationException("The approved icon has no 256px PNG frame: " + iconPath);
+            int entry = -1;
+            int nearest = Int32.MaxValue;
+            for (int candidate = 6; candidate < 6 + BitConverter.ToUInt16(ico, 4) * 16; candidate += 16)
+            {
+                int pixelsWide = (ico[candidate] == 0 ? 256 : ico[candidate]);
+                int distance = Math.Abs(pixelsWide - size);
+                if (distance >= nearest) continue;
+                int offset = BitConverter.ToInt32(ico, candidate + 12);
+                if (BitConverter.ToUInt64(ico, offset) != 0x0A1A0A0D474E5089UL) continue;
+                entry = candidate;
+                nearest = distance;
+            }
+            if (entry < 0) throw new InvalidOperationException("The approved app icon has no PNG frame: " + iconPath);
             using (var stream = new MemoryStream(ico, BitConverter.ToInt32(ico, entry + 12), BitConverter.ToInt32(ico, entry + 8)))
             using (var frame = Image.FromStream(stream))
             using (var layer = Graphics.FromImage(expected))
@@ -129,23 +145,49 @@ public static class KulinnaExplorerThumbnailProbe
     public static void Verify(string hostPath)
     {
         Type provider = Assembly.LoadFrom(hostPath).GetType("Kulinna.Toolkit.Host.DocumentThumbnail", true);
-        string art = Path.Combine(Path.GetDirectoryName(hostPath), "Icons", "Files");
+        string art = Path.Combine(Path.GetDirectoryName(hostPath), "Icons");
         byte[] unnamed = Encoding.UTF8.GetBytes("{\"title\":\"Thumbnail fixture\"}");
         byte[] invoice = Encoding.UTF8.GetBytes("{\"title\":\"Thumbnail fixture\",\"kind\":\"kulinna-invoice-archive\"}");
         Console.WriteLine("Rendering an unnamed invoice archive.");
         using (var plain = Render(provider, unnamed, null, true))
         using (var thumb = Render(provider, invoice, null, true))
-            AssertBadge(plain, thumb, Path.Combine(art, "krech-archive.ico"));
+            AssertBadge(plain, thumb, Path.Combine(art, "invoice.ico"));
         Console.WriteLine("Rendering an embedded PNG in the legacy Code format.");
         byte[] png = Png();
         byte[] embedded = Encoding.UTF8.GetBytes("{\"explorerThumbnail\":\"data:image/png;base64," + Convert.ToBase64String(png) + "\"}");
         using (var plain = Render(provider, embedded, "example.txt", true))
         using (var thumb = Render(provider, embedded, @"C:\fixture\example.kulinnacode", true))
-            AssertBadge(plain, thumb, Path.Combine(art, "kcode.ico"));
+            AssertBadge(plain, thumb, Path.Combine(art, "code.ico"));
         Console.WriteLine("Rendering the embedded PNG in an unnamed PDF project archive.");
         using (var plain = Render(provider, Zip(png, false), null, true))
         using (var thumb = Render(provider, Zip(png, true), null, true))
-            AssertBadge(plain, thumb, Path.Combine(art, "kpdf.ico"));
+            AssertBadge(plain, thumb, Path.Combine(art, "pdf.ico"));
+        Console.WriteLine("Rendering a local Markdown file and unnamed UTF-16 plain text.");
+        Type textProvider = provider.Assembly.GetType("Kulinna.Toolkit.Host.PlainTextThumbnail", true);
+        using (var markdown = Render(textProvider, Encoding.UTF8.GetBytes("# Ueberschrift\r\nBetrag und Lieferdatum\r\n"), "example.md", true))
+        using (var plain = new Bitmap(markdown))
+        {
+            Rectangle badge = BadgeRect(plain.Size);
+            using (var graphics = Graphics.FromImage(plain)) graphics.FillRectangle(Brushes.White, badge);
+            int dark = 0;
+            for (int y = 0; y < badge.Y; y++)
+            for (int x = 0; x < plain.Width; x++)
+            {
+                Color pixel = plain.GetPixel(x, y);
+                if (pixel.R < 140 && pixel.G < 140 && pixel.B < 140) dark++;
+            }
+            if (dark < 40) throw new InvalidOperationException("The Markdown preview did not draw the file contents.");
+            AssertBadge(plain, markdown, Path.Combine(art, "code.ico"));
+        }
+        using (var utf16 = new MemoryStream())
+        {
+            byte[] bom = Encoding.Unicode.GetPreamble();
+            byte[] sample = Encoding.Unicode.GetBytes("Textdatei mit Zeile eins\r\nund Zeile zwei.");
+            utf16.Write(bom, 0, bom.Length);
+            utf16.Write(sample, 0, sample.Length);
+            using (var rendered = Render(textProvider, utf16.ToArray(), null, true)) { }
+        }
+        Render(textProvider, new byte[] { 137, 80, 78, 71, 0, 3 }, "broken.txt", false);
         Console.WriteLine("Verifying that malformed content declines the thumbnail.");
         Render(provider, Encoding.UTF8.GetBytes("{broken"), "example.kwrite", false);
     }
@@ -153,4 +195,4 @@ public static class KulinnaExplorerThumbnailProbe
 '@
 }
 [KulinnaExplorerThumbnailProbe]::Verify($hostPath)
-Write-Host 'Windows GDI rendered the expected badges for a native alias, an unnamed invoice archive and a PDF project. A damaged document declined a thumbnail.'
+Write-Host 'Windows GDI rendered the lower-left app marks and local Markdown and UTF-16 text. Binary and invalid documents declined a thumbnail.'

@@ -1,0 +1,110 @@
+html:has(.toolkit-markdown-preview) {
+  --md-paper: #f8fafb;
+  --md-ink: #0f1728;
+  --md-muted: #526170;
+  --md-accent: #1c5f9c;
+  --md-rule: #c5d0dc;
+  --md-surface: #edf2f7;
+  --md-code: #61335d;
+  color: var(--md-ink);
+  background: var(--md-paper);
+  color-scheme: light;
+}
+
+html:has(.toolkit-markdown-preview[data-theme="dark"]) {
+  --md-paper: #191f29;
+  --md-ink: #eaf0f8;
+  --md-muted: #b4c0cf;
+  --md-accent: #9dcaff;
+  --md-rule: #48566b;
+  --md-surface: #242d3c;
+  --md-code: #efbce7;
+  color-scheme: dark;
+}
+
+body:has(> .toolkit-markdown-preview) { margin: 0; }
+.toolkit-markdown-preview {
+  box-sizing: border-box;
+  max-inline-size: 76ch;
+  min-inline-size: 0;
+  padding: clamp(1.05rem, 5vw, 2.4rem);
+  margin-inline: auto;
+  font: 1rem/1.65 Inter, system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+.toolkit-markdown-preview > :first-child { margin-block-start: 0; }
+.toolkit-markdown-preview > :last-child { margin-block-end: 0; }
+.toolkit-markdown-preview :is(h1,h2,h3,h4,h5,h6) {
+  margin: 1.55em 0 .45em;
+  font-family: Montserrat, Inter, system-ui, sans-serif;
+  line-height: 1.23;
+  letter-spacing: -.015em;
+}
+.toolkit-markdown-preview h1 { font-size: clamp(1.72rem, 5vw, 2.3rem); font-weight: 780; }
+.toolkit-markdown-preview h2 { font-size: 1.45rem; }
+.toolkit-markdown-preview h3 { font-size: 1.23rem; }
+.toolkit-markdown-preview :is(h4,h5,h6) { font-size: 1.04rem; }
+.toolkit-markdown-preview :is(p,ul,ol,dl,pre,figure,blockquote,.toolkit-markdown-table) { margin: 0 0 1.05em; }
+.toolkit-markdown-preview :is(ul,ol) { padding-inline-start: 1.45em; }
+.toolkit-markdown-preview li + li { margin-block-start: .2em; }
+.toolkit-markdown-preview li > :is(ul,ol,p) { margin-block: .2em 0; }
+.toolkit-markdown-preview li::marker { color: var(--md-accent); }
+.toolkit-markdown-preview a { color: var(--md-accent); text-underline-offset: .18em; }
+.toolkit-markdown-preview hr { margin-block: 1.7rem; border: 0; border-top: 1px solid var(--md-rule); }
+.toolkit-markdown-preview blockquote {
+  padding: .65em .9em;
+  border-inline-start: 3px solid var(--md-accent);
+  background: var(--md-surface);
+  color: var(--md-muted);
+}
+.toolkit-markdown-preview blockquote > :last-child { margin-block-end: 0; }
+.toolkit-markdown-preview :is(pre,code,kbd,samp) { font-family: ui-monospace, Consolas, monospace; }
+.toolkit-markdown-preview :not(pre) > :is(code,kbd) {
+  padding: .13em .35em;
+  border-radius: .24rem;
+  background: var(--md-surface);
+  color: var(--md-code);
+  font-size: .9em;
+}
+.toolkit-markdown-preview pre {
+  overflow-x: auto;
+  padding: .92em 1em;
+  border: 1px solid var(--md-rule);
+  border-radius: .45rem;
+  background: var(--md-surface);
+  font-size: .86em;
+  line-height: 1.55;
+  white-space: pre;
+}
+.toolkit-markdown-preview img { block-size: auto; vertical-align: middle; }
+.toolkit-markdown-preview figcaption { margin-top: .35em; color: var(--md-muted); font-size: .86em; }
+.toolkit-markdown-table { overflow-x: auto; border: 1px solid var(--md-rule); border-radius: .42rem; }
+.toolkit-markdown-preview table { inline-size: 100%; border-collapse: collapse; }
+.toolkit-markdown-preview :is(th,td) {
+  min-inline-size: 5ch;
+  padding: .46em .7em;
+  border: 0;
+  border-inline-end: 1px solid var(--md-rule);
+  border-block-end: 1px solid var(--md-rule);
+  text-align: start;
+}
+.toolkit-markdown-preview :is(th,td):last-child { border-inline-end: 0; }
+.toolkit-markdown-preview tbody tr:last-child td { border-block-end: 0; }
+.toolkit-markdown-preview :is(thead, tbody tr:nth-child(even)) { background: var(--md-surface); }
+.toolkit-markdown-preview li.toolkit-markdown-task { list-style-type: none; }
+.toolkit-markdown-task-status {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: 1em;
+  block-size: 1em;
+  margin-inline-start: -1.32em;
+  margin-inline-end: .32em;
+  vertical-align: -.1em;
+  border: 1px solid var(--md-accent);
+  border-radius: .23em;
+  color: var(--md-accent);
+  font-weight: 700;
+  line-height: 1;
+}
+.toolkit-markdown-table:focus-visible { outline: 2px solid var(--md-accent); outline-offset: 2px; }

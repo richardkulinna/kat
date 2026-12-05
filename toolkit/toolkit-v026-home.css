@@ -194,10 +194,10 @@ html[data-theme] #home-workspace #home-presentation-templates[data-toolkit-contr
 }
 #home-workspace .toolkit-home-motion-sun {
   position: absolute;
-  inline-size: 23%;
+  inline-size: 13%;
   aspect-ratio: 1;
-  inset-inline-start: 44%;
-  inset-block-start: 21%;
+  inset-inline-start: 53%;
+  inset-block-start: 25%;
   border-radius: 50%;
   background: linear-gradient(155deg, #ffdbae, #f8b48d);
   box-shadow: 0 0 50px #ffc89183, 0 0 110px #f1ad7760;
@@ -210,6 +210,7 @@ html[data-theme] #home-workspace #home-presentation-templates[data-toolkit-contr
   :root:not([data-motion="reduce"]) #home-workspace .toolkit-home-motion-sun {
     animation: toolkit-feature-sunrise 3.2s cubic-bezier(.15,.43,.22,1) both;
   }
+  #home-workspace .home-feature[data-feature-paused] .toolkit-home-motion-sun { animation-play-state: paused; }
 }
 #home-workspace .toolkit-home-file-row {
   display: grid;
@@ -263,7 +264,7 @@ html[data-theme] #home-workspace #home-presentation-templates[data-toolkit-contr
   display: grid;
   grid-template-columns: var(--toolkit-home-presentation-columns);
   align-items: end;
-  padding: 0;
+  padding: 0 0 max(.46rem, env(safe-area-inset-bottom));
   border: 0;
   pointer-events: none;
 }
@@ -307,7 +308,6 @@ html[data-theme] #home-workspace #home-presentation-templates[data-toolkit-contr
   justify-content: end;
   gap: .45rem;
 }
-#home-workspace .toolkit-home-brand > span:last-child { align-items: end; }
 #home-workspace .toolkit-home-brand .studio-emblem { inline-size: 1.6rem; block-size: 1.6rem; }
 #home-workspace .toolkit-home-brand .studio-emblem > svg { display: block; }
 #home-workspace .toolkit-home-brand a {
@@ -315,13 +315,13 @@ html[data-theme] #home-workspace #home-presentation-templates[data-toolkit-contr
   font: 700 .9rem/1.2 Montserrat, Inter, sans-serif;
   text-decoration: none;
 }
-#home-workspace .toolkit-home-brand-domain > span { color: #fb0c7f; }
+#home-workspace .toolkit-home-brand-domain > span { color: #fb0c7f; font: inherit; vertical-align: baseline; }
 #home-workspace .toolkit-home-wordmark {
   display: inline-flex;
   justify-content: end;
-  align-items: end;
+  align-items: center;
   gap: .45rem;
-  min-block-size: 24px;
+  min-block-size: var(--toolkit-control-size);
 }
 #home-workspace .toolkit-home-brand a:hover {
   text-decoration: underline;

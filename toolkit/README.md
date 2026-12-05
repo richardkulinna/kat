@@ -1,8 +1,8 @@
-# Kulinna Toolkit 0.30.0
+# Kulinna Toolkit 0.31.0
 
 Das Toolkit gibt es als eigenständige HTML-Datei und als Windows-x64-Setup. [Im Browser öffnen](https://tools.kulinna.art/toolkit/studio/) · [Downloads](https://tools.kulinna.art/toolkit/updates/)
 
-- Documents zeigt die Arbeitsfläche und App-Vorstellung gemeinsam im Fenster. Die Dokumente und Arbeitsbereiche haben eigene Scrollbereiche. Datenschutz, Credits und die verlinkte Wortmarke sitzen auf Höhe der randlosen Unterkante.
+- Documents zeigt die Arbeitsfläche und App-Vorstellung gemeinsam im Fenster. Die Dokumente und Arbeitsbereiche haben eigene Scrollbereiche. Die App-Vorstellung nutzt durchgehend das Layout von Present. Die Animation pausiert bei Hover und läuft danach weiter.
 - Der Tiefen-Shader der App-Übersichten beschleunigt dezente Partikel zur abgedunkelten Mitte. Vor der Textfläche blenden die Partikel aus. Bei reduzierter Bewegung und ohne WebGL erscheint ein statischer Verlauf.
 - `Strg+T` öffnet die Befehlssuche, `Strg+,` die Einstellungen. `Strg+D` und `Strg+J` duplizieren markierten Text oder ausgewählte Objekte. Bei wiederholtem Objektduplizieren übernimmt die nächste Kopie die Verschiebung, Skalierung und Drehung der vorigen Kopie.
 - Die Werkzeugleiste eines Editors hält beim Tabwechsel ihre Höhe.
@@ -10,14 +10,15 @@ Das Toolkit gibt es als eigenständige HTML-Datei und als Windows-x64-Setup. [Im
 - `Strg+F` öffnet die Dateinamensuche auf Übersichtsseiten. In Code markiert die Auswahl auch einzelne Zeilen deutlich.
 - Beim schnellen Schließen bleiben verworfene Änderungen im Papierkorb wiederherstellbar. `Strg+W` gefolgt von `Strg+S` speichert und schließt.
 - Vorlagen zeigen beim Überfahren oder Tastaturfokus eine Vorschau. References öffnet direkt die Quellenverwaltung. Rechnungen zeigen kopierbare Firmendaten und tragen beim PDF-Export das Rechnungslogo und kulinna.art.
-- Windows startet das Toolkit zuerst mit einem eigenen Documents-Fenster. Die geöffneten und wiederhergestellten Dokumente erscheinen danach in eigenen Editorfenstern. Windows gruppiert Fenster nach Editor. Ein Dokument kann in ein zweites Fenster derselben App verschoben werden. Ein Rechtsklick startet eine App auch eigenständig mit eigener Fenstergruppe. Eigenständige Apps teilen sich mit dem Toolkit die gespeicherten Dateien, während offene Dokumente und Sitzungen separat bleiben.
-- Die Dokumentleiste zeigt die App-Logos. Kompakte Tabs zeigen ihren Namen und das Schließen-Symbol mit einer kurzen Animation und bleiben nach dem Überfahren eine Sekunde offen. „Offene Docs“ hält die gewählte Reihenfolge. Eine App-Schaltfläche öffnet per Doppelklick ihre Übersicht.
-- Documents und die App-Übersichten zeigen App-Icon, Dateinamen und Endung getrennt. Lesbare Inhalte lassen sich per Hover oder Tastaturfokus ansehen. Windows verwendet im Explorer je Dateityp das eigene Dateisymbol. Der Toolkit-Thumbnailhandler im Explorer ergänzt Inhaltsvorschauen unten rechts um das passende Dateisymbol.
-- Die Vorlesefunktion spricht lesbaren Dokumentinhalt auf Deutsch oder Englisch und exportiert MP3-Dateien vollständig lokal. PDFs brauchen eine Textebene. [Audio-Komponenten](speech/README.md)
-- Write synchronisiert die Minimal- und Extended-Ansichten von LaTeX. Befehle wie `/section` übernehmen den aktiven Standard. Extended zeigt die Präambel und behält manuelle Anpassungen bei Standardwechseln bei. Die Write-Ansicht lässt sich als gestaltetes PDF exportieren. Minimal-PDF verwendet neutrale Vorgaben. Komplexe TeX-Befehle benötigen die lokale TeX-Engine.
+- Windows startet zuerst Documents. App-Übersichten können dort geöffnet werden. Sobald ein Dokument startet, erhält seine App ein eigenes Fenster. Erneutes Öffnen derselben Datei aktiviert das vorhandene Dokument. Ein Rechtsklick startet eine App auch eigenständig mit eigener Fenstergruppe und getrennten offenen Dokumenten.
+- „Offene Docs“ hält die gewählte Reihenfolge und die Namen bereits aufgeklappter Tabs sichtbar, solange die Maus über einem Dokument bleibt. Eine Sekunde nach dem Verlassen klappen sie gemeinsam zu. Das Plus sitzt hinter dem letzten Tab. Eine App-Schaltfläche öffnet per Doppelklick ihre Übersicht.
+- Documents und App-Übersichten zeigen App-Icon, Dateiname und Endung getrennt. Die Inhaltsvorschau erscheint bei Hover oder Tastaturfokus. Der Toolkit-Thumbnailhandler ergänzt unterstützte lokale Explorer-Vorschauen unten links um das App-Icon. Ohne Thumbnail kann der Explorer das Dateityp-Icon anzeigen.
+- Die Vorlesefunktion startet aus dem Kontextmenü am Anfang des gewählten Abschnitts, puffert kurze Audiostücke und liest mit dem folgenden Inhalt weiter. Über „Erweitert“ kannst du die Sprache einstellen und MP3 lokal exportieren. PDFs brauchen eine Textebene. [Audio-Komponenten](speech/README.md)
+- Write synchronisiert Minimal und Extended. Extended übernimmt Inhaltsverzeichnisse aus Write. Der Kontextbefehl springt zwischen Text und LaTeX und ordnet lesbaren PDF-Text bei eindeutiger Übereinstimmung der Quelle zu. Write-Ansicht und Minimal-PDF lassen sich getrennt exportieren. Komplexe TeX-Befehle benötigen eine lokale TeX-Engine.
+- „Exportieren“ wählt Format und Optionen vor dem Speicherort. In Windows öffnet anschließend der Explorer-Dialog. Write exportiert auch als Klartext. Die Datei-Menüs bieten „Drucken“.
 - Für bereits dem Toolkit zugeordnete Importformate kann Setup ein Symbol direkt für die Dateiendung hinterlegen. Bei einem späteren Wechsel der Standard-App prüft ein erneutes Setup diese Symbolzuordnung und räumt alte Toolkit-Einträge auf. Die gewählte Standard-App bleibt Sache von Windows.
 - Neue Dateien verwenden `.kcode`, `.kpdf`, `.kstd`, `.kpresent` und `.krech-archive`. Die bisherigen Endungen bleiben für das Öffnen vorhandener Projekte gültig. Normale PDF-Dateien behalten `.pdf`.
-- Die Windows-Version prüft die öffentlich angebotene Setup-Version über `/toolkit/updates/windows.json` und zeigt den manuellen Download mit kontrastreichem Banner an.
+- Bei Internetverbindung sucht das Toolkit beim Start und alle fünf Minuten nach Updates. Documents zeigt verfügbare Versionen oben als schließbare Kachel. Einstellungen bietet die manuelle Abfrage und den direkten Einstieg in die Windows-Standard-App-Zuordnung.
 
 ## Rechnungen in Deutschland
 

@@ -20,20 +20,24 @@ ASSET_HASHES = {
 }
 
 
-MARKUP = '''<dialog id="toolkit-speech-dialog" class="toolkit-dialog toolkit-speech-dialog" aria-labelledby="toolkit-speech-title">
+MARKUP = '''<dialog id="toolkit-advanced-dialog" class="toolkit-dialog toolkit-speech-dialog" aria-labelledby="toolkit-advanced-title">
   <header class="toolkit-speech-heading">
-    <h2 id="toolkit-speech-title">Vorlesen</h2>
-    <button id="toolkit-speech-close" type="button" class="toolkit-icon-only" data-ui-icon="x" aria-label="Vorlesen schließen" title="Vorlesen schließen"></button>
+    <h2 id="toolkit-advanced-title" tabindex="-1">Erweitert</h2>
+    <button id="toolkit-speech-close" type="button" class="toolkit-icon-only" data-ui-icon="x" aria-label="Erweitert schließen" title="Erweitert schließen"></button>
   </header>
+  <section id="toolkit-advanced-workspace-options" hidden></section>
+  <section id="toolkit-advanced-speech" aria-labelledby="toolkit-speech-title">
+  <h3 id="toolkit-speech-title">Vorlesen</h3>
   <p id="toolkit-speech-document" class="toolkit-speech-document"></p>
   <label for="toolkit-speech-language">Stimme</label>
   <select id="toolkit-speech-language"><option value="de">Deutsch</option><option value="en">Englisch</option></select>
   <div id="toolkit-speech-actions" class="toolkit-speech-actions">
     <button type="button" id="toolkit-speech-play" class="primary" data-ui-icon="play">Vorlesen</button>
     <button type="button" id="toolkit-speech-download" data-ui-icon="download">MP3 herunterladen</button>
+    <button type="button" id="toolkit-speech-pause" class="toolkit-icon-only" data-ui-icon="pause" aria-label="Wiedergabe pausieren" title="Wiedergabe pausieren" hidden></button>
     <button type="button" id="toolkit-speech-stop" class="toolkit-icon-only" data-ui-icon="square" aria-label="Abbrechen oder stoppen" title="Abbrechen oder stoppen" disabled></button>
   </div>
-  <audio id="toolkit-speech-audio" controls preload="none" aria-label="Vorgelesenes Dokument" hidden></audio>
+  <progress id="toolkit-speech-progress" aria-label="Wiedergabefortschritt" value="0" max="1" hidden></progress>
   <p id="toolkit-speech-status" role="status" aria-live="polite" aria-atomic="true"></p>
   <details class="toolkit-speech-credits">
     <summary>Audio-Komponenten</summary>
@@ -44,6 +48,7 @@ MARKUP = '''<dialog id="toolkit-speech-dialog" class="toolkit-dialog toolkit-spe
       <a href="https://lame.sourceforge.io/" target="_blank" rel="noopener">LAME</a></p>
     __LICENSES__
   </details>
+  </section>
 </dialog>
 '''
 
@@ -77,8 +82,6 @@ def apply(header, bundle):
         f"<details><summary>{label}</summary><pre>{html.escape((SPEECH / 'vendor' / name).read_text(encoding='utf-8'))}</pre></details>"
         for name, label in files.items()
     )
-    header = replace(header, '<div class="studio-utilities">', '''<div class="studio-utilities">
-      <button type="button" id="toolkit-speech-open" data-ui-icon="volume-2" aria-label="Vorlesen und MP3" title="Vorlesen und MP3" aria-haspopup="dialog" aria-controls="toolkit-speech-dialog" aria-expanded="false" hidden></button>''')
     header = replace(header, '<dialog id="account-dialog"', MARKUP.replace("__LICENSES__", licenses) + '<dialog id="account-dialog"')
     header = replace(header, "script-src 'unsafe-inline'; style-src 'unsafe-inline';",
         "script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; media-src blob:;")
@@ -99,10 +102,14 @@ def apply(header, bundle):
     worker = json.dumps(source, ensure_ascii=False).replace("<", "\\u003c")
     extension = "\nconst toolkitSpeechWorkerSource = " + worker + ";\n"
     extension += "const toolkitSpeechAssets = " + json.dumps(assets, separators=(",", ":")) + ";\n"
-    extension += (ROOT / "toolkit-v030-speech.js").read_text(encoding="utf-8") + "\nqueueMicrotask(installToolkitSpeech);\n"
+    extension += "\n".join((ROOT / name).read_text(encoding="utf-8") for name in (
+        "toolkit-v030-speech.js", "toolkit-v031-speech-selection.js", "toolkit-v031-speech.js",
+    )) + "\nqueueMicrotask(installToolkitSpeech);\n"
     anchor = "var va=t=>document.getElementById(t),yct="
     bundle = replace(bundle, anchor, extension + anchor)
     settings_command = 'f(document.getElementById("toolkit-options"),"einstellungen darstellung bewegung","Toolkit"),'
     bundle = replace(bundle, settings_command, settings_command +
-        'f(document.getElementById("toolkit-speech-open"),"vorlesen sprachausgabe audio mp3",k),')
+        '!overview&&f(document.getElementById("toolkit-advanced-"+v+"-open"),"erweitert vorlesen sprachausgabe audio mp3",k),')
+    menu = 'function sd({x:t,y:e,anchor:n,items:r,restoreFocus:i=n,keepTrigger=false,onClose}){'
+    bundle = replace(bundle, menu, menu + "r=toolkitSpeechMenuItems(r);")
     return header, bundle

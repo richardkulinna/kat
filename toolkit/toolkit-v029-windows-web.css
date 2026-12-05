@@ -24,7 +24,8 @@ html[data-theme] body .document-strip #toolkit-open-documents:is(:hover, :focus-
   block-size: .8rem;
 }
 .toolkit-open-documents[aria-expanded="true"] .lucide { transform: rotate(180deg); }
-.toolkit-split-window .lucide { flex: 0 0 auto; }
+.document-strip #global-document-tabs:has(.global-document-tab) { flex: 0 1 auto; }
+.document-strip #toolkit-new-window { flex: 0 0 auto; margin-inline-start: .2rem; }
 #toolkit-open-documents-panel {
   position: fixed;
   inset: auto;

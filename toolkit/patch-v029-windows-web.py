@@ -21,8 +21,7 @@ def apply(header, bundle):
       <div id="toolkit-open-documents-list"></div>
     </div>''')
     tabs = '<div id="global-document-tabs" role="tablist" aria-label="Geöffnete Dokumente"></div>'
-    header = replace(header, tabs, tabs.replace('Geöffnete Dokumente', 'Offene Dokumenttabs') + '''
-    <button type="button" id="toolkit-split-window" class="toolkit-split-window toolkit-icon-only" data-ui-icon="columns-2" title="Dokument in geteiltem Fenster öffnen" aria-label="Dokument in geteiltem Fenster öffnen" hidden></button>''')
+    header = replace(header, tabs, tabs.replace('Geöffnete Dokumente', 'Offene Dokumenttabs'))
 
     def patch(old, new):
         nonlocal bundle
@@ -41,7 +40,7 @@ def apply(header, bundle):
     patch('w.button.title=g.title+" \\xB7 "+g.app.name+" \\xB7 Doppelklick zum Umbenennen"',
           'w.button.title=g.title+" \\xB7 "+g.app.name+(g.nativeWindow?"":" \\xB7 Doppelklick zum Umbenennen")')
     patch('m.addEventListener("dblclick",()=>d(w))', 'm.addEventListener("dblclick",()=>{if(!w.record.nativeWindow)d(w)})')
-    patch('||(Fm(w.record,t,e),c())', '||(Fm(w.record,t,e),!w.record.nativeWindow&&document.dispatchEvent(new Event("kulinna:focus-window")),c())')
+    patch('||(Fm(w.record,t,e),c())', '||(Fm(w.record,t,e),!w.record.nativeWindow&&toolkitPulseWindow(w.record.workspace),c())')
     patch('?.record;O&&(yE(t,w.record.workspace,w.record.id,{workspace:O.workspace,id:O.id,after:j})',
           '?.record;O&&(toolkitMoveDocumentTab(t,w.record.documentKey,O.documentKey,j)')
     patch('p.dataset.appAppearance=h.workspace,p.dataset.documentId=h.id;',
@@ -55,17 +54,18 @@ def apply(header, bundle):
           'document.addEventListener("kulinna:workspace-changed",c),document.addEventListener("kulinna:overview",c),c(),c}Ea();Ea();')
     focus_start = bundle.index('function toolkitFlashDocumentWindow()')
     focus_end = bundle.index('function toolkitCutEditorText(', focus_start)
-    bundle = bundle[:focus_start] + '''function toolkitFlashDocumentWindow() {
-  if (!go) document.dispatchEvent(new Event("kulinna:focus-window"));
+    bundle = bundle[:focus_start] + '''function toolkitFlashDocumentWindow(workspace) {
+  if (!go) toolkitPulseWindow(workspace);
 }
 
 ''' + bundle[focus_end:]
     patch('let h=ure(t),f=n(),p=h.find(b=>b.workspace===f&&b.active)',
-          'let h=ure(t),overview=document.body.dataset.overview,f=overview||n(),windowWorkspace=toolkitWindowWorkspace(f,h),p=overview?null:h.find(b=>b.workspace===f&&b.active)')
+          'let h=toolkitPublishBrowserFileKeys(ure(t)),overview=document.body.dataset.overview,f=overview||n(),windowWorkspace=toolkitWindowWorkspace(f,h),p=overview?null:h.find(b=>b.workspace===f&&b.active)')
     patch('type:"kulinna.window",owner:nb,workspace:f,module:e[f].name',
           'type:"kulinna.window",owner:nb,workspace:f,windowWorkspace,borrowedOverview:toolkitBorrowedDocumentsOverview,module:e[f].name')
-    patch('function c(d){if(d?.type==="kulinna.windows"&&Array.isArray(d.items)&&go)',
-          'function c(d){if(d?.type==="kulinna.return-to-documents"&&go)toolkitReturnToDocuments();else if(d?.type==="kulinna.windows"&&Array.isArray(d.items)&&go)')
+    patch('function c(d){if(d?.type==="kulinna.windows"&&Array.isArray(d.items)&&go)o7e=d.items.filter(h=>h.owner!==nb&&Object.hasOwn(t,h.workspace)).map(h=>({...h,nativeWindow:!0})),_F();',
+          'function c(d){if(d?.type==="kulinna.return-to-documents"&&go)toolkitReturnToDocuments();else if(d?.type==="kulinna.windows"&&Array.isArray(d.items)&&go){toolkitSetPeerWindowAreas(d.workspaces);o7e=d.items.filter(h=>h.owner!==nb&&Object.hasOwn(t,h.workspace)).map(h=>({...h,nativeWindow:!0}));_F();}')
+    patch('Fm(d,t,r),toolkitFlashDocumentWindow()', 'Fm(d,t,r),toolkitFlashDocumentWindow(d.workspace)')
     patch('if(t.nativeWindow)return kE(t,"select");n(t.workspace,{focus:!1})',
           'if(t.nativeWindow){kE(t,"select");if(toolkitBorrowedDocumentsOverview)toolkitReturnToDocuments();return}n(t.workspace,{focus:!1})')
 
@@ -79,11 +79,25 @@ def apply(header, bundle):
           'back:x2.get("back"),browse:x2.has("browse"),view:x2.get("view")}')
     patch('function JGt(t,e,n=!1){if(go)return window.chrome.webview.postMessage({type:"kulinna.detach-window",workspace:t,instance:e,main:n})',
           'function JGt(t,e,n=!1,placement){if(go)return window.chrome.webview.postMessage({type:"kulinna.detach-window",workspace:t,instance:e,main:n,placement})')
+    patch('let n=!1,r,i=(o=!1)=>{let a=e();if(a.nativeWindow||!US)return;let s=o?"main":$e();if(!JGt(a.workspace,s,o))',
+          'let n=!1,r,i=(o=!1,placement)=>{let a=e();if(a.nativeWindow||!US)return;let s=o?"main":$e();if(!JGt(a.workspace,s,o,placement))')
+    patch('return vh!=="main"&&a.unshift({icon:"arrow-down-left"',
+          'return go&&a.splice(1,0,{icon:"columns-2",label:"Rechts im geteilten Fenster öffnen",action:()=>i(false,"right")}),vh!=="main"&&a.unshift({icon:"arrow-down-left"')
     patch('await n.closeDocument(e.id,{transferred:!0}),await hk(),P1("Dokument im Zielfenster ge\\xF6ffnet."),vh!=="main"&&!Iet?.()&&!Object.values(z5).some(i=>i.documents().length)&&(go?window.chrome.webview.postMessage({type:"kulinna.close-empty"}):window.close())',
           'await n.closeDocument(e.id,{transferred:!0}),await hk(),P1("Dokument im Zielfenster ge\\xF6ffnet.")')
 
     patch('if(toolkitGuardWorkspaceChange(()=>AL(t)))return;',
           'if(toolkitGuardWorkspaceChange(()=>AL(t))||toolkitRouteAppWindow(t))return;')
+    for before, after in (
+        ('try{await tye(e)}catch(n){uo(', 'try{await Ls.writer.openFile(e)}catch(n){uo('),
+        ('try{await Nfe(e)}catch(n){Yr(', 'try{await Ls.slides.openFile(e)}catch(n){Yr('),
+        ('if(e.target.value="",n)try{await eY(n)}', 'if(e.target.value="",n)try{await Ls.data.openFile(n)}'),
+        ('o&&!await Wst(o)', 'o&&!await Ls.design.openFile(o)'),
+        ('if(o==="open-file")await Alt(s[0]);', 'if(o==="open-file")await Ls.motion.openFile(s[0]);'),
+        ('try{if(!await Bke(e))break}', 'try{if(!await Ls.pdf.openFile(e))break}'),
+        ('(await Pve(r)).mixedEndings', '(await Ls.text.openFile(r)).mixedEndings'),
+    ):
+        patch(before, after)
     patch('for(let t of yct)t.addEventListener("click",()=>{let e=t.dataset.workspace;e==="home"||e==="invoice"||e==="references"?wm(e):Q0.show(e)});',
           '''for (const button of yct) {
             button.addEventListener("click", toolkitOpenWorkspaceFromBar);
@@ -115,8 +129,8 @@ def apply(header, bundle):
           'document.addEventListener("kulinna:workspace",({detail:t})=>t.workspace==="references"?toolkitOpenWorkspaceOverview(t.workspace,{...t,back:_u}):wm(t.workspace,t));')
     patch('t.addEventListener("click",()=>wm("references"));xL.addEventListener("click",()=>{Jk&&wm(Jk)});',
           't.addEventListener("click",()=>toolkitOpenWorkspaceOverview("references",{back:_u}));xL.addEventListener("click",()=>{if(Jk)toolkitOpenWorkspaceOverview(Jk)});')
-    patch('if(me){await Fm(me,r,n);return}if(await re.openFile(_,{restoreId:ne.documentId})',
-          'if(me){await Fm(me,r,n);return}if(await toolkitSendWorkspaceFile(q,_,{...ne,archiveEntryId:ne.blob instanceof Blob?ne.id:undefined}))return;if(await re.openFile(_,{restoreId:ne.documentId})')
+    patch(r'if(me){await Fm(me,r,n);return}if(await re.openFile(_,{restoreId:ne.documentId})===!1)throw new Error("Das Dateiformat wird nicht unterst\xFCtzt.");',
+          r'if(me){await Fm(me,r,n);return}if(await toolkitSendWorkspaceFile(q,_,{...ne,archiveEntryId:ne.blob instanceof Blob?ne.id:undefined}))return;const fileResult=await re.openFile(_,{restoreId:ne.documentId});if(fileResult===toolkitRemoteFileReused)return;if(fileResult===!1)throw new Error("Das Dateiformat wird nicht unterst\xFCtzt.");')
     patch('if(q.workspace==="references"){let{importFiles:ne}=',
           'if(q.workspace==="references"){if(await toolkitSendWorkspaceFile(q.workspace,_))return;let{importFiles:ne}=')
     patch('async function O(L,V){return await t[L].openFile(V)===!1?!1:(n(L,{focus:!1}),!0)}let T=async L=>O(L.workspace,L.nativeFileId&&gy()?await OO(L.nativeFileId):new File([L.blob],L.filename,{type:L.blob.type,lastModified:L.modified}));',
@@ -126,7 +140,10 @@ def apply(header, bundle):
     if(open){Fm(open,t,n);return true;}
   }
   if(await toolkitSendWorkspaceFile(L,V,{...record,archiveEntryId:record.id}))return true;
-  return await t[L].openFile(V,{restoreId:record.documentId})===!1?!1:(n(L,{focus:!1}),!0);
+  const fileResult=await t[L].openFile(V,{restoreId:record.documentId});
+  if(fileResult===!1)return !1;
+  if(fileResult!==toolkitRemoteFileReused)n(L,{focus:!1});
+  return !0;
 }let T=async L=>O(L.workspace,L.nativeFileId&&gy()?await OO(L.nativeFileId):new File([L.blob],L.filename,{type:L.blob.type,lastModified:L.modified}),L);''')
     patch('await UY[area];\n  if (!file || await Ls[area].openFile(file, {recoveredDirty: true}) === false)',
           'await UY[area];\n  if (file && await toolkitSendWorkspaceFile(area, file, {recoveredDirty:true, editorTab:tab, activateSlide:area==="slides"&&kind==="transition"?2:undefined})) return;\n  if (!file || await Ls[area].openFile(file, {recoveredDirty: true}) === false)')
@@ -135,13 +152,13 @@ def apply(header, bundle):
     patch('t==="references"){us(t,{focus:!1}),await lA([e]);return}if(await toolkitSendWorkspaceFile',
           't==="references"){if(await toolkitSendWorkspaceFile(t,e))return;us(t,{focus:!1}),await lA([e]);return}if(await toolkitSendWorkspaceFile')
     patch('else{if(await Ls[t].openFile(e)===!1)throw new Error(',
-          'else{if(await toolkitSendWorkspaceFile(t,e))return;if(await Ls[t].openFile(e)===!1)throw new Error(')
+          'else{if(await toolkitSendWorkspaceFile(t,e))return;const fileResult=await Ls[t].openFile(e);if(fileResult===toolkitRemoteFileReused)return;if(fileResult===!1)throw new Error(')
     patch('t==="references")us(t,{focus:!1}),await lA([e]);else',
           't==="references"){if(await toolkitSendWorkspaceFile(t,e))return;us(t,{focus:!1}),await lA([e]);}else')
     patch('try{if(await(e.receive??e.openFile)(t.file,t)===!1)return;',
           'try{if(await toolkitSendWorkspaceFile(t.target,t.file,{...t,receive:true}))return;if(await(e.receive??e.openFile)(t.file,t)===!1)return;')
     patch('us(e,t),Ls[t.back]&&(Jk=t.back,xL.hidden=!1,',
-          'us(e,{...t,focus:Boolean(t.sourceId)});if(t.archive||t.handoff)await toolkitOpenHandedOffDocument(t);Ls[t.back]&&(Jk=t.back,xL.hidden=!1,')
+          'us(e,{...t,focus:Boolean(t.sourceId)});if(t.archive||t.handoff)await toolkitOpenHandedOffDocument(t);else if(t.fresh&&!t.browse&&!t.sourceId)va("refs-new").click();Ls[t.back]&&(Jk=t.back,xL.hidden=!1,')
     patch('let e=await Br("decks",t);return e?t===Aet(vh,e.workspace,e.originalId)',
           'let e=await Br("decks",t);if(e&&await toolkitSendWorkspaceData(e.workspace,{sessionId:t}))return true;return e?t===Aet(vh,e.workspace,e.originalId)')
     patch('root.querySelector("#invoice-new").onclick = () => create();',

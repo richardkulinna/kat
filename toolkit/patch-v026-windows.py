@@ -166,8 +166,9 @@ def apply(header, bundle):
       }
       .toolkit-native-focus-pulse {
         position: fixed; inset: 0; z-index: 9999; pointer-events: none;
-        border: 5px solid #fb0c7f; box-sizing: border-box;
-        box-shadow: inset 0 0 18px 4px #fb0c7fb8, inset 0 0 42px 8px #fb0c7f42;
+        border: 5px solid var(--toolkit-focus-color, #fb0c7f); box-sizing: border-box;
+        box-shadow: inset 0 0 18px 4px color-mix(in srgb, var(--toolkit-focus-color, #fb0c7f) 72%, transparent),
+          inset 0 0 42px 8px color-mix(in srgb, var(--toolkit-focus-color, #fb0c7f) 26%, transparent);
       }
     """
     header = replace_one(header, '</head>', '<style>' + styles + '</style></head>')
@@ -201,10 +202,15 @@ def apply(header, bundle):
 }
 '''
     bundle += """
-function toolkitShowWindowFocus() {
+function toolkitShowWindowFocus(workspace = document.body.dataset.overview || document.body.dataset.activeWorkspace) {
   document.querySelector(".toolkit-native-focus-pulse")?.remove();
   const pulse = document.createElement("div");
   pulse.className = "toolkit-native-focus-pulse";
+  const accent = {
+    home:"#fb0c7f", writer:"#0c7ffb", slides:"#fc4d4d", data:"#04dea6", pdf:"#fc4d4d",
+    text:"#0c7ffb", references:"#7d67fc", design:"#7d67fc", motion:"#fba529", invoice:"var(--invoice-accent, #ffcf46)",
+  }[workspace];
+  if (accent) pulse.style.setProperty("--toolkit-focus-color", accent);
   pulse.setAttribute("aria-hidden", "true");
   document.body.append(pulse);
   if (document.documentElement.dataset.motion === "reduce" || matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -214,10 +220,10 @@ function toolkitShowWindowFocus() {
       .finished.then(() => pulse.remove(), () => pulse.remove());
   }
 }
-document.addEventListener("kulinna:focus-window", toolkitShowWindowFocus);
+document.addEventListener("kulinna:focus-window", ({detail}) => toolkitShowWindowFocus(detail?.workspace));
 if (window.chrome?.webview && location.origin === "https://toolkit.kulinna.invalid") {
   window.chrome.webview.addEventListener("message", ({data}) => {
-    if (data?.type === "kulinna.focus") toolkitShowWindowFocus();
+    if (data?.type === "kulinna.focus") toolkitShowWindowFocus(data.workspace);
   });
 }
 """

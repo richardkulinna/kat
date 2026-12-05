@@ -131,3 +131,61 @@ export function patchToolkitWindowsVersionNotice(source) {
     anchor,
   ].join("\n"));
 }
+
+export function patchToolkitVersionAcrossPages(source) {
+  function replace(before, after) {
+    const index = source.indexOf(before);
+    if (index < 0 || index !== source.lastIndexOf(before)) throw new Error("Unexpected Toolkit website release route.");
+    source = source.replace(before, () => after);
+  }
+
+  const publicRoute = '  if (path === root+"windows.json") {';
+  replace(publicRoute, `  if (path === root+"browser.json") {
+    const tag = await currentBrowserTag(env, await currentRelease(env));
+    const response = tag ? json(request, {version: tag.slice(1)}) : json(request, {error: "Keine Browser-Version verfügbar."}, 404);
+    response.headers.set("access-control-allow-origin", "*");
+    return response;
+  }
+${publicRoute}`);
+
+  const entrypoint = 'export function withToolkit(base, verify) {';
+  replace(entrypoint, `async function addToolkitReleaseLink(request, env, response, knownTag) {
+  if (request.method === "HEAD" || !response.body || !response.headers.get("content-type")?.startsWith("text/html")) return response;
+  const tag = knownTag ?? await currentBrowserTag(env, await currentRelease(env));
+  if (!tag || !tagPattern.test(tag)) return response;
+  const html = await response.text();
+  const note = \`<div class="toolkit-subpage-release"><a href="/toolkit/updates/">Toolkit \${tag.slice(1)}</a></div>\`;
+  const style = '<style>.toolkit-subpage-release{display:flex;justify-content:flex-end;padding:.42rem min(5vw,4rem);font:650 .83rem/1.35 Inter,Arial,sans-serif}.toolkit-subpage-release a{color:inherit;text-underline-offset:.18em}</style>';
+  const marked = html.includes("</header>") ? html.replace("</header>", "</header>"+note) : html.replace("</body>", note+"</body>");
+  const headers = new Headers(response.headers);
+  headers.delete("content-length");
+  headers.delete("etag");
+  headers.set("cache-control", "no-store");
+  return new Response(marked.replace("</head>", style+"</head>"), {status:response.status,headers});
+}
+
+${entrypoint}`);
+  replace('return read || request.method==="POST" ? configureOpenAI(request,env,verify) : json(request,null,405);',
+    'return read || request.method==="POST" ? addToolkitReleaseLink(request,env,await configureOpenAI(request,env,verify)) : json(request,null,405);');
+  replace('return read || request.method==="POST"?connect(request,env,url,verify):json(request,null,405);',
+    'return read || request.method==="POST"?addToolkitReleaseLink(request,env,await connect(request,env,url,verify)):json(request,null,405);');
+
+  const previous = `    const latest = hasReleaseNote ? await currentRelease(env) : null;
+    const browserTag = hasReleaseNote ? await currentBrowserTag(env, latest) : null;
+    const setup = hasReleaseNote ? await currentWindowsSetup(env, latest) : null;
+    const html = rebrand(await response.text(), path, setup, browserTag);
+    const headers=new Headers(response.headers);
+    headers.delete("content-length");
+    return new Response(html,{status:response.status,headers});`;
+  replace(previous, `    const latest = await currentRelease(env);
+    const browserTag = await currentBrowserTag(env, latest);
+    const setup = hasReleaseNote ? await currentWindowsSetup(env, latest) : null;
+    const html = rebrand(await response.text(), path, setup, browserTag);
+    const headers=new Headers(response.headers);
+    headers.delete("content-length");
+    headers.delete("etag");
+    headers.set("cache-control", "no-store");
+    const updated = new Response(html,{status:response.status,headers});
+    return hasReleaseNote || !browserTag ? updated : addToolkitReleaseLink(request,env,updated,browserTag);`);
+  return source;
+}

@@ -1,4 +1,4 @@
-param([Parameter(Mandatory = $true)][string]$HostExe, [switch]$Isolation)
+param([Parameter(Mandatory = $true)][string]$HostExe, [switch]$Isolation, [switch]$ExistingFile)
 
 $ErrorActionPreference = 'Stop'
 $executable = (Resolve-Path -LiteralPath $HostExe).Path
@@ -39,6 +39,7 @@ public static class KulinnaStartupProbe
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out int process);
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr window);
     [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr window);
+    [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int command);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr window, StringBuilder title, int count);
     [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
     [DllImport("shell32.dll", PreserveSig = false)]
@@ -154,6 +155,22 @@ try {
 
     $process = Start-Process -PassThru -FilePath $executable
     $windows = Assert-ColdStartup $process $name 'Cold saved-session restore'
+    if ($ExistingFile) {
+        $aliasName = 'Kulinna-Same-Physical-File.md'
+        $alias = Join-Path $fixture $aliasName
+        New-Item -ItemType HardLink -Path $alias -Target $file | Out-Null
+        [void][KulinnaStartupProbe]::ShowWindow($windows[0], 6)
+        $launcher = Start-Process -PassThru -FilePath $executable -ArgumentList ('--open "' + $alias + '"')
+        if (!$launcher.WaitForExit(12000) -or $launcher.ExitCode -ne 0) { throw 'The second Explorer-style launch was not forwarded.' }
+        $deadline = (Get-Date).AddSeconds(10)
+        while ([KulinnaStartupProbe]::IsIconic($windows[0]) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 50 }
+        if ([KulinnaStartupProbe]::IsIconic($windows[0])) { throw 'Reopening the same physical file did not restore its editor.' }
+        Start-Sleep -Milliseconds 600
+        $current = @([KulinnaStartupProbe]::Current($process.Id))
+        if ($current.Count -ne 2 -or !($current | Where-Object { $_.Handle -eq $windows[0] -and $_.Title.StartsWith($name) }) -or
+            ($current | Where-Object { $_.Title.Contains($aliasName) })) { throw 'The hard-link alias produced another editable document or target.' }
+        Write-Host 'Reopening the hard-link alias restored the exact editor HWND and kept the original document active.'
+    }
     if ($Isolation) {
         $isolatedName = 'Kulinna-Standalone-Code.md'
         $isolatedFile = Join-Path $fixture $isolatedName

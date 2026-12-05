@@ -67,7 +67,7 @@ html[data-toolkit-isolated] .workspace-switch { display: none !important; }
     patch('...Object.entries(e).map(([y,A])=>({label:A.name,icon:Yv[y],category:"Arbeitsbereich"',
           '...Object.entries(e).filter(([y])=>!toolkitIsolationArea()||y===toolkitIsolationArea()).map(([y,A])=>({label:A.name,icon:Yv[y],category:"Arbeitsbereich"')
     patch('installToolkitNavigation(Ls,us,()=>_u);', 'installToolkitNavigation(Ls,us,()=>_u);installToolkitIsolationUI();')
-    patch('} else if (go && startRoute.has("boot")) {', '''} else if (!go && toolkitIsolationArea() && startRoute.has("boot")) {
+    patch('} else if (go && startRoute.has("boot")) {', '''} else if (toolkitIsolationArea() && startRoute.has("boot")) {
   us(toolkitIsolationArea(), {focus: false});
   toolkitLaunchView = kL.then(() => {
     if (!Ls[toolkitIsolationArea()].documents().length) toolkitOpenWorkspaceOverview(toolkitIsolationArea());

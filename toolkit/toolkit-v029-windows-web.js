@@ -3,6 +3,7 @@ let toolkitBorrowedDocumentsOverview = "";
 
 function toolkitWindowWorkspace(activeWorkspace, documents) {
   if (!go) return activeWorkspace;
+  if (toolkitBorrowedDocumentsOverview && !documents.length) return toolkitAssignedWindowWorkspace = "home";
   if (!document.getElementById("toolkit-preferences")?.hidden) return toolkitAssignedWindowWorkspace;
   const visible = document.body.dataset.overview || toolkitBorrowedDocumentsOverview || activeWorkspace;
   const activeDocumentArea = documents.some(record => record.workspace === visible);
@@ -11,7 +12,7 @@ function toolkitWindowWorkspace(activeWorkspace, documents) {
 }
 
 function toolkitIsDocumentsOrigin(documents = ure(Ls)) {
-  return go && !documents.length && (_u === "home" || Boolean(toolkitBorrowedDocumentsOverview));
+  return go && !toolkitIsolationArea() && !documents.length && (_u === "home" || Boolean(toolkitBorrowedDocumentsOverview));
 }
 
 function toolkitReturnToDocuments() {
@@ -23,9 +24,9 @@ function toolkitReturnToDocuments() {
 function toolkitWorkspaceNeedsWindow(workspace, {browse = false, view} = {}) {
   if (!go) return false;
   const visible = document.body.dataset.overview || _u;
-  if (workspace === "references") return visible !== workspace;
   const local = ure(Ls);
   if (toolkitIsDocumentsOrigin(local)) return workspace !== "home" && view !== "overview";
+  if (workspace === "references") return visible !== workspace;
   if (visible === workspace) return false;
   if (local.some(record => record.workspace === workspace)) return false;
   if (browse && Cwt().some(record => record.workspace === workspace)) return true;
@@ -34,7 +35,7 @@ function toolkitWorkspaceNeedsWindow(workspace, {browse = false, view} = {}) {
 }
 
 function toolkitSendAppLaunch(workspace, options) {
-  const returnToDocuments = toolkitIsDocumentsOrigin() && workspace !== "references" && workspace !== "home";
+  const returnToDocuments = toolkitIsDocumentsOrigin() && workspace !== "home" && options.view !== "overview";
   u7e(workspace, {...options, returnToDocuments});
   if (returnToDocuments) toolkitReturnToDocuments();
 }
@@ -61,10 +62,10 @@ function toolkitOpenWorkspaceOverview(workspace, details = {}) {
     }
   }
   if (workspace === "home" && toolkitIsDocumentsOrigin()) { toolkitReturnToDocuments(); return; }
-  if (workspace !== "home" && workspace !== "references" && toolkitIsDocumentsOrigin()) {
+  if (workspace !== "home" && !details.sourceId && toolkitIsDocumentsOrigin()) {
     toolkitBorrowedDocumentsOverview = workspace;
     if (overview) Q0.show(workspace);
-    else us(workspace);
+    else us(workspace, details);
     return;
   }
   if (toolkitRouteAppWindow(workspace, {...details, browse: true, view: overview || forceOverview ? "overview" : undefined})) return;
@@ -72,7 +73,7 @@ function toolkitOpenWorkspaceOverview(workspace, details = {}) {
   else {
     us(workspace, details);
     if (forceOverview && workspace === "invoice") va("invoice-home").click();
-    if (Ls[workspace]?.documents().length) document.dispatchEvent(new Event("kulinna:focus-window"));
+    if (Ls[workspace]?.documents().length) toolkitPulseWindow(workspace);
   }
 }
 
@@ -99,6 +100,8 @@ function toolkitOpenWorkspaceFromBar(event) {
 const toolkitDocumentDragType = "application/x-kulinna-document-tab";
 let toolkitDocumentTabOrder;
 let toolkitDraggedDocumentTab;
+let toolkitTabCollapse;
+let toolkitPointerOverTabs = false;
 
 function toolkitDocumentUiScope() {
   return typeof toolkitIsolationChannel === "function" ? toolkitIsolationChannel() : "";
@@ -134,23 +137,15 @@ function toolkitMoveDocumentTab(apps, sourceKey, targetKey, after) {
 }
 
 function toolkitBindDocumentTab(node, button, record) {
-  let collapse;
-  const keyboardFocused = () => node.matches(":has(:focus-visible)");
-  function expand() {
-    clearTimeout(collapse);
+  node.addEventListener("pointerenter", event => {
+    if (event.pointerType === "touch") return;
+    toolkitPointerOverTabs = true;
+    clearTimeout(toolkitTabCollapse);
+    toolkitTabCollapse = undefined;
     node.dataset.toolkitExpanded = "";
-  }
-  function leave() {
-    clearTimeout(collapse);
-    if (node.matches(":hover") || keyboardFocused()) return;
-    collapse = setTimeout(() => {
-      if (!node.matches(":hover") && !keyboardFocused()) delete node.dataset.toolkitExpanded;
-    }, 1000);
-  }
-  node.addEventListener("pointerenter", event => { if (event.pointerType === "mouse" || event.pointerType === "pen") expand(); });
-  node.addEventListener("pointerleave", leave);
-  node.addEventListener("focusin", expand);
-  node.addEventListener("focusout", () => queueMicrotask(leave));
+  });
+  node.addEventListener("focusin", () => { node.dataset.toolkitExpanded = ""; });
+  node.addEventListener("focusout", () => queueMicrotask(toolkitScheduleTabCollapse));
   button.addEventListener("dragstart", event => {
     toolkitDraggedDocumentTab = record().documentKey;
     event.dataTransfer.setData(toolkitDocumentDragType, toolkitDraggedDocumentTab);
@@ -159,9 +154,25 @@ function toolkitBindDocumentTab(node, button, record) {
   button.addEventListener("dragend", () => { toolkitDraggedDocumentTab = undefined; });
 }
 
+function toolkitScheduleTabCollapse() {
+  if (toolkitPointerOverTabs || toolkitTabCollapse !== undefined) return;
+  toolkitTabCollapse = setTimeout(() => {
+    toolkitTabCollapse = undefined;
+    for (const node of va("global-document-tabs").querySelectorAll("[data-toolkit-expanded]:not(:has(:focus-visible))")) {
+      delete node.dataset.toolkitExpanded;
+    }
+  }, 1000);
+}
+
 function toolkitInstallTabOrder(apps) {
   const tabs = va("global-document-tabs");
   const strip = tabs.parentElement;
+  function leaveTabs() {
+    toolkitPointerOverTabs = false;
+    toolkitScheduleTabCollapse();
+  }
+  tabs.addEventListener("pointerleave", leaveTabs);
+  window.addEventListener("blur", leaveTabs);
   let indicator;
   function clear() {
     if (indicator) delete indicator.dataset.dropEdge;
@@ -206,6 +217,81 @@ function toolkitInstallTabOrder(apps) {
 
 function toolkitTabLogo(workspace, fallback = "file-text") {
   return BF(workspace) || _t(fallback);
+}
+
+function toolkitPulseWindow(workspace) {
+  if ((document.body.dataset.overview || document.body.dataset.activeWorkspace) !== workspace) return;
+  document.dispatchEvent(new CustomEvent("kulinna:focus-window", {detail:{workspace}}));
+}
+
+const toolkitBrowserFileKeys = new Map();
+const toolkitBrowserFileReads = new WeakMap();
+const toolkitPendingBrowserFiles = new Map();
+const toolkitRemoteFileReused = Symbol("remote file reused");
+
+function toolkitBrowserFileKey(file) {
+  if (!toolkitBrowserFileReads.has(file)) {
+    // Opaque selections have no filesystem path. Compare the selected bytes and identity metadata.
+    // Keep very large range-read PDFs out of a second full-file allocation.
+    const read = file.size <= 64 * 1024 * 1024 && globalThis.crypto?.subtle
+      ? file.arrayBuffer().then(async bytes => {
+        const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+        return JSON.stringify([file.name, file.size,
+          Array.from(digest, byte => byte.toString(16).padStart(2, "0")).join("")]);
+      }).catch(() => $e())
+      : Promise.resolve($e());
+    toolkitBrowserFileReads.set(file, read);
+  }
+  return toolkitBrowserFileReads.get(file);
+}
+
+function toolkitPublishBrowserFileKeys(records) {
+  if (go) return records;
+  const live = new Set(records.map(record => record.documentKey));
+  for (const key of toolkitBrowserFileKeys.keys()) if (!live.has(key)) toolkitBrowserFileKeys.delete(key);
+  return records.map(record => ({...record, browserFileKey:toolkitBrowserFileKeys.get(record.documentKey)}));
+}
+
+function toolkitInstallBrowserFileReuse(apps, goTo) {
+  if (go) return;
+  for (const [workspace, app] of Object.entries(apps)) {
+    const open = app.openFile;
+    if (!open) continue;
+    app.openFile = async function (file, options, ...args) {
+      if (!(file instanceof File) || options?.recoveredDirty || options?.sourceId || options?.receive) {
+        return open.call(app, file, options, ...args);
+      }
+      const key = await toolkitBrowserFileKey(file);
+      const pendingKey = workspace + ":" + key;
+      const previous = toolkitPendingBrowserFiles.get(pendingKey);
+      const opening = Promise.resolve(previous).catch(() => {}).then(async () => {
+        const records = sp(apps);
+        const existing = records.find(record => record.workspace === workspace &&
+          (record.browserFileKey ?? toolkitBrowserFileKeys.get(record.documentKey)) === key);
+        if (existing) {
+          Fm(existing, apps, goTo);
+          if (existing.nativeWindow) return toolkitRemoteFileReused;
+          if (document.body.dataset.activeWorkspace === workspace) toolkitPulseWindow(workspace);
+          return true;
+        }
+        const before = new Set(records.filter(record => !record.nativeWindow).map(record => record.documentKey));
+        const result = await open.call(app, file, options, ...args);
+        if (result !== false) {
+          const opened = ure(apps).find(record => record.workspace === workspace && record.active && !before.has(record.documentKey));
+          if (opened) {
+            toolkitBrowserFileKeys.set(opened.documentKey, key);
+            document.dispatchEvent(new Event("kulinna:documents"));
+          }
+        }
+        return result;
+      });
+      toolkitPendingBrowserFiles.set(pendingKey, opening);
+      try { return await opening; }
+      finally {
+        if (toolkitPendingBrowserFiles.get(pendingKey) === opening) toolkitPendingBrowserFiles.delete(pendingKey);
+      }
+    };
+  }
 }
 
 async function toolkitSendWorkspaceData(workspace, data) {
@@ -280,10 +366,15 @@ async function toolkitOpenHandedOffDocument(launch, app) {
 
 function installToolkitWindowDocuments(apps, goTo, current) {
   toolkitInstallTabOrder(apps);
+  toolkitInstallBrowserFileReuse(apps, goTo);
+  va("refs-new").addEventListener("click", event => {
+    if (toolkitBorrowedDocumentsOverview !== "references") return;
+    event.stopImmediatePropagation();
+    toolkitRouteAppWindow("references");
+  }, true);
   const trigger = va("toolkit-open-documents");
   const panel = va("toolkit-open-documents-panel");
   const entries = va("toolkit-open-documents-list");
-  const split = va("toolkit-split-window");
   const empty = va("toolkit-open-documents-empty");
   let rendered;
   let previousArea;
@@ -303,8 +394,6 @@ function installToolkitWindowDocuments(apps, goTo, current) {
     }
     previousArea = area;
     previousCount = localCount;
-    split.hidden = !go || area === "home" || !Object.hasOwn(apps, area);
-    split.disabled = !split.hidden && !!localCount && !US;
     trigger.title = records.length === 1 ? "1 offenes Dokument" : `${records.length} offene Dokumente`;
     if (opening !== true && !panel.matches(":popover-open")) return;
     const signature = JSON.stringify([area, records.map(({documentKey, title, dirty, active, nativeWindow}) => [documentKey, title, dirty, active, nativeWindow])]);
@@ -337,7 +426,7 @@ function installToolkitWindowDocuments(apps, goTo, current) {
       button.addEventListener("click", () => {
         panel.hidePopover();
         Fm(record, apps, goTo);
-        if (!record.nativeWindow) document.dispatchEvent(new Event("kulinna:focus-window"));
+        if (!record.nativeWindow) toolkitPulseWindow(record.workspace);
       });
       row.append(button);
       list.append(row);
@@ -365,16 +454,6 @@ function installToolkitWindowDocuments(apps, goTo, current) {
     entries.querySelector("button")?.focus();
   });
   window.addEventListener("resize", () => { if (panel.matches(":popover-open")) position(); });
-  split.addEventListener("click", () => {
-    if (toolkitGuardWorkspaceChange(() => split.click())) return;
-    const area = document.body.dataset.overview || current();
-    if (!Object.hasOwn(apps, area)) return;
-    const eligible = !document.body.dataset.overview && apps[area].documents().find(record => record.active);
-    if (!eligible) { u7e(area, {split: true, browse: true, view: "overview", placement: "right"}); return; }
-    if (!US) { e4("Das Dokument kann derzeit nicht in ein anderes Fenster verschoben werden."); return; }
-    const instance = $e();
-    if (JGt(area, instance, false, "right")) Ret(area, eligible.id, instance, null).catch(error => e4(error.message));
-  });
   for (const event of ["kulinna:documents", "kulinna:workspace-changed", "kulinna:overview"]) {
     document.addEventListener(event, update);
   }

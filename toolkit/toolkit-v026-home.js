@@ -70,6 +70,12 @@ function toolkitHomeArtwork(id) {
   function bodyLines(x, y, maxWidth, count, color) {
     for (let row = 0; row < count; row++) rect(x, y + row * 14, maxWidth * (row === count - 1 ? .63 : row % 3 === 1 ? .81 : 1), 2, color);
   }
+  function paper(x, y, angle, width, height, fill, ink, title) {
+    surface(x, y, angle, width, height, fill, () => {
+      label(title, 18, 38, 17, ink, "Georgia,serif");
+      bodyLines(18, 60, width - 36, Math.floor((height - 72) / 18), ink + "48");
+    });
+  }
   function slide(x, y, angle, fill, accent, name, number) {
     surface(x, y, angle, 300, 180, fill, () => {
       label(name, 19, 34, 20, "#fff5ed");
@@ -123,12 +129,16 @@ function toolkitHomeArtwork(id) {
   switch (id) {
     case "home":
       backdrop("#a94377", "#4b213d");
+      paper(156, 112, -.13, 236, 267, "#e4c4d2", "#785169", "Projektbrief");
+      paper(521, 73, .15, 207, 265, "#f5dce7", "#785169", "Notizen");
       officeFolder();
       break;
     case "writer":
       backdrop("#337abc", "#182d4e");
-      for (const [index, name] of ["Notizen", "Projektbrief", "Entwurf"].entries()) {
-        surface(140 + 212 * index, 83, 0, 196, 304, index === 1 ? "#f8faff" : "#e4eef8", () => {
+      for (const [index, [name, x, y, angle]] of [
+        ["Notizen", 182, 109, -.13], ["Entwurf", 488, 75, .15], ["Projektbrief", 344, 78, -.025],
+      ].entries()) {
+        surface(x, y, angle, 219, 294, index === 2 ? "#f8faff" : "#dbeafa", () => {
           rect(22, 32, 26, 4, "#4c8bca");
           label(name, 22, 80, 23, "#244765", "Georgia,serif");
           bodyLines(22, 105, 145, 7, "#9baec5");
@@ -146,6 +156,7 @@ function toolkitHomeArtwork(id) {
       break;
     case "data":
       backdrop("#319479", "#1a4c44");
+      paper(513, 66, .13, 207, 210, "#c8e4d7", "#39705e", "Auswertung");
       surface(199, 101, -.07, 424, 263, "#e8f0ed", () => {
         rect(0, 0, 424, 36, "#316d59");
         label("Projektbudget", 20, 24, 16, "#eef8f0");
@@ -164,39 +175,69 @@ function toolkitHomeArtwork(id) {
       break;
     case "design":
       backdrop("#6959ae", "#302554");
+      surface(508, 63, .15, 205, 279, "#55408b", () => {
+        circle(105, 117, 67, "#cb8bb4");
+        rect(31, 217, 96, 7, "#bba5da");
+      });
       surface(215, 72, -.085, 245, 314, "#f6e8ed", () => {
         label("Form", 25, 76, 52, "#3f2a58", "Georgia,serif");
         label("und Farbe", 29, 107, 22, "#783e80", "Georgia,serif");
         path([[27,279],[134,132],[215,279]], "#775cad");
       });
-      surface(438, 98, .115, 245, 314, "#322752", () => {
+      surface(438, 89, .115, 245, 278, "#322752", () => {
         circle(122, 160, 92, "#edb5c6");
         circle(152, 165, 68, "#a776c8");
         rect(31, 261, 70, 5, "#cab7e7");
       });
       break;
     case "motion":
+      backdrop("#ad704e", "#553447");
+      surface(147, 112, -.13, 307, 193, "#754355", () => {
+        circle(147, 98, 42, "#e3a469");
+        path([[0,151],[74,115],[139,152],[187,118],[307,162],[307,193],[0,193]], "#50364c");
+      });
+      surface(491, 72, .14, 248, 193, "#d08a54", () => {
+        circle(143, 87, 30, "#f7c486");
+        path([[0,141],[71,112],[115,150],[171,103],[248,156],[248,193],[0,193]], "#704253");
+      });
+      surface(200, 104, 0, 490, 260, "#533449", () => {});
+      ctx.globalCompositeOperation = "destination-out";
+      rect(202, 106, 486, 256, "#000");
+      ctx.globalCompositeOperation = "source-over";
+      ctx.save();
+      ctx.translate(202, 106);
+      ctx.scale(486 / 900, 256 / 470);
       path([[0,421],[110,341],[195,364],[346,251],[438,324],[568,202],[704,328],[797,301],[900,390],[900,470],[0,470]], "#594354");
       path([[0,423],[134,373],[246,412],[371,338],[455,358],[568,272],[680,365],[774,347],[900,414],[900,470],[0,470]], "#473445");
       path([[0,441],[150,410],[267,433],[358,406],[447,434],[571,390],[720,423],[813,394],[900,421],[900,470],[0,470]], "#352c3f");
+      ctx.restore();
       break;
     case "pdf":
       backdrop("#a15356", "#4b2835");
-      ctx.save();
-      ctx.translate(450, 235);
-      ctx.scale(.77, .77);
-      surface(-112, -162, .075, 225, 325, "#faf0e7", () => {
+      paper(179, 105, -.14, 255, 288, "#ead0cb", "#8a4852", "Anhang");
+      surface(495, 87, .13, 227, 270, "#f5ddcf", () => {
+        label("Randnotizen", 22, 38, 20, "#813f4b", "Georgia,serif");
+        for (const [index, name] of ["Abschnitt prüfen", "Quelle ergänzen", "Freigabe erteilt"].entries()) {
+          rounded(18, 64 + index * 54, 186, 36, 4, ["#faedbc", "#efbdba", "#ead2cc"][index]);
+          label(name, 28, 87 + index * 54, 13, "#713644");
+        }
+      });
+      surface(334, 88, .02, 244, 292, "#faf0e7", () => {
         label("Prüfexemplar", 22, 65, 26, "#713644", "Georgia,serif");
         rounded(20, 118, 175, 16, 3, "#f4cf90");
         bodyLines(23, 100, 177, 11, "#b48a8f");
         rounded(116, 257, 84, 36, 4, "#b96370");
         label("Geprüft", 134, 280, 13, "#fff6ee");
       });
-      ctx.restore();
       break;
     case "text":
       backdrop("#4c6a93", "#202940");
-      surface(185, 91, -.045, 532, 296, "#192137", () => {
+      paper(158, 95, -.12, 226, 252, "#c3d6e8", "#3c5470", "README.md");
+      surface(524, 64, .13, 205, 243, "#344763", () => {
+        label("Vorschau", 16, 29, 15, "#d3dfee", "monospace");
+        for (const [index, value] of [85, 65, 110, 75].entries()) rect(25, 58 + index * 28, value, 7, "#7796b9");
+      });
+      surface(213, 118, -.018, 480, 252, "#192137", () => {
         rect(0, 0, 532, 35, "#2c3b57");
         for (const [index, color] of ["#c1899c", "#d4b68a", "#87b8a6"].entries()) circle(19 + index * 14, 17, 3.5, color);
         label("src / studio.js", 190, 22, 12, "#bed2e9", "monospace");
@@ -216,6 +257,8 @@ function toolkitHomeArtwork(id) {
       break;
     case "references":
       backdrop("#705caf", "#3b2d62");
+      paper(162, 108, -.15, 222, 259, "#cfbddf", "#594377", "Literatur");
+      paper(504, 71, .15, 224, 250, "#e6d9ee", "#594377", "Quellenbelege");
       surface(203, 106, -.055, 489, 279, "#f3edf9", () => {
         rect(0, 0, 489, 43, "#675090");
         label("Quellenbibliothek", 24, 28, 17, "#f9f4ff");
@@ -232,7 +275,8 @@ function toolkitHomeArtwork(id) {
       break;
     case "invoice":
       backdrop("#af8036", "#4b3329");
-      for (const [index, [x, y, angle, color]] of [[445, 83, .14, "#dce9e4"],[297, 99, -.1, "#f1f0e2"]].entries()) {
+      paper(507, 76, .12, 222, 260, "#e6c982", "#715434", "Zahlungsstatus");
+      for (const [index, [x, y, angle, color]] of [[212, 110, -.13, "#dce9e4"],[381, 80, .015, "#f1f0e2"]].entries()) {
         ctx.save();
         ctx.translate(x, y);
         ctx.rotate(angle);
@@ -270,7 +314,6 @@ function installToolkitHomeFeature({catalog, showOverview}) {
   const action = document.getElementById("home-presentation-templates");
   const artwork = section.querySelector(".home-feature-art");
   const controls = document.getElementById("home-feature-rail");
-  const region = section.parentElement;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const buttons = [];
   let activeIndex = -1;
@@ -279,22 +322,34 @@ function installToolkitHomeFeature({catalog, showOverview}) {
   let suppressClickUntil = 0;
   let lastWheel = 0;
   let inView = false;
-  let pointerInside = false;
+  const hovered = new Set();
   let advance;
-  let manualUntil = 0;
+  let runningSince = 0;
+  let remaining = 7200;
 
   function scheduleAdvance() {
-    clearTimeout(advance);
-    if (!inView || document.hidden || !toolkitHomeMotionAllowed(reduced) ||
-      pointerInside || region.contains(document.activeElement)) return;
+    if (advance !== undefined) {
+      clearTimeout(advance);
+      advance = undefined;
+      remaining = Math.max(0, remaining - (performance.now() - runningSince));
+    }
+    const paused = !inView || document.hidden || !toolkitHomeMotionAllowed(reduced) ||
+      hovered.size > 0 || section.matches(":has(:focus-visible)") || controls.matches(":has(:focus-visible)");
+    section.toggleAttribute("data-feature-paused", paused);
+    if (paused) return;
+    runningSince = performance.now();
     advance = setTimeout(() => {
+      advance = undefined;
+      remaining = 7200;
       choose(activeIndex + 1);
       scheduleAdvance();
-    }, Math.max(7200, manualUntil - performance.now()));
+    }, remaining);
   }
 
   function chooseManually(index) {
-    manualUntil = performance.now() + 12000;
+    clearTimeout(advance);
+    advance = undefined;
+    remaining = 12000;
     choose(index);
     scheduleAdvance();
   }
@@ -316,11 +371,8 @@ function installToolkitHomeFeature({catalog, showOverview}) {
     if (id === "motion") activeArt.append(Po("span", "", "toolkit-home-motion-sun"));
     activeArt.append(image);
     const animate = previousArt && toolkitHomeMotionAllowed(reduced);
-    artwork.replaceChildren(...(animate && id !== "pdf" ? [previousArt, activeArt] : [activeArt]));
-    if (animate && id === "pdf") {
-      activeArt.animate([{opacity: .25, transform: "translateY(4%)"}, {opacity: 1, transform: "none"}],
-        {duration: 580, easing: "ease-out"});
-    } else if (animate) {
+    artwork.replaceChildren(...(animate ? [previousArt, activeArt] : [activeArt]));
+    if (animate) {
       const current = activeArt;
       current.animate([{opacity: 0, transform: "scale(1.025)"}, {opacity: 1, transform: "none"}], {duration: 260, easing: "ease-out"})
         .finished.then(() => { if (activeArt === current && previousArt.isConnected) previousArt.remove(); }, () => {});
@@ -360,17 +412,19 @@ function installToolkitHomeFeature({catalog, showOverview}) {
     scheduleAdvance();
   }, {threshold: .4});
   exposure.observe(section);
-  region.addEventListener("pointerenter", event => {
-    if (event.pointerType === "touch") return;
-    pointerInside = true;
-    scheduleAdvance();
-  });
-  region.addEventListener("pointerleave", () => {
-    pointerInside = false;
-    scheduleAdvance();
-  });
-  region.addEventListener("focusin", scheduleAdvance);
-  region.addEventListener("focusout", () => queueMicrotask(scheduleAdvance));
+  for (const control of [section, controls]) {
+    control.addEventListener("pointerenter", event => {
+      if (event.pointerType === "touch") return;
+      hovered.add(control);
+      scheduleAdvance();
+    });
+    control.addEventListener("pointerleave", () => {
+      hovered.delete(control);
+      scheduleAdvance();
+    });
+    control.addEventListener("focusin", scheduleAdvance);
+    control.addEventListener("focusout", () => queueMicrotask(scheduleAdvance));
+  }
   document.addEventListener("visibilitychange", scheduleAdvance);
   reduced.addEventListener("change", scheduleAdvance);
   new MutationObserver(scheduleAdvance).observe(document.documentElement, {attributes: true, attributeFilter: ["data-motion"]});

@@ -49,20 +49,12 @@ html[data-toolkit-isolated] .workspace-switch { display: none !important; }
     return true;
   }''')
     patch('if (!go) return false;\n  const visible = document.body.dataset.overview || _u;', 'if (!go || toolkitIsolationArea()) return false;\n  const visible = document.body.dataset.overview || _u;')
-    patch('if (toolkitIsDocumentsOrigin(local)) return workspace !== "home" && view !== "overview";', 'if (toolkitIsDocumentsOrigin(local)) return workspace !== "home";')
     patch('function toolkitOpenWorkspaceOverview(workspace, details = {}) {', '''function toolkitOpenWorkspaceOverview(workspace, details = {}) {
   const isolated = toolkitIsolationArea();
   if (isolated) {
     if (workspace === "home") workspace = isolated;
     if (workspace !== isolated) return;
   }''')
-    patch('''  if (workspace !== "home" && workspace !== "references" && toolkitIsDocumentsOrigin()) {
-    toolkitBorrowedDocumentsOverview = workspace;
-    if (overview) Q0.show(workspace);
-    else us(workspace);
-    return;
-  }
-''', '')
     patch('async function AL(t){\n', 'async function AL(t){\n  if (toolkitIsolationArea() && t !== toolkitIsolationArea()) return;\n')
     patch('...Object.entries(e).map(([y,A])=>({label:A.name,icon:Yv[y],category:"Arbeitsbereich"',
           '...Object.entries(e).filter(([y])=>!toolkitIsolationArea()||y===toolkitIsolationArea()).map(([y,A])=>({label:A.name,icon:Yv[y],category:"Arbeitsbereich"')

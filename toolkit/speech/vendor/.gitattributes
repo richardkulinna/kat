@@ -1,0 +1,4 @@
+svoxpico.js -text
+lamejs.mjs -text
+*.bin -text
+*.wasm -text

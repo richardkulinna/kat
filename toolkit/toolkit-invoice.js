@@ -68,17 +68,25 @@ function toolkitValidateInvoice(form, today) {
   return total;
 }
 
+function toolkitInvoiceNeedsB2bCheck(form, gross) {
+  return form.recipientType === "business" && !form.smallBusiness && (gross === undefined || gross > 25000);
+}
+
+function toolkitInvoicePdfDeadline(form) {
+  if (form.performanceDate < "2025-01-01") return "";
+  if (form.within2027TurnoverLimit) return "2027-12-31";
+  return form.performanceDate < "2027-01-01" ? "2027-06-30" : "2026-12-31";
+}
+
 function toolkitInvoiceDeliveryMessage(form, gross, today) {
   if (!form.recipientType) return "Wähle den Empfängertyp für die Rechnungsprüfung.";
   if (form.recipientType === "other") return "Für diesen Steuer- oder Empfängerfall fehlt ein passendes Rechnungsformat im Toolkit.";
-  if (form.recipientType === "business" && !form.smallBusiness && (gross === undefined || gross > 25000)) {
+  if (toolkitInvoiceNeedsB2bCheck(form, gross)) {
     if (!toolkitIsInvoiceDate(form.performanceDate) || form.performanceDate > today) {
       return "Gib das Datum der ausgeführten Leistung an, damit die Übergangsfrist geprüft werden kann.";
     }
-    const eligible = form.performanceDate < "2025-01-01" ||
-      (form.performanceDate < "2027-01-01" && today < "2027-01-01") ||
-      (form.performanceDate >= "2027-01-01" && today < "2028-01-01" && form.within2027TurnoverLimit);
-    if (!eligible) return "Für diesen inländischen B2B-Fall ist eine strukturierte E-Rechnung erforderlich. Das Toolkit erstellt derzeit PDF-Rechnungen.";
+    const deadline = toolkitInvoicePdfDeadline(form);
+    if (deadline && today > deadline) return "Für diesen inländischen B2B-Fall ist eine strukturierte E-Rechnung erforderlich. Das Toolkit erstellt derzeit PDF-Rechnungen.";
   }
   if (!form.delivery) return "Wähle den Versandweg für die Rechnung.";
   if (form.delivery === "electronic" && !form.recipientConsent) {
@@ -173,8 +181,10 @@ async function toolkitInvoiceDigest(blob) {
 
 function toolkitInvoiceSections(form, issue, total) {
   const date = toolkitFormatDate(issue.date);
+  const performanceDate = toolkitIsInvoiceDate(form.performanceDate) ? toolkitFormatDate(form.performanceDate) : "";
   return [
     ["Rechnungsdaten", "Rechnungsdatum: " + date, "Leistungsdatum/-zeitraum: " + form.service,
+      ...(performanceDate ? ["Leistung ausgeführt am: " + performanceDate] : []),
       "Zahlbar bis: " + toolkitFormatDate(form.due),
       ...(form.reductionTerms?.trim() ? ["Vereinbarte Entgeltminderung: " + form.reductionTerms.trim()] : []),
       ...(issue.corrects ? ["Berichtigung zu Rechnung " + issue.corrects] : [])],
@@ -565,8 +575,11 @@ function createToolkitInvoiceApp() {
     const total = toolkitValidateInvoice(form, confirmedOn);
     const eligibility = toolkitInvoiceDeliveryMessage(form, total.gross, confirmedOn);
     if (eligibility) throw new Error(eligibility);
-    if (!await Kt("Rechnung ausstellen", [{message: "Rechnung über " + toolkitInvoiceMoney(total.gross) +
-      " für „" + form.recipientName + "“ verbindlich als " + (form.delivery === "paper" ? "Druckvorlage" : "PDF zum Versand") + " festschreiben?"}], "Rechnung ausstellen")) return;
+    const deadline = toolkitInvoiceNeedsB2bCheck(form, total.gross) ? toolkitInvoicePdfDeadline(form) : "";
+    const confirmation = [{message: "Rechnung über " + toolkitInvoiceMoney(total.gross) +
+      " für „" + form.recipientName + "“ verbindlich als " + (form.delivery === "paper" ? "Druckvorlage" : "PDF zum Versand") + " festschreiben?"}];
+    if (deadline) confirmation.push({message: "Übermittle die Rechnung bis zum " + toolkitFormatDate(deadline) + "."});
+    if (!await Kt("Rechnung ausstellen", confirmation, "Rechnung ausstellen")) return;
     for (let retry = 0; retry < 4; retry++) {
       const today = toolkitInvoiceDate();
       toolkitValidateInvoice(form, today);
@@ -754,7 +767,7 @@ function createToolkitInvoiceApp() {
           toolkitInvoiceMoney(calculated.tax) + " · Gesamt " + toolkitInvoiceMoney(calculated.gross);
       } catch { totals.textContent = "Ergänze die Positionen, um den Gesamtbetrag zu berechnen."; }
       const today = toolkitInvoiceDate();
-      const needsTransition = form.recipientType === "business" && !form.smallBusiness && (gross === undefined || gross > 25000);
+      const needsTransition = toolkitInvoiceNeedsB2bCheck(form, gross);
       performance.hidden = !needsTransition;
       turnover.hidden = !needsTransition || !today.startsWith("2027-");
       propertyWork.hidden = form.recipientType !== "private";

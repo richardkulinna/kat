@@ -102,4 +102,7 @@ def apply(header, bundle):
     extension += (ROOT / "toolkit-v030-speech.js").read_text(encoding="utf-8") + "\nqueueMicrotask(installToolkitSpeech);\n"
     anchor = "var va=t=>document.getElementById(t),yct="
     bundle = replace(bundle, anchor, extension + anchor)
+    settings_command = 'f(document.getElementById("toolkit-options"),"einstellungen darstellung bewegung","Toolkit"),'
+    bundle = replace(bundle, settings_command, settings_command +
+        'f(document.getElementById("toolkit-speech-open"),"vorlesen sprachausgabe audio mp3",k),')
     return header, bundle

@@ -779,7 +779,7 @@
  			Program.StartupError(error);
  		}
  	}
-@@ -798,32 +1113,103 @@
+@@ -798,32 +1113,105 @@
  	internal static async Task ShowExplorerFile(string path)
  	{
  		FileKinds.Kind kind = FileKinds.Find(path);
@@ -842,7 +842,9 @@
 +			existing.BringForward();
 +			return Task.CompletedTask;
 +		}
-+		return OpenModule(area, new { type = "kulinna.launch", workspace = area, browse = true, view = "overview" });
++		return Program.IsolatedArea == null
++			? OpenModule(area, new { type = "kulinna.launch", workspace = area, browse = true, view = "overview" })
++			: OpenModule(area);
 +	}
 +
 +	private static SuiteWindow? WindowForWorkspace(string area, SuiteWindow? exclude = null, bool opensDocument = false)
@@ -902,7 +904,7 @@
  
  	private static SuiteWindow[] Windows()
  	{
-@@ -835,9 +1221,14 @@
+@@ -835,9 +1223,14 @@
  	private static void PublishWindows()
  	{
  		SuiteWindow[] array = Windows();
@@ -920,7 +922,7 @@
  			Dictionary<string, object>[] items = array.Where((SuiteWindow w) => w != receiver).SelectMany((SuiteWindow w) => w.documents).ToArray();
  			receiver.Send(new
  			{
-@@ -861,7 +1252,9 @@
+@@ -861,7 +1254,9 @@
  				view.CoreWebView2.PostWebMessageAsJson(Json.Serialize(new
  				{
  					type = "kulinna.explorer-file",
@@ -931,7 +933,7 @@
  				}), new List<object> { item });
  				return;
  			}
-@@ -874,14 +1267,13 @@
+@@ -874,14 +1269,13 @@
  		view.CoreWebView2.PostWebMessageAsJson(Json.Serialize(message));
  	}
  
@@ -952,7 +954,7 @@
  	}
  
  	private void ApplyCaptionColor(string area)
-@@ -945,13 +1337,16 @@
+@@ -945,13 +1339,16 @@
  		{
  			view.Margin = new Thickness(0.0);
  		}
@@ -976,7 +978,7 @@
  		}
  	}
  
-@@ -968,13 +1363,28 @@
+@@ -968,13 +1365,28 @@
  		}
  	}
  
@@ -1012,7 +1014,7 @@
  	}
  
  	private void DisplaysChanged(object? sender, EventArgs args)
-@@ -1139,6 +1549,12 @@
+@@ -1139,6 +1551,12 @@
  
  	private void OnClosing(object? sender, CancelEventArgs args)
  	{
@@ -1763,7 +1765,7 @@
 -						if (files.Length == 0)
 +						if (IsolatedArea == null)
 +							await SuiteWindow.StartDocuments(activateRestored: area == null && files.Length == 0);
-+						else
++						else if (files.Length == 0)
 +							await SuiteWindow.ShowRecentDocument(IsolatedArea);
 +						if (app.Dispatcher.HasShutdownStarted)
  						{

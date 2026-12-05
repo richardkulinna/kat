@@ -122,19 +122,22 @@ function Assert-ColdStartup([Diagnostics.Process]$app, [string]$title, [string]$
     throw "$scenario did not show both windows. Found $($reported -join ', ')."
 }
 
-function Assert-Standalone([Diagnostics.Process]$app, [string]$expected, [string]$foreign) {
+function Assert-Standalone([Diagnostics.Process]$app, [string]$expected, [string]$foreign, [string]$scenario) {
     $deadline = (Get-Date).AddSeconds(50)
     do {
-        if ($app.HasExited) { throw 'Standalone Code exited before showing its editor.' }
+        if ($app.HasExited) { throw "$scenario exited before showing its editor." }
         $current = @([KulinnaStartupProbe]::Current($app.Id))
         if ($current | Where-Object { $_.AppId -ne 'Kulinna.Toolkit.Isolated.text' -or $_.Title.Contains($foreign) }) {
-            throw "Standalone Code showed an integrated window or document. Found $($current.Title -join ', ')."
+            throw "$scenario showed an integrated window or document. Found $($current.Title -join ', ')."
         }
         $editor = $current | Where-Object { $_.Title.StartsWith($expected) -and $_.Title.EndsWith('Code | Kulinna') }
-        if ($current.Count -eq 1 -and $editor) { return $editor.Handle }
+        if ($current.Count -eq 1 -and $editor) {
+            Write-Host "$scenario showed $($editor.Title) in its own taskbar group."
+            return $editor.Handle
+        }
         Start-Sleep -Milliseconds 50
     } while ((Get-Date) -lt $deadline)
-    throw "Standalone Code did not open $expected. Found $($current.Title -join ', ')."
+    throw "$scenario did not open $expected. Found $($current.Title -join ', ')."
 }
 
 try {
@@ -156,7 +159,7 @@ try {
         $isolatedFile = Join-Path $fixture $isolatedName
         [IO.File]::WriteAllText($isolatedFile, "# Standalone Code" + [Environment]::NewLine)
         $standalone = Start-Process -PassThru -FilePath $executable -ArgumentList ('--isolated text --open "' + $isolatedFile + '"')
-        $isolatedHandle = Assert-Standalone $standalone $isolatedName $name
+        $isolatedHandle = Assert-Standalone $standalone $isolatedName $name 'Standalone file launch'
         $integrated = @([KulinnaStartupProbe]::Current($process.Id))
         if ($integrated.Count -ne 2 -or ($integrated | Where-Object { $_.Title.Contains($isolatedName) })) {
             throw 'Isolated launch changed the integrated session.'
@@ -169,7 +172,7 @@ try {
         [void][KulinnaStartupProbe]::PostMessage($isolatedHandle, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
         if (!$standalone.WaitForExit(10000)) { throw 'The clean standalone Code fixture failed to close.' }
         $standalone = Start-Process -PassThru -FilePath $executable -ArgumentList '--isolated text'
-        $null = Assert-Standalone $standalone $isolatedName $name
+        $null = Assert-Standalone $standalone $isolatedName $name 'Standalone saved-session restore'
         Write-Host 'Standalone Code opened in its own process and group, restored only its own file, and left integrated Documents and Code intact.'
     }
 } finally {

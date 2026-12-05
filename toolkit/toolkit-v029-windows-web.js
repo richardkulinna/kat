@@ -48,15 +48,18 @@ function toolkitRouteAppWindow(workspace, options = {}) {
 
 function toolkitOpenWorkspaceOverview(workspace, details = {}) {
   if (toolkitGuardWorkspaceChange(() => toolkitOpenWorkspaceOverview(workspace, details))) return;
+  const overview = !["home", "invoice", "references"].includes(workspace);
+  const forceOverview = details.view === "overview";
+  if (workspace === "references" && !details.sourceId) details = {...details, focus: false};
   if (go && !Ls[workspace]?.documents().length) {
     const remote = Cwt().filter(record => record.workspace === workspace);
     const active = remote.find(record => record.active) ?? remote[0];
     if (active) {
-      Fm(active, Ls, us);
+      if (forceOverview) u7e(workspace, {browse: true, view: "overview"});
+      else Fm(active, Ls, us);
       return;
     }
   }
-  const overview = !["home", "invoice", "references"].includes(workspace);
   if (workspace === "home" && toolkitIsDocumentsOrigin()) { toolkitReturnToDocuments(); return; }
   if (workspace !== "home" && workspace !== "references" && toolkitIsDocumentsOrigin()) {
     toolkitBorrowedDocumentsOverview = workspace;
@@ -64,17 +67,141 @@ function toolkitOpenWorkspaceOverview(workspace, details = {}) {
     else us(workspace);
     return;
   }
-  if (toolkitRouteAppWindow(workspace, {...details, browse: true, view: overview ? "overview" : undefined})) return;
-  if (overview && !Ls[workspace]?.documents().length) Q0.show(workspace);
+  if (toolkitRouteAppWindow(workspace, {...details, browse: true, view: overview || forceOverview ? "overview" : undefined})) return;
+  if (overview && (forceOverview || !Ls[workspace]?.documents().length)) Q0.show(workspace);
   else {
     us(workspace, details);
+    if (forceOverview && workspace === "invoice") va("invoice-home").click();
     if (Ls[workspace]?.documents().length) document.dispatchEvent(new Event("kulinna:focus-window"));
   }
 }
 
-function toolkitStripDocuments(apps, workspace) {
-  const documents = sp(apps);
-  return [...documents.filter(record => record.workspace === workspace), ...documents.filter(record => record.workspace !== workspace)];
+const toolkitWorkspaceClickTimers = new WeakMap();
+
+function toolkitOpenWorkspaceFromBar(event) {
+  const button = event.currentTarget;
+  const workspace = button.dataset.workspace;
+  if (event.type === "dblclick") {
+    clearTimeout(toolkitWorkspaceClickTimers.get(button));
+    toolkitOpenWorkspaceOverview(workspace, {view: "overview"});
+    return;
+  }
+  if (event.detail > 1) return;
+  // Raising another HWND on the first click would intercept the second click.
+  if (event.detail === 1 && workspace !== "home" && workspace !== "references" &&
+      go && !Ls[workspace]?.documents().length &&
+      (Cwt().some(record => record.workspace === workspace) ||
+       toolkitWorkspaceNeedsWindow(workspace, {browse: true, view: "overview"}))) {
+    toolkitWorkspaceClickTimers.set(button, setTimeout(() => toolkitOpenWorkspaceOverview(workspace), 420));
+  } else toolkitOpenWorkspaceOverview(workspace);
+}
+
+const toolkitDocumentDragType = "application/x-kulinna-document-tab";
+let toolkitDocumentTabOrder;
+let toolkitDraggedDocumentTab;
+
+function toolkitDocumentUiScope() {
+  return typeof toolkitIsolationChannel === "function" ? toolkitIsolationChannel() : "";
+}
+
+function toolkitDocumentOrderKey() {
+  return "kulinna.toolkit.document-tab-order" + toolkitDocumentUiScope();
+}
+
+function toolkitStoredTabOrder() {
+  if (toolkitDocumentTabOrder) return toolkitDocumentTabOrder;
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem(toolkitDocumentOrderKey())); } catch {}
+  toolkitDocumentTabOrder = Array.isArray(saved) ? saved.filter(key => typeof key === "string").slice(0, 1000) : [];
+  return toolkitDocumentTabOrder;
+}
+
+function toolkitStripDocuments(apps) {
+  const ranks = new Map(toolkitStoredTabOrder().map((key, index) => [key, index]));
+  const rank = record => ranks.get(record.documentKey) ?? ranks.size;
+  return sp(apps).sort((left, right) => rank(left) - rank(right));
+}
+
+function toolkitMoveDocumentTab(apps, sourceKey, targetKey, after) {
+  const keys = toolkitStripDocuments(apps).map(record => record.documentKey);
+  if (sourceKey === targetKey || !keys.includes(sourceKey) || (targetKey && !keys.includes(targetKey))) return;
+  keys.splice(keys.indexOf(sourceKey), 1);
+  keys.splice(targetKey ? keys.indexOf(targetKey) + Number(after) : keys.length, 0, sourceKey);
+  const current = new Set(keys);
+  toolkitDocumentTabOrder = [...keys, ...toolkitStoredTabOrder().filter(key => !current.has(key))].slice(0, 1000);
+  try { localStorage.setItem(toolkitDocumentOrderKey(), JSON.stringify(toolkitDocumentTabOrder)); } catch {}
+  document.dispatchEvent(new Event("kulinna:documents"));
+}
+
+function toolkitBindDocumentTab(node, button, record) {
+  let collapse;
+  const keyboardFocused = () => node.matches(":has(:focus-visible)");
+  function expand() {
+    clearTimeout(collapse);
+    node.dataset.toolkitExpanded = "";
+  }
+  function leave() {
+    clearTimeout(collapse);
+    if (node.matches(":hover") || keyboardFocused()) return;
+    collapse = setTimeout(() => {
+      if (!node.matches(":hover") && !keyboardFocused()) delete node.dataset.toolkitExpanded;
+    }, 1000);
+  }
+  node.addEventListener("pointerenter", event => { if (event.pointerType === "mouse" || event.pointerType === "pen") expand(); });
+  node.addEventListener("pointerleave", leave);
+  node.addEventListener("focusin", expand);
+  node.addEventListener("focusout", () => queueMicrotask(leave));
+  button.addEventListener("dragstart", event => {
+    toolkitDraggedDocumentTab = record().documentKey;
+    event.dataTransfer.setData(toolkitDocumentDragType, toolkitDraggedDocumentTab);
+    event.dataTransfer.effectAllowed = "move";
+  });
+  button.addEventListener("dragend", () => { toolkitDraggedDocumentTab = undefined; });
+}
+
+function toolkitInstallTabOrder(apps) {
+  const tabs = va("global-document-tabs");
+  const strip = tabs.parentElement;
+  let indicator;
+  function clear() {
+    if (indicator) delete indicator.dataset.dropEdge;
+    indicator = null;
+  }
+  function accepts(event) {
+    return toolkitDraggedDocumentTab && event.dataTransfer.types.includes(toolkitDocumentDragType);
+  }
+  function dropEdge(event) {
+    const target = event.target.closest(".global-document-tab");
+    const bounds = target?.getBoundingClientRect();
+    return {target, after: Boolean(bounds && event.clientX >= bounds.left + bounds.width / 2)};
+  }
+  strip.addEventListener("dragover", event => {
+    if (!accepts(event)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.dataTransfer.dropEffect = "move";
+    clear();
+    const {target, after} = dropEdge(event);
+    if (target && target.dataset.documentKey !== toolkitDraggedDocumentTab) {
+      indicator = target;
+      target.dataset.dropEdge = after ? "after" : "before";
+    }
+  }, true);
+  strip.addEventListener("drop", event => {
+    if (!accepts(event)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    clear();
+    const {target, after} = dropEdge(event);
+    toolkitMoveDocumentTab(apps, toolkitDraggedDocumentTab, target?.dataset.documentKey, after);
+  }, true);
+  strip.addEventListener("dragleave", event => { if (!strip.contains(event.relatedTarget)) clear(); });
+  strip.addEventListener("dragend", clear);
+  window.addEventListener("storage", event => {
+    if (event.key !== toolkitDocumentOrderKey() && event.key !== null) return;
+    toolkitDocumentTabOrder = undefined;
+    document.dispatchEvent(new Event("kulinna:documents"));
+  });
 }
 
 function toolkitTabLogo(workspace, fallback = "file-text") {
@@ -152,6 +279,7 @@ async function toolkitOpenHandedOffDocument(launch, app) {
 }
 
 function installToolkitWindowDocuments(apps, goTo, current) {
+  toolkitInstallTabOrder(apps);
   const trigger = va("toolkit-open-documents");
   const panel = va("toolkit-open-documents-panel");
   const entries = va("toolkit-open-documents-list");
@@ -163,7 +291,7 @@ function installToolkitWindowDocuments(apps, goTo, current) {
 
   function update(opening = false) {
     const area = document.body.dataset.overview || current();
-    const records = sp(apps);
+    const records = toolkitStripDocuments(apps);
     const localCount = records.filter(record => !record.nativeWindow && record.workspace === area).length;
     if (previousArea === area && previousCount && !localCount && !document.body.dataset.overview && va("toolkit-preferences").hidden) {
       previousCount = 0;
@@ -183,46 +311,38 @@ function installToolkitWindowDocuments(apps, goTo, current) {
     if (rendered === signature) return;
     rendered = signature;
     const previousFocus = entries.contains(document.activeElement) ? document.activeElement.dataset.documentKey : null;
-    const groups = new Map();
+    const list = Po("ul", "", "toolkit-open-documents-group-list");
     for (const record of records) {
-      if (!groups.has(record.workspace)) groups.set(record.workspace, []);
-      groups.get(record.workspace).push(record);
-    }
-    const fragments = document.createDocumentFragment();
-    for (const [workspace, documents] of groups) {
-      const heading = Po("h3", apps[workspace].name, "toolkit-open-documents-group");
-      const list = Po("ul", "", "toolkit-open-documents-group-list");
-      for (const record of documents) {
-        const row = Po("li");
-        const button = Po("button");
-        button.type = "button";
-        button.dataset.documentKey = record.documentKey;
-        button.innerHTML = toolkitTabLogo(workspace);
-        button.append(Po("span", record.title, "toolkit-open-document-name"));
-        if (record.dirty) {
-          const dirty = Po("span", "", "toolkit-open-document-dirty");
-          dirty.setAttribute("role", "img");
-          dirty.setAttribute("aria-label", "Ungespeicherte Änderungen");
-          button.append(dirty);
-        }
-        if (record.nativeWindow) {
-          const windowMark = Po("span", "", "toolkit-open-document-window");
-          windowMark.innerHTML = _t("external-link");
-          windowMark.setAttribute("role", "img");
-          windowMark.setAttribute("aria-label", "Anderes Fenster");
-          button.append(windowMark);
-        } else if (record.active && record.workspace === area) button.setAttribute("aria-current", "true");
-        button.addEventListener("click", () => {
-          panel.hidePopover();
-          Fm(record, apps, goTo);
-          if (!record.nativeWindow) document.dispatchEvent(new Event("kulinna:focus-window"));
-        });
-        row.append(button);
-        list.append(row);
+      const {workspace} = record;
+      const row = Po("li");
+      const button = Po("button");
+      button.type = "button";
+      button.dataset.documentKey = record.documentKey;
+      button.title = record.title + " · " + apps[workspace].name;
+      button.innerHTML = toolkitTabLogo(workspace);
+      button.append(Po("span", record.title, "toolkit-open-document-name"));
+      if (record.dirty) {
+        const dirty = Po("span", "", "toolkit-open-document-dirty");
+        dirty.setAttribute("role", "img");
+        dirty.setAttribute("aria-label", "Ungespeicherte Änderungen");
+        button.append(dirty);
       }
-      fragments.append(heading, list);
+      if (record.nativeWindow) {
+        const windowMark = Po("span", "", "toolkit-open-document-window");
+        windowMark.innerHTML = _t("external-link");
+        windowMark.setAttribute("role", "img");
+        windowMark.setAttribute("aria-label", "Anderes Fenster");
+        button.append(windowMark);
+      } else if (record.active && record.workspace === area) button.setAttribute("aria-current", "true");
+      button.addEventListener("click", () => {
+        panel.hidePopover();
+        Fm(record, apps, goTo);
+        if (!record.nativeWindow) document.dispatchEvent(new Event("kulinna:focus-window"));
+      });
+      row.append(button);
+      list.append(row);
     }
-    entries.replaceChildren(fragments);
+    entries.replaceChildren(list);
     empty.hidden = !!records.length;
     if (previousFocus) ([...entries.querySelectorAll("button")].find(button => button.dataset.documentKey === previousFocus) ?? trigger).focus({preventScroll: true});
   }

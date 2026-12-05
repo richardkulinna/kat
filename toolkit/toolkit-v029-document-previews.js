@@ -15,14 +15,26 @@ function toolkitPreviewExtension(name) {
 function toolkitRecordedDocumentFilename(record) {
   const pathName = typeof record.path === "string" ? record.path.split(/[/\\]/u).at(-1) : null;
   const filename = record.filename || record.blob?.name || pathName;
-  if (record.workspace !== "text") return filename;
-
   const name = filename || record.title;
-  if (name && /\.[^./\\]+$/u.test(name)) return name;
-  if (name && (toolkitMarkdownFormat.test(record.format ?? "") ||
+  if (!name || filename && toolkitDocumentNameParts(filename).extension) return filename;
+  const titleFormat = toolkitFileFormat(name);
+  if (toolkitDocumentNameParts(name).extension &&
+      (record.workspace === "text" || titleFormat?.workspace === record.workspace)) return name;
+  const format = toolkitFileFormat(record.format);
+  if (format && format.workspace === record.workspace) return name + "." + format.extension;
+  if (record.workspace === "text" && (toolkitMarkdownFormat.test(record.format ?? "") ||
     toolkitMarkdownFormat.test(record.blob?.type ?? "") ||
     record.mode === "markdown" && record.named !== true)) return name + ".md";
+  if (record.workspace === "pdf" && record.blob?.type === "application/pdf") return name + ".pdf";
   return filename;
+}
+
+function toolkitDocumentNameParts(filename) {
+  const name = String(filename ?? "").split(/[/\\]/u).at(-1);
+  const suffix = /\.[^./\\]+$/u.exec(name);
+  return suffix && suffix.index > 0
+    ? {name: name.slice(0, suffix.index), extension: suffix[0]}
+    : {name, extension: ""};
 }
 
 function toolkitPreviewLocalNames(xml, names) {
@@ -184,82 +196,196 @@ function toolkitDocumentPreviewSurface(filename, oldGlyph, full = false) {
   return {frame, content};
 }
 
-function toolkitSetDocumentBadge(frame, filename) {
-  const current = frame?.querySelector(".toolkit-document-badge");
-  const format = toolkitFileFormat(filename);
-  if (!current || !format || current.dataset.fileExtension === format.extension) return;
-  const badge = toolkitFileBadge(filename);
-  badge.classList.add("toolkit-document-badge");
-  current.replaceWith(badge);
-}
+const toolkitDocumentRowNames = new WeakMap();
+let toolkitActiveDocumentPeek;
+let toolkitDocumentPeekChannel;
+const toolkitDocumentPeekRequests = new Map();
 
-let toolkitDocumentPreviewObserver;
-let toolkitDocumentPreviewCleanup;
-const toolkitDocumentPreviewJobs = new Map();
-const toolkitDocumentPreviewQueue = [];
-let toolkitDocumentPreviewRunning = 0;
-
-function toolkitDocumentPreviewPump() {
-  while (toolkitDocumentPreviewRunning < 2 && toolkitDocumentPreviewQueue.length) {
-    const frame = toolkitDocumentPreviewQueue.shift();
-    const job = toolkitDocumentPreviewJobs.get(frame);
-    if (!job || !frame.isConnected || job.controller.signal.aborted) {
-      toolkitDocumentPreviewJobs.delete(frame);
-      continue;
-    }
-    toolkitDocumentPreviewRunning++;
-    job.render().catch(() => job.content.replaceChildren()).finally(() => {
-      toolkitDocumentPreviewRunning--;
-      toolkitDocumentPreviewJobs.delete(frame);
-      toolkitDocumentPreviewPump();
-    });
-  }
-}
-
-function toolkitQueueDocumentPreview(frame, content, render) {
-  toolkitDocumentPreviewObserver ??= new IntersectionObserver(entries => {
-    for (const entry of entries) if (entry.isIntersecting) {
-      toolkitDocumentPreviewObserver.unobserve(entry.target);
-      toolkitDocumentPreviewQueue.push(entry.target);
-    }
-    toolkitDocumentPreviewPump();
-  });
-  if (!toolkitDocumentPreviewCleanup) {
-    toolkitDocumentPreviewCleanup = new MutationObserver(() => {
-      for (const [node, job] of toolkitDocumentPreviewJobs) if (!node.isConnected) {
-        toolkitDocumentPreviewObserver.unobserve(node);
-        job.controller.abort();
-        toolkitDocumentPreviewJobs.delete(node);
+function toolkitRemoteDocumentPreviewChannel() {
+  if (toolkitDocumentPeekChannel || !globalThis.BroadcastChannel) return toolkitDocumentPeekChannel;
+  try {
+    toolkitDocumentPeekChannel = new BroadcastChannel("kulinna.document-preview." + location.pathname + toolkitDocumentUiScope());
+    toolkitDocumentPeekChannel.onmessage = async ({data}) => {
+      if (!data || data.target !== nb || typeof data.request !== "string") return;
+      if (data.type === "preview") {
+        toolkitDocumentPeekRequests.get(data.request)?.(data.blob);
+        return;
       }
-    });
-    for (const id of ["home-workspace", "app-overview", "invoice-dashboard"]) {
-      toolkitDocumentPreviewCleanup.observe(document.getElementById(id), {childList:true, subtree:true});
+      if (data.type !== "request" || typeof data.sender !== "string") return;
+      const record = ure(Ls).find(item => item.documentKey === data.documentKey);
+      if (!record) return;
+      try {
+        const blob = await Ls[record.workspace]?.documentFile?.(record.id);
+        toolkitDocumentPeekChannel.postMessage({type: "preview", target: data.sender, request: data.request,
+          blob: blob instanceof Blob && blob.size <= toolkitPreviewLimit ? blob : null});
+      } catch {
+        toolkitDocumentPeekChannel.postMessage({type: "preview", target: data.sender, request: data.request, blob: null});
+      }
+    };
+  } catch { return null; }
+  return toolkitDocumentPeekChannel;
+}
+
+function toolkitReadRemoteDocumentPreview(record, signal) {
+  const channel = toolkitRemoteDocumentPreviewChannel();
+  if (!channel || !record.owner || !record.documentKey) return null;
+  return new Promise(resolve => {
+    const request = $e();
+    const timeout = setTimeout(() => finish(null), 3000);
+    function finish(blob) {
+      clearTimeout(timeout);
+      signal.removeEventListener("abort", cancel);
+      toolkitDocumentPeekRequests.delete(request);
+      resolve(blob instanceof Blob ? blob : null);
     }
+    const cancel = () => finish(null);
+    if (signal.aborted) { cancel(); return; }
+    signal.addEventListener("abort", cancel, {once:true});
+    toolkitDocumentPeekRequests.set(request, finish);
+    try { channel.postMessage({type:"request", target:record.owner, sender:nb, request, documentKey:record.documentKey}); }
+    catch { finish(null); }
+  });
+}
+
+function toolkitStopDocumentPeek(anchor) {
+  const preview = toolkitActiveDocumentPeek;
+  if (!preview || anchor && anchor !== preview.anchor) return;
+  toolkitActiveDocumentPeek = undefined;
+  clearTimeout(preview.timer);
+  preview.controller.abort();
+  preview.panel?.remove();
+}
+
+function toolkitPositionDocumentPeek() {
+  const preview = toolkitActiveDocumentPeek;
+  if (!preview?.panel) return;
+  const {anchor, panel} = preview;
+  const bounds = anchor.getBoundingClientRect();
+  if (!anchor.isConnected || !bounds.width || bounds.bottom < 0 || bounds.top > innerHeight) {
+    toolkitStopDocumentPeek();
+    return;
   }
+  const width = panel.offsetWidth;
+  const height = panel.offsetHeight;
+  const gap = 9;
+  const fitsRight = bounds.right + gap + width <= innerWidth - gap;
+  const fitsLeft = bounds.left - gap >= width + gap;
+  const x = fitsRight ? bounds.right + gap : fitsLeft ? bounds.left - width - gap : bounds.left;
+  const y = fitsRight || fitsLeft ? bounds.top
+    : bounds.bottom + height + 2 * gap <= innerHeight ? bounds.bottom + gap : bounds.top - height - gap;
+  panel.style.left = Math.max(gap, Math.min(x, innerWidth - width - gap)) + "px";
+  panel.style.top = Math.max(gap, Math.min(y, innerHeight - height - gap)) + "px";
+}
+
+function toolkitShowDocumentPeek(anchor, record, readBlob, delay) {
+  if (record.exists === false || toolkitActiveDocumentPeek?.anchor === anchor) return;
+  toolkitStopDocumentPeek();
   const controller = new AbortController();
-  toolkitDocumentPreviewJobs.set(frame, {controller, content, render: async () => {
-    await render(AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]));
-  }});
-  toolkitDocumentPreviewObserver.observe(frame);
+  const preview = {anchor, controller};
+  toolkitActiveDocumentPeek = preview;
+  preview.timer = setTimeout(async () => {
+    if (!anchor.isConnected || !anchor.getClientRects().length) { toolkitStopDocumentPeek(anchor); return; }
+    const panel = Po("div", "", "toolkit-document-peek");
+    preview.panel = panel;
+    panel.popover = "manual";
+    panel.setAttribute("aria-hidden", "true");
+    panel.inert = true;
+    const filename = toolkitDocumentRowNames.get(anchor)?.filename ?? toolkitHomeName(record, true);
+    const heading = Po("strong", filename);
+    const content = Po("div", "", "toolkit-document-peek-content");
+    const status = Po("p", "Vorschau wird geladen …", "toolkit-document-peek-status");
+    panel.append(heading, content, status);
+    document.body.append(panel);
+    panel.showPopover();
+    toolkitPositionDocumentPeek();
+    const resize = new ResizeObserver(toolkitPositionDocumentPeek);
+    resize.observe(panel);
+    const removal = new MutationObserver(() => { if (!anchor.isConnected) toolkitStopDocumentPeek(anchor); });
+    removal.observe(document.body, {subtree:true, childList:true});
+    controller.signal.addEventListener("abort", () => {
+      resize.disconnect();
+      removal.disconnect();
+    }, {once:true});
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]);
+    try {
+      const blob = record.blob ?? (record.nativeWindow
+        ? await toolkitReadRemoteDocumentPreview(record, signal)
+        : await readBlob?.());
+      signal.throwIfAborted();
+      const available = blob instanceof Blob && await toolkitRenderDocumentPreview(
+        {...record, filename:blob.name || filename, blob}, content, signal, true);
+      signal.throwIfAborted();
+      status.textContent = available ? "" : "Keine Vorschau verfügbar.";
+      status.hidden = Boolean(available);
+    } catch {
+      if (!controller.signal.aborted) status.textContent = "Die Vorschau konnte nicht geladen werden.";
+    }
+  }, delay);
+}
+
+function installToolkitDocumentRowPreviews() {
+  toolkitRemoteDocumentPreviewChannel();
+  window.addEventListener("resize", toolkitPositionDocumentPeek);
+  document.addEventListener("scroll", toolkitPositionDocumentPeek, true);
+  document.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || !toolkitActiveDocumentPeek) return;
+    toolkitStopDocumentPeek();
+    event.preventDefault();
+    event.stopPropagation();
+  }, true);
+  for (const event of ["kulinna:workspace-changed", "kulinna:overview"]) {
+    document.addEventListener(event, () => toolkitStopDocumentPeek());
+  }
+}
+
+function toolkitUpdateRowFilename(main, filename) {
+  const row = toolkitDocumentRowNames.get(main);
+  if (!row || row.filename === filename) return;
+  row.filename = filename;
+  const {name, extension} = toolkitDocumentNameParts(filename);
+  if (row.name) {
+    row.name.textContent = name;
+    row.name.dataset.filename = filename;
+    row.name.title = filename;
+  }
+  row.extension.textContent = extension || "–";
+  row.extension.title = extension;
+  if (main.matches("button") && row.name) main.setAttribute("aria-label", filename);
+  if (main.closest("#home-workspace")) toolkitHomeFitNames();
 }
 
 function toolkitCompactDocumentVisual(main, record, filename, original, readBlob) {
-  const {frame, content} = toolkitDocumentPreviewSurface(filename, original?.cloneNode(true));
-  original?.replaceWith(frame);
-  if (!original) main.prepend(frame);
-  // A different native window can supply its file type, but its unsaved bytes stay in that window.
-  if ((record.nativeWindow && !record.blob) || record.exists === false) return frame;
-  toolkitQueueDocumentPreview(frame, content, async signal => {
-    const blob = record.blob ?? await readBlob?.();
-    signal.throwIfAborted();
-    if (!(blob instanceof Blob) || !frame.isConnected) return;
-    const filenameForPreview = toolkitRecordedDocumentFilename({...record, blob}) || filename;
-    toolkitSetDocumentBadge(frame, filenameForPreview);
-    if (await toolkitRenderDocumentPreview({...record, filename:filenameForPreview, blob}, content, signal, true)) {
-      frame.dataset.preview = "ready";
-    }
+  const logo = Po("span", "", "toolkit-file-app-icon");
+  const workspace = record.workspace === "external" ? toolkitFileFormat(filename)?.workspace : record.workspace;
+  logo.innerHTML = toolkitTabLogo(workspace || "home", "file");
+  logo.setAttribute("aria-hidden", "true");
+  if (original) original.replaceWith(logo);
+  else main.prepend(logo);
+  const name = main.querySelector(".toolkit-home-filename,.toolkit-work-file-name,[data-toolkit-file-name],strong");
+  const extension = Po("span", "", "toolkit-file-extension");
+  extension.setAttribute("aria-hidden", "true");
+  if (name) name.after(extension);
+  else logo.after(extension);
+  main.classList.add("toolkit-file-row-content");
+  toolkitDocumentRowNames.set(main, {name, extension});
+  toolkitUpdateRowFilename(main, filename);
+  if (!main.matches("button")) main.tabIndex = 0;
+  let hover = false;
+  main.addEventListener("pointerenter", event => {
+    if (event.pointerType === "touch") return;
+    hover = true;
+    toolkitShowDocumentPeek(main, record, readBlob, 220);
   });
-  return frame;
+  main.addEventListener("pointerleave", () => {
+    hover = false;
+    if (!main.matches(":focus-visible")) toolkitStopDocumentPeek(main);
+  });
+  main.addEventListener("focus", () => {
+    if (main.matches(":focus-visible")) toolkitShowDocumentPeek(main, record, readBlob, 120);
+  });
+  main.addEventListener("blur", () => { if (!hover) toolkitStopDocumentPeek(main); });
+  main.addEventListener("click", () => toolkitStopDocumentPeek(main), true);
+  main.addEventListener("contextmenu", () => toolkitStopDocumentPeek(main));
 }
 
 function toolkitHomeDocumentVisual(main, record, archive) {
@@ -280,15 +406,17 @@ async function toolkitOverviewSnapshotFile(record, snapshot) {
 
 function toolkitOverviewDocumentVisual(row, record) {
   const main = row.firstElementChild;
-  const snapshot = record.snapshotId && record.workspace === "text"
+  const snapshot = record.snapshotId && ["text", "pdf"].includes(record.workspace)
     ? Br("decks", record.snapshotId).catch(() => undefined)
     : null;
-  const frame = toolkitCompactDocumentVisual(main, record, toolkitHomeName(record), main.querySelector(":scope > svg"),
+  toolkitCompactDocumentVisual(main, record, toolkitHomeName(record), main.querySelector(":scope > svg"),
     () => record.snapshotId ? toolkitOverviewSnapshotFile(record, snapshot) : Ls[record.workspace]?.documentFile?.(record.id));
   snapshot?.then(entry => {
-    if (!frame.isConnected || !entry?.data) return;
+    if (!main.isConnected || !entry?.data) return;
     const data = entry.data;
-    const source = data instanceof Blob ? {...record, blob: data} : {...record, ...data, filename: data.name || record.filename};
-    toolkitSetDocumentBadge(frame, toolkitRecordedDocumentFilename(source));
+    const source = data instanceof Blob ? {...record, blob: data}
+      : {...record, ...data, filename: data.sourceFilename || data.name || record.filename, blob: data.file};
+    const filename = toolkitRecordedDocumentFilename(source);
+    if (filename) toolkitUpdateRowFilename(main, filename);
   });
 }

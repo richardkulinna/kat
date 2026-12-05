@@ -33,7 +33,7 @@ def apply(header, bundle):
     install = 'installToolkitRibbonSizing();'
     patch(install, install + 'installToolkitWindowDocuments(Ls,us,()=>_u);')
     patch('new Map(sp(t).filter(m=>!m.nativeWindow).map(m=>[m.documentKey,{...m,app:t[m.workspace]}]))',
-          'new Map(toolkitStripDocuments(t,document.body.dataset.overview||n()).map(m=>[m.documentKey,{...m,app:t[m.workspace]}]))')
+          'new Map(toolkitStripDocuments(t).map(m=>[m.documentKey,{...m,app:t[m.workspace]}]))')
     patch('let v=!g.nativeWindow&&g.workspace===n()&&g.active;',
           'w.node.toggleAttribute("data-toolkit-compact",g.workspace!==(document.body.dataset.overview||n())),w.node.toggleAttribute("data-toolkit-remote",!!g.nativeWindow);let v=!document.body.dataset.overview&&!g.nativeWindow&&g.workspace===n()&&g.active;')
     patch('m.innerHTML=_t(h.app.icon),m.firstElementChild?.setAttribute("aria-hidden","true");',
@@ -43,7 +43,12 @@ def apply(header, bundle):
     patch('m.addEventListener("dblclick",()=>d(w))', 'm.addEventListener("dblclick",()=>{if(!w.record.nativeWindow)d(w)})')
     patch('||(Fm(w.record,t,e),c())', '||(Fm(w.record,t,e),!w.record.nativeWindow&&document.dispatchEvent(new Event("kulinna:focus-window")),c())')
     patch('?.record;O&&(yE(t,w.record.workspace,w.record.id,{workspace:O.workspace,id:O.id,after:j})',
-          '?.record;O&&!w.record.nativeWindow&&!O.nativeWindow&&O.workspace===w.record.workspace&&(yE(t,w.record.workspace,w.record.id,{workspace:O.workspace,id:O.id,after:j})')
+          '?.record;O&&(toolkitMoveDocumentTab(t,w.record.documentKey,O.documentKey,j)')
+    patch('p.dataset.appAppearance=h.workspace,p.dataset.documentId=h.id;',
+          'p.dataset.appAppearance=h.workspace,p.dataset.documentId=h.id,p.dataset.documentKey=h.documentKey;')
+    patch('return i.insertBefore(p,f),w}', 'return toolkitBindDocumentTab(p,m,()=>w.record),i.insertBefore(p,f),w}')
+    patch('if(a.nativeWindow){o.preventDefault();return}n=!0,r={x:o.clientX,y:o.clientY}',
+          'if(a.nativeWindow)return;n=!0,r={x:o.clientX,y:o.clientY}')
     patch('let a=o.target.closest(".global-document-tab");if(r(),!a)return{};',
           'let a=o.target.closest(".global-document-tab:not([data-toolkit-remote])");if(r(),!a)return{};')
     patch('document.addEventListener("kulinna:workspace-changed",c),c(),c}Ea();Ea();',
@@ -80,7 +85,16 @@ def apply(header, bundle):
     patch('if(toolkitGuardWorkspaceChange(()=>AL(t)))return;',
           'if(toolkitGuardWorkspaceChange(()=>AL(t))||toolkitRouteAppWindow(t))return;')
     patch('for(let t of yct)t.addEventListener("click",()=>{let e=t.dataset.workspace;e==="home"||e==="invoice"||e==="references"?wm(e):Q0.show(e)});',
-          'for(let t of yct)t.addEventListener("click",()=>toolkitOpenWorkspaceOverview(t.dataset.workspace));')
+          '''for (const button of yct) {
+            button.addEventListener("click", toolkitOpenWorkspaceFromBar);
+            button.addEventListener("dblclick", toolkitOpenWorkspaceFromBar);
+            button.setAttribute("aria-keyshortcuts", "Shift+Enter");
+            button.addEventListener("keydown", event => {
+              if (!event.shiftKey || event.key !== "Enter") return;
+              event.preventDefault();
+              toolkitOpenWorkspaceOverview(button.dataset.workspace, {view:"overview"});
+            });
+          }''')
     patch('va("workspace-title").addEventListener("click",()=>wm("home"));',
           'va("workspace-title").addEventListener("click",()=>toolkitOpenWorkspaceOverview("home"));')
     patch('let e=Q0.area;us(_u,{focus:!1}),document.querySelector',
@@ -127,7 +141,7 @@ def apply(header, bundle):
     patch('try{if(await(e.receive??e.openFile)(t.file,t)===!1)return;',
           'try{if(await toolkitSendWorkspaceFile(t.target,t.file,{...t,receive:true}))return;if(await(e.receive??e.openFile)(t.file,t)===!1)return;')
     patch('us(e,t),Ls[t.back]&&(Jk=t.back,xL.hidden=!1,',
-          'us(e,t);if(t.archive||t.handoff)await toolkitOpenHandedOffDocument(t);Ls[t.back]&&(Jk=t.back,xL.hidden=!1,')
+          'us(e,{...t,focus:Boolean(t.sourceId)});if(t.archive||t.handoff)await toolkitOpenHandedOffDocument(t);Ls[t.back]&&(Jk=t.back,xL.hidden=!1,')
     patch('let e=await Br("decks",t);return e?t===Aet(vh,e.workspace,e.originalId)',
           'let e=await Br("decks",t);if(e&&await toolkitSendWorkspaceData(e.workspace,{sessionId:t}))return true;return e?t===Aet(vh,e.workspace,e.originalId)')
     patch('root.querySelector("#invoice-new").onclick = () => create();',
@@ -139,7 +153,7 @@ def apply(header, bundle):
     patch('if (await Ls.invoice.openFile(file) === false)',
           'if (await toolkitSendWorkspaceFile("invoice", file)) return;\n      if (await Ls.invoice.openFile(file) === false)')
     patch('t.archive||t.handoff?await h7e(t,n):t.template&&e==="slides"?await jV():t.browse&&n.documents().length||!t.fresh?n.focus?.()',
-          't.archive||t.handoff?await toolkitOpenHandedOffDocument(t,n):t.template&&e==="slides"?await jV():t.browse||!t.fresh?(t.view==="overview"&&!n.documents().length&&e!=="invoice"?Q0.show(e):n.focus?.())')
+          't.archive||t.handoff?await toolkitOpenHandedOffDocument(t,n):t.template&&e==="slides"?await jV():t.browse||!t.fresh?(t.view==="overview"?(e==="invoice"?va("invoice-home").click():Q0.show(e)):n.focus?.())')
     patch('if (current() === workspace && !preferences.includes(workspace) && !apps[workspace].documents().length)',
           'if (current() === workspace && !apps[workspace].documents().length)')
     patch('const target = earlier.findLast(item => live.has(item.documentKey));',

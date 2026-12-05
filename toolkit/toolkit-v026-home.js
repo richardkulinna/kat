@@ -434,7 +434,7 @@ function toolkitHomeFitNames() {
     toolkitHomeNameCanvas ??= Po("canvas").getContext("2d");
     for (const name of document.querySelectorAll(".toolkit-home-filename[data-filename]")) {
       const width = name.clientWidth;
-      const filename = name.dataset.filename;
+      const {name: filename} = toolkitDocumentNameParts(name.dataset.filename);
       if (!width || name.dataset.lastWidth === width + "|" + filename) continue;
       name.dataset.lastWidth = width + "|" + filename;
       const style = getComputedStyle(name);
@@ -512,29 +512,16 @@ function toolkitHomePopulateFile(row, main, record, {archive, actions, status}) 
     const recorded = toolkitRecordedDocumentFilename(record);
     const locationName = toolkitRecordedDocumentFilename({...location, workspace: record.workspace});
     const matchingRemoteName = locationName?.replace(/\.[^.]+$/u, "") === record.title;
-    const filename = recorded || (matchingRemoteName || !record.nativeWindow ? locationName : null);
-    const name = main.querySelector(".toolkit-home-filename");
-    if (filename && name && name.dataset.filename !== filename) {
-      name.dataset.filename = filename;
-      name.title = filename;
-      main.setAttribute("aria-label", "Öffnen · " + filename);
-      toolkitSetDocumentBadge(main.querySelector(".toolkit-document-visual"), filename);
-      toolkitHomeFitNames();
-    }
+    const stored = matchingRemoteName || !record.nativeWindow ? locationName : null;
+    const filename = record.workspace === "pdf" ? stored || recorded : recorded || stored;
+    if (filename) toolkitUpdateRowFilename(main, filename);
     const fullPath = location.path;
     if (!fullPath) return;
-    const directory = fullPath.replace(/[/\\][^/\\]+$/u, "") || fullPath;
-    path.textContent = directory;
+    path.textContent = fullPath;
     path.title = fullPath;
     const fileId = location.nativeFileId ?? (record.exists ? location.id : null);
     if (!gy() || !fileId || record.exists === false) return;
-    const reveal = Po("button", directory, "toolkit-home-path");
-    reveal.type = "button";
-    reveal.title = fullPath;
-    reveal.setAttribute("aria-label", "Im Explorer zeigen · " + directory);
-    reveal.addEventListener("click", () => khe(fileId).catch(error => status(error.message)));
-    path.replaceWith(reveal);
-    if (actions.length) items.push({icon:"map-pin", label:"Im Explorer zeigen", action:() => reveal.click()});
+    if (actions.length) items.push({icon:"map-pin", label:"Im Explorer zeigen", action:() => khe(fileId).catch(error => status(error.message))});
   });
   return row;
 }

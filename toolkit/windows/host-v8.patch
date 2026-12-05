@@ -1107,13 +1107,14 @@
  
  	private static SuiteWindow[] Windows()
  	{
-@@ -835,9 +1344,14 @@
+@@ -835,14 +1344,21 @@
  	private static void PublishWindows()
  	{
  		SuiteWindow[] array = Windows();
 -		SuiteWindow[] array2 = array;
 -		foreach (SuiteWindow receiver in array2)
 -		{
+-			Dictionary<string, object>[] items = array.Where((SuiteWindow w) => w != receiver).SelectMany((SuiteWindow w) => w.documents).ToArray();
 +		SuiteWindow? documentsOwner = array.Where(w => w.taskbarWorkspace == "home" && w.taskbarDocuments != null)
 +			.OrderByDescending(w => w.ownerId == "home").FirstOrDefault();
 +		var appWindows = array.Where(w => w.taskbarWorkspace != "home")
@@ -1122,10 +1123,18 @@
 +		{
 +			if (receiver.taskbarWorkspace == "home")
 +				receiver.taskbarDocuments?.UpdateWindows(receiver == documentsOwner ? appWindows : Array.Empty<TaskbarDocuments>());
- 			Dictionary<string, object>[] items = array.Where((SuiteWindow w) => w != receiver).SelectMany((SuiteWindow w) => w.documents).ToArray();
++			var peers = array.Where(window => window != receiver).ToArray();
  			receiver.Send(new
  			{
-@@ -861,12 +1375,16 @@
+ 				type = "kulinna.windows",
+-				items = items
++				items = peers.SelectMany(window => window.documents).ToArray(),
++				workspaces = peers.Where(window => IsEditor(window.taskbarWorkspace) && !window.borrowedOverview)
++					.Select(window => window.taskbarWorkspace).Distinct().ToArray()
+ 			});
+ 		}
+ 	}
+@@ -861,12 +1377,16 @@
  				view.CoreWebView2.PostWebMessageAsJson(Json.Serialize(new
  				{
  					type = "kulinna.explorer-file",
@@ -1143,7 +1152,7 @@
  				Program.StartupError(error);
  				return;
  			}
-@@ -874,14 +1392,18 @@
+@@ -874,14 +1394,18 @@
  		view.CoreWebView2.PostWebMessageAsJson(Json.Serialize(message));
  	}
  
@@ -1169,7 +1178,7 @@
  	}
  
  	private void ApplyCaptionColor(string area)
-@@ -945,13 +1467,16 @@
+@@ -945,13 +1469,16 @@
  		{
  			view.Margin = new Thickness(0.0);
  		}
@@ -1193,7 +1202,7 @@
  		}
  	}
  
-@@ -968,13 +1493,28 @@
+@@ -968,13 +1495,28 @@
  		}
  	}
  
@@ -1229,7 +1238,7 @@
  	}
  
  	private void DisplaysChanged(object? sender, EventArgs args)
-@@ -1139,6 +1679,12 @@
+@@ -1139,6 +1681,12 @@
  
  	private void OnClosing(object? sender, CancelEventArgs args)
  	{
@@ -2137,10 +2146,12 @@
  using System.IO;
  using System.Reflection;
  using System.Runtime.InteropServices;
-@@ -22,6 +23,12 @@
+@@ -22,6 +23,14 @@
  
  	private const string ClassId = "{801F24F6-FDA1-4394-9D25-1829835BE04A}";
  
++	private const string TextThumbnailClassId = "{49709A55-A6D7-4386-8B1F-BDC8BEFB332E}";
++
 +	private const string IconClassId = "{239DBF2D-6604-4C0F-BFA2-97F925E9D416}";
 +
 +	private const string IconHandler = "\\shellex\\IconHandler";
@@ -2150,7 +2161,7 @@
  	internal static readonly string Root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Kulinna Toolkit");
  
  	[DllImport("shell32.dll")]
-@@ -49,14 +56,77 @@
+@@ -49,14 +58,88 @@
  
  	private static void Refresh()
  	{
@@ -2219,6 +2230,17 @@
 +		else
 +			RemoveValue(key + IconHandler, "", IconClassId);
 +		Set(key + "\\DefaultIcon", "", fileSpecific ? "%1" : staticIcon);
++	}
++
++	private static void RegisterThumbnailProvider(string executable, string id, string provider)
++	{
++		string key = Classes + "CLSID\\" + id + "\\InprocServer32";
++		Set(key, "", "mscoree.dll");
++		Set(key, "ThreadingModel", "Both");
++		Set(key, "Class", "Kulinna.Toolkit.Host." + provider);
++		Set(key, "Assembly", AssemblyName.GetAssemblyName(executable).FullName);
++		Set(key, "RuntimeVersion", "v4.0.30319");
++		Set(key, "CodeBase", new Uri(executable).AbsoluteUri);
  	}
  
  	internal static void Install(string directory, Version version)
@@ -2230,8 +2252,18 @@
  		string text2 = Path.Combine(Root, "Uninstall.exe");
  		string location = Assembly.GetExecutingAssembly().Location;
  		if (!string.Equals(location, text2, StringComparison.OrdinalIgnoreCase))
-@@ -90,16 +160,24 @@
- 		Set("Software\\Classes\\CLSID\\{801F24F6-FDA1-4394-9D25-1829835BE04A}\\InprocServer32", "CodeBase", new Uri(text).AbsoluteUri);
+@@ -82,28 +165,37 @@
+ 				}
+ 			}
+ 		}
+-		Set("Software\\Classes\\CLSID\\{801F24F6-FDA1-4394-9D25-1829835BE04A}\\InprocServer32", "", "mscoree.dll");
+-		Set("Software\\Classes\\CLSID\\{801F24F6-FDA1-4394-9D25-1829835BE04A}\\InprocServer32", "ThreadingModel", "Both");
+-		Set("Software\\Classes\\CLSID\\{801F24F6-FDA1-4394-9D25-1829835BE04A}\\InprocServer32", "Class", "Kulinna.Toolkit.Host.DocumentThumbnail");
+-		Set("Software\\Classes\\CLSID\\{801F24F6-FDA1-4394-9D25-1829835BE04A}\\InprocServer32", "Assembly", AssemblyName.GetAssemblyName(text).FullName);
+-		Set("Software\\Classes\\CLSID\\{801F24F6-FDA1-4394-9D25-1829835BE04A}\\InprocServer32", "RuntimeVersion", "v4.0.30319");
+-		Set("Software\\Classes\\CLSID\\{801F24F6-FDA1-4394-9D25-1829835BE04A}\\InprocServer32", "CodeBase", new Uri(text).AbsoluteUri);
++		RegisterThumbnailProvider(text, ClassId, "DocumentThumbnail");
++		RegisterThumbnailProvider(text, TextThumbnailClassId, "PlainTextThumbnail");
  		Set("Software\\Classes\\Applications\\Kulinna.Toolkit.exe", "FriendlyAppName", "Kulinna Toolkit");
  		Set("Software\\Classes\\Applications\\Kulinna.Toolkit.exe\\shell\\open\\command", "", value);
 -		Set("Software\\Classes\\Applications\\Kulinna.Toolkit.exe\\DefaultIcon", "", value2);
@@ -2257,7 +2289,17 @@
  			Set(text4 + "\\shell\\open\\command", "", value);
  			if (kind.Native)
  			{
-@@ -112,14 +190,27 @@
+-				Set(text4 + "\\shellex\\{e357fccd-a995-4576-b01f-234630154e96}", "", "{801F24F6-FDA1-4394-9D25-1829835BE04A}");
++				Set(text4 + Thumbnail, "", ClassId);
++			}
++			else if (kind.Area == "text" && (kind.Canonical == null || kind.Canonical is "md" or "txt"))
++			{
++				// Only Toolkit-owned ProgIDs receive plain-text previews. Existing system classes and UserChoice stay untouched.
++				Set(text4 + Thumbnail, "", TextThumbnailClassId);
+ 			}
+ 			string[] extensions = kind.Extensions;
+ 			foreach (string text5 in extensions)
+@@ -112,14 +204,27 @@
  				Set("Software\\Kulinna\\Toolkit\\Capabilities\\FileAssociations", text5, kind.ProgId);
  				using RegistryKey registryKey = Registry.CurrentUser.CreateSubKey("Software\\Classes\\" + text5 + "\\OpenWithProgids");
  				registryKey.SetValue(kind.ProgId, Array.Empty<byte>(), RegistryValueKind.None);
@@ -2290,7 +2332,7 @@
  				}
  				using RegistryKey registryKey3 = Registry.ClassesRoot.OpenSubKey(text5 + "\\shellex\\{e357fccd-a995-4576-b01f-234630154e96}");
  				if (string.IsNullOrEmpty(registryKey3?.GetValue("") as string))
-@@ -155,16 +246,18 @@
+@@ -155,16 +260,19 @@
  			string[] extensions = kind.Extensions;
  			foreach (string text in extensions)
  			{
@@ -2308,6 +2350,7 @@
 -		RemoveTree("Software\\Classes\\Applications\\Kulinna.Toolkit.exe");
 +		RemoveTree(Classes + App);
 +		RemoveTree(Classes + "CLSID\\" + IconClassId);
++		RemoveTree(Classes + "CLSID\\" + TextThumbnailClassId);
  		RemoveTree("Software\\Classes\\CLSID\\{801F24F6-FDA1-4394-9D25-1829835BE04A}");
  		RemoveValue("Software\\RegisteredApplications", "Kulinna Toolkit", "Software\\Kulinna\\Toolkit\\Capabilities");
  		RemoveTree("Software\\Kulinna\\Toolkit\\Capabilities");
@@ -2375,7 +2418,7 @@
  			binaryWriter.Write(bytes.Length);
 --- a/host48/Kulinna.Toolkit.Host/DocumentThumbnail.cs
 +++ b/host48/Kulinna.Toolkit.Host/DocumentThumbnail.cs
-@@ -12,6 +12,7 @@
+@@ -12,9 +12,22 @@
  using System.Runtime.InteropServices.ComTypes;
  using System.Text;
  using System.Web.Script.Serialization;
@@ -2383,7 +2426,22 @@
  using Microsoft.Win32;
  
  namespace Kulinna.Toolkit.Host;
-@@ -29,7 +30,7 @@
++
++[ComVisible(true)]
++[Guid("49709A55-A6D7-4386-8B1F-BDC8BEFB332E")]
++[ClassInterface(ClassInterfaceType.None)]
++public sealed class PlainTextThumbnail : IPreviewStream, IThumbnail
++{
++	private readonly DocumentThumbnail provider = new DocumentThumbnail(plainText: true);
++
++	public int Initialize(IStream stream, uint mode) => provider.Initialize(stream, mode);
++
++	public int GetThumbnail(uint size, out IntPtr bitmap, out uint alpha) => provider.GetThumbnail(size, out bitmap, out alpha);
++}
+ 
+ [ComVisible(true)]
+ [Guid("801F24F6-FDA1-4394-9D25-1829835BE04A")]
+@@ -29,7 +42,7 @@
  
  		private long position;
  
@@ -2392,7 +2450,7 @@
  
  		public override bool CanRead => true;
  
-@@ -101,9 +102,10 @@
+@@ -101,9 +114,10 @@
  
  		protected override void Dispose(bool disposing)
  		{
@@ -2404,7 +2462,18 @@
  			}
  			base.Dispose(disposing);
  		}
-@@ -131,6 +133,20 @@
+@@ -126,11 +140,31 @@
+ 	private const int Limit = 12582912;
+ 
+ 	private IStream? input;
++
++	private readonly bool plainText;
++
++	public DocumentThumbnail() { }
++
++	internal DocumentThumbnail(bool plainText) => this.plainText = plainText;
+ 
+ 	private static readonly Color Ink = Color.FromArgb(32, 42, 52);
  
  	[DllImport("shlwapi.dll")]
  	private static extern IntPtr SHCreateMemStream(byte[] bytes, uint length);
@@ -2425,15 +2494,16 @@
  
  	public int Initialize(IStream stream, uint mode)
  	{
-@@ -157,6 +173,7 @@
+@@ -157,6 +191,8 @@
  			{
  				return -2147467259;
  			}
++			if (plainText) return TextThumbnail(input, pstatstg.cbSize, size, out bitmap, out alpha);
 +			var badge = GetStreamFormat(input);
  			input.Seek(0L, 0, IntPtr.Zero);
  			byte[] array = Read(input, (int)Math.Min(24L, pstatstg.cbSize));
  			bool flag = Encoding.ASCII.GetString(array).StartsWith("Kulinna Documents 1\n", StringComparison.Ordinal);
-@@ -179,6 +196,7 @@
+@@ -179,6 +215,7 @@
  				{
  					return -2147467259;
  				}
@@ -2441,7 +2511,7 @@
  				obj = new Dictionary<string, object>
  				{
  					{ "title", "Dokumentenverzeichnis" },
-@@ -191,17 +209,22 @@
+@@ -191,17 +228,22 @@
  			else if (flag2)
  			{
  				using ZipArchive zipArchive = new ZipArchive(new ShellReadStream(input, pstatstg.cbSize), ZipArchiveMode.Read);
@@ -2466,7 +2536,7 @@
  				if (entry2 == null || entry2.Length > 12582912)
  				{
  					return -2147467259;
-@@ -211,13 +234,14 @@
+@@ -211,13 +253,14 @@
  					byte[] array3 = ReadBounded(stream2, (int)entry2.Length);
  					obj = Parse(array3, 0, array3.Length);
  				}
@@ -2482,7 +2552,7 @@
  						return 0;
  					}
  				}
-@@ -225,9 +249,11 @@
+@@ -225,9 +268,11 @@
  			else
  			{
  				obj = Parse(array2, 0, array2.Length);
@@ -2495,7 +2565,7 @@
  			{
  				alpha = 1u;
  				return 0;
-@@ -240,6 +266,9 @@
+@@ -240,6 +285,9 @@
  			graphics.SmoothingMode = SmoothingMode.AntiAlias;
  			graphics.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
  			Draw(graphics, obj);
@@ -2505,11 +2575,49 @@
  			bitmap = bitmap2.GetHbitmap(Color.White);
  			alpha = 1u;
  			return 0;
-@@ -247,6 +276,138 @@
+@@ -247,6 +295,176 @@
  		catch
  		{
  			return -2147467259;
 +		}
++	}
++
++	private static int TextThumbnail(IStream source, long length, uint size, out IntPtr image, out uint alpha)
++	{
++		image = IntPtr.Zero;
++		alpha = 0;
++		const int maxBytes = 16 * 1024;
++		source.Seek(0, 0, IntPtr.Zero);
++		byte[] bytes = Read(source, (int)Math.Min(length, maxBytes));
++		Encoding encoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: true, throwOnInvalidBytes: true);
++		if (bytes.Length >= 2 && bytes[0] == 0xFF && bytes[1] == 0xFE)
++			encoding = new UnicodeEncoding(bigEndian: false, byteOrderMark: true, throwOnInvalidBytes: true);
++		else if (bytes.Length >= 2 && bytes[0] == 0xFE && bytes[1] == 0xFF)
++			encoding = new UnicodeEncoding(bigEndian: true, byteOrderMark: true, throwOnInvalidBytes: true);
++		byte[] preamble = encoding.GetPreamble();
++		int skip = bytes.Take(preamble.Length).SequenceEqual(preamble) ? preamble.Length : 0;
++		char[] characters = new char[encoding.GetMaxCharCount(bytes.Length)];
++		// With a truncated sample the decoder may keep one trailing incomplete character.
++		int count = encoding.GetDecoder().GetChars(bytes, skip, bytes.Length - skip, characters, 0, bytes.Length == length);
++		string content = new string(characters, 0, count);
++		if (string.IsNullOrWhiteSpace(content) || content.Any(value => char.IsControl(value) && value != '\t' && value != '\r' && value != '\n'))
++			return -2147467259;
++
++		int edge = (int)Math.Min(size, 1024u);
++		using var thumbnail = new Bitmap(edge, edge, PixelFormat.Format32bppRgb);
++		using var graphics = Graphics.FromImage(thumbnail);
++		graphics.Clear(Color.White);
++		graphics.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
++		graphics.ScaleTransform(edge / 420f, edge / 420f);
++		using var lines = new StringReader(content);
++		for (int row = 0; row < 12 && lines.ReadLine() is { } line; row++)
++			Label(graphics, Clip(line, 72).Replace("\t", "    "), new RectangleF(22, 22 + row * 22, 374, 22), 17,
++				Ink, bold: row == 0 && line.StartsWith("#", StringComparison.Ordinal));
++		graphics.ResetTransform();
++		DrawBadge(graphics, thumbnail.Size, FileKinds.Find("document.txt"));
++		image = thumbnail.GetHbitmap(Color.White);
++		alpha = 1;
++		return 0;
 +	}
 +
 +	private static FileKinds.Kind? GetStreamFormat(IStream stream)
@@ -2644,7 +2752,7 @@
  		}
  	}
  
-@@ -300,7 +461,7 @@
+@@ -300,7 +518,7 @@
  		return array;
  	}
  
@@ -2653,7 +2761,7 @@
  	{
  		image = IntPtr.Zero;
  		if (bytes.Length < 24 || bytes[0] != 137 || bytes[1] != 80 || bytes[2] != 78 || bytes[3] != 71)
-@@ -320,6 +481,7 @@
+@@ -320,6 +538,7 @@
  			graphics.Clear(Color.White);
  			graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
  			graphics.DrawImage(image2, 0, 0, bitmap.Width, bitmap.Height);

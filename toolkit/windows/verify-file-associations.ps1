@@ -120,6 +120,8 @@ $previous = if ($CompareBefore) { Get-Content -LiteralPath $CompareBefore -Raw |
 $classes = [Microsoft.Win32.Registry]::ClassesRoot
 $user = [Microsoft.Win32.Registry]::CurrentUser
 $thumbnailClsid = '{801F24F6-FDA1-4394-9D25-1829835BE04A}'
+$plainTextThumbnailClsid = '{49709A55-A6D7-4386-8B1F-BDC8BEFB332E}'
+$thumbnailHandler = 'shellex\{e357fccd-a995-4576-b01f-234630154e96}'
 $fixtureDirectory = Join-Path ([System.IO.Path]::GetTempPath()) ('Kulinna-Explorer-' + [guid]::NewGuid().ToString('N'))
 $results = [System.Collections.Generic.List[object]]::new()
 New-Item -ItemType Directory -Path $fixtureDirectory | Out-Null
@@ -150,6 +152,11 @@ try {
         $capability = Get-KeyValue $user 'Software\Kulinna\Toolkit\Capabilities\FileAssociations' $extension
         if ($capability -ne $owned) { throw "$extension fehlt in den Toolkit-Standard-App-Zuordnungen." }
 
+        if (@('.md', '.markdown', '.txt') -contains $extension) {
+            if ((Get-KeyValue $classes "$owned\$thumbnailHandler") -ne $plainTextThumbnailClsid) {
+                throw "$extension verwendet im Toolkit-ProgID keinen lokalen Text-Thumbnail-Handler."
+            }
+        }
         $current = Read-Association $extension
         $saved = if ($previous) { $previous.PSObject.Properties[$extension].Value } else { $null }
         if ($saved) {

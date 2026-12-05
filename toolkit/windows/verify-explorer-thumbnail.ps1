@@ -68,12 +68,18 @@ public static class KulinnaExplorerThumbnailProbe
         finally { if (bitmap != IntPtr.Zero) DeleteObject(bitmap); }
     }
 
+    private static Rectangle BadgeRect(Size canvas)
+    {
+        int size = Math.Min(64, Math.Max(6, Math.Min(canvas.Width, canvas.Height) * 22 / 100));
+        int padding = Math.Max(1, size / 10);
+        return new Rectangle(padding, canvas.Height - size - padding, size, size);
+    }
+
     private static void AssertBadge(Bitmap plain, Bitmap actual, string iconPath)
     {
         if (plain.Size != actual.Size) throw new InvalidOperationException("The badge changed the thumbnail size.");
-        int size = Math.Min(64, Math.Max(6, Math.Min(plain.Width, plain.Height) * 22 / 100));
-        int padding = Math.Max(1, size / 10);
-        var badge = new Rectangle(padding, plain.Height - size - padding, size, size);
+        Rectangle badge = BadgeRect(plain.Size);
+        int size = badge.Width;
         using (var expected = new Bitmap(plain))
         {
             byte[] ico = File.ReadAllBytes(iconPath);
@@ -156,6 +162,32 @@ public static class KulinnaExplorerThumbnailProbe
         using (var plain = Render(provider, Zip(png, false), null, true))
         using (var thumb = Render(provider, Zip(png, true), null, true))
             AssertBadge(plain, thumb, Path.Combine(art, "pdf.ico"));
+        Console.WriteLine("Rendering a local Markdown file and unnamed UTF-16 plain text.");
+        Type textProvider = provider.Assembly.GetType("Kulinna.Toolkit.Host.PlainTextThumbnail", true);
+        using (var markdown = Render(textProvider, Encoding.UTF8.GetBytes("# Ueberschrift\r\nBetrag und Lieferdatum\r\n"), "example.md", true))
+        using (var plain = new Bitmap(markdown))
+        {
+            Rectangle badge = BadgeRect(plain.Size);
+            using (var graphics = Graphics.FromImage(plain)) graphics.FillRectangle(Brushes.White, badge);
+            int dark = 0;
+            for (int y = 0; y < badge.Y; y++)
+            for (int x = 0; x < plain.Width; x++)
+            {
+                Color pixel = plain.GetPixel(x, y);
+                if (pixel.R < 140 && pixel.G < 140 && pixel.B < 140) dark++;
+            }
+            if (dark < 40) throw new InvalidOperationException("The Markdown preview did not draw the file contents.");
+            AssertBadge(plain, markdown, Path.Combine(art, "code.ico"));
+        }
+        using (var utf16 = new MemoryStream())
+        {
+            byte[] bom = Encoding.Unicode.GetPreamble();
+            byte[] sample = Encoding.Unicode.GetBytes("Textdatei mit Zeile eins\r\nund Zeile zwei.");
+            utf16.Write(bom, 0, bom.Length);
+            utf16.Write(sample, 0, sample.Length);
+            using (var rendered = Render(textProvider, utf16.ToArray(), null, true)) { }
+        }
+        Render(textProvider, new byte[] { 137, 80, 78, 71, 0, 3 }, "broken.txt", false);
         Console.WriteLine("Verifying that malformed content declines the thumbnail.");
         Render(provider, Encoding.UTF8.GetBytes("{broken"), "example.kwrite", false);
     }
@@ -163,4 +195,4 @@ public static class KulinnaExplorerThumbnailProbe
 '@
 }
 [KulinnaExplorerThumbnailProbe]::Verify($hostPath)
-Write-Host 'Windows GDI rendered the expected lower-left app marks for a native alias, an unnamed invoice archive and a PDF project. A damaged document declined a thumbnail.'
+Write-Host 'Windows GDI rendered the lower-left app marks and local Markdown and UTF-16 text. Binary and invalid documents declined a thumbnail.'

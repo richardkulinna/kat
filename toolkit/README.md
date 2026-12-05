@@ -1,4 +1,4 @@
-# Kulinna Toolkit 0.29.4
+# Kulinna Toolkit 0.30.0
 
 Das Toolkit gibt es als eigenständige HTML-Datei und als Windows-x64-Setup. [Im Browser öffnen](https://tools.kulinna.art/toolkit/studio/) · [Downloads](https://tools.kulinna.art/toolkit/updates/)
 
@@ -10,8 +10,9 @@ Das Toolkit gibt es als eigenständige HTML-Datei und als Windows-x64-Setup. [Im
 - `Strg+F` öffnet die Dateinamensuche auf Übersichtsseiten. In Code markiert die Auswahl auch einzelne Zeilen deutlich.
 - Beim schnellen Schließen bleiben verworfene Änderungen im Papierkorb wiederherstellbar. `Strg+W` gefolgt von `Strg+S` speichert und schließt.
 - Vorlagen zeigen beim Überfahren oder Tastaturfokus eine Vorschau. References öffnet direkt die Quellenverwaltung. Rechnungen zeigen kopierbare Firmendaten und tragen beim PDF-Export das Rechnungslogo und kulinna.art.
-- Windows startet zuerst Documents mit dem Kulinna-Toolkit-Logo. Die beim Programmstart geöffneten und wiederhergestellten Dokumente erscheinen danach in eigenen Editorfenstern. Windows gruppiert Fenster nach Editor. Ein Dokument kann in ein zweites Fenster derselben App verschoben werden. Die Dokumentleiste zeigt die App-Logos. Dokumente anderer Apps zeigen ihren Namen beim Überfahren oder Tastaturfokus. „Offene Docs“ listet geöffnete Dateien aller Fenster.
-- Documents und die App-Übersichten zeigen eine Vorschau mit kleinem Dateisymbol, wenn der Inhalt lesbar ist. Für Formate ohne lesbare Vorschau erscheint das Dateisymbol. Windows registriert ein eigenes Symbol pro Dateityp. Bei früheren Toolkit-Zuordnungen liest der Explorer die Dateiendung für das passende Symbol. Der Toolkit-Thumbnailhandler im Explorer ergänzt seine Inhaltsvorschauen unten rechts um das passende Dateisymbol.
+- Windows startet das Toolkit zuerst mit einem eigenen Documents-Fenster. Die geöffneten und wiederhergestellten Dokumente erscheinen danach in eigenen Editorfenstern. Windows gruppiert Fenster nach Editor. Ein Dokument kann in ein zweites Fenster derselben App verschoben werden. Ein Rechtsklick startet eine App auch eigenständig mit eigener Fenstergruppe. Eigenständige Apps teilen sich mit dem Toolkit die gespeicherten Dateien, während offene Dokumente und Sitzungen separat bleiben.
+- Die Dokumentleiste zeigt die App-Logos. Kompakte Tabs zeigen ihren Namen und das Schließen-Symbol mit einer kurzen Animation und bleiben nach dem Überfahren eine Sekunde offen. „Offene Docs“ hält die gewählte Reihenfolge. Eine App-Schaltfläche öffnet per Doppelklick ihre Übersicht.
+- Documents und die App-Übersichten zeigen App-Icon, Dateinamen und Endung getrennt. Lesbare Inhalte lassen sich per Hover oder Tastaturfokus ansehen. Windows verwendet im Explorer je Dateityp das eigene Dateisymbol. Der Toolkit-Thumbnailhandler im Explorer ergänzt Inhaltsvorschauen unten rechts um das passende Dateisymbol.
 - Für bereits dem Toolkit zugeordnete Importformate kann Setup ein Symbol direkt für die Dateiendung hinterlegen. Bei einem späteren Wechsel der Standard-App prüft ein erneutes Setup diese Symbolzuordnung und räumt alte Toolkit-Einträge auf. Die gewählte Standard-App bleibt Sache von Windows.
 - Neue Dateien verwenden `.kcode`, `.kpdf`, `.kstd`, `.kpresent` und `.krech-archive`. Die bisherigen Endungen bleiben für das Öffnen vorhandener Projekte gültig. Normale PDF-Dateien behalten `.pdf`.
 - Die Windows-Version prüft die öffentlich angebotene Setup-Version über `/toolkit/updates/windows.json` und zeigt den manuellen Download mit kontrastreichem Banner an.

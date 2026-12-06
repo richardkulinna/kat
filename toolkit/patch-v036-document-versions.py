@@ -31,15 +31,16 @@ originalUnchanged:e.state.doc.eq(e.originalText),text:e.state.doc.toString(),sav
     patch('async function Pve(t){if(await AB,Q9e(t.name))',
           'async function Pve(t,{restoreId}={}){if(await AB,Q9e(t.name))')
     patch('let e=await oh(t);return eC(e),e}function ont(',
-          '''let e=await oh(t);
-if(restoreId){
-  const serial=Number(restoreId.replace("document-tab-",""));
-  if(Number.isSafeInteger(serial))ZS=Math.max(ZS,serial+1);
-}
-return eC(e,{restoreId}),e}function ont(''')
+          'let e=await oh(t);return eC(e,{restoreId}),e}function ont(')
     patch('project:r=null,open:i=!0,snapshot:o=null,profile:a=o?o.standard:Gn()',
           'project:r=null,open:i=!0,snapshot:o=null,restoreId,profile:a=o?o.standard:Gn()')
-    patch('w.id=o?.id??"document-tab-"+ZS++', 'w.id=o?.id??restoreId??"document-tab-"+ZS++')
+    patch('w.id=o?.id??"document-tab-"+ZS++', 'w.id=o?.id??restoreId??"document-tab-"+$e()')
+    patch('r={...t,id:e.restoreId??"document-tab-"+ZS++},i=Number(r.id.replace("document-tab-",""));Number.isSafeInteger(i)&&(ZS=Math.max(ZS,i+1));',
+          'r={...t,id:e.restoreId??"document-tab-"+$e()};')
+    patch(r'!/^document-tab-[1-9]\d*$/u.test(i.id)',
+          r'!/^document-tab-(?:[1-9]\d*|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/iu.test(i.id)')
+    patch('r.add(i.id),ZS=Math.max(ZS,Number(i.id.slice(13))+1);', 'r.add(i.id);')
+    patch('nt=null,bB=100,ZS=1,yB=0', 'nt=null,bB=100,yB=0')
     patch('async function Bke(t,{sourceId:e}={})', 'async function Bke(t,{sourceId:e,restoreId}={})')
     patch('BY({...r,sourceFilename:t.name});let i=r.project.pages.length',
           'BY({...r,sourceFilename:t.name},true,{restoreId});let i=r.project.pages.length')

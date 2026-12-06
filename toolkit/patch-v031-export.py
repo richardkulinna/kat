@@ -140,25 +140,4 @@ def apply(header, bundle):
     actions.setAttribute("role", "group");
     actions.setAttribute("aria-label", "Datei");
     actions.append(download, printAction(() => originalPdf(issue)));''')
-    patch('''    actions.append(action("Entwurf speichern", async () => { await saveLocal(entry.id); report("Entwurf gespeichert."); }),
-      action("Kopie herunterladen", () => {
-        const file = toolkitInvoiceDraftFile(titleFor(entry), form);
-        Jf(file, file.name);
-      }),
-      action("Vorschau (PDF)", async () => {
-        const total = toolkitValidateInvoice(form, toolkitInvoiceDate());
-        const pdf = await toolkitInvoicePdf("Rechnungsentwurf", toolkitInvoiceSections(form, {
-          date: toolkitInvoiceDate(), corrects: recordFor(form.correctsId)?.issue?.number,
-        }, total));''', '''    const download = action("Exportieren", () => toolkitExportDocument({title: titleFor(entry), formats: {
-      krech: {label: "Rechnungsentwurf", type: "application/json", write: () => toolkitInvoiceDraftFile(titleFor(entry), draftExportForm(form))},
-      pdf: {label: "Entwurf als PDF", type: "application/pdf", write: () => draftPdf(form)},
-      kwrite: {label: "Entwurf für Write", type: "application/json", write: () => draftWrite(form)},
-    }}));
-    download.prepend(kv("download"));
-    actions.setAttribute("role", "group");
-    actions.setAttribute("aria-label", "Datei");
-    actions.append(action("Entwurf speichern", async () => { await saveLocal(entry.id); report("Entwurf gespeichert."); }),
-      download, printAction(() => draftPdf(form)),
-      action("Vorschau (PDF)", async () => {
-        const pdf = await draftPdf(form);''')
     return header, bundle

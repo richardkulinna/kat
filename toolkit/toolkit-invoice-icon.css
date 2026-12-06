@@ -564,3 +564,163 @@ html[data-theme] :is(#invoice-workspace .toolkit-overview-feature,
 .invoice-editorial-paper-scroll[data-fit-page] .invoice-editorial-paper {
   width: min(100%, clamp(13rem, 38dvh, 33rem));
 }
+
+#invoice-editor:has(.invoice-draft-layout) { container: invoice-draft / inline-size; }
+.invoice-draft-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  grid-template-areas: "heading heading" "edit preview";
+  align-items: start;
+  gap: 1.1rem clamp(1.2rem, 3vw, 2.4rem);
+  margin-block-start: 1rem;
+}
+.invoice-draft-header {
+  grid-area: heading;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .55rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+  padding-block-end: .85rem;
+  border-block-end: 1px solid var(--studio-rule);
+}
+#invoice-editor .invoice-draft-header h2 { margin: 0; font-size: clamp(1.12rem, 2.2vw, 1.45rem); }
+.invoice-draft-body {
+  grid-area: edit;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
+  gap: 1.3rem;
+}
+.invoice-draft-details {
+  border: 1px solid var(--studio-rule);
+  border-radius: var(--toolkit-control-radius, .4rem);
+  background: var(--studio-sheet);
+}
+.invoice-draft-layout summary {
+  display: flex;
+  min-block-size: var(--toolkit-control-size, 2.2rem);
+  align-items: center;
+  gap: .5rem;
+  border-radius: var(--toolkit-control-radius, .4rem);
+  list-style: none;
+  cursor: pointer;
+}
+.invoice-draft-layout summary::-webkit-details-marker { display: none; }
+.invoice-draft-layout summary:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.invoice-draft-layout summary:hover { background: var(--studio-selected); }
+.invoice-draft-details > summary { padding: .5rem .65rem; }
+.invoice-draft-layout summary > [aria-hidden] { display: inline-flex; flex: none; }
+.invoice-draft-layout summary svg { inline-size: .95rem; block-size: .95rem; }
+.invoice-draft-layout .invoice-draft-chevron { margin-inline-start: auto; }
+.invoice-draft-layout details[open] > summary .invoice-draft-chevron { transform: rotate(180deg); }
+.invoice-draft-identities {
+  overflow: hidden;
+  color: var(--studio-ink);
+  font-size: .8rem;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.invoice-draft-relations-body {
+  display: grid;
+  gap: .72rem;
+  padding: .2rem .65rem .65rem;
+}
+.invoice-draft-relation {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .6rem;
+  padding: .55rem 0 0;
+  border-block-start: 1px solid var(--studio-rule);
+}
+.invoice-draft-relation > label:first-child, .invoice-draft-relation > .invoice-draft-override { grid-column: 1 / -1; }
+.invoice-draft-override > summary { width: fit-content; padding-inline: .35rem; font-size: .82rem; }
+.invoice-draft-override-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .6rem;
+  padding-block: .4rem;
+}
+.invoice-draft-line-head, .invoice-live-preview-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+.invoice-draft-layout :is(h3, output) { margin: 0; }
+.invoice-draft-layout h3 { font-size: .98rem; }
+.invoice-draft-layout .toolkit-invoice-lines { margin-block: .45rem .65rem; }
+.invoice-draft-layout label:not(.kit-setting-inline) > span { font-size: .78rem; font-weight: 580; }
+.invoice-draft-layout input[inputmode="decimal"], .invoice-draft-layout output { font-variant-numeric: tabular-nums; }
+.invoice-draft-layout .toolkit-invoice-line {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr) auto;
+  margin-inline: 0;
+  padding: .25rem .55rem .65rem;
+  border-color: var(--studio-rule);
+}
+.invoice-draft-layout .toolkit-invoice-line legend { padding-inline: .28rem; font-size: .8rem; }
+.invoice-draft-layout .toolkit-invoice-line > label:first-of-type { grid-column: 1 / -1; }
+.invoice-draft-layout .toolkit-invoice-line .invoice-icon-action { min-block-size: var(--toolkit-control-size, 2.2rem); }
+.invoice-draft-layout .toolkit-invoice-line :is(input, select) { min-inline-size: 0; }
+.invoice-draft-layout .kit-setting-inline { margin-block-start: .45rem; }
+.invoice-draft-layout .toolkit-invoice-fields {
+  margin-block: .55rem 0;
+  gap: .65rem;
+}
+.invoice-draft-layout fieldset.toolkit-invoice-fields {
+  margin-inline: 0;
+  border: 0;
+  padding: 0;
+}
+.invoice-draft-layout .invoice-delivery-hint {
+  margin-block: .65rem 0;
+  font-size: .85rem;
+}
+.invoice-draft-layout .invoice-delivery-hint:empty { display: none; }
+.invoice-live-preview {
+  grid-area: preview;
+  display: grid;
+  align-self: start;
+  min-inline-size: 0;
+  gap: .4rem;
+  position: sticky;
+  inset-block-start: .55rem;
+}
+.invoice-live-pages {
+  display: grid;
+  gap: .8rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  max-block-size: min(74vh, 58rem);
+  padding: .75rem;
+  background: color-mix(in srgb, var(--studio-sheet) 87%, var(--studio-ink));
+  border-radius: var(--toolkit-control-radius, .4rem);
+  scrollbar-width: thin;
+}
+.invoice-live-paper {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: min(35rem, calc((min(74vh, 58rem) - 1.5rem) * .70707));
+  block-size: auto;
+  aspect-ratio: 595.28 / 841.89;
+  margin-inline: auto;
+  background: #fff;
+  box-shadow: 0 .1rem .42rem #0f172840;
+}
+.invoice-live-feedback { margin: 0; font-size: .82rem; color: var(--studio-ink); }
+.invoice-live-feedback:empty { display: none; }
+@container invoice-draft (max-width: 46rem) {
+  .invoice-draft-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "heading" "preview" "edit"; }
+  .invoice-live-preview { position: static; }
+  .invoice-live-pages { max-block-size: 47vh; }
+  .invoice-live-paper { max-inline-size: min(100%, 22rem, 29vh); }
+}
+@container invoice-draft (max-width: 27rem) {
+  .invoice-draft-layout .toolkit-invoice-line { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .invoice-draft-layout .toolkit-invoice-line .invoice-icon-action { justify-self: end; grid-column: 2; }
+  .invoice-draft-relation, .invoice-draft-override-fields { grid-template-columns: minmax(0, 1fr); }
+  .invoice-draft-layout .toolkit-inline-actions { gap: .4rem; }
+  .invoice-draft-layout .toolkit-inline-actions button { min-block-size: 2.35rem; }
+}

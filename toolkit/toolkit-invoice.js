@@ -1200,7 +1200,6 @@ function createToolkitInvoiceApp() {
     head.after(bar);
     areaPanels.get("invoices").append(dashboard, ...(features ? [features] : []), editor);
     root.querySelector("#invoice-home")?.setAttribute("hidden", "");
-    overviewActions?.querySelector("#invoice-new")?.replaceChildren(kv("plus"), "Neue Rechnung");
     root.querySelector("#invoice-template-toggle")?.setAttribute("hidden", "");
   }
 
@@ -2462,11 +2461,122 @@ function createToolkitInvoiceApp() {
       actions, Po("h3", "Zahlungsverlauf"), payments);
   }
 
+  function draftPreviewSections(form) {
+    let total;
+    try { total = toolkitInvoiceTotals(form); } catch {}
+    const original = recordFor(form.correctsId)?.issue;
+    const details = {date: toolkitInvoiceDate(), corrects: original?.number, correctsDate: original?.date};
+    if (form.delivery === "xrechnung") Object.assign(details, {xrechnung: true, number: "wird beim Ausstellen vergeben"});
+    const previewForm = toolkitIsInvoiceDate(form.due) ? form : {...form, due: ""};
+    const sections = toolkitInvoiceSections(previewForm, details, total ?? {lines: [], groups: [], net: 0, gross: 0});
+    if (total) return sections;
+
+    const rows = form.items.map((item, index) => {
+      let net = "–";
+      try { net = toolkitInvoiceMoney(toolkitInvoiceTotals({...form, items: [item]}).net); } catch {}
+      const price = toolkitInvoiceUnits(item.price);
+      return {position: String(index + 1), description: item.description || "–", quantity: item.quantity || "–", unit: item.unit,
+        price: Number.isFinite(price) ? toolkitInvoiceMoney(price) : item.price || "–", rate: item.rate + " %", net};
+    });
+    const blocks = sections.content.blocks;
+    blocks.services = rows.map(row => row.position + ". " + row.description + "\n" +
+      row.quantity + " " + row.unit + " × " + row.price + " netto = " + row.net + (form.smallBusiness ? "" : " · " + row.rate + " USt."));
+    blocks.totals = ["Netto: –", ...(form.smallBusiness ? ["Steuerbefreiung für Kleinunternehmer gemäß § 19 UStG."] : []), "Gesamt: –"];
+    sections.splice(0, sections.length, ...sections.layout.order.filter(key => blocks[key].length)
+      .map(key => [toolkitInvoiceBlockTitles[key], ...blocks[key]]));
+    Object.assign(sections.content, {rows, gross: "–"});
+    return sections;
+  }
+
+  function draftPreview(entry) {
+    const pane = Po("aside", "", "invoice-live-preview");
+    pane.setAttribute("aria-labelledby", "invoice-live-preview-title");
+    const head = Po("header", "", "invoice-live-preview-head");
+    const heading = Po("h3", "Rechnungsvorschau");
+    heading.id = "invoice-live-preview-title";
+    const pages = Po("div", "", "invoice-live-pages");
+    const feedback = Po("p", "", "invoice-live-feedback");
+    feedback.setAttribute("role", "status");
+    let committedPdf;
+    let committedTitle;
+    const enlarge = iconAction("", "expand", () => toolkitPreview({workspace: "pdf", filename: "Rechnungsentwurf.pdf",
+      title: committedTitle, blob: committedPdf}));
+    enlarge.setAttribute("aria-label", "PDF-Vorschau vergrößern");
+    enlarge.title = "PDF-Vorschau vergrößern";
+    enlarge.disabled = true;
+    head.append(heading, enlarge);
+    const initialPaper = Po("div", "", "invoice-live-paper");
+    initialPaper.setAttribute("aria-hidden", "true");
+    pages.append(initialPaper);
+    pane.append(head, feedback, pages);
+
+    let timer;
+    let revision = 0;
+    let reader;
+    let rendering = false;
+    async function paint() {
+      clearTimeout(timer);
+      timer = undefined;
+      if (rendering || !pane.isConnected) return;
+      rendering = true;
+      const version = revision;
+      try {
+        const form = draftExportForm(entry.form);
+        const documentTitle = form.delivery === "xrechnung" ? "XRechnung · Lesefassung" : "Rechnungsentwurf";
+        const sections = draftPreviewSections(form);
+        let pdf;
+        let message = "";
+        try { pdf = await toolkitInvoicePdf(documentTitle, sections); }
+        catch (error) {
+          if (!sections.layout.editorial) throw error;
+          message = (error.message ?? "Die Vorlage kann gerade nicht dargestellt werden.") + " Die Vorschau zeigt das Standardlayout.";
+          const {logo, logoMode} = sections.layout;
+          sections.layout = toolkitInvoiceLayout({logo, logoMode});
+          pdf = await toolkitInvoicePdf(documentTitle, sections);
+        }
+        if (version !== revision || !pane.isConnected) return;
+        reader = new Tc();
+        const count = await reader.open(pdf);
+        const next = [];
+        for (let index = 1; index <= count; index++) {
+          if (version !== revision || !pane.isConnected) return;
+          const canvas = await reader.renderRegion(index, {x: 0, y: 0, w: 1, h: 1}, 1000);
+          canvas.className = "invoice-live-paper";
+          canvas.setAttribute("role", "img");
+          canvas.setAttribute("aria-label", "Rechnungsvorschau · Seite " + index + " von " + count);
+          next.push(canvas);
+        }
+        if (version === revision && pane.isConnected && next.length) {
+          pages.replaceChildren(...next);
+          committedPdf = pdf;
+          committedTitle = documentTitle;
+          enlarge.disabled = false;
+          feedback.textContent = message;
+        }
+      } catch (error) {
+        if (version === revision && pane.isConnected) feedback.textContent = error.message || "Die Rechnungsvorschau konnte nicht geladen werden.";
+      } finally {
+        reader?.close();
+        reader = undefined;
+        rendering = false;
+        if (version !== revision && pane.isConnected && timer === undefined) timer = setTimeout(paint, 140);
+      }
+    }
+    function schedule() {
+      revision++;
+      clearTimeout(timer);
+      timer = setTimeout(paint, committedPdf ? 140 : 0);
+    }
+    return {pane, schedule};
+  }
+
   function renderDraft(entry) {
     const form = entry.form;
     const fields = Po("div", "", "toolkit-invoice-fields");
+    const edits = new Map();
+    const preview = draftPreview(entry);
     const deliveryFields = Po("fieldset", "", "toolkit-invoice-fields");
-    deliveryFields.append(Po("legend", "Rechnungsformat und Versand"));
+    deliveryFields.setAttribute("aria-labelledby", "invoice-draft-delivery-title");
     const deliveryHint = Po("p", "", "invoice-delivery-hint");
     deliveryHint.setAttribute("role", "status");
     const customers = new Map(register.records.filter(item => item.form.recipientName && item.form.recipientAddress)
@@ -2496,10 +2606,12 @@ function createToolkitInvoiceApp() {
       consent.hidden = form.delivery !== "electronic";
       const message = toolkitInvoiceDeliveryMessage(form, gross, today);
       if (deliveryHint.textContent !== message) deliveryHint.textContent = message;
+      preview.schedule();
     }
     function change() {
       entry.dirty = true;
       entry.revision++;
+      relations.populateIdentities();
       refreshTotals();
       notify();
     }
@@ -2512,20 +2624,26 @@ function createToolkitInvoiceApp() {
       if (toolkitInvoiceDraftExamples[key]) input.placeholder = toolkitInvoiceDraftExamples[key];
       label.append(Po("span", name), input);
       input.dataset.invoiceField = key;
+      edits.set(key, {label, input});
       if (key === "recipientName") input.setAttribute("list", choices.id);
-      input.addEventListener("input", () => { form[key] = input.value; change(); });
+      input.addEventListener("input", () => {
+        form[key] = input.value;
+        if (key === "iban" && form.links?.bank) form.links.bank.iban = input.value.replace(/\s/gu, "").toUpperCase();
+        change();
+      });
       input.addEventListener("change", () => {
         if (key !== "recipientName" || form.links?.customer || form.recipientAddress || !customers.has(input.value)) return;
         form.recipientAddress = customers.get(input.value);
-        fields.querySelector('[data-invoice-field="recipientAddress"]').value = form.recipientAddress;
+        edits.get("recipientAddress").input.value = form.recipientAddress;
         change();
       });
-      fields.append(label);
+      if (key === "service" || key === "due") fields.append(label);
     }
     function selectDeliveryField(key, label, options) {
       const field = Po("label");
       const select = Po("select");
       select.dataset.invoiceField = key;
+      edits.set(key, {field, input: select});
       for (const [value, text] of options) select.append(new Option(text, value));
       select.value = form[key] ?? "";
       select.addEventListener("change", () => { form[key] = select.value; change(); });
@@ -2589,12 +2707,18 @@ function createToolkitInvoiceApp() {
           label.append(input);
           row.append(label);
         }
-        if (form.items.length > 1) row.append(action("Entfernen", () => {
-          form.items.splice(index, 1);
-          renderLines();
-          change();
-          (items.children[Math.min(index, form.items.length - 1)]?.querySelector("input")).focus();
-        }));
+        row.dataset.invoiceDraftLine = String(index + 1);
+        if (form.items.length > 1) {
+          const remove = iconAction("", "trash-2", () => {
+            form.items.splice(index, 1);
+            renderLines();
+            change();
+            items.children[Math.min(index, form.items.length - 1)]?.querySelector("input").focus();
+          });
+          remove.setAttribute("aria-label", "Position " + (index + 1) + " entfernen");
+          remove.title = "Position entfernen";
+          row.append(remove);
+        }
         return row;
       }));
     }
@@ -2608,7 +2732,7 @@ function createToolkitInvoiceApp() {
       change();
     });
     tax.append(smallBusiness, Po("span", "Kleinunternehmerregelung nach § 19 UStG anwenden"));
-    const add = action("Position hinzufügen", () => {
+    const add = iconAction("Position hinzufügen", "plus", () => {
       if (form.items.length >= 50) throw new Error("Je Rechnung sind bis zu 50 Positionen möglich.");
       form.items.push(toolkitInvoiceEmptyRow());
       renderLines();
@@ -2616,23 +2740,59 @@ function createToolkitInvoiceApp() {
       items.lastElementChild.querySelector("input").focus();
     });
     const actions = Po("div", "", "toolkit-inline-actions");
-    actions.append(action("Entwurf speichern", async () => { await saveLocal(entry.id); report("Entwurf gespeichert."); }),
-      action("Kopie herunterladen", () => {
-        const file = toolkitInvoiceDraftFile(titleFor(entry), form);
-        Jf(file, file.name);
-      }),
-      action("Vorschau (PDF)", async () => {
-        const total = toolkitValidateInvoice(form, toolkitInvoiceDate());
-        const pdf = await toolkitInvoicePdf("Rechnungsentwurf", toolkitInvoiceSections(form, {
-          date: toolkitInvoiceDate(), corrects: recordFor(form.correctsId)?.issue?.number,
-        }, total));
-        return toolkitPreview({workspace: "pdf", filename: "Rechnungsentwurf.pdf", title: "Rechnungsentwurf", blob: pdf});
-      }),
-      action("Rechnung ausstellen", () => issue(entry), "primary"));
+    actions.setAttribute("role", "group");
+    actions.setAttribute("aria-label", "Datei");
+    actions.append(iconAction("Entwurf speichern", "save", async () => { await saveLocal(entry.id); report("Entwurf gespeichert."); }),
+      iconAction("Exportieren", "download", () => toolkitExportDocument({title: titleFor(entry), formats: {
+        krech: {label: "Rechnungsentwurf", type: "application/json", write: () => toolkitInvoiceDraftFile(titleFor(entry), draftExportForm(form))},
+        pdf: {label: "Entwurf als PDF", type: "application/pdf", write: () => draftPdf(form)},
+        kwrite: {label: "Entwurf für Write", type: "application/json", write: () => draftWrite(form)},
+      }})),
+      iconAction("Drucken", "printer", () => toolkitRunPrint(async () => toolkitPrintPdf(await draftPdf(form)))),
+      iconAction("Rechnung ausstellen", "receipt-text", () => issue(entry), "primary"));
     function draftRelations() {
-      const group = Po("fieldset", "", "toolkit-invoice-fields invoice-draft-relations");
-      group.append(Po("legend", "Stammdaten übernehmen"));
+      const drawer = Po("details", "", "invoice-draft-details invoice-draft-relations");
+      const summary = Po("summary");
+      const identities = Po("span", "", "invoice-draft-identities");
+      summary.append(kv("contact-round"), Po("strong", "Stammdaten"), identities, kv("chevron-down", "invoice-draft-chevron"));
+      const group = Po("div", "", "invoice-draft-relations-body");
+      drawer.append(summary, group);
+      drawer.addEventListener("keydown", event => {
+        if (event.key !== "Escape" || event.defaultPrevented) return;
+        const target = event.target.closest("details[open]");
+        if (target && drawer.contains(target)) {
+          event.preventDefault();
+          event.stopPropagation();
+          target.open = false;
+          target.querySelector("summary").focus();
+        }
+      });
       const controls = new Map();
+      const relationEditors = new Map();
+      const captions = new Map([
+        ["company", "Unternehmen"], ["customer", "Kunde"], ["project", "Projekt"],
+        ["bank", "Bankverbindung"], ["template", "Rechnungsvorlage"],
+      ]);
+      const basicFields = {
+        company: ["issuerName", "issuerAddress", "taxNumber"], customer: ["recipientName", "recipientAddress"], bank: ["iban"],
+      };
+      const draftKeys = {
+        company: ["name", "legalForm", ...toolkitInvoiceAddressFields.map(([key]) => key), "countryCode", "taxNumber", "vatId", "owner",
+          "registry", "contactName", "email", "phone", "endpointId", "endpointScheme", "sellerIdentifier", "registrationId"],
+        customer: ["name", ...toolkitInvoiceAddressFields.map(([key]) => key), "countryCode", "customerNumber", "vatId", "reference",
+          "buyerReference", "endpointId", "endpointScheme"],
+        project: ["name", "code"], bank: ["holder", "bic"],
+      };
+      function populateIdentities() {
+        const names = {
+          company: form.issuerName, customer: form.recipientName, project: form.links?.project?.name,
+          bank: form.links?.bank?.name || (form.iban ? "IBAN eingetragen" : ""),
+          template: form.links?.template?.name,
+        };
+        const chosen = [...captions].flatMap(([relation, caption]) => names[relation] ? [caption + " · " + names[relation]] : []);
+        identities.textContent = chosen.length ? chosen.join(" / ") : "Stammdaten auswählen oder eingeben";
+        identities.title = chosen.join("\n");
+      }
       function populate() {
         for (const [relation, select] of controls) {
           const linked = form.links?.[relation];
@@ -2649,12 +2809,67 @@ function createToolkitInvoiceApp() {
           }
           for (const record of records) select.append(new Option(selectedName(kind, record), record.id));
           select.value = linked?.id ?? "";
+          renderSnapshot(relation, linked);
         }
+        populateIdentities();
       }
       function assign(values) {
         for (const [key, value] of Object.entries(values)) {
           form[key] = value;
-          editor.querySelector('[data-invoice-field="' + key + '"]').value = value;
+          edits.get(key).input.value = value;
+        }
+      }
+      function renderSnapshot(relation, linked) {
+        const controls = relationEditors.get(relation);
+        const editorFields = controls.lastElementChild;
+        editorFields.replaceChildren();
+        controls.hidden = !linked;
+        if (!linked) return;
+        const layout = relation === "template" ? toolkitInvoiceLayout(linked.layout) : null;
+        const fields = layout ? [["accent", "Akzentfarbe", "", 7, "color"],
+          ...(!layout.editorial ? [
+            ["density", "Satzdichte", "", 8, [["normal", "Normal"], ["compact", "Kompakt"]]],
+            ["heading", "Titelausrichtung", "", 5, [["left", "Links"], ["right", "Rechts"]]],
+          ] : [])] : draftKeys[relation].map(key => toolkitInvoiceMasterFields[toolkitInvoiceRelations[relation]].find(field => field[0] === key));
+        for (const [key, name, example, limit, type] of fields) {
+          const label = Po("label");
+          const input = Po(Array.isArray(type) ? "select" : "input");
+          if (Array.isArray(type)) {
+            for (const [value, text] of type) input.append(new Option(text, value));
+          } else {
+            input.type = type ?? "text";
+            input.maxLength = limit;
+            input.placeholder = example;
+          }
+          input.value = (layout ?? linked)[key] || "";
+          input.dataset.invoiceDraftOverride = relation + "." + key;
+          input.addEventListener("input", () => {
+            if (layout) linked.layout = {...linked.layout, [key]: input.value};
+            else linked[key] = input.value;
+            if (key === "contactName") linked.contact = input.value;
+            if (key === "name" || key === "legalForm") {
+              if (relation === "company") assign({issuerName: toolkitInvoiceJoinName(linked)});
+              if (relation === "customer") assign({recipientName: linked.name});
+            }
+            if (key === "country") linked.countryCode = toolkitInvoiceCountryCode(linked.country);
+            if (key === "countryCode") {
+              const code = linked.countryCode.toUpperCase();
+              if (toolkitInvoiceCountries.has(code)) {
+                linked.countryCode = code;
+                linked.country = toolkitInvoiceGermanCountries.of(code);
+                editorFields.querySelector('[data-invoice-draft-override="' + relation + '.country"]').value = linked.country;
+              }
+            }
+            if (key === "country") editorFields.querySelector('[data-invoice-draft-override="' + relation + '.countryCode"]').value = linked.countryCode;
+            if (key === "countryCode" || toolkitInvoiceAddressFields.some(([addressKey]) => addressKey === key)) {
+              const address = {...linked, countryCode: toolkitInvoiceCountries.has(linked.countryCode) ? linked.countryCode : ""};
+              assign({[relation === "company" ? "issuerAddress" : "recipientAddress"]: toolkitInvoiceAddress(address)});
+            }
+            if (relation === "company" && (key === "vatId" || key === "taxNumber")) assign({taxNumber: linked.vatId || linked.taxNumber});
+            change();
+          });
+          label.append(Po("span", name), input);
+          editorFields.append(label);
         }
       }
       function customerDetails(customer) {
@@ -2707,24 +2922,45 @@ function createToolkitInvoiceApp() {
         populate();
         change();
       }
-      for (const [relation, caption] of [
-        ["customer", "Kunde"], ["project", "Projekt"], ["company", "Unternehmen"],
-        ["bank", "Bankverbindung"], ["template", "Rechnungsvorlage"],
-      ]) {
+      for (const [relation, caption] of captions) {
+        const slot = Po("div", "", "invoice-draft-relation");
         const label = Po("label");
         const select = Po("select");
         select.dataset.invoiceRelation = relation;
         select.addEventListener("change", () => choose(relation, select));
         controls.set(relation, select);
         label.append(Po("span", caption), select);
-        group.append(label);
+        slot.append(label);
+        for (const key of basicFields[relation] ?? []) slot.append(edits.get(key).label);
+        const override = Po("details", "", "invoice-draft-override");
+        const toggle = Po("summary");
+        toggle.append(kv("pencil"), Po("span", relation === "template" ? "Vorlage für diese Rechnung anpassen" : "Weitere Angaben für diese Rechnung"),
+          kv("chevron-down", "invoice-draft-chevron"));
+        override.append(toggle, Po("div", "", "invoice-draft-override-fields"));
+        relationEditors.set(relation, override);
+        slot.append(override);
+        group.append(slot);
       }
       populate();
-      return group;
+      return {drawer, populateIdentities};
     }
 
-    editor.append(Po("h2", form.correctsId ? "Rechnungsberichtigung" : "Rechnungsentwurf"), draftRelations(), fields, choices, tax,
-      Po("h3", "Positionen"), items, add, totals, deliveryFields, deliveryHint, actions);
+    const relations = draftRelations();
+    const layout = Po("div", "", "invoice-draft-layout");
+    const header = Po("header", "", "invoice-draft-header");
+    header.append(Po("h2", form.correctsId ? "Rechnungsberichtigung" : "Rechnungsentwurf"), actions);
+    const body = Po("div", "", "invoice-draft-body");
+    const lineHead = Po("header", "", "invoice-draft-line-head");
+    lineHead.append(Po("h3", "Positionen"), add);
+    const lineSection = Po("section", "", "invoice-draft-positions");
+    lineSection.append(lineHead, items, totals, tax);
+    const delivery = Po("section", "", "invoice-draft-delivery");
+    const deliveryTitle = Po("h3", "Leistung und Versand");
+    deliveryTitle.id = "invoice-draft-delivery-title";
+    delivery.append(deliveryTitle, fields, deliveryFields, deliveryHint);
+    body.append(relations.drawer, lineSection, delivery, choices);
+    layout.append(header, body, preview.pane);
+    editor.append(layout);
     renderLines();
     refreshTotals();
   }

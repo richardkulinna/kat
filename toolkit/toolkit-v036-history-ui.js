@@ -124,6 +124,26 @@ async function toolkitVersionPreview(file, workspace) {
     } catch { return {entries: [], limited: true}; }
     finally { reader.close(); }
   }
+  if (workspace === "text") {
+    try {
+      const {text} = await oh(file);
+      if (!/\.(?:kcode|kulinnacode)$/iu.test(file.name)) return toolkitVersionContent(text, workspace);
+      const project = JSON.parse(text);
+      if (project?.type !== "kulinna-code" || !Array.isArray(project.files)) return toolkitVersionContent(text, workspace);
+      const entries = [];
+      let limited = false;
+      for (const item of project.files) {
+        const remaining = 4000 - entries.length;
+        if (!remaining) { limited = true; break; }
+        const path = String(item.path ?? "Datei").slice(0, 300);
+        const decoded = await oh(new File([dTt(item.data)], path));
+        const preview = toolkitVersionContent(decoded.text, workspace);
+        limited ||= preview.limited || preview.entries.length > remaining;
+        for (const line of preview.entries.slice(0, remaining)) entries.push({key: `${path}\0${line.key}`, text: `${path} · ${line.text}`});
+      }
+      return {entries, limited};
+    } catch { return {entries: [], limited: true}; }
+  }
   const source = await file.text();
   if (source.trimStart().startsWith("{") || source.trimStart().startsWith("[")) {
     try { return toolkitVersionContent(JSON.parse(source), workspace); } catch {}

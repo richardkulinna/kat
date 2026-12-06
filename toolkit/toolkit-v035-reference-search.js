@@ -159,7 +159,10 @@ function toolkitReferenceSearchAnchor(link, candidate) {
 }
 
 function toolkitReferenceSearchCurrent(request) {
-  if (Ah()?.id !== request.source.id || _n(request.source.id) !== request.saved || toolkitReferenceSearchFingerprint() !== request.fingerprint) {
+  const saved = _n(request.source.id);
+  // An autosave of the exact source the user searched for does not invalidate its results.
+  const unchanged = saved === request.saved || saved && JSON.stringify(_s(saved)) === request.autosaveFingerprint;
+  if (Ah()?.id !== request.source.id || !unchanged || toolkitReferenceSearchFingerprint() !== request.fingerprint) {
     toolkitReferenceSearchResultsClear();
     toolkitReferenceSearchStatus("Die Quelle wurde geändert. Starte die Suche mit den aktuellen Angaben erneut.");
     return false;
@@ -170,6 +173,7 @@ function toolkitReferenceSearchCurrent(request) {
 async function toolkitReferenceSearchApply(request, candidate) {
   if (!toolkitReferenceSearchCurrent(request)) return;
   const current = toolkitReferenceSearchSource();
+  const isNew = !_n(current.id);
   const detailsChanged = el;
   const draftOnly = request.kind !== "ai" && !!li;
   const merged = _s({...current, csl: {...current.csl, ...candidate.csl}});
@@ -196,7 +200,7 @@ async function toolkitReferenceSearchApply(request, candidate) {
   $l();
   toolkitReferenceSearchResultsClear();
   const state = toolkitReferenceSearchState;
-  state.undo = {before: current, written: merged, isNew: !request.saved, detailsChanged, draftOnly, kind: request.kind};
+  state.undo = {before: current, written: merged, isNew, detailsChanged, draftOnly, kind: request.kind};
   const link = Ne("refs-research-original");
   link.hidden = !candidate.url;
   if (candidate.url) toolkitReferenceSearchAnchor(link, candidate);
@@ -261,7 +265,8 @@ async function toolkitReferenceSearchRun(kind, source, timeout, work) {
     return;
   }
   const controller = new AbortController();
-  const request = {kind, source, controller, saved: _n(source.id), fingerprint: toolkitReferenceSearchFingerprint()};
+  const autosaveFingerprint = JSON.stringify(_s({...source, notes: Ne("refs-notes-text").value}));
+  const request = {kind, source, controller, saved: _n(source.id), fingerprint: toolkitReferenceSearchFingerprint(), autosaveFingerprint};
   state.request = request;
   toolkitReferenceSearchResultsClear();
   toolkitReferenceSearchControls();

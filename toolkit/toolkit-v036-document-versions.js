@@ -60,6 +60,13 @@ async function toolkitDocumentVersionFile(snapshot) {
   const {workspace, data, title} = snapshot;
   if (data instanceof Blob) return data.name ? data :
     new File([data], P8(title, toolkitHomeExtensions[workspace] || "json"), {type: data.type});
+  if (workspace === "text" && typeof data?.text === "string") {
+    const name = data.filename || (data.named || /\.[^.]+$/u.test(data.name ?? "") ? data.name : P8(title, "txt"));
+    const bytes = data.originalUnchanged && data.bytes ? data.bytes :
+      Fqe(data.text, data.format ?? Ufe, data.lineEnding ?? "\n");
+    const type = /\.m(?:d|arkdown)$/iu.test(name) ? "text/markdown" : "text/plain";
+    return new File([bytes], name || P8(title, "txt"), {type});
+  }
   if (workspace === "invoice" && data?.form) return toolkitInvoiceDraftFile(title, data.form, {
     id: snapshot.originalId, baseVersion: data.baseVersion,
   });
@@ -85,8 +92,8 @@ async function toolkitDocumentVersionFingerprint(snapshot) {
       break;
     case "text":
       if (typeof data?.text === "string") {
-        const {name, text, mode, project, standard, sources, bookmarks} = data;
-        value = {name, text, mode, project, standard, sources, bookmarks};
+        const {name, filename, text, mode, project, standard, sources, bookmarks, format, lineEnding} = data;
+        value = {name, filename, text, mode, project, standard, sources, bookmarks, format, lineEnding};
       }
       break;
     case "data":
@@ -203,6 +210,9 @@ function toolkitDocumentVersionReference(id) {
   const active = typeof Ah === "function" ? Ah() : null;
   if (active?.id !== id) return typeof _n === "function" ? _n(id) : null;
   const source = el || li ? qZ() : active;
+  if (source !== active && active.csl.author && Ne("refs-form").elements.namedItem("authors").value === Otn(active)) {
+    source.csl.author = active.csl.author;
+  }
   return {...source, notes: Nu ? document.getElementById("refs-notes-text").value : source.notes};
 }
 
@@ -338,6 +348,10 @@ const toolkitDocumentVersions = (() => {
     if (!record?.dirty || !toolkitDocumentVersionAreas.has(workspace)) return false;
     const entry = entries.get(toolkitDocumentVersionKey(workspace, id));
     return Boolean(entry?.saved && same(record, entry.saved));
+  }
+
+  function hasUnsaved(workspace) {
+    return Ls[workspace]?.documents().some(record => record.dirty && !isSaved(workspace, record.id, record)) ?? false;
   }
 
   function failure(entry, error) {
@@ -606,5 +620,5 @@ const toolkitDocumentVersions = (() => {
   });
 
   return {ready, settings: () => ({...settings}), configure, supports, list, current, read, restore,
-    observe, referenceChanged, flush, cancel, closed, resume, canAutoClose, isSaved};
+    observe, referenceChanged, flush, cancel, closed, resume, canAutoClose, isSaved, hasUnsaved};
 })();

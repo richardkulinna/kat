@@ -13,6 +13,7 @@ import sys
 import tempfile
 from zipfile import ZipFile
 
+from authenticode import configured_signer, signing_arguments
 from package import (
     BASE_HOST_SHA256, BASE_SETUP_SHA256, HOST_NAME, PeImage, ZIP_RESOURCE_ROW,
     load_file_icons, rebuild_portable, sha, write_assets,
@@ -143,7 +144,7 @@ def build_explorer_icon_handler(zig, working, formats, legacy_kinds):
     subprocess.run([*command, "cc", "-target", "x86_64-windows-gnu", "-shared", "-Oz", "-Wall", "-Wextra",
                     "-Werror", "-Wno-dll-attribute-on-redeclaration", "-s", "-I", str(working),
                     str(HERE / "ExplorerFileIcon.c"), "-luuid", "-o", str(output)], check=True)
-    return output.read_bytes()
+    return output
 
 
 def include_installer_files(source, file_icons):
@@ -164,7 +165,9 @@ def main():
     parser.add_argument("--dotnet", default="dotnet")
     parser.add_argument("--cache", type=Path)
     parser.add_argument("--zig", help="Path to Zig executable (defaults to the ziglang Python module)")
+    signing_arguments(parser)
     args = parser.parse_args()
+    signer = configured_signer(args, parser)
 
     html = args.html.read_bytes()
     match = re.search(rb'<meta name="kulinna-version" content="(\d+\.\d+\.\d+)">', html[:8192])
@@ -212,12 +215,16 @@ def main():
         host = working / "bin" / HOST_NAME
         host.parent.mkdir()
         build(args.dotnet, compiler, host_source, references, host, version, host=True)
+        if signer:
+            signer.sign(host, icon_handler)
         portable = rebuild_portable(base_portable, html, version, host.read_bytes(),
                                     (HERE / "invoice.ico").read_bytes(), file_icons=file_icons,
-                                    explorer_icon_handler=icon_handler)
+                                    explorer_icon_handler=icon_handler.read_bytes())
         (setup_source / "Kulinna.Portable.zip").write_bytes(portable)
         setup = working / "bin" / "Kulinna-Toolkit-Setup.exe"
         build(args.dotnet, compiler, setup_source, references, setup, version)
+        if signer:
+            signer.sign(setup)
         write_assets(args.dist, {
             f"Kulinna-Toolkit-{version}-Setup-win-x64.exe": setup.read_bytes(),
             f"Kulinna-Toolkit-{version}-Portable-win-x64.zip": portable,

@@ -21,11 +21,50 @@
 .toolkit-speech-document { color: var(--muted); margin: 5px 0 16px; overflow-wrap: anywhere }
 #toolkit-speech-language { width: 100%; margin: 4px 0 12px }
 .toolkit-speech-actions { flex-wrap: wrap }
-#toolkit-speech-pause[hidden], #toolkit-speech-progress[hidden] { display: none !important }
-#toolkit-speech-progress { width: 100%; margin-top: 12px }
+#toolkit-speech-cancel-export[hidden], #toolkit-speech-progress[hidden] { display: none !important }
 #toolkit-speech-status { margin-block: 8px; overflow-wrap: anywhere }
 #toolkit-speech-status:empty { margin: 0 }
-#toolkit-speech-status[data-error="true"] { font-weight: 600 }
+#toolkit-speech-status[data-error="true"], #toolkit-speech-player-status[data-error="true"] { font-weight: 600 }
 .toolkit-speech-credits { color: var(--muted); margin-top: 12px; font-size: .85rem }
 .toolkit-speech-credits p { margin: .4em 0; overflow-wrap: anywhere }
 .toolkit-speech-credits pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 12rem; overflow: auto }
+.toolkit-speech-player:not([hidden]) {
+  position: fixed;
+  z-index: 20;
+  inset-inline-end: max(12px, env(safe-area-inset-right));
+  inset-block-end: max(12px, env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 6px;
+  inline-size: min(350px, calc(100vw - 24px));
+  padding: 8px;
+  border: 1px solid var(--studio-rule);
+  border-radius: 12px;
+  background: var(--chrome);
+  color: var(--ink);
+  box-shadow: var(--studio-shadow, 0 6px 24px #0f172833);
+}
+.toolkit-speech-player-text {
+  min-inline-size: 0;
+  padding-inline-start: 4px;
+  font-size: .82rem;
+  line-height: 1.35;
+}
+.toolkit-speech-player-text strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#toolkit-speech-player-status { margin: 2px 0 0; color: var(--muted); overflow-wrap: anywhere }
+.toolkit-speech-player button {
+  inline-size: 36px;
+  block-size: 36px;
+  min-block-size: 36px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+.toolkit-speech-player button svg { inline-size: 14px; block-size: 14px }
+#toolkit-speech-progress { grid-column: 1 / -1; inline-size: 100%; block-size: 4px; accent-color: var(--studio-action) }

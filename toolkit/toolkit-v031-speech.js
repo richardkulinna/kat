@@ -6,6 +6,7 @@ const toolkitAdvancedRibbons = {
 };
 let toolkitAdvancedOpen;
 let toolkitSpeechMenuContext;
+let toolkitSpeechStart;
 
 function registerToolkitAdvancedPanel(area, panel) {
   toolkitAdvancedPanels.set(area, panel);
@@ -88,12 +89,41 @@ async function toolkitSpeechPlayBuffered(context, text, language, signal, onChun
   signal.throwIfAborted();
 }
 
+function toolkitSpeechResume(context, signal) {
+  signal.throwIfAborted();
+  return new Promise((resolve, reject) => {
+    const finish = error => {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", cancel);
+      if (error) reject(error);
+      else resolve();
+    };
+    const cancel = () => finish(signal.reason);
+    const timer = setTimeout(() => finish(new Error("Der Browser konnte die Audioausgabe nicht starten.")), 3000);
+    signal.addEventListener("abort", cancel, {once: true});
+    context.resume().then(() => finish(), finish);
+  });
+}
+
+async function toolkitSpeechRead(scope, signal, bookmark, limit = Infinity) {
+  const source = await toolkitSpeechContent(scope, signal, bookmark, limit);
+  signal.throwIfAborted();
+  const content = source.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/gu, " ").trim();
+  if (!content) throw new Error(scope.area === "pdf" ? "Dieses PDF enthält keinen vorlesbaren Text. Gescannte Seiten brauchen zuerst eine Texterkennung." :
+    scope.area === "references" && !scope.reference ? "Wähle zuerst eine Quelle aus." : "Dieses Dokument enthält keinen vorlesbaren Text.");
+  if (content.length > limit) throw toolkitSpeechLengthError();
+  return content;
+}
+
 function installToolkitSpeech() {
   const dialog = va("toolkit-advanced-dialog");
   const play = va("toolkit-speech-play");
+  const player = va("toolkit-speech-player");
+  const playerStatus = va("toolkit-speech-player-status");
   const stop = va("toolkit-speech-stop");
   const pause = va("toolkit-speech-pause");
   const download = va("toolkit-speech-download");
+  const cancelExport = va("toolkit-speech-cancel-export");
   const voice = va("toolkit-speech-language");
   const progress = va("toolkit-speech-progress");
   const status = va("toolkit-speech-status");
@@ -102,96 +132,120 @@ function installToolkitSpeech() {
   let scope = null;
   let returnFocus = null;
   let route = null;
-  let task = null;
+  let playback = null;
+  let exportTask = null;
+  let playerFocus = null;
 
-  function updateButtons() {
-    const playing = task?.mode === "play" && task.started;
-    play.disabled = download.disabled = !scope || Boolean(task);
-    stop.disabled = !task;
-    pause.disabled = !playing;
-    pause.hidden = !playing;
-    va("toolkit-speech-actions").setAttribute("aria-busy", String(Boolean(task && !playing)));
+  function updateExportButtons() {
+    play.disabled = !scope;
+    download.disabled = !scope || Boolean(exportTask);
+    cancelExport.hidden = !exportTask;
+    va("toolkit-speech-actions").setAttribute("aria-busy", String(Boolean(exportTask)));
   }
 
-  function setStatus(message, error = false) {
-    status.textContent = message;
-    status.dataset.error = String(error);
+  function setStatus(element, message, error = false) {
+    element.textContent = message;
+    element.dataset.error = String(error);
   }
 
-  function stopWork() {
-    const current = task;
-    task = null;
+  function setIcon(button, icon, label) {
+    button.innerHTML = _t(icon);
+    button.firstElementChild?.setAttribute("aria-hidden", "true");
+    button.setAttribute("aria-label", label);
+    button.title = label;
+  }
+
+  function stopPlayback() {
+    const current = playback;
+    playback = null;
     current?.controller.abort();
-    if (current?.context && current.context.state !== "closed") void current.context.close().catch(() => {});
+    if (current?.context && current.context.state !== "closed") {
+      void current.context.close().catch(() => {});
+    }
+    pause.disabled = true;
     progress.hidden = true;
-    pause.replaceChildren();
-    pause.insertAdjacentHTML("afterbegin", _t("pause"));
-    pause.setAttribute("aria-label", "Wiedergabe pausieren");
-    pause.title = pause.getAttribute("aria-label");
-    updateButtons();
+    setIcon(stop, "x", "Vorlesen schließen");
   }
 
-  async function run(mode, bookmark) {
-    if (task || !scope) return;
+  function hidePlayer() {
+    const focused = player.contains(document.activeElement);
+    stopPlayback();
+    player.hidden = true;
+    if (focused && playerFocus?.isConnected && playerFocus.getClientRects().length) playerFocus.focus({preventScroll: true});
+    playerFocus = null;
+  }
+
+  toolkitSpeechStart = async (documentScope, bookmark, focus) => {
+    stopPlayback();
+    playerFocus = focus;
+    player.hidden = false;
+    va("toolkit-speech-player-title").textContent = documentScope.title;
+    setIcon(pause, "pause", "Wiedergabe pausieren");
+    setIcon(stop, "square", "Vorlesen stoppen");
+    setStatus(playerStatus, "Vorlesen wird vorbereitet …");
+    const request = {controller: new AbortController(), started: false};
+    playback = request;
+    const {signal} = request.controller;
     const language = voice.value;
-    let context = null;
     try {
-      if (mode === "play") {
-        const Audio = globalThis.AudioContext ?? globalThis.webkitAudioContext;
-        context = new Audio();
-      }
-    } catch {
-      setStatus("Dieser Browser unterstützt die lokale Wiedergabe nicht.", true);
-      return;
-    }
-    const request = {scope, mode, context, controller: new AbortController(), started: false};
-    task = request;
-    updateButtons();
-    setStatus("Text wird gelesen …");
-    try {
-      // Resume during the originating click, before opening files or starting workers.
-      const resume = context?.resume();
-      const signal = request.controller.signal;
-      const limit = mode === "download" ? toolkitSpeechMaxCharacters : Infinity;
-      const extraction = toolkitSpeechContent(request.scope, signal, bookmark, limit);
-      const [source] = await Promise.all([extraction, resume]);
-      const content = source.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/gu, " ").trim();
-      signal.throwIfAborted();
-      if (!content) throw new Error(scope.area === "pdf" ? "Dieses PDF enthält keinen vorlesbaren Text. Gescannte Seiten brauchen zuerst eine Texterkennung." :
-        scope.area === "references" && !scope.reference ? "Wähle zuerst eine Quelle aus." : "Dieses Dokument enthält keinen vorlesbaren Text.");
-      if (content.length > limit) throw toolkitSpeechLengthError();
-      setStatus("Audio wird lokal erstellt …");
-      if (mode === "download") {
-        const mp3 = await toolkitSpeechSynthesize(content, language, signal, value => {
-          if (task === request) setStatus(`Audio wird lokal erstellt … ${Math.round(value * 100)} %`);
-        });
-        signal.throwIfAborted();
-        const filename = ri(new Blob([mp3], {type: "audio/mpeg"}), request.scope.title, "mp3", "audio/mpeg");
-        setStatus(`MP3 „${filename}“ an Downloads übergeben.`);
-      } else {
-        await toolkitSpeechPlayBuffered(context, content, language, signal, (value, total) => {
-          request.started = true;
-          progress.max = total;
-          progress.value = value - 1;
-          progress.hidden = false;
-          updateButtons();
-          setStatus(`Wiedergabe läuft. Abschnitt ${value} von ${total}.`);
-        });
-        setStatus("Wiedergabe beendet.");
-      }
+      const Audio = globalThis.AudioContext ?? globalThis.webkitAudioContext;
+      if (!Audio) throw new Error("Dieser Browser unterstützt die lokale Wiedergabe nicht.");
+      const context = new Audio();
+      request.context = context;
+      // Request audio access during the menu or ribbon click, before reading or buffering.
+      const [content] = await Promise.all([
+        toolkitSpeechRead(documentScope, signal, bookmark),
+        toolkitSpeechResume(context, signal),
+      ]);
+      await toolkitSpeechPlayBuffered(context, content, language, signal, (value, total) => {
+        request.started = true;
+        progress.max = total;
+        progress.value = value - 1;
+        progress.hidden = false;
+        pause.disabled = false;
+        if (context.state === "running") setStatus(playerStatus, `Wiedergabe läuft. Abschnitt ${value} von ${total}.`);
+      });
+      setStatus(playerStatus, "Wiedergabe beendet.");
     } catch (error) {
-      if (!request.controller.signal.aborted) setStatus(error.message || "Die Sprachausgabe ist gerade nicht verfügbar.", true);
+      if (!signal.aborted) setStatus(playerStatus, error.message || "Die Sprachausgabe ist gerade nicht verfügbar.", true);
     } finally {
-      if (task === request) stopWork();
+      if (playback === request) stopPlayback();
+    }
+  };
+
+  function stopExport() {
+    const current = exportTask;
+    exportTask = null;
+    current?.controller.abort();
+    updateExportButtons();
+  }
+
+  async function exportMp3() {
+    if (exportTask || !scope) return;
+    const request = {scope, language: voice.value, controller: new AbortController()};
+    exportTask = request;
+    const {signal} = request.controller;
+    updateExportButtons();
+    setStatus(status, "Audio wird lokal erstellt …");
+    try {
+      const content = await toolkitSpeechRead(request.scope, signal, null, toolkitSpeechMaxCharacters);
+      const mp3 = await toolkitSpeechSynthesize(content, request.language, signal, value => {
+        if (exportTask === request) setStatus(status, `Audio wird lokal erstellt … ${Math.round(value * 100)} %`);
+      });
+      signal.throwIfAborted();
+      const filename = ri(new Blob([mp3], {type: "audio/mpeg"}), request.scope.title, "mp3", "audio/mpeg");
+      setStatus(status, `MP3 „${filename}“ an Downloads übergeben.`);
+    } catch (error) {
+      if (!signal.aborted) setStatus(status, error.message || "Die Audioerstellung ist gerade nicht verfügbar.", true);
+    } finally {
+      if (exportTask === request) stopExport();
     }
   }
 
-  toolkitAdvancedOpen = (nextArea, {startSpeech = false, focus, bookmark, speechOnlyScope} = {}) => {
+  toolkitAdvancedOpen = (nextArea, {focus} = {}) => {
     if (!routes.has(nextArea)) return false;
-    const next = speechOnlyScope ?? toolkitSpeechScope();
-    if (startSpeech && (!next || next.area !== nextArea)) return false;
     if (document.querySelector("dialog:modal") && !dialog.open) return false;
-    stopWork();
+    const next = toolkitSpeechScope();
     if (route) route.setAttribute("aria-expanded", "false");
     area = nextArea;
     scope = next?.area === area ? next : null;
@@ -208,12 +262,11 @@ function installToolkitSpeech() {
       options.append(heading, container);
       panel.mount(container);
     }
-    setStatus("");
-    updateButtons();
+    if (!exportTask) setStatus(status, "");
+    updateExportButtons();
     if (!dialog.open) dialog.showModal();
     route.setAttribute("aria-expanded", "true");
-    (startSpeech || !panel ? (play.disabled ? va("toolkit-advanced-title") : play) : va("toolkit-advanced-title")).focus();
-    if (startSpeech) void run("play", bookmark);
+    (!panel && !play.disabled ? play : va("toolkit-advanced-title")).focus();
     return true;
   };
 
@@ -242,36 +295,34 @@ function installToolkitSpeech() {
 
   va("toolkit-speech-close").addEventListener("click", () => dialog.close());
   dialog.addEventListener("close", () => {
-    stopWork();
+    stopExport();
     route?.setAttribute("aria-expanded", "false");
     const anchor = returnFocus?.isConnected ? returnFocus : route;
     if (anchor?.getClientRects().length) anchor.focus({preventScroll: true});
     area = scope = returnFocus = route = null;
   });
-  play.addEventListener("click", () => void run("play"));
-  download.addEventListener("click", () => void run("download"));
-  stop.addEventListener("click", () => {
-    const playing = task?.started;
-    stopWork();
-    setStatus(playing ? "Wiedergabe gestoppt." : "Audioerstellung abgebrochen.");
+  play.addEventListener("click", () => {
+    if (!scope) return;
+    void toolkitSpeechStart(scope, null, returnFocus);
+    dialog.close();
   });
+  download.addEventListener("click", () => void exportMp3());
+  cancelExport.addEventListener("click", () => {
+    stopExport();
+    setStatus(status, "MP3-Erstellung abgebrochen.");
+    download.focus();
+  });
+  stop.addEventListener("click", hidePlayer);
   pause.addEventListener("click", async () => {
-    const request = task;
+    const request = playback;
     if (!request?.started) return;
     const paused = request.context.state === "suspended";
     if (paused) await request.context.resume().catch(() => {});
     else await request.context.suspend().catch(() => {});
-    if (task !== request) return;
+    if (playback !== request) return;
     const nowPaused = request.context.state === "suspended";
-    pause.replaceChildren();
-    pause.insertAdjacentHTML("afterbegin", _t(nowPaused ? "play" : "pause"));
-    pause.setAttribute("aria-label", nowPaused ? "Wiedergabe fortsetzen" : "Wiedergabe pausieren");
-    pause.title = pause.getAttribute("aria-label");
-    setStatus(nowPaused ? "Wiedergabe pausiert." : "Wiedergabe läuft.");
-  });
-  voice.addEventListener("change", () => {
-    stopWork();
-    setStatus("");
+    setIcon(pause, nowPaused ? "play" : "pause", nowPaused ? "Wiedergabe fortsetzen" : "Wiedergabe pausieren");
+    setStatus(playerStatus, nowPaused ? "Wiedergabe pausiert." : "Wiedergabe läuft.");
   });
   const refresh = () => {
     if (!dialog.open) return;
@@ -281,6 +332,9 @@ function installToolkitSpeech() {
   for (const event of ["kulinna:workspace-changed", "kulinna:documents", "kulinna:overview"]) {
     document.addEventListener(event, () => queueMicrotask(refresh));
   }
-  window.addEventListener("pagehide", stopWork);
+  window.addEventListener("pagehide", () => {
+    stopPlayback();
+    stopExport();
+  });
   toolkitInstallSpeechContextMenu();
 }

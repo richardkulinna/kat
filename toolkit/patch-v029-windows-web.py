@@ -144,7 +144,9 @@ def apply(header, bundle):
   if(fileResult===!1)return !1;
   if(fileResult!==toolkitRemoteFileReused)n(L,{focus:!1});
   return !0;
-}let T=async L=>O(L.workspace,L.nativeFileId&&gy()?await OO(L.nativeFileId):new File([L.blob],L.filename,{type:L.blob.type,lastModified:L.modified}),L);''')
+}let T=async L=>O(L.workspace,await toolkitArchivedDocumentFile(L),L);''')
+    patch('if(ne.id&&ne.path){let we=re.documents().find(U=>U.active)',
+          'if(ne.id&&ne.path&&!toolkitOfflineArchiveFiles.has(_)){let we=re.documents().find(U=>U.active)')
     patch('await UY[area];\n  if (!file || await Ls[area].openFile(file, {recoveredDirty: true}) === false)',
           'await UY[area];\n  if (file && await toolkitSendWorkspaceFile(area, file, {recoveredDirty:true, editorTab:tab, activateSlide:area==="slides"&&kind==="transition"?2:undefined})) return;\n  if (!file || await Ls[area].openFile(file, {recoveredDirty: true}) === false)')
     patch('if(await Ls[t].openFile(e,{recoveredDirty:!0})===!1)',

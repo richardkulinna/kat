@@ -53,7 +53,7 @@ def apply(header, bundle):
     patch(anchor, helpers + '\nqueueMicrotask(toolkitInitExportPrint);\n' + anchor)
 
     begin = bundle.index('    if (mode === "copy") {')
-    end = bundle.index('    if (!WP()) return {format,', begin)
+    end = bundle.index('    if (!eh && !await Kv()', begin)
     bundle = bundle[:begin] + '''    if (mode === "export") {
       const key = id && SNe(workspace,id);
       const location = eh && key ? yhe.get(key) ?? await Br("fileLocations",key).catch(()=>null) : null;

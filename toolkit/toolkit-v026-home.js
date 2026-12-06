@@ -333,7 +333,9 @@ function installToolkitHomeFeature({catalog, showOverview}) {
       advance = undefined;
       remaining = Math.max(0, remaining - (performance.now() - runningSince));
     }
-    const paused = !inView || document.hidden || !toolkitHomeMotionAllowed(reduced) ||
+    const offscreen = !inView || document.hidden;
+    section.toggleAttribute("data-feature-offscreen", offscreen);
+    const paused = offscreen || !toolkitHomeMotionAllowed(reduced) ||
       hovered.size > 0 || section.matches(":has(:focus-visible)") || controls.matches(":has(:focus-visible)");
     section.toggleAttribute("data-feature-paused", paused);
     if (paused) return;
@@ -475,6 +477,10 @@ let toolkitHomeNameCanvas;
 
 function toolkitHomeName(record, archive) {
   const ext = toolkitHomeExtensions[record.workspace];
+  if (!archive && !record.nativeWindow && !record.dirty) {
+    const saved = yhe.get(SNe(record.workspace, record.id));
+    if (saved?.filename) return saved.filename;
+  }
   const filename = toolkitRecordedDocumentFilename(record);
   if (filename) return filename;
   if (!ext || archive || record.workspace === "text" && /\.[\w-]{1,14}$/u.test(record.title)) return record.title;
@@ -518,23 +524,109 @@ function toolkitHomeFileName(record, archive) {
 }
 
 function toolkitHomeFileStatus(record, archive) {
-  const label = record.exists === false ? "Datei fehlt" : !archive && record.dirty ? "Geändert" : "Gespeichert";
+  const missing = record.exists === false && !(archive && record.blob instanceof Blob);
+  const label = missing ? "Datei fehlt" : !archive && record.dirty ? "Geändert" : "Gespeichert";
   const status = Po("span", label, "toolkit-home-file-status");
   status.dataset.fileStatus = label === "Geändert" ? "changed" : label === "Datei fehlt" ? "missing" : "saved";
   return status;
 }
 
 function toolkitHomeFileLocation(record) {
-  if (!gy()) return Promise.resolve(record);
+  if (record.path || record.blob instanceof Blob) return Promise.resolve(record);
   const key = SNe(record.workspace, record.documentId ?? record.id);
-  if (record.nativeFileId || record.path) return Promise.resolve(record);
   const inMemory = yhe.get(key);
-  if (inMemory?.path) return Promise.resolve(inMemory);
-  if (!toolkitHomeLocationCache.has(key)) {
-    const pending = Br("fileLocations", key).catch(() => undefined).finally(() => toolkitHomeLocationCache.delete(key));
-    toolkitHomeLocationCache.set(key, pending);
+  if (inMemory && !record.nativeWindow) return Promise.resolve(inMemory);
+  if (record.nativeWindow && !gy()) return Promise.resolve(record);
+  const table = gy() ? "fileLocations" : "documents";
+  const lookup = table + ":" + key;
+  if (!toolkitHomeLocationCache.has(lookup)) {
+    const pending = Br(table, key).catch(() => undefined).finally(() => toolkitHomeLocationCache.delete(lookup));
+    toolkitHomeLocationCache.set(lookup, pending);
   }
-  return toolkitHomeLocationCache.get(key);
+  return toolkitHomeLocationCache.get(lookup);
+}
+
+function toolkitHomeArchiveRecords(entries, apps) {
+  const seen = new Set();
+  return entries.filter(entry => entry?.blob instanceof Blob)
+    .sort((left, right) => (right.modified ?? 0) - (left.modified ?? 0))
+    .filter(entry => {
+      const identity = toolkitArchiveFileIdentity(entry);
+      if (identity.some(key => seen.has(key))) return false;
+      identity.forEach(key => seen.add(key));
+      return true;
+    }).map(entry => {
+      const filename = toolkitRecordedDocumentFilename(entry) || entry.title || "Unbenannt";
+      const detected = p2(filename);
+      const workspace = Object.hasOwn(apps, entry.workspace) || entry.workspace === "external"
+        ? entry.workspace : Object.hasOwn(apps, detected) ? detected : "external";
+      return {...entry, filename, title:entry.title || toolkitDocumentNameParts(filename).name, workspace};
+    });
+}
+
+function toolkitArchiveFileIdentity(record) {
+  const keys = [];
+  if (!record) return keys;
+  if (record.nativeFileId) keys.push("id:" + record.nativeFileId);
+  if (typeof record.path === "string" && record.path) keys.push("path:" + record.path.replaceAll("\\", "/").toLowerCase());
+  return keys;
+}
+
+const toolkitManagedArchivePrefix = "managed-documents-recovered-v1:";
+const toolkitManagedDocumentKey = id => "managed-documents:" + id;
+let toolkitManagedArchiveRecovery;
+
+function toolkitRecoverManagedArchive(apps) {
+  if (!gy() || toolkitManagedArchiveRecovery) return;
+  toolkitManagedArchiveRecovery = (async () => {
+    const candidates = (await CNe()).filter(item => item?.managedDocuments === true && item.exists === true &&
+      item.id && item.path && Object.hasOwn(apps, p2(item.filename)));
+    if (!candidates.length) return;
+    const [existing, recovered, trash] = await Promise.all([
+      Br("documents"), xwe(toolkitManagedArchivePrefix), xwe(toolkitTrashPrefix),
+    ]);
+    const active = new Set([...existing, ...trash.map(entry => entry.record)].flatMap(toolkitArchiveFileIdentity));
+    const processed = new Set(recovered.flatMap(toolkitArchiveFileIdentity));
+    let additions = 0;
+    for (const item of candidates) {
+      const {id: nativeFileId, path, filename, modified} = item;
+      const source = {nativeFileId, path};
+      const identity = toolkitArchiveFileIdentity(source);
+      if (identity.some(key => processed.has(key))) continue;
+      const recoveryKey = toolkitManagedArchivePrefix + nativeFileId;
+      const changes = [{table: "decks", key: recoveryKey, value: source}];
+      let recoveredDocument;
+      try {
+        if (!identity.some(key => active.has(key))) {
+          const blob = await OO(nativeFileId);
+          const id = toolkitManagedDocumentKey(nativeFileId);
+          recoveredDocument = {...source, id, filename, blob, workspace:p2(filename),
+            title:toolkitDocumentNameParts(filename).name, modified, folder:"", destination:"library"};
+          changes.push({table:"documents", key:id, value:recoveredDocument});
+        }
+        await dr(changes);
+        identity.forEach(key => processed.add(key));
+        if (recoveredDocument) additions++;
+      } catch {
+        // The registered file can still be opened from Downloads if it could not be copied.
+      }
+    }
+    if (additions) document.dispatchEvent(new Event("kulinna:archive-changed"));
+  })().catch(() => {});
+}
+
+const toolkitOfflineArchiveFiles = new WeakSet();
+
+async function toolkitArchivedDocumentFile(record) {
+  if (record.nativeFileId && gy()) {
+    try { return await OO(record.nativeFileId); }
+    catch (error) { if (!(record.blob instanceof Blob)) throw error; }
+  }
+  if (!(record.blob instanceof Blob)) throw new Error("Es ist keine gespeicherte Kopie verfügbar.");
+  const file = new File([record.blob], toolkitHomeName(record, true),
+    {type:record.blob.type, lastModified:record.modified});
+  if (record.nativeFileId) toolkitOfflineArchiveFiles.add(file);
+  return file;
 }
 
 function toolkitHomePopulateFile(row, main, record, {archive, actions, status}) {
@@ -566,8 +658,9 @@ function toolkitHomePopulateFile(row, main, record, {archive, actions, status}) 
     const recorded = toolkitRecordedDocumentFilename(record);
     const locationName = toolkitRecordedDocumentFilename({...location, workspace: record.workspace});
     const matchingRemoteName = locationName?.replace(/\.[^.]+$/u, "") === record.title;
-    const stored = matchingRemoteName || !record.nativeWindow ? locationName : null;
-    const filename = record.workspace === "pdf" ? stored || recorded : recorded || stored;
+    if (location !== record && record.nativeWindow &&
+        (record.nativeFileId ? location.nativeFileId !== record.nativeFileId : !matchingRemoteName)) return;
+    const filename = !record.dirty ? locationName || recorded : recorded || locationName;
     if (filename) toolkitUpdateRowFilename(main, filename);
     const fullPath = location.path;
     if (!fullPath) return;
@@ -575,7 +668,9 @@ function toolkitHomePopulateFile(row, main, record, {archive, actions, status}) 
     path.title = fullPath;
     const fileId = location.nativeFileId ?? (record.exists ? location.id : null);
     if (!gy() || !fileId || record.exists === false) return;
-    if (actions.length) items.push({icon:"map-pin", label:"Im Explorer zeigen", action:() => khe(fileId).catch(error => status(error.message))});
+    if (actions.length && !items.some(item => item.label.startsWith("Im Explorer zeigen"))) {
+      items.push({icon:"map-pin", label:"Im Explorer zeigen", action:() => khe(fileId).catch(error => status(error.message))});
+    }
   });
   return row;
 }

@@ -85,10 +85,38 @@
  		}
  	}
  
-@@ -87,6 +87,100 @@
+@@ -82,11 +82,123 @@
+-	private static string Folder(string name)
+-	{
+-		string folderPath = Environment.GetFolderPath(Environment.SpecialFolder.Personal);
+-		string text = Path.Combine(string.IsNullOrEmpty(folderPath) ? Root : Path.Combine(folderPath, "Kulinna Toolkit"), name);
+-		Directory.CreateDirectory(text);
++	private static string FolderPath(string name)
++	{
++		string folderPath = Environment.GetFolderPath(Environment.SpecialFolder.Personal);
++		return Path.Combine(string.IsNullOrEmpty(folderPath) ? Root : Path.Combine(folderPath, "Kulinna Toolkit"), name);
++	}
++
++	private static string Folder(string name)
++	{
++		string text = FolderPath(name);
++		Directory.CreateDirectory(text);
  		return text;
  	}
  
++	private static bool IsManagedDocument(string path)
++	{
++		try
++		{
++			return string.Equals(Path.GetDirectoryName(Path.GetFullPath(path)),
++				Path.GetFullPath(FolderPath("Documents")), StringComparison.OrdinalIgnoreCase);
++		}
++		catch (Exception error) when (error is ArgumentException || error is NotSupportedException || error is PathTooLongException)
++		{
++			return false;
++		}
++	}
++
 +	private static string WindowsDownloads()
 +	{
 +		var folder = new Guid("374DE290-123F-4565-9164-39C4925E467B");
@@ -186,7 +214,7 @@
  	private static bool ValidName(string filename)
  	{
  		if (filename.Length > 0 && filename.Length <= 225 && Path.GetFileName(filename) == filename && filename.IndexOfAny(Path.GetInvalidFileNameChars()) < 0 && !string.IsNullOrEmpty(Path.GetExtension(filename)) && !filename.EndsWith(".", StringComparison.Ordinal))
-@@ -115,7 +209,8 @@
+@@ -115,7 +227,8 @@
  		}
  		try
  		{
@@ -196,7 +224,7 @@
  			switch (action)
  			{
  			case "prepare":
-@@ -125,7 +220,7 @@
+@@ -125,7 +238,7 @@
  				}
  				break;
  			case "list":
@@ -205,7 +233,7 @@
  					select Describe(item2)).ToArray());
  				break;
  			case "open":
-@@ -181,6 +276,15 @@
+@@ -181,6 +294,15 @@
  		if (destination == "existing" && entry != null && Path.GetExtension(entry.path).Equals(extension, StringComparison.OrdinalIgnoreCase))
  		{
  			text = entry.path;
@@ -221,7 +249,7 @@
  		}
  		else if (destination == "file")
  		{
-@@ -229,7 +333,7 @@
+@@ -229,7 +351,7 @@
  			Reply(requestId, "error", "Diese Datei wird bereits gespeichert.");
  			return;
  		}
@@ -230,7 +258,7 @@
  		Reply(requestId, "ready");
  	}
  
-@@ -307,29 +411,7 @@
+@@ -307,29 +429,7 @@
  					}
  					try
  					{
@@ -261,6 +289,57 @@
  						Reply(id, "saved", "", new object[1] { Describe(item) });
  						return;
  					}
+@@ -368,25 +468,26 @@
+-			exists = File.Exists(item.path)
+-		};
+-	}
+-
+-	private void Reply(string requestId, string state, string error = "", object? items = null)
+-	{
+-		try
+-		{
+-			if (Program.IsEntry(view.Source))
+-			{
+-				view.PostWebMessageAsJson(Json.Serialize(new
+-				{
+-					type = "kulinna.files",
+-					requestId = requestId,
+-					state = state,
+-					error = error,
+-					items = items
+-				}));
+-			}
+-		}
+-		catch (Exception ex) when (ex is InvalidOperationException || ex is COMException)
+-		{
+-		}
+-	}
++			exists = File.Exists(item.path),
++			managedDocuments = IsManagedDocument(item.path)
++		};
++	}
++
++	private void Reply(string requestId, string state, string error = "", object? items = null)
++	{
++		try
++		{
++			if (Program.IsEntry(view.Source))
++			{
++				view.PostWebMessageAsJson(Json.Serialize(new
++				{
++					type = "kulinna.files",
++					requestId = requestId,
++					state = state,
++					error = error,
++					items = items
++				}));
++			}
++		}
++		catch (Exception ex) when (ex is InvalidOperationException || ex is COMException)
++		{
++		}
++	}
+ }
 --- a/host48/Kulinna.Toolkit.Host/SuiteWindow.cs
 +++ b/host48/Kulinna.Toolkit.Host/SuiteWindow.cs
 @@ -12,8 +12,11 @@

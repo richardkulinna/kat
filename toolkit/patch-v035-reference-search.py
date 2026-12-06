@@ -13,7 +13,8 @@ def replace(source, old, new):
 
 
 def apply(header, bundle):
-    header = replace(header, '</style>', (ROOT / 'toolkit-v035-reference-search.css').read_text() + '\n</style>')
+    styles = (ROOT / 'toolkit-v035-reference-search.css').read_text()
+    header = replace(header, '</head>', f'<style>\n{styles}</style>\n</head>')
     header = replace(header, 'connect-src https://tools.kulinna.art/api/toolkit/',
                      'connect-src https://api.openai.com/v1/responses https://api.datacite.org/dois/ '
                      'https://www.youtube.com/oembed https://tools.kulinna.art/api/toolkit/')

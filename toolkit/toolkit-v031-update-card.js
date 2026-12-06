@@ -113,7 +113,7 @@ function gct() {
     try {
       const result = await (go ? nativeUpdate(action) : browserUpdate());
       if (go && validVersion(result.current) && result.current !== installed) {
-        throw new Error("Die geöffnete Oberfläche und die Windows-Anwendung melden verschiedene Versionen. Starte das Toolkit neu.");
+        throw new Error(`Die Oberfläche zeigt ${installed}. Windows meldet ${result.current}. Starte das Toolkit neu.`);
       }
       if (result.state !== "current" && (!validVersion(result.version) || !Object.hasOwn(notices, result.state))) {
         throw new Error(result.message || "Die Update-Abfrage konnte nicht abgeschlossen werden.");

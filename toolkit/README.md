@@ -1,4 +1,4 @@
-# Kulinna Toolkit 0.35.0
+# Kulinna Toolkit 0.36.0
 
 Das Toolkit gibt es als eigenständige HTML-Datei und als Windows-x64-Setup. [Im Browser öffnen](https://tools.kulinna.art/toolkit/studio/) · [Downloads](https://tools.kulinna.art/toolkit/updates/)
 
@@ -20,16 +20,23 @@ Das Toolkit gibt es als eigenständige HTML-Datei und als Windows-x64-Setup. [Im
 - Neue Dateien verwenden `.kcode`, `.kpdf`, `.kstd`, `.kpresent` und `.krech-archive`. Die bisherigen Endungen bleiben für das Öffnen vorhandener Projekte gültig. Normale PDF-Dateien behalten `.pdf`.
 - Das Toolkit prüft bei Internetverbindung beim Start, falls der letzte Check mindestens eine Stunde zurückliegt, und anschließend einmal pro Stunde auf Updates. Documents zeigt verfügbare Versionen oben als schließbare Kachel. In den Einstellungen findest du die manuelle Abfrage und den Einstieg in die Windows-Standard-App-Zuordnung.
 - Die Kontoprüfung bekommt pro lokalem Kalendertag eine zufällige Minute. Offene Fenster im selben Profil teilen sich den Termin. Einen verpassten Termin holt das Toolkit bei bestehender Verbindung nach. Ausfälle des Prüfdienstes beenden eine noch gültige Sitzung nicht.
+- Die Versionsnummer neben der Wortmarke gehört zur geöffneten Oberfläche. Die Update-Abfrage vergleicht sie mit dem passenden Browser- oder Windows-Release.
+
+## Automatisches Speichern und Versionsverlauf
+
+Die Einstellungen unter „Dokumente“ steuern das automatische Speichern, das Intervall für Sicherungen und ihre Aufbewahrung. Standardmäßig ist das automatische Speichern an. Das Toolkit legt bei Änderungen stündlich eine Sicherung an und bewahrt sie sieben Tage auf. Über das Uhrsymbol in der Dokumentleiste kannst du Sicherungen mit der aktuellen Fassung vergleichen und vollständig wiederherstellen. Der Vergleich markiert Inhalte, die bei der Wiederherstellung entfallen, zurückkehren oder ihre Position wechseln.
 
 ## KI-Quellensuche in References
 
-Neben „Originalquelle suchen“ öffnet das Zahnrad die Einstellungen für den eigenen OpenAI-API-Schlüssel und ein Modell mit Websuche in der Responses API. Standardmäßig bleibt der Schlüssel für die Sitzung im Toolkit-Profil. „API-Schlüssel in diesem Toolkit-Profil merken“ speichert ihn in diesem Profil über Sitzungen hinweg.
+Der „Quellenfinder“ bündelt KI-Websuche, Bildquellen, PDF-Angaben sowie die Recherche nach DOI und ISBN. Das Zahnrad in der KI-Suche öffnet die Einstellungen für den eigenen OpenAI-API-Schlüssel und ein Modell mit Websuche in der Responses API. Standardmäßig bleibt der Schlüssel für die Sitzung im Toolkit-Profil. „API-Schlüssel in diesem Toolkit-Profil merken“ speichert ihn in diesem Profil über Sitzungen hinweg.
 
-Die Suche sendet vorhandene Publikationsangaben sowie bei einem PDF den Dateinamen und einen kurzen Auszug der ersten Seite direkt von der App an OpenAI. Die Verwendung von Notizen und importierten Textauszügen ist optional. Bei einem eindeutigen belegten Treffer übernimmt References die verfügbare Publikationsangabe. Bei mehreren oder nicht eindeutig verifizierbaren Treffern kannst du die Fundstelle öffnen und selbst auswählen. [OpenAI Websuche](https://developers.openai.com/api/docs/guides/tools-web-search)
+Die KI-Suche sendet vorhandene Publikationsangaben sowie bei einem PDF den Dateinamen und einen kurzen Auszug der ersten Seite direkt von der App an OpenAI. Notizen und importierte Textauszüge werden bei aktivierter Option berücksichtigt. Bei einem eindeutigen und durch ein Register belegten Treffer übernimmt References die verfügbaren Publikationsangaben. Bei Webtreffern zur Prüfung kannst du unter anderem Autor oder Organisation, Datum und Website vor der Übernahme abgleichen. [OpenAI Websuche](https://developers.openai.com/api/docs/guides/tools-web-search)
 
 ## Rechnungen in Deutschland
 
 Rechnungen, Kundenübersicht, Projektübersicht, Unternehmensdaten, Bankverbindungen und Rechnungsvorlagen sind eigene Tabs. Kunden und Projekte liefern Angaben und Zahlungsziele für neue Entwürfe. Unternehmens- und Kontodaten sowie die gewählte Vorlage werden beim Ausstellen als Teil der Rechnung festgehalten. Filter und Fälligkeitssortierung zeigen offene Posten. Für überfällige Rechnungen kannst du eine Zahlungserinnerung als PDF exportieren.
+
+Im Entwurf stehen Unternehmen, Empfänger, Konto, Projekt und Vorlage direkt zur Auswahl. Die Angaben lassen sich für diese Rechnung anpassen. Das Layout kann direkt neben der Vorschau bearbeitet werden. PDF, `.krech` und `.kwrite` können unvollständige Entwürfe mit rot markierten fehlenden Pflichtangaben enthalten. Beim Ausstellen prüft das Toolkit die Pflichtangaben weiterhin vollständig.
 
 Das Firmenlogo gehört zu den Unternehmensdaten. Rechnungsvorlagen greifen auf das Logo zurück oder legen eine eigene Variante fest. Der Vorlageneditor setzt Rechnungsblöcke direkt auf A4 und übernimmt auf Wunsch ein Profil aus Standards. Das PDF verwendet dieselbe Geometrie, auch mit Tabellen über mehrere Seiten und lokal hochgeladenen statischen TTF-/OTF-Schriften. Die `.kwrite`-Bearbeitungskopie setzt den Inhalt als weiter bearbeitbares Dokument mit Absätzen und Tabellen. Eigene PDF-Schriften werden in Write über ihren Schriftfamiliennamen angesprochen.
 

@@ -80,9 +80,14 @@ function toolkitInvoiceWriteBlock(type, value, options = {}) {
     ...fontSize && {fontSize: `${fontSize}pt`},
     ...color && {color},
   };
-  const marks = [...bold ? [{type: "bold"}] : [], ...italic ? [{type: "italic"}] : [],
-    ...Object.keys(style).length ? [{type: "textStyle", attrs: style}] : []];
-  const content = String(value ?? "").split(/\r?\n/u).flatMap((line, index) => [
+  const lines = [value].flat().flatMap(part => {
+    const text = typeof part === "object" && part ? part.text : part;
+    const colors = typeof part === "object" && part ? {...style, color: part.color} : style;
+    const marks = [...bold ? [{type: "bold"}] : [], ...italic ? [{type: "italic"}] : [],
+      ...Object.keys(colors).length ? [{type: "textStyle", attrs: colors}] : []];
+    return String(text ?? "").split(/\r?\n/u).map(line => ({line, marks}));
+  });
+  const content = lines.flatMap(({line, marks}, index) => [
     ...index ? [{type: "hardBreak"}] : [],
     ...line ? [{type: "text", text: line, ...marks.length && {marks}}] : [],
   ]);
@@ -139,7 +144,7 @@ function toolkitInvoiceWriteServices(content, layout, width) {
   })];
   const header = columns.map(column => cell(column.label, column.key, true));
   const data = rows.map(row => columns.map(({key}) => {
-    const value = key === "quantity" ? [row[key], row.unit].filter(Boolean).join(" ") : row[key];
+    const value = key === "quantity" ? toolkitInvoiceQuantity(row) : row[key];
     return cell(value, key);
   }));
   return toolkitInvoiceWriteTable([header, ...data], widths, true);
@@ -203,9 +208,11 @@ function toolkitInvoiceWriteFlow(content, layout, width) {
   return nodes;
 }
 
-async function toolkitInvoiceWriteExport(form, issue, total = toolkitInvoiceTotals(form)) {
+async function toolkitInvoiceWriteExport(form, issue, total, draftSections) {
   const snapshot = issue ?? {date: toolkitInvoiceDate(), number: null};
-  const sections = toolkitInvoiceSections(form, snapshot, total);
+  const sections = draftSections ?? (issue?.number
+    ? toolkitInvoiceSections(form, snapshot, total ?? toolkitInvoiceTotals(form))
+    : toolkitInvoicePreviewInput(form, snapshot).sections);
   const layout = sections.layout;
   const standard = toolkitInvoiceWriteStandard(layout);
   const margin = layout.margin === "wide" ? 24 : 18;

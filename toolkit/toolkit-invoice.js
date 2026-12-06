@@ -569,6 +569,61 @@ function toolkitValidateInvoice(form, today) {
   return total;
 }
 
+const toolkitInvoiceDraftInk = "#aa241d";
+
+function toolkitInvoiceDraftReview(form, date = toolkitInvoiceDate()) {
+  const missing = {};
+  function mark(key, label, text) {
+    missing[key] = {field: key, label, text, color: toolkitInvoiceDraftInk};
+  }
+  const fields = {
+    issuerName: "Aussteller fehlt", issuerAddress: "Anschrift fehlt",
+    taxNumber: "Steuernummer / USt-IdNr. fehlt", recipientName: "Empfänger fehlt",
+    recipientAddress: "Anschrift fehlt", service: "Leistungsdatum/-zeitraum fehlt", due: "Zahlungsziel fehlt",
+  };
+  for (const [key, label] of toolkitInvoiceFields) {
+    if (Object.hasOwn(fields, key) && !form[key].trim()) mark(key, label, fields[key]);
+  }
+  if (form.due.trim() && (!toolkitIsInvoiceDate(form.due) || form.due < date)) {
+    mark("due", "Zahlbar bis", "Zahlungsziel prüfen");
+  }
+
+  const items = form.items.map((row, index) => {
+    const labels = {description: "Leistung", quantity: "Menge", unit: "Einheit", price: "Nettopreis", rate: "USt."};
+    const prefix = "items." + index + ".";
+    function required(key, valid, short = labels[key]) {
+      if (!valid) mark(prefix + key, "Position " + (index + 1) + " · " + labels[key],
+        short + (row[key].trim() ? " prüfen" : " fehlt"));
+    }
+    required("description", !!row.description.trim());
+    required("quantity", toolkitInvoiceUnits(row.quantity) > 0);
+    required("unit", !!row.unit.trim());
+    required("price", toolkitInvoiceUnits(row.price) >= 0, "Preis");
+    if (!form.smallBusiness) required("rate", [7, 19].includes(Number(row.rate)));
+    const value = (key, valid) => missing[prefix + key] ?? valid;
+    const complete = !Object.keys(labels).some(key => missing[prefix + key]);
+    return {
+      position: String(index + 1), description: value("description", row.description),
+      quantity: value("quantity", row.quantity), unit: value("unit", row.unit),
+      price: value("price", toolkitInvoiceMoney(toolkitInvoiceUnits(row.price))),
+      rate: form.smallBusiness ? "" : value("rate", Number(row.rate) + " %"),
+      net: complete ? toolkitInvoiceMoney(toolkitInvoiceTotals({...form, items: [row]}).net) : "–",
+    };
+  });
+  const total = Object.keys(missing).some(field => field.startsWith("items.")) ? null : toolkitInvoiceTotals(form);
+  if (total?.gross === 0) mark("gross", "Rechnungsbetrag", "Betrag muss über 0 € liegen");
+  return {missing, items, total};
+}
+
+function toolkitInvoiceMissingMessage(missing) {
+  return missing.length ? "Fehlende oder ungültige Pflichtangaben sind im Entwurf rot markiert." : "";
+}
+
+function toolkitInvoiceQuantity(row) {
+  if (typeof row.quantity === "string" && typeof row.unit === "string") return [row.quantity, row.unit].filter(Boolean).join(" ");
+  return [row.quantity, row.unit];
+}
+
 function toolkitInvoiceNeedsB2bCheck(form, gross) {
   return form.recipientType === "business" && !form.smallBusiness && (gross === undefined || gross > 25000);
 }
@@ -683,22 +738,26 @@ function toolkitInvoiceRenderPlan(title, sections, layout, faces, logoSize) {
     const typed = style(box, options);
     if (!glyphs.has(typed.face)) glyphs.set(typed.face, new Set(typed.face.getCharacterSet()));
     const characters = glyphs.get(typed.face);
-    if (Array.from(value).some(character => character.trim() && !characters.has(character.codePointAt(0)))) {
-      throw new Error("Die Schrift im Block „" + (options.label ?? "Rechnung") +
-        "“ kann ein Zeichen in „" + value.slice(0, 30) + "“ nicht darstellen. Wähle eine andere Schrift.");
-    }
-    const lines = toolkitInvoiceWrap(value, typed.face, typed.size, box.width);
+    const lines = [value].flat().flatMap(part => {
+      const string = typeof part === "string" ? part : part.text;
+      if (Array.from(string).some(character => character.trim() && !characters.has(character.codePointAt(0)))) {
+        throw new Error("Die Schrift im Block „" + (options.label ?? "Rechnung") +
+          "“ kann ein Zeichen in „" + string.slice(0, 30) + "“ nicht darstellen. Wähle eine andere Schrift.");
+      }
+      return toolkitInvoiceWrap(string, typed.face, typed.size, box.width)
+        .map(line => ({line, color: typeof part === "string" ? typed.color : part.color}));
+    });
     const align = options.align ?? box.align;
     return {
       height: lines.length * typed.spacing,
-      operations: lines.flatMap((line, index) => {
+      operations: lines.flatMap(({line, color}, index) => {
         if (!line) return [];
         const width = typed.face.widthOfTextAtSize(line, typed.size);
         if (width > box.width + .01) throw new Error("Verbreitere „" + (options.label ?? "Rechnung") +
           "“ oder verkleinere die Schrift. Der Text ist zu breit.");
         const offset = align === "right" ? box.width - width : align === "center" ? (box.width - width) / 2 : 0;
         return [{kind: "text", text: line, x: box.x + Math.max(0, offset), y: box.y + typed.size + index * typed.spacing,
-          width, size: typed.size, color: typed.color, font: typed.family, bold: typed.bold}];
+          width, size: typed.size, color, font: typed.family, bold: typed.bold}];
       }),
     };
   }
@@ -722,7 +781,8 @@ function toolkitInvoiceRenderPlan(title, sections, layout, faces, logoSize) {
       if (box.showHeading) add("Rechnungsbetrag", {bold: true, accent: true});
       for (const line of values.slice(0, -1)) add(line);
       y += 3;
-      add("Gesamt " + gross, {bold: true, accent: true, size: Math.min(42, box.fontSize * 1.65)});
+      if (typeof gross === "string") add("Gesamt " + gross, {bold: true, accent: true, size: Math.min(42, box.fontSize * 1.65)});
+      else add(gross, {bold: true});
     } else {
       if (box.showHeading) add(label, {bold: true, accent: true});
       for (const [index, line] of values.entries()) add(line, {bold: index === 0 && ["issuer", "recipient"].includes(key)});
@@ -768,7 +828,7 @@ function toolkitInvoiceRenderPlan(title, sections, layout, faces, logoSize) {
     for (; end < rows.length; end++) {
       const result = makeRow(columns.map(({key}) => {
         const row = rows[end];
-        return key === "quantity" ? row.quantity + " " + row.unit : row[key];
+        return key === "quantity" ? toolkitInvoiceQuantity(row) : row[key];
       }), false);
       if (y + result.height + box.padding > box.y + box.height) break;
       y += result.height;
@@ -970,7 +1030,10 @@ async function toolkitInvoicePdf(title, sections) {
   for (const [heading, ...lines] of sections) {
     if (y < 96) startPage();
     add(heading, 12, bold, headingInk);
-    for (const line of lines) add(line, 11, font);
+    for (const line of lines) for (const part of [line].flat()) {
+      if (typeof part === "string") add(part, 11, font);
+      else add(part.text, 11, font, toolkitInvoicePdfColor(rgb, part.color));
+    }
     y -= layout.density === "compact" ? 7 : 11;
   }
   for (const [index, sheet] of pdf.getPages().entries()) {
@@ -1043,37 +1106,44 @@ function toolkitInvoiceRestoreArchiveFaces(backup, invalid) {
   }
 }
 
-function toolkitInvoiceSections(form, issue, total) {
+function toolkitInvoiceSections(form, issue, total, draft) {
+  const show = (field, value) => draft?.missing[field] ?? value;
+  const gross = show("gross", draft && !draft.total ? "–" : toolkitInvoiceMoney(total.gross));
   const date = toolkitFormatDate(issue.date);
   const performanceDate = toolkitIsInvoiceDate(form.performanceDate) ? toolkitFormatDate(form.performanceDate) : "";
   const {company, bank: linkedBank, customer, project, template} = form.links ?? {};
   const bank = linkedBank?.iban === form.iban.replace(/\s/gu, "").toUpperCase() ? linkedBank : null;
   const blocks = {
-    details: [...(issue.xrechnung ? ["Rechnungsnummer: " + issue.number] : []),
-      "Rechnungsdatum: " + date, "Leistungsdatum/-zeitraum: " + form.service,
+    details: [...(issue.xrechnung && !draft ? ["Rechnungsnummer: " + issue.number] : []),
+      (draft ? "Entwurfsstand: " : "Rechnungsdatum: ") + date,
+      show("service", "Leistungsdatum/-zeitraum: " + form.service),
       ...(performanceDate ? ["Leistung ausgeführt am: " + performanceDate] : []),
-      "Zahlbar bis: " + toolkitFormatDate(form.due),
+      show("due", "Zahlbar bis: " + toolkitFormatDate(toolkitIsInvoiceDate(form.due) ? form.due : "")),
       ...(customer?.customerNumber ? ["Kundennummer: " + customer.customerNumber] : []),
       ...(customer?.reference ? ["Bestellreferenz: " + customer.reference] : []),
       ...(issue.xrechnung && customer?.buyerReference && customer.buyerReference !== customer.reference
         ? ["Käuferreferenz: " + customer.buyerReference] : []),
       ...(project ? ["Projekt: " + [project.code, project.name].filter(Boolean).join(" · ")] : []),
       ...(form.reductionTerms?.trim() ? ["Vereinbarte Entgeltminderung: " + form.reductionTerms.trim()] : []),
-      ...(issue.corrects ? [toolkitIsInvoiceDate(issue.correctsDate) ?
-        "Diese Rechnung ersetzt Rechnung " + issue.corrects + " vom " + toolkitFormatDate(issue.correctsDate) + " vollständig." :
+      ...(issue.corrects ? [draft ? "Vorgesehene Berichtigung zu Rechnung " + issue.corrects :
+        toolkitIsInvoiceDate(issue.correctsDate) ? "Diese Rechnung ersetzt Rechnung " + issue.corrects + " vom " + toolkitFormatDate(issue.correctsDate) + " vollständig." :
         "Berichtigung zu Rechnung " + issue.corrects] : [])],
-    issuer: [form.issuerName, form.issuerAddress, "Steuernummer / USt-IdNr.: " + form.taxNumber,
+    issuer: [show("issuerName", form.issuerName), show("issuerAddress", form.issuerAddress),
+      show("taxNumber", "Steuernummer / USt-IdNr.: " + form.taxNumber),
       ...[company?.owner, company?.registry, company?.email, company?.phone].filter(Boolean)],
-    recipient: [form.recipientName, form.recipientAddress,
+    recipient: [show("recipientName", form.recipientName), show("recipientAddress", form.recipientAddress),
       ...(customer?.vatId ? ["USt-IdNr.: " + customer.vatId] : [])],
-    services: total.lines.map((item, index) =>
+    services: draft && !draft.total ? draft.items.flatMap(row => [
+      `${row.position}.`, row.description, toolkitInvoiceQuantity(row), row.price,
+      ...form.smallBusiness ? [] : [row.rate],
+    ]) : total.lines.map((item, index) =>
       (index + 1) + ". " + item.description + "\n" + item.quantity + " " + item.unit + " × " +
       toolkitInvoiceMoney(toolkitInvoiceUnits(item.price)) + " netto = " + toolkitInvoiceMoney(item.net) +
       (form.smallBusiness ? "" : " · " + item.rate + " % USt.")),
-    totals: ["Netto: " + toolkitInvoiceMoney(total.net),
+    totals: ["Netto: " + (draft && !draft.total ? "–" : toolkitInvoiceMoney(total.net)),
       ...(form.smallBusiness ? ["Steuerbefreiung für Kleinunternehmer gemäß § 19 UStG."] :
         total.groups.map(group => group.rate + " % USt. auf " + toolkitInvoiceMoney(group.net) + ": " + toolkitInvoiceMoney(group.tax))),
-      "Gesamt: " + toolkitInvoiceMoney(total.gross)],
+      typeof gross === "string" ? "Gesamt: " + gross : gross],
     bank: form.iban ? [bank?.holder, "IBAN: " + form.iban, bank?.bic && "BIC: " + bank.bic,
       "Verwendungszweck: " + (issue.number ?? "wird beim Ausstellen vergeben")].filter(Boolean) : [],
     retention: form.recipientType === "private" && form.privatePropertyWork ? [
@@ -1087,12 +1157,22 @@ function toolkitInvoiceSections(form, issue, total) {
     {key: "price", label: "Einzelpreis"}, ...(!form.smallBusiness ? [{key: "rate", label: "USt."}] : []),
     {key: "net", label: "Netto"},
   ];
-  const rows = total.lines.map((item, index) => ({
+  const rows = draft?.items ?? total.lines.map((item, index) => ({
     position: String(index + 1), description: item.description, quantity: item.quantity, unit: item.unit,
     price: toolkitInvoiceMoney(toolkitInvoiceUnits(item.price)), rate: form.smallBusiness ? "" : item.rate + " %",
     net: toolkitInvoiceMoney(item.net),
   }));
-  return Object.assign(sections, {layout, content: {blocks, columns, rows, gross: toolkitInvoiceMoney(total.gross)}});
+  return Object.assign(sections, {layout, content: {blocks, columns, rows, gross}});
+}
+
+
+function toolkitInvoicePreviewInput(form, details = {}) {
+  const date = toolkitInvoiceDate();
+  const draft = toolkitInvoiceDraftReview(form, date);
+  const total = draft.total ?? {lines: [], groups: [], net: 0, gross: 0};
+  const issue = {...details, date, xrechnung: form.delivery === "xrechnung"};
+  return {title: "Rechnungsentwurf", sections: toolkitInvoiceSections(form, issue, total, draft),
+    missing: Object.values(draft.missing), date};
 }
 
 async function toolkitInvoiceWrite(revise) {
@@ -2716,31 +2796,9 @@ function createToolkitInvoiceApp() {
       actions, Po("h3", "Zahlungsverlauf"), payments);
   }
 
-  function draftPreviewSections(form) {
-    let total;
-    try { total = toolkitInvoiceTotals(form); } catch {}
+  function draftPreviewInput(form) {
     const original = recordFor(form.correctsId)?.issue;
-    const details = {date: toolkitInvoiceDate(), corrects: original?.number, correctsDate: original?.date};
-    if (form.delivery === "xrechnung") Object.assign(details, {xrechnung: true, number: "wird beim Ausstellen vergeben"});
-    const previewForm = toolkitIsInvoiceDate(form.due) ? form : {...form, due: ""};
-    const sections = toolkitInvoiceSections(previewForm, details, total ?? {lines: [], groups: [], net: 0, gross: 0});
-    if (total) return sections;
-
-    const rows = form.items.map((item, index) => {
-      let net = "–";
-      try { net = toolkitInvoiceMoney(toolkitInvoiceTotals({...form, items: [item]}).net); } catch {}
-      const price = toolkitInvoiceUnits(item.price);
-      return {position: String(index + 1), description: item.description || "–", quantity: item.quantity || "–", unit: item.unit,
-        price: Number.isFinite(price) ? toolkitInvoiceMoney(price) : item.price || "–", rate: item.rate + " %", net};
-    });
-    const blocks = sections.content.blocks;
-    blocks.services = rows.map(row => row.position + ". " + row.description + "\n" +
-      row.quantity + " " + row.unit + " × " + row.price + " netto = " + row.net + (form.smallBusiness ? "" : " · " + row.rate + " USt."));
-    blocks.totals = ["Netto: –", ...(form.smallBusiness ? ["Steuerbefreiung für Kleinunternehmer gemäß § 19 UStG."] : []), "Gesamt: –"];
-    sections.splice(0, sections.length, ...sections.layout.order.filter(key => blocks[key].length)
-      .map(key => [toolkitInvoiceBlockTitles[key], ...blocks[key]]));
-    Object.assign(sections.content, {rows, gross: "–"});
-    return sections;
+    return toolkitInvoicePreviewInput(form, {corrects: original?.number, correctsDate: original?.date});
   }
 
   function draftPreview(entry) {
@@ -2753,9 +2811,34 @@ function createToolkitInvoiceApp() {
     const feedback = Po("p", "", "invoice-live-feedback");
     feedback.setAttribute("role", "status");
     let committedPdf;
-    let committedTitle;
+    let committedMissing = "";
+    let prepared;
+
+    function documentPdf(form, draft = draftPreviewInput(form)) {
+      const key = JSON.stringify([draft.date, form, draft.sections.content.blocks.details]);
+      if (prepared?.key === key) return prepared.work;
+      const build = {key};
+      build.work = (async () => {
+        const {title, sections} = draft;
+        try { return {pdf: await toolkitInvoicePdf(title, sections), message: ""}; }
+        catch (error) {
+          if (!sections.layout.editorial) throw error;
+          const {logo, logoMode} = sections.layout;
+          const layout = toolkitInvoiceLayout({logo, logoMode});
+          const fallback = Object.assign([...sections], {layout, content: sections.content});
+          const pdf = await toolkitInvoicePdf(title, fallback);
+          const message = (error.message || "Die Vorlage kann gerade nicht dargestellt werden.") + " Der Entwurf verwendet das Standardlayout.";
+          return {pdf, message};
+        }
+      })().catch(error => {
+        if (prepared === build) prepared = undefined;
+        throw error;
+      });
+      prepared = build;
+      return build.work;
+    }
     const enlarge = iconAction("", "expand", () => toolkitPreview({workspace: "pdf", filename: "Rechnungsentwurf.pdf",
-      title: committedTitle, blob: committedPdf}));
+      title: "Rechnungsentwurf", blob: committedPdf, previewNotice: committedMissing}));
     enlarge.setAttribute("aria-label", "PDF-Vorschau vergrößern");
     enlarge.title = "PDF-Vorschau vergrößern";
     enlarge.disabled = true;
@@ -2777,18 +2860,8 @@ function createToolkitInvoiceApp() {
       const version = revision;
       try {
         const form = draftExportForm(entry.form);
-        const documentTitle = form.delivery === "xrechnung" ? "XRechnung · Lesefassung" : "Rechnungsentwurf";
-        const sections = draftPreviewSections(form);
-        let pdf;
-        let message = "";
-        try { pdf = await toolkitInvoicePdf(documentTitle, sections); }
-        catch (error) {
-          if (!sections.layout.editorial) throw error;
-          message = (error.message ?? "Die Vorlage kann gerade nicht dargestellt werden.") + " Die Vorschau zeigt das Standardlayout.";
-          const {logo, logoMode} = sections.layout;
-          sections.layout = toolkitInvoiceLayout({logo, logoMode});
-          pdf = await toolkitInvoicePdf(documentTitle, sections);
-        }
+        const draft = draftPreviewInput(form);
+        const {pdf, message} = await documentPdf(form, draft);
         if (version !== revision || !pane.isConnected) return;
         reader = new Tc();
         const count = await reader.open(pdf);
@@ -2804,7 +2877,7 @@ function createToolkitInvoiceApp() {
         if (version === revision && pane.isConnected && next.length) {
           pages.replaceChildren(...next);
           committedPdf = pdf;
-          committedTitle = documentTitle;
+          committedMissing = toolkitInvoiceMissingMessage(draft.missing);
           enlarge.disabled = false;
           feedback.textContent = message;
         }
@@ -2822,7 +2895,7 @@ function createToolkitInvoiceApp() {
       clearTimeout(timer);
       timer = setTimeout(paint, committedPdf ? 140 : 0);
     }
-    return {pane, schedule};
+    return {pane, schedule, documentPdf};
   }
 
   function renderDraft(entry) {
@@ -2997,13 +3070,31 @@ function createToolkitInvoiceApp() {
     const actions = Po("div", "", "toolkit-inline-actions");
     actions.setAttribute("role", "group");
     actions.setAttribute("aria-label", "Datei");
+    function exportDraft() {
+      const snapshot = draftExportForm(form);
+      const draft = draftPreviewInput(snapshot);
+      const recipient = snapshot.recipientName.trim();
+      const title = recipient ? "Rechnungsentwurf – " + recipient : "Rechnungsentwurf";
+      const warning = toolkitInvoiceMissingMessage(draft.missing);
+      return toolkitExportDocument({title, fields: warning ? [{message: warning}] : [], formats: {
+        krech: {label: "Rechnungsentwurf", type: "application/json", write: ({title}) =>
+          toolkitInvoiceDraftFile(title, snapshot, {annotations: draft.missing})},
+        pdf: {label: "Entwurf als PDF", type: "application/pdf", write: async () => (await preview.documentPdf(snapshot, draft)).pdf},
+        kwrite: {label: "Entwurf für Write", type: "application/json", write: () => toolkitInvoiceWriteExport(snapshot, null, null, draft.sections)},
+      }});
+    }
+    function printDraft() {
+      return toolkitRunPrint(async () => {
+        const snapshot = draftExportForm(form);
+        const draft = draftPreviewInput(snapshot);
+        const warning = toolkitInvoiceMissingMessage(draft.missing);
+        if (warning && !await Kt("Entwurf drucken", [{message: warning}], "Entwurf drucken")) return;
+        return toolkitPrintPdf((await preview.documentPdf(snapshot, draft)).pdf);
+      });
+    }
     actions.append(iconAction("Entwurf speichern", "save", async () => { await saveLocal(entry.id); report("Entwurf gespeichert."); }),
-      iconAction("Exportieren", "download", () => toolkitExportDocument({title: titleFor(entry), formats: {
-        krech: {label: "Rechnungsentwurf", type: "application/json", write: () => toolkitInvoiceDraftFile(titleFor(entry), draftExportForm(form))},
-        pdf: {label: "Entwurf als PDF", type: "application/pdf", write: () => draftPdf(form)},
-        kwrite: {label: "Entwurf für Write", type: "application/json", write: () => draftWrite(form)},
-      }})),
-      iconAction("Drucken", "printer", () => toolkitRunPrint(async () => toolkitPrintPdf(await draftPdf(form)))),
+      iconAction("Exportieren", "download", exportDraft),
+      iconAction("Drucken", "printer", printDraft),
       iconAction("Rechnung ausstellen", "receipt-text", () => issue(entry), "primary"));
     function draftRelations() {
       const drawer = Po("details", "", "invoice-draft-details invoice-draft-relations");

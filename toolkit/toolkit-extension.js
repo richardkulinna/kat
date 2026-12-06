@@ -365,7 +365,7 @@ async function toolkitPreview(record) {
   const download = Po("button", "Datei herunterladen");
   download.type = "button";
   download.onclick = () => Jf(record.blob, record.filename);
-  dialog.append(header, status, frame, download);
+  dialog.append(header, ...(record.previewNotice ? [Po("p", record.previewNotice)] : []), status, frame, download);
   document.body.append(dialog);
   const controller = new AbortController();
   dialog.addEventListener("close", () => {

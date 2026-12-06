@@ -104,7 +104,11 @@ const toolkitInvoiceMasterGroups = {
       ...toolkitInvoiceTaxFields,
       ["registry", "Registergericht und Registernummer", "Amtsgericht Stendal, HRB 12345", 110],
     ]],
-    ["E-Rechnung", toolkitInvoiceElectronicFields],
+    ["E-Rechnung", [
+      ...toolkitInvoiceElectronicFields,
+      ["sellerIdentifier", "Verkäuferkennung / Lieferantennummer für XRechnung", "LIEF-1042", 100],
+      ["registrationId", "Registernummer für XRechnung", "HRB 12345", 100],
+    ]],
   ],
   banks: [
     ["Kontodaten", [

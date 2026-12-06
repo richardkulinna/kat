@@ -37,7 +37,8 @@ def apply(header, bundle):
       <h2 id="refs-research-title">KI-Quellensuche</h2>
       <p>References sendet Publikationsangaben und bei PDFs den Dateinamen sowie einen kurzen Auszug der ersten Seite direkt an OpenAI. Die Websuche kann API-Kosten verursachen.</p>
       <label>OpenAI-API-Schlüssel <input name="apiKey" type="password" spellcheck="false" autocomplete="off" maxlength="512" placeholder="sk-…"></label>
-      <label>Modell <input name="model" type="text" spellcheck="false" autocomplete="off" maxlength="100" required placeholder="gpt-6.1-terra"></label>
+      <label>Modell <input name="model" type="text" list="refs-research-models" spellcheck="false" autocomplete="off" maxlength="100" required placeholder="gpt-6.1-terra" aria-describedby="refs-research-model-help"></label>
+      <datalist id="refs-research-models"><option value="gpt-6.1-terra"></option><option value="gpt-5.4-mini"></option></datalist>
       <p id="refs-research-model-help">Das Modell muss die Websuche der OpenAI Responses API unterstützen.</p>
       <label class="refs-research-checkbox"><input type="checkbox" name="remember"> API-Schlüssel in diesem Toolkit-Profil merken</label>
       <label class="refs-research-checkbox"><input type="checkbox" name="notes"> Notizen und importierte Textauszüge berücksichtigen</label>

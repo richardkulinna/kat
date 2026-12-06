@@ -1,10 +1,9 @@
 const toolkitReferenceSearchPreferences = "kulinna-references-ai-preferences-v1";
 const toolkitReferenceSearchKey = "kulinna-references-openai-key-v1";
-const toolkitReferenceSearchDefault = "gpt-6.1-terra";
 const toolkitReferenceSearchState = {id: null, request: null, undo: null, config: null};
 
 function toolkitReferenceSearchConfig() {
-  const config = {model: toolkitReferenceSearchDefault, notes: false, remember: false, apiKey: ""};
+  const config = {model: toolkitReferenceDefaultSearchModel, notes: false, remember: false, apiKey: ""};
   try {
     const options = JSON.parse(localStorage.getItem(toolkitReferenceSearchPreferences));
     if (typeof options?.model === "string" && options.model.trim()) config.model = options.model.trim();
@@ -151,17 +150,22 @@ function toolkitReferenceSearchChoices(request, matches) {
   const verified = matches.filter(match => match.certainty === "verified");
   for (const candidate of (verified.length > 1 ? verified : matches)) {
     const row = document.createElement("li");
+    const csl = candidate.csl;
+    const address = new URL(candidate.url);
+    const identity = csl.DOI ? `DOI ${csl.DOI}` : csl.ISBN ? `ISBN ${csl.ISBN}` :
+      (address.hostname + address.pathname).replace(/\/$/u, "").slice(0, 100);
     const link = document.createElement("a");
     link.target = "_blank";
     link.rel = "noopener noreferrer";
     link.referrerPolicy = "no-referrer";
-    link.textContent = candidate.csl.title || candidate.evidenceTitle || new URL(candidate.url).hostname;
+    link.textContent = csl.title || candidate.evidenceTitle || address.hostname;
     toolkitReferenceSearchAnchor(link, candidate);
-    const details = Po("small", [Hm(candidate.csl), Bl(candidate.csl), candidate.csl.publisher, new URL(candidate.url).hostname].filter(Boolean).join(" · "));
+    const details = Po("small", [Hm(csl), Bl(csl), csl.publisher, csl.edition && `Auflage ${csl.edition}`,
+      csl.volume && `Band ${csl.volume}`, csl.issue && `Ausgabe ${csl.issue}`, csl.page && `S. ${csl.page}`, identity].filter(Boolean).join(" · "));
     const use = Po("button");
     use.type = "button";
     use.append(kv("check"), Po("span", "Angaben übernehmen"));
-    use.setAttribute("aria-label", "Angaben übernehmen für „" + link.textContent + "“");
+    use.setAttribute("aria-label", `Angaben übernehmen für „${link.textContent}“ (${identity})`);
     use.addEventListener("click", async () => {
       const buttons = list.querySelectorAll("button");
       buttons.forEach(button => { button.disabled = true; });

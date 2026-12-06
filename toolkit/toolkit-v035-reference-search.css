@@ -9,7 +9,8 @@
   gap: .5rem;
   flex-wrap: wrap;
 }
-.refs-research [hidden], .refs-research p:empty, #refs-research-dialog p:empty { display: none; }
+.refs-research [hidden], #refs-research-dialog [hidden] { display: none; }
+.refs-research p:empty, #refs-research-dialog p:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; }
 .refs-research p, #refs-research-dialog p { margin: 0; }
 .refs-research a { color: inherit; text-decoration: underline; text-underline-offset: .15em; }
 #refs-research-search[data-searching] svg { color: var(--app-refs-accent, currentColor); }

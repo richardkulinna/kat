@@ -168,8 +168,45 @@ function toolkitInvoiceCustomFonts(source) {
     regular: source.regular, bold: validFace(source.bold) ? source.bold : ""};
 }
 
+let toolkitInvoiceBundledFontCache;
+
+function toolkitInvoiceBundledFonts() {
+  if (toolkitInvoiceBundledFontCache) return toolkitInvoiceBundledFontCache;
+  const fonts = new Map();
+  if (typeof document === "undefined") return fonts;
+  for (const sheet of document.styleSheets) {
+    let rules;
+    try { rules = sheet.cssRules; } catch { continue; }
+    for (const rule of rules) {
+      if (rule.type !== CSSRule.FONT_FACE_RULE) continue;
+      const style = rule.style;
+      if (style.getPropertyValue("font-style").trim() === "italic") continue;
+      const family = style.getPropertyValue("font-family").trim().replace(/^["']|["']$/gu, "");
+      if (!/^[\p{L}\p{N} ._'()-]{1,110}$/u.test(family)) continue;
+      const source = /data:font\/(?:ttf|otf|woff2?);base64,[A-Za-z0-9+/]+={0,2}/u.exec(style.getPropertyValue("src"))?.[0];
+      if (!source) continue;
+      const weight = Number.parseInt(style.getPropertyValue("font-weight"), 10) || 400;
+      const key = family.toLowerCase();
+      if (!fonts.has(key)) fonts.set(key, {family, faces: []});
+      fonts.get(key).faces.push({source, weight});
+    }
+  }
+  toolkitInvoiceBundledFontCache = fonts;
+  return fonts;
+}
+
+function toolkitInvoiceBundledFont(name) {
+  return typeof name === "string" ? toolkitInvoiceBundledFonts().get(name.toLowerCase()) : undefined;
+}
+
+function toolkitInvoiceFontChoices() {
+  return [...toolkitInvoiceFonts, ...[...toolkitInvoiceBundledFonts().values()]
+    .map(({family}) => [family, family]).sort((a, b) => a[0].localeCompare(b[0], "de"))];
+}
+
 function toolkitInvoiceValidFont(value, customFont) {
-  return toolkitInvoiceFonts.some(([font]) => font === value) && (value !== "Custom" || customFont);
+  if (value === "Custom") return Boolean(customFont);
+  return toolkitInvoiceFonts.some(([font]) => font === value) || Boolean(value && toolkitInvoiceBundledFont(value));
 }
 
 const toolkitInvoiceGridSteps = [5, 10, 15, 20, 25, 30];
@@ -323,25 +360,58 @@ function toolkitInvoiceFontBytes(source) {
   return Uint8Array.from(atob(source.split(",", 2)[1]), char => char.charCodeAt(0));
 }
 
+const toolkitInvoicePdfFontkit = {
+  create(bytes) {
+    const font = toolkitInvoiceFontkit.create(bytes);
+    if (String.fromCharCode(...bytes.subarray(0, 4)) !== "wOF2") return font;
+    const createSubset = font.createSubset.bind(font);
+    font.createSubset = () => {
+      const subset = createSubset();
+      if (!subset.glyphEncoder) return subset;
+      // FontKit 1.1 cannot copy composite bytes out of a transformed WOFF2 glyf table.
+      // It can rebuild a TrueType subset from the decoded glyph outlines.
+      subset._addGlyph = function addWoffGlyph(id) {
+        const glyph = this.font.getGlyph(id);
+        const outline = glyph.path;
+        const data = outline.commands.length ? this.glyphEncoder.encodeSimple(outline) : this.font._getTableStream("glyf").readBuffer(0);
+        this.glyf.push(data);
+        this.loca.offsets.push(this.offset);
+        this.hmtx.metrics.push({advance: glyph.advanceWidth, bearing: glyph._getMetrics().leftBearing});
+        this.offset += data.length;
+        return this.glyf.length - 1;
+      };
+      return subset;
+    };
+    return font;
+  },
+};
+
 async function toolkitInvoiceFaces(pdf, standard, layout) {
   const familyNames = new Set(["Helvetica", layout.font]);
   for (const block of [...Object.values(layout.editorial?.blocks ?? {}), ...layout.editorial?.decorations ?? []]) {
     if (block.font) familyNames.add(block.font);
   }
+  const embedded = new Map();
   const faces = {};
-  if (familyNames.has("Custom")) {
-    if (typeof toolkitInvoiceFontkit === "undefined") throw new Error("Eigene Schriften sind in dieser Installation nicht verfügbar.");
-    pdf.registerFontkit(toolkitInvoiceFontkit);
-    try {
-      const normal = await pdf.embedFont(toolkitInvoiceFontBytes(layout.customFont.regular), {subset: true});
-      const bold = layout.customFont.bold ? await pdf.embedFont(toolkitInvoiceFontBytes(layout.customFont.bold), {subset: true}) : normal;
-      faces.Custom = {normal, bold};
-    } catch { throw new Error("Die eigene Schrift konnte nicht eingebettet werden. Wähle eine statische TTF- oder OTF-Datei."); }
+  async function embed(source) {
+    if (!embedded.has(source)) {
+      if (typeof toolkitInvoiceFontkit === "undefined") throw new Error("Eigene Schriften sind in dieser Installation nicht verfügbar.");
+      pdf.registerFontkit(toolkitInvoicePdfFontkit);
+      embedded.set(source, pdf.embedFont(toolkitInvoiceFontBytes(source), {subset: true}));
+    }
+    return embedded.get(source);
   }
   for (const family of familyNames) {
-    if (family !== "Custom") faces[family] = {
-      normal: await pdf.embedFont(standard[family]), bold: await pdf.embedFont(standard[family + "Bold"]),
-    };
+    const bundled = toolkitInvoiceBundledFont(family);
+    if (family === "Custom" || bundled) {
+      const weights = bundled?.faces;
+      const nearest = target => weights.reduce((best, face) =>
+        Math.abs(face.weight - target) < Math.abs(best.weight - target) ? face : best).source;
+      const regular = weights ? nearest(400) : layout.customFont.regular;
+      const bold = weights ? nearest(700) : layout.customFont.bold || regular;
+      try { faces[family] = {normal: await embed(regular), bold: await embed(bold)}; }
+      catch { throw new Error("Die Schrift „" + (bundled?.family ?? layout.customFont.name) + "“ konnte nicht eingebettet werden."); }
+    } else faces[family] = {normal: await pdf.embedFont(standard[family]), bold: await pdf.embedFont(standard[family + "Bold"])};
   }
   return faces;
 }
@@ -407,9 +477,18 @@ async function toolkitInvoiceNormalizeLogo(file) {
   } finally { URL.revokeObjectURL(src); }
 }
 
+function toolkitInvoiceDefaultEditorialLayout(source) {
+  const layout = toolkitInvoiceLayout(source);
+  return layout.editorial ? layout : toolkitInvoiceLayout({...layout, editorial: toolkitInvoiceEditorialStart(layout)});
+}
+
+function toolkitInvoiceDraftLayout(form) {
+  const source = form.invoiceLayout ?? form.links?.template?.layout;
+  return source ? toolkitInvoiceLayout(source) : toolkitInvoiceDefaultEditorialLayout();
+}
+
 function toolkitInvoiceEffectiveLayout(form) {
-  const template = form.links?.template?.layout;
-  const layout = toolkitInvoiceLayout(template);
+  const layout = toolkitInvoiceDraftLayout(form);
   const companyLogo = toolkitInvoiceLogoData(form.links?.company?.logo);
   if (layout.logoMode === "none") return {...layout, logo: ""};
   const templateLogo = layout.logoMode === "template" ? layout.logo : "";
@@ -1090,7 +1169,7 @@ function toolkitInvoiceRestoreArchiveFaces(backup, invalid) {
   const faces = backup.fontAssets;
   if (!Array.isArray(faces) || faces.some(face => !toolkitInvoiceCustomFonts({regular: face}))) throw invalid();
   const layouts = [
-    ...backup.records.map(record => record?.form?.links?.template?.layout),
+    ...backup.records.flatMap(record => [record?.form?.links?.template?.layout, record?.form?.invoiceLayout]),
     ...(Array.isArray(backup.masterData?.templates) ? backup.masterData.templates.map(record => record?.layout) : []),
   ];
   for (const layout of layouts) {
@@ -1571,7 +1650,7 @@ function createToolkitInvoiceApp() {
     let layout = toolkitInvoiceLayout(source?.layout);
     let companyLogo = toolkitInvoiceLogoData(source?.logo);
     let logoUpload;
-    if (kind === "templates" && !source) layout = toolkitInvoiceLayout({...layout, editorial: toolkitInvoiceEditorialStart(layout)});
+    if (kind === "templates" && !source) layout = toolkitInvoiceDefaultEditorialLayout(layout);
     function close(focusId) {
       form.remove();
       renderMaster(kind, focusId);
@@ -1765,13 +1844,14 @@ function createToolkitInvoiceApp() {
     else controls.get("name")?.focus();
   }
 
-  function editInvoiceLayout(initial, onChange) {
+  function editInvoiceLayout(initial, onChange, options = {}) {
     const section = Po("div", "", "invoice-template-editor invoice-editorial");
     const toolbar = Po("div", "", "toolkit-inline-actions invoice-editorial-tools");
     const workspace = Po("div", "", "invoice-editorial-workspace");
     const inspector = Po("div", "", "invoice-editorial-inspector");
     const scroll = Po("div", "", "invoice-editorial-paper-scroll");
-    const paper = yr("svg", {viewBox: "0 0 595.28 841.89", class: "invoice-editorial-paper", "aria-label": "Bearbeitbare A4-Musterrechnung"});
+    const paper = yr("svg", {viewBox: "0 0 595.28 841.89", class: "invoice-editorial-paper",
+      "aria-label": options.preview ? "Bearbeitbarer Rechnungsentwurf auf A4" : "Bearbeitbare A4-Musterrechnung"});
     const gridId = "invoice-grid-" + $e();
     const gridTile = yr("pattern", {id: gridId, patternUnits: "userSpaceOnUse"});
     const gridLine = yr("path", {class: "invoice-editorial-grid-line"});
@@ -1805,6 +1885,7 @@ function createToolkitInvoiceApp() {
     const exampleTotal = toolkitInvoiceTotals(sample);
     const cssFaces = {Helvetica: "Arial, sans-serif", TimesRoman: "Times New Roman, serif", Courier: "Courier New, monospace"};
     const customFaceName = "Invoice_" + $e().replace(/-/gu, "");
+    const cssFont = family => family === "Custom" ? customFaceName : cssFaces[family] ?? '"' + family + '"';
     let customFaces = [];
     let faceCache;
     let logoCache;
@@ -1834,7 +1915,7 @@ function createToolkitInvoiceApp() {
         const rotation = transform ? {transform: "rotate(" + transform.rotation + " " + transform.pivotX + " " + transform.pivotY + ")"} : {};
         if (operation.kind === "text") {
           return svgText(operation.text, {x, y, ...rotation, fill: operation.color, "font-size": operation.size,
-            "font-family": operation.font === "Custom" ? customFaceName : cssFaces[operation.font],
+            "font-family": cssFont(operation.font),
             "font-weight": operation.bold ? 700 : 400, ...(operation.width > 0 && {textLength: operation.width, lengthAdjust: "spacingAndGlyphs"})});
         }
         if (operation.kind === "rule") return yr("line", {x1: x, y1: y, x2: x + width, y2: y, ...rotation,
@@ -1883,22 +1964,27 @@ function createToolkitInvoiceApp() {
       scheduled = requestAnimationFrame(() => { scheduled = 0; renderPreview(); });
     }
 
+    function previewInput(current) {
+      if (options.preview) return options.preview(current);
+      const company = available("companies")[0];
+      const form = {...sample, links: {company, template: {layout: current}}};
+      return {title: exampleTitle, sections: toolkitInvoiceSections(form, exampleIssue, exampleTotal)};
+    }
+
     async function renderPreview() {
       const revision = ++paintRevision;
       const editable = Boolean(layout.editorial);
-      const company = available("companies")[0];
       scroll.hidden = !editable;
       legacy.hidden = editable;
       if (!editable) {
-        const form = {...sample, links: {company, template: {layout}}};
-        const sections = toolkitInvoiceSections(form, exampleIssue, exampleTotal);
-        legacy.style.fontFamily = cssFaces[layout.font];
+        const {title, sections} = previewInput(layout);
+        legacy.style.fontFamily = cssFont(layout.font);
         legacy.dataset.heading = layout.heading;
         legacy.dataset.density = layout.density;
         legacy.dataset.margin = layout.margin;
         legacy.style.setProperty("--invoice-paper-accent", toolkitInvoiceReadableAccent(layout.accent));
         const header = Po("header", "", "invoice-template-sheet-header");
-        header.append(Po("strong", exampleTitle));
+        header.append(Po("strong", title));
         if (sections.layout.logo && sections.layout.logoMode !== "none") {
           const image = Po("img");
           image.src = sections.layout.logo;
@@ -1921,14 +2007,13 @@ function createToolkitInvoiceApp() {
       }
       try {
         const current = gesture?.proposed ? withBox(layout, gesture.key, gesture.proposed) : layout;
-        const form = {...sample, links: {company, template: {layout: current}}};
-        const sections = toolkitInvoiceSections(form, exampleIssue, exampleTotal);
+        const {title, sections} = previewInput(current);
         const effective = sections.layout;
         const faces = await prepareFonts(effective);
         const logo = effective.logoMode === "none" ? "" : effective.logo;
         const logoSize = await logoDimensions(logo);
         if (revision !== paintRevision) return;
-        const plan = toolkitInvoiceRenderPlan(exampleTitle, sections, effective, faces, logoSize);
+        const plan = toolkitInvoiceRenderPlan(title, sections, effective, faces, logoSize);
         paint(artwork, plan.pages[0], logo);
         nextPages.replaceChildren(...plan.pages.slice(1).map((operations, index) => {
           const page = yr("svg", {viewBox: "0 0 595.28 841.89", class: "invoice-editorial-paper", role: "img", "aria-label": "Seite " + (index + 2)});
@@ -2274,7 +2359,7 @@ function createToolkitInvoiceApp() {
       const color = Po("input");
       color.type = "color";
       field(controls, "Akzentfarbe", "accent", color, layout.accent, accent => update({accent}));
-      const fonts = toolkitInvoiceFonts.filter(([key]) => key !== "Custom" || layout.customFont)
+      const fonts = toolkitInvoiceFontChoices().filter(([key]) => key !== "Custom" || layout.customFont)
         .map(([key, title]) => [key, key === "Custom" ? layout.customFont.name || title : title]);
       choice(controls, "Dokumentschrift", "font", layout.font, fonts, font => update({font}));
       controls.append(fontTools());
@@ -2436,7 +2521,9 @@ function createToolkitInvoiceApp() {
     renderInspector();
     renderHandles();
     schedule();
-    document.dispatchEvent(new CustomEvent("kulinna:invoice-template-editor", {detail: {container: toolbar, getLayout: () => structuredClone(layout), setLayout}}));
+    document.dispatchEvent(new CustomEvent("kulinna:invoice-template-editor", {detail: {
+      container: toolbar, getLayout: () => structuredClone(layout), setLayout, templateId: options.templateId,
+    }}));
     return section;
   }
 
@@ -2568,7 +2655,10 @@ function createToolkitInvoiceApp() {
       ![delivery.recipientConsent, delivery.within2027TurnoverLimit, delivery.privatePropertyWork].every(value => typeof value === "boolean")) {
       throw new Error("Die Angaben zu Empfänger und Versand im Rechnungsentwurf sind ungültig.");
     }
-    return {...form, ...delivery, links: toolkitInvoiceDraftLinks(form)};
+    const {invoiceLayout, recipientSource, ...draft} = form;
+    return {...draft, ...delivery, links: toolkitInvoiceDraftLinks(form),
+      ...(invoiceLayout && typeof invoiceLayout === "object" && !Array.isArray(invoiceLayout) && {invoiceLayout: toolkitInvoiceLayout(invoiceLayout)}),
+      ...(recipientSource === "company" && {recipientSource})};
   }
 
   function snapshot(id) {
@@ -2898,6 +2988,57 @@ function createToolkitInvoiceApp() {
     return {pane, schedule, documentPdf};
   }
 
+  function openDraftLayout(entry, onCommit, trigger) {
+    const form = entry.form;
+    const base = toolkitInvoiceDraftLayout(form);
+    const previewForm = draftExportForm(form);
+    const original = recordFor(previewForm.correctsId)?.issue;
+    let pending = base;
+    const same = () => toolkitInvoiceLayoutEqual(base, pending);
+    const dialog = Po("dialog", "", "toolkit-dialog invoice-draft-layout-dialog");
+    dialog.setAttribute("aria-label", "Rechnungslayout bearbeiten");
+    const header = Po("header", "", "invoice-draft-layout-dialog-head");
+    function apply() {
+      if (!same()) {
+        if (form.links?.template) {
+          form.links.template = {...form.links.template, layout: pending};
+          delete form.invoiceLayout;
+        } else form.invoiceLayout = pending;
+        onCommit();
+      }
+      return true;
+    }
+    const requestExit = toolkitMenuExit({dirty: () => !same(), save: apply, name: () => "Rechnungslayout"});
+    const close = () => { if (!requestExit(() => dialog.close(), dismiss)) dialog.close(); };
+    const dismiss = iconAction("", "x", close);
+    dismiss.setAttribute("aria-label", "Rechnungslayout schließen");
+    dismiss.title = "Rechnungslayout schließen";
+    const save = iconAction("Für diese Rechnung übernehmen", "check", () => { if (apply()) dialog.close(); }, "primary");
+    const controls = Po("div", "", "toolkit-inline-actions");
+    controls.append(save, dismiss);
+    header.append(Po("h2", "Rechnungslayout"), controls);
+
+    function actualPreview(layout) {
+      const snapshot = {...previewForm, invoiceLayout: layout};
+      if (typeof toolkitInvoicePreviewInput === "function") {
+        return toolkitInvoicePreviewInput(snapshot, {corrects: original?.number, correctsDate: original?.date});
+      }
+      const title = snapshot.delivery === "xrechnung" ? "XRechnung · Lesefassung" : "Rechnungsentwurf";
+      return {title, sections: draftPreviewSections(snapshot)};
+    }
+
+    dialog.append(header, editInvoiceLayout(base, layout => { pending = layout; }, {
+      preview: actualPreview, templateId: "invoice-draft-" + entry.id,
+    }));
+    dialog.addEventListener("cancel", event => { event.preventDefault(); close(); });
+    dialog.addEventListener("close", () => {
+      dialog.remove();
+      trigger?.focus({preventScroll: true});
+    }, {once: true});
+    editor.append(dialog);
+    dialog.showModal();
+  }
+
   function renderDraft(entry) {
     const form = entry.form;
     const fields = Po("div", "", "toolkit-invoice-fields");
@@ -2939,7 +3080,6 @@ function createToolkitInvoiceApp() {
     function change() {
       entry.dirty = true;
       entry.revision++;
-      relations.populateIdentities();
       refreshTotals();
       notify();
     }
@@ -3097,10 +3237,12 @@ function createToolkitInvoiceApp() {
       iconAction("Drucken", "printer", printDraft),
       iconAction("Rechnung ausstellen", "receipt-text", () => issue(entry), "primary"));
     function draftRelations() {
+      const selectors = Po("section", "", "invoice-draft-selectors");
+      selectors.setAttribute("aria-label", "Stammdaten auswählen");
       const drawer = Po("details", "", "invoice-draft-details invoice-draft-relations");
       const summary = Po("summary");
-      const identities = Po("span", "", "invoice-draft-identities");
-      summary.append(kv("contact-round"), Po("strong", "Stammdaten"), identities, kv("chevron-down", "invoice-draft-chevron"));
+      summary.append(kv("sliders-horizontal"), Po("strong", "Erweiterte Angaben für diese Rechnung"),
+        kv("chevron-down", "invoice-draft-chevron"));
       const group = Po("div", "", "invoice-draft-relations-body");
       drawer.append(summary, group);
       drawer.addEventListener("keydown", event => {
@@ -3116,8 +3258,8 @@ function createToolkitInvoiceApp() {
       const controls = new Map();
       const relationEditors = new Map();
       const captions = new Map([
-        ["company", "Unternehmen"], ["customer", "Kunde"], ["project", "Projekt"],
-        ["bank", "Bankverbindung"], ["template", "Rechnungsvorlage"],
+        ["company", "Ausstellendes Unternehmen"], ["customer", "Empfänger"], ["bank", "Bankverbindung"],
+        ["project", "Projekt"], ["template", "Rechnungsvorlage"],
       ]);
       const basicFields = {
         company: ["issuerName", "issuerAddress", "taxNumber"], customer: ["recipientName", "recipientAddress"], bank: ["iban"],
@@ -3126,38 +3268,45 @@ function createToolkitInvoiceApp() {
         company: ["name", "legalForm", ...toolkitInvoiceAddressFields.map(([key]) => key), "countryCode", "taxNumber", "vatId", "owner",
           "registry", "contactName", "email", "phone", "endpointId", "endpointScheme", "sellerIdentifier", "registrationId"],
         customer: ["name", ...toolkitInvoiceAddressFields.map(([key]) => key), "countryCode", "customerNumber", "vatId", "reference",
-          "buyerReference", "endpointId", "endpointScheme"],
-        project: ["name", "code"], bank: ["holder", "bic"],
+          "buyerReference", "endpointId", "endpointScheme", "contactName", "email", "phone"],
+        project: ["name", "code"], bank: ["holder", "bank", "bic"],
       };
-      function populateIdentities() {
-        const names = {
-          company: form.issuerName, customer: form.recipientName, project: form.links?.project?.name,
-          bank: form.links?.bank?.name || (form.iban ? "IBAN eingetragen" : ""),
-          template: form.links?.template?.name,
-        };
-        const chosen = [...captions].flatMap(([relation, caption]) => names[relation] ? [caption + " · " + names[relation]] : []);
-        identities.textContent = chosen.length ? chosen.join(" / ") : "Stammdaten auswählen oder eingeben";
-        identities.title = chosen.join("\n");
-      }
       function populate() {
         for (const [relation, select] of controls) {
           const linked = form.links?.[relation];
           const kind = toolkitInvoiceRelations[relation];
           const records = available(kind).filter(record => {
-            if (relation === "project" && form.links?.customer) return form.links.customer.id === record.customerId;
+            if (relation === "project" && form.links?.customer) return form.recipientSource !== "company" && form.links.customer.id === record.customerId;
             if (relation === "bank" && form.links?.company) return !record.companyId || form.links.company.id === record.companyId;
             return true;
           });
-          const prefix = relation === "template" ? "Standardlayout" : "Ohne Zuordnung";
-          select.replaceChildren(new Option(prefix, ""));
-          if (linked && !records.some(record => record.id === linked.id)) {
-            select.append(new Option(selectedName(kind, linked) + " (gespeichert)", linked.id));
+          const placeholder = {
+            company: "Unternehmen auswählen", customer: "Kunde oder Unternehmen auswählen",
+            bank: "Bankverbindung auswählen", project: "Ohne Projekt", template: "Standardlayout",
+          }[relation];
+          select.replaceChildren(new Option(placeholder, ""));
+          let value = linked?.id ?? "";
+          if (relation === "customer") {
+            const companies = available("companies");
+            const companyRecipient = form.recipientSource === "company" && linked;
+            if (companyRecipient) value = "company:" + linked.id;
+            const source = companyRecipient ? companies : records;
+            if (linked && !source.some(record => record.id === linked.id)) select.append(new Option(linked.name + " (gespeichert)", value));
+            for (const [label, entries] of [["Kunden", records], ["Unternehmen", companies]]) {
+              if (!entries.length) continue;
+              const options = Po("optgroup");
+              options.label = label;
+              for (const record of entries) options.append(new Option(label === "Unternehmen" ? toolkitInvoiceJoinName(record) : record.name,
+                label === "Unternehmen" ? "company:" + record.id : record.id));
+              select.append(options);
+            }
+          } else {
+            if (linked && !records.some(record => record.id === linked.id)) select.append(new Option(selectedName(kind, linked) + " (gespeichert)", value));
+            for (const record of records) select.append(new Option(selectedName(kind, record), record.id));
           }
-          for (const record of records) select.append(new Option(selectedName(kind, record), record.id));
-          select.value = linked?.id ?? "";
-          renderSnapshot(relation, linked);
+          select.value = value;
+          if (relationEditors.has(relation)) renderSnapshot(relation, linked);
         }
-        populateIdentities();
       }
       function assign(values) {
         for (const [key, value] of Object.entries(values)) {
@@ -3170,13 +3319,9 @@ function createToolkitInvoiceApp() {
         const editorFields = controls.lastElementChild;
         editorFields.replaceChildren();
         controls.hidden = !linked;
+        if (relation === "project") controls.parentElement.hidden = !linked;
         if (!linked) return;
-        const layout = relation === "template" ? toolkitInvoiceLayout(linked.layout) : null;
-        const fields = layout ? [["accent", "Akzentfarbe", "", 7, "color"],
-          ...(!layout.editorial ? [
-            ["density", "Satzdichte", "", 8, [["normal", "Normal"], ["compact", "Kompakt"]]],
-            ["heading", "Titelausrichtung", "", 5, [["left", "Links"], ["right", "Rechts"]]],
-          ] : [])] : draftKeys[relation].map(key => toolkitInvoiceMasterFields[toolkitInvoiceRelations[relation]].find(field => field[0] === key));
+        const fields = draftKeys[relation].map(key => toolkitInvoiceMasterFields[toolkitInvoiceRelations[relation]].find(field => field[0] === key));
         for (const [key, name, example, limit, type] of fields) {
           const label = Po("label");
           const input = Po(Array.isArray(type) ? "select" : "input");
@@ -3187,11 +3332,10 @@ function createToolkitInvoiceApp() {
             input.maxLength = limit;
             input.placeholder = example;
           }
-          input.value = (layout ?? linked)[key] || "";
+          input.value = linked[key] || "";
           input.dataset.invoiceDraftOverride = relation + "." + key;
           input.addEventListener("input", () => {
-            if (layout) linked.layout = {...linked.layout, [key]: input.value};
-            else linked[key] = input.value;
+            linked[key] = input.value;
             if (key === "contactName") linked.contact = input.value;
             if (key === "name" || key === "legalForm") {
               if (relation === "company") assign({issuerName: toolkitInvoiceJoinName(linked)});
@@ -3226,15 +3370,23 @@ function createToolkitInvoiceApp() {
       }
       function choose(relation, select) {
         const links = form.links ?? (form.links = {});
+        if (relation === "template") delete form.invoiceLayout;
         if (!select.value) {
           delete links[relation];
-          if (relation === "customer") delete links.project;
+          if (relation === "customer") {
+            delete links.project;
+            delete form.recipientSource;
+          }
           populate();
           change();
           return;
         }
-        const detail = available(toolkitInvoiceRelations[relation]).find(record => record.id === select.value);
-        if (!detail) return;
+        const companyRecipient = relation === "customer" && select.value.startsWith("company:");
+        const id = companyRecipient ? select.value.slice(8) : select.value;
+        const record = available(companyRecipient ? "companies" : toolkitInvoiceRelations[relation]).find(record => record.id === id);
+        if (!record) return;
+        const detail = companyRecipient ? toolkitInvoiceMasterRecord("customers", {...record, name: toolkitInvoiceJoinName(record),
+          recipientType: record.countryCode && record.countryCode !== "DE" ? "other" : "business"}) : record;
         if (relation === "project") {
           const customer = available("customers").find(record => record.id === detail.customerId);
           if (!customer) {
@@ -3242,7 +3394,8 @@ function createToolkitInvoiceApp() {
             report("Aktiviere den zugehörigen Kunden, um dieses Projekt auszuwählen.");
             return;
           }
-          if (links.customer?.id !== customer.id) {
+          if (links.customer?.id !== customer.id || form.recipientSource === "company") {
+            delete form.recipientSource;
             links.customer = structuredClone(customer);
             customerDetails(customer);
           }
@@ -3254,8 +3407,10 @@ function createToolkitInvoiceApp() {
         }
         links[relation] = structuredClone(detail);
         if (relation === "customer") {
+          if (companyRecipient) form.recipientSource = "company";
+          else delete form.recipientSource;
           customerDetails(detail);
-          if (links.project?.customerId !== detail.id) delete links.project;
+          if (companyRecipient || links.project?.customerId !== detail.id) delete links.project;
         }
         if (relation === "company") {
           assign({issuerName: toolkitInvoiceJoinName(detail), issuerAddress: toolkitInvoiceAddress(detail), taxNumber: detail.vatId || detail.taxNumber});
@@ -3269,26 +3424,27 @@ function createToolkitInvoiceApp() {
         change();
       }
       for (const [relation, caption] of captions) {
-        const slot = Po("div", "", "invoice-draft-relation");
         const label = Po("label");
         const select = Po("select");
         select.dataset.invoiceRelation = relation;
         select.addEventListener("change", () => choose(relation, select));
         controls.set(relation, select);
         label.append(Po("span", caption), select);
-        slot.append(label);
+        selectors.append(label);
+        if (relation === "template") continue;
+
+        const slot = Po("section", "", "invoice-draft-relation");
+        slot.dataset.invoiceDraftRelationDetails = relation;
+        slot.append(Po("h4", caption));
         for (const key of basicFields[relation] ?? []) slot.append(edits.get(key).label);
-        const override = Po("details", "", "invoice-draft-override");
-        const toggle = Po("summary");
-        toggle.append(kv("pencil"), Po("span", relation === "template" ? "Vorlage für diese Rechnung anpassen" : "Weitere Angaben für diese Rechnung"),
-          kv("chevron-down", "invoice-draft-chevron"));
-        override.append(toggle, Po("div", "", "invoice-draft-override-fields"));
+        const override = Po("div", "", "invoice-draft-override");
+        override.append(Po("div", "", "invoice-draft-override-fields"));
         relationEditors.set(relation, override);
         slot.append(override);
         group.append(slot);
       }
       populate();
-      return {drawer, populateIdentities};
+      return {selectors, drawer};
     }
 
     const relations = draftRelations();
@@ -3304,8 +3460,10 @@ function createToolkitInvoiceApp() {
     const deliveryTitle = Po("h3", "Leistung und Versand");
     deliveryTitle.id = "invoice-draft-delivery-title";
     delivery.append(deliveryTitle, fields, deliveryFields, deliveryHint);
-    body.append(relations.drawer, lineSection, delivery, choices);
-    layout.append(header, body, preview.pane);
+    const editLayout = iconAction("Layout bearbeiten", "layout-template", () => openDraftLayout(entry, change, editLayout));
+    preview.pane.querySelector(".invoice-live-preview-head")?.append(editLayout);
+    body.append(lineSection, delivery, relations.drawer, choices);
+    layout.append(header, relations.selectors, body, preview.pane);
     editor.append(layout);
     renderLines();
     refreshTotals();

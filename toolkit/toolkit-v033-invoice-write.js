@@ -6,11 +6,13 @@ const toolkitInvoiceWriteFonts = {
 const toolkitInvoiceCopyLabel = "Bearbeitungskopie";
 
 function toolkitInvoiceWriteFont(font, layout) {
-  return font === "Custom" ? da(layout.customFont?.name) || "Arial" : toolkitInvoiceWriteFonts[font] || "Arial";
+  return font === "Custom" ? da(layout.customFont?.name) || "Arial" : toolkitInvoiceWriteFonts[font] || toolkitInvoiceBundledFont(font)?.family || "Arial";
 }
 
 function toolkitInvoiceStandardFont(family, layout) {
   if (layout.customFont?.name?.toLowerCase() === family.toLowerCase()) return "Custom";
+  const bundled = toolkitInvoiceBundledFont(family);
+  if (bundled) return bundled.family;
   if (/mono|courier|consolas|workbench/iu.test(family)) return "Courier";
   if (!/sans/iu.test(family) && /serif|garamond|times|georgia|baskervill|caslon/iu.test(family)) return "TimesRoman";
   return "Helvetica";
@@ -38,8 +40,8 @@ function toolkitInvoiceWriteStandard(layout) {
 function toolkitInvoiceApplyStandard(layout, profile) {
   const standard = Xr(profile);
   if (!standard) return layout;
-  const accent = br(standard, "#ffffff", standard.colors[0], 3);
-  const ink = br(standard, "#ffffff");
+  const accent = standard.colors[0];
+  const ink = standard.colors[6];
   const font = toolkitInvoiceStandardFont(standard.bodyFont, layout);
   const margins = standard.writerMargins;
   const result = {

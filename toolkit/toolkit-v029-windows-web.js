@@ -61,6 +61,7 @@ function toolkitCloseReferenceDraft() {
 }
 
 async function toolkitCloseWorkspaceInWindow(workspace) {
+  await kL;
   const canLeave = await new Promise(resolve => {
     if (!toolkitGuardWorkspaceChange(() => resolve(true), () => resolve(false))) resolve(true);
   });

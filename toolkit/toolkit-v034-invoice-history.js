@@ -1,6 +1,6 @@
 const toolkitInvoiceClipboardMime = "application/x-kulinna-invoice-element+json";
 const toolkitInvoiceElementStyle = ["font", "fontSize", "color", "lineHeight", "padding", "align"];
-const toolkitInvoiceClipboardGeometry = ["x", "y", "width", "height", "rotation"];
+const toolkitInvoiceClipboardGeometry = ["x", "y", "width", "height", "rotation", "keepAspect"];
 const toolkitInvoiceHistoryDepth = 60;
 
 function toolkitInvoiceLayoutEqual(before, after) {
@@ -23,7 +23,8 @@ function toolkitInvoiceClipboardData(data) {
       const {version, type, box} = JSON.parse(format);
       if (version === 1 && ["style", "rule", "text"].includes(type) && box && typeof box === "object" && !Array.isArray(box)) {
         const fields = toolkitInvoiceCopyFields(box, [...toolkitInvoiceElementStyle, ...toolkitInvoiceClipboardGeometry, "text"]);
-        const scalars = Object.entries(fields).filter(([, value]) => typeof value === "string" || Number.isFinite(value));
+        const scalars = Object.entries(fields).filter(([key, value]) => typeof value === "string" ||
+          Number.isFinite(value) || key === "keepAspect" && typeof value === "boolean");
         return {type, box: Object.fromEntries(scalars)};
       }
     } catch { /* use the plain text form of the clipboard */ }

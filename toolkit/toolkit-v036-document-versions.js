@@ -210,6 +210,9 @@ function toolkitDocumentVersionReference(id) {
   const active = typeof Ah === "function" ? Ah() : null;
   if (active?.id !== id) return typeof _n === "function" ? _n(id) : null;
   const source = el || li ? qZ() : active;
+  if (source !== active && active.csl.author && Ne("refs-form").elements.namedItem("authors").value === Otn(active)) {
+    source.csl.author = active.csl.author;
+  }
   return {...source, notes: Nu ? document.getElementById("refs-notes-text").value : source.notes};
 }
 

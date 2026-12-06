@@ -30,8 +30,9 @@ function toolkitInvoiceReceivableControls(search, render) {
   ]) sort.add(new Option(label, value));
   const summary = Po("output", "", "invoice-receivable-summary");
   summary.setAttribute("aria-live", "polite");
-  filters.append(statusLabel, sortLabel, summary);
-  search.closest("label").after(filters);
+  const searchLabel = search.closest("label");
+  searchLabel.before(filters);
+  filters.append(searchLabel, statusLabel, sortLabel, summary);
   status.addEventListener("change", render);
   sort.addEventListener("change", render);
 

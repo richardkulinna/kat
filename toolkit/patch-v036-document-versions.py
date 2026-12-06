@@ -25,6 +25,27 @@ def apply(header, bundle):
           'let h=await jG(s,c.id);toolkitDocumentVersions.observe(s,c,h);e.push({table:"decks",key:u,value:h})')
     patch('active:r.active!==!1,dirty:!!r.dirty,owner:nb,documentKey:i',
           'active:r.active!==!1,dirty:!!r.dirty&&!toolkitDocumentVersions.isSaved(e,r.id,r),owner:nb,documentKey:i')
+    patch('''{name:e.name,bytes:e.originalBytes,text:e.state.doc.toString(),savedText:e.savedText.toString(),named:e.named,''',
+          '''{name:e.name,filename:yK(e),bytes:e.originalBytes,format:e.format,lineEnding:e.lineEnding,
+originalUnchanged:e.state.doc.eq(e.originalText),text:e.state.doc.toString(),savedText:e.savedText.toString(),named:e.named,''')
+    patch('async function Pve(t){if(await AB,Q9e(t.name))',
+          'async function Pve(t,{restoreId}={}){if(await AB,Q9e(t.name))')
+    patch('let e=await oh(t);return eC(e),e}function ont(',
+          '''let e=await oh(t);
+if(restoreId){
+  const serial=Number(restoreId.replace("document-tab-",""));
+  if(Number.isSafeInteger(serial))ZS=Math.max(ZS,serial+1);
+}
+return eC(e,{restoreId}),e}function ont(''')
+    patch('project:r=null,open:i=!0,snapshot:o=null,profile:a=o?o.standard:Gn()',
+          'project:r=null,open:i=!0,snapshot:o=null,restoreId,profile:a=o?o.standard:Gn()')
+    patch('w.id=o?.id??"document-tab-"+ZS++', 'w.id=o?.id??restoreId??"document-tab-"+ZS++')
+    patch('async function Bke(t,{sourceId:e}={})', 'async function Bke(t,{sourceId:e,restoreId}={})')
+    patch('BY({...r,sourceFilename:t.name});let i=r.project.pages.length',
+          'BY({...r,sourceFilename:t.name},true,{restoreId});let i=r.project.pages.length')
+    for name, workspace in [('rnt', 'text'), ('Bot', 'writer'), ('Rst', 'design')]:
+        patch(f'function {name}(t){{t.preventDefault(),t.returnValue=""}}',
+              f'function {name}(t){{if(toolkitDocumentVersions.hasUnsaved("{workspace}")){{t.preventDefault();t.returnValue=""}}}}')
 
     close = '''    toolkitClosing.add(key);
     try {

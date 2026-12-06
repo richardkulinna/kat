@@ -1,14 +1,17 @@
 let toolkitSettingsNavigation;
 
-function toolkitGuardWorkspaceChange(continueNavigation) {
-  return toolkitSettingsNavigation?.(continueNavigation) ?? false;
+function toolkitGuardWorkspaceChange(continueNavigation, cancelNavigation) {
+  return toolkitSettingsNavigation?.(continueNavigation, cancelNavigation) ?? false;
 }
 
 function toolkitMenuExit({dirty, save, discard = () => {}, name}) {
   let confirmation;
   let saving = false;
-  return function requestExit(leave, trigger = document.activeElement) {
-    if (confirmation?.open || saving) return true;
+  return function requestExit(leave, trigger = document.activeElement, cancel) {
+    if (confirmation?.open || saving) {
+      cancel?.();
+      return true;
+    }
     if (!dirty()) return false;
     confirmation = document.createElement("dialog");
     confirmation.className = "toolkit-dialog toolkit-menu-confirmation";
@@ -33,8 +36,10 @@ function toolkitMenuExit({dirty, save, discard = () => {}, name}) {
       confirmation.close("save");
       try {
         if (await save()) leave();
+        else cancel?.();
       } catch (error) {
         e4("Die Änderungen konnten nicht gespeichert werden. " + (error?.message ?? ""));
+        cancel?.();
       } finally {
         saving = false;
       }
@@ -54,7 +59,10 @@ function toolkitMenuExit({dirty, save, discard = () => {}, name}) {
     });
     dialog.addEventListener("close", () => {
       dialog.remove();
-      if (["edit", "cancel", ""].includes(dialog.returnValue) && trigger?.isConnected) trigger.focus({preventScroll: true});
+      if (["edit", "cancel", ""].includes(dialog.returnValue)) {
+        cancel?.();
+        if (trigger?.isConnected) trigger.focus({preventScroll: true});
+      }
       if (confirmation === dialog) confirmation = undefined;
     }, {once: true});
     document.body.append(dialog);

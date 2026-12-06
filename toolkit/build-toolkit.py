@@ -253,9 +253,9 @@ function m() {
     homeContent.hidden = false;
     return;
   }
-  toolkitSettingsNavigation = continueNavigation => {
+  toolkitSettingsNavigation = (continueNavigation, cancelNavigation) => {
     const leave = () => { closeSettings(false); continueNavigation(); };
-    if (requestExit(leave)) return true;
+    if (requestExit(leave, undefined, cancelNavigation)) return true;
     closeSettings(false);
     return false;
   };

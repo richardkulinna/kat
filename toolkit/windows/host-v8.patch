@@ -376,7 +376,7 @@
  
  	private List<Dictionary<string, object>> documents = new List<Dictionary<string, object>>();
  
-@@ -109,13 +118,171 @@
+@@ -109,13 +118,176 @@
  
  	private string captionWorkspace = "";
  
@@ -390,6 +390,11 @@
 +	private long taskbarActivity;
 +	private string taskbarWorkspace;
 +	private bool borrowedOverview;
++	private string borrowedOverviewArea = "";
++	private static readonly HashSet<string> ClosingWorkspaces = new HashSet<string>(StringComparer.Ordinal);
++	private bool appCloseReady;
++	private bool approvedAppClose;
++	private (string Area, string Id, TaskCompletionSource<(bool Closed, bool Empty)> Completion)? appCloseRequest;
 +	private TaskCompletionSource<bool>? startupRestore;
 +	private bool startupRestoreStarted;
 +	private bool activateRestored;
@@ -550,7 +555,7 @@
  		base.Width = Math.Min(1380.0, SystemParameters.WorkArea.Width);
  		base.Height = Math.Min(900.0, SystemParameters.WorkArea.Height);
  		base.MinWidth = 320.0;
-@@ -127,24 +294,47 @@
+@@ -127,24 +299,47 @@
  		visibleState = base.WindowState;
  		base.WindowStartupLocation = WindowStartupLocation.CenterScreen;
  		base.ShowInTaskbar = true;
@@ -606,16 +611,17 @@
  		};
  		base.StateChanged += delegate
  		{
-@@ -185,6 +375,8 @@
+@@ -185,6 +380,9 @@
  		base.Closed += delegate
  		{
  			suiteWindow.closing = true;
++			suiteWindow.appCloseRequest?.Completion.TrySetResult((true, false));
 +			suiteWindow.startupRestore?.TrySetResult(false);
 +			suiteWindow.taskbarDocuments?.Dispose();
  			if (!audience)
  			{
  				SystemEvents.DisplaySettingsChanged -= suiteWindow.DisplaysChanged;
-@@ -207,6 +399,8 @@
+@@ -207,6 +405,8 @@
  		core.Settings.AreHostObjectsAllowed = false;
  		core.Settings.IsWebMessageEnabled = !audience;
  		core.Settings.IsStatusBarEnabled = false;
@@ -624,7 +630,7 @@
  		core.AddWebResourceRequestedFilter("https://toolkit.kulinna.invalid/*", CoreWebView2WebResourceContext.All);
  		core.WebResourceRequested += delegate(object _, CoreWebView2WebResourceRequestedEventArgs args)
  		{
-@@ -261,19 +455,28 @@
+@@ -261,19 +461,28 @@
  			}
  			core.SourceChanged += delegate(object _, CoreWebView2SourceChangedEventArgs args)
  			{
@@ -657,7 +663,7 @@
  			{
  				base.Title = core.DocumentTitle.Substring(0, Math.Min(210, core.DocumentTitle.Length));
  			}
-@@ -381,6 +584,11 @@
+@@ -381,6 +590,11 @@
  
  	private void Launch(object command)
  	{
@@ -669,7 +675,7 @@
  		if (ready)
  		{
  			Send(command);
-@@ -389,6 +597,46 @@
+@@ -389,6 +603,46 @@
  		{
  			pending.Enqueue(command);
  		}
@@ -716,10 +722,30 @@
  	}
  
  	private async void WebMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs args)
-@@ -421,6 +669,55 @@
+@@ -421,6 +675,75 @@
  			if (text == null)
  			{
  				return;
++			}
++			if (text == "kulinna.app-close-ready")
++			{
++				appCloseReady = true;
++				return;
++			}
++			if (text == "kulinna.close-app")
++			{
++				await CloseWorkspace(Field("workspace"));
++				return;
++			}
++			if (text == "kulinna.app-close-result")
++			{
++				if (appCloseRequest is { } request && request.Area == Field("workspace") && request.Id == Field("requestId"))
++				{
++					bool closed = message.TryGetValue("closed", out var resolved) && resolved is true;
++					bool empty = message.TryGetValue("empty", out var remaining) && remaining is true;
++					request.Completion.TrySetResult((closed, empty));
++				}
++				return;
 +			}
 +			if (text == "kulinna.default-apps")
 +			{
@@ -772,7 +798,7 @@
  			}
  			switch (text.Length)
  			{
-@@ -488,11 +785,15 @@
+@@ -488,11 +811,15 @@
  					if (text == "kulinna.ready")
  					{
  						ready = true;
@@ -789,7 +815,7 @@
  						});
  						PublishWindows();
  						while (pending.Count > 0)
-@@ -527,7 +828,9 @@
+@@ -527,7 +854,9 @@
  					{
  						foreach (Dictionary<string, object> item in source.OfType<Dictionary<string, object>>())
  						{
@@ -800,7 +826,7 @@
  							{
  								item["owner"] = ownerId;
  								item["documentKey"] = ownerId + ":" + text2 + ":" + value7;
-@@ -535,6 +838,9 @@
+@@ -535,6 +864,9 @@
  							}
  						}
  					}
@@ -810,7 +836,7 @@
  					documentTitle = Field("title");
  					if (documentTitle.Length > 180)
  					{
-@@ -582,9 +888,35 @@
+@@ -582,9 +914,36 @@
  					suiteWindow3.activeDirty = (byte)((uint)num4 & (flag5 ? 1u : 0u)) != 0;
  					unsavedNames = Field("dirtyNames");
  					unsavedCount = ((message.TryGetValue("dirtyCount", out object value11) && value11 is int num5) ? num5 : 0);
@@ -823,7 +849,8 @@
 +					if (!IsWorkspace(windowWorkspace)) windowWorkspace = currentWorkspace;
 +					if (documentsAnchor) windowWorkspace = "home";
 +					if (Program.IsolatedArea != null) windowWorkspace = Program.IsolatedArea;
-+					borrowedOverview = IsEditor(Field("borrowedOverview")) && documents.Count == 0;
++					borrowedOverviewArea = Field("borrowedOverview");
++					borrowedOverview = IsEditor(borrowedOverviewArea) && documents.Count == 0;
 +					ApplyTaskbarWorkspace(windowWorkspace);
 +					string visibleId = message.ContainsKey("previewDocument") ? Field("previewDocument") :
 +						documents.FirstOrDefault(row => (string)row["workspace"] == currentWorkspace &&
@@ -849,7 +876,7 @@
  					PublishWindows();
  					break;
  				}
-@@ -596,13 +928,16 @@
+@@ -596,13 +955,16 @@
  				{
  					break;
  				}
@@ -869,7 +896,7 @@
  					}
  					suiteWindow4.Send(new
  					{
-@@ -670,7 +1005,7 @@
+@@ -670,7 +1032,7 @@
  				}
  				else if (Guid.TryParse(Field("instance"), out result2))
  				{
@@ -878,7 +905,7 @@
  				}
  				break;
  			}
-@@ -681,7 +1016,8 @@
+@@ -681,7 +1043,8 @@
  					break;
  				}
  				string area = Field("workspace");
@@ -888,7 +915,7 @@
  				{
  					break;
  				}
-@@ -703,7 +1039,11 @@
+@@ -703,7 +1066,11 @@
  				{
  					num = 0;
  				}
@@ -901,7 +928,7 @@
  				bool flag2 = default(bool);
  				int num2;
  				if (message.TryGetValue("background", out object value3))
-@@ -730,6 +1070,7 @@
+@@ -730,6 +1097,7 @@
  					workspace = area,
  					instance = result.ToString("D"),
  					browse = browse,
@@ -909,7 +936,7 @@
  					template = Field("template"),
  					archive = Field("archive"),
  					handoff = Field("handoff"),
-@@ -739,18 +1080,20 @@
+@@ -739,18 +1107,20 @@
  					caller = workspace,
  					project = ((workspace == "home" && (area == "writer" || area == "slides") && message.TryGetValue("project", out value4)) ? value4 : null)
  				};
@@ -933,7 +960,7 @@
  				}
  				break;
  			}
-@@ -772,11 +1115,50 @@
+@@ -772,11 +1142,50 @@
  		}
  	}
  
@@ -989,7 +1016,7 @@
  		};
  		if (command != null)
  		{
-@@ -785,45 +1167,172 @@
+@@ -785,45 +1194,172 @@
  		try
  		{
  			child.Show();
@@ -1186,7 +1213,53 @@
  
  	private static SuiteWindow[] Windows()
  	{
-@@ -835,14 +1344,21 @@
+@@ -832,17 +1368,67 @@
+ 			select w).ToArray();
+ 	}
+ 
++	private static async Task CloseWorkspace(string area)
++	{
++		if (!IsEditor(area) || (Program.IsolatedArea is string isolated && isolated != area) ||
++			!ClosingWorkspaces.Add(area)) return;
++		try
++		{
++			var targets = Windows().Where(w => w.taskbarWorkspace == area ||
++				(w.borrowedOverview && w.borrowedOverviewArea == area) ||
++				w.documents.Any(doc => (string)doc["workspace"] == area))
++				.OrderByDescending(w => w.IsActive).ThenByDescending(w => w.taskbarActivity)
++				.Select(w => (Window: w, CloseWindow: !w.documentsAnchor && w.taskbarWorkspace == area)).ToArray();
++			foreach (var target in targets)
++			{
++				if (target.Window.closing) continue;
++				var result = await target.Window.RequestAppClose(area);
++				if (!result.Closed) return;
++				if (target.CloseWindow && result.Empty && !target.Window.closing)
++				{
++					target.Window.approvedAppClose = true;
++					try { target.Window.Close(); }
++					finally { target.Window.approvedAppClose = false; }
++				}
++			}
++		}
++		finally { ClosingWorkspaces.Remove(area); }
++	}
++
++	private async Task<(bool Closed, bool Empty)> RequestAppClose(string area)
++	{
++		if (!appCloseReady || !ready || appCloseRequest != null || view.CoreWebView2 == null ||
++			!Program.IsEntry(view.CoreWebView2.Source)) return (false, false);
++		if (dirty) BringForward(area: area);
++		string id = Guid.NewGuid().ToString("D");
++		var completion = new TaskCompletionSource<(bool Closed, bool Empty)>(TaskCreationOptions.RunContinuationsAsynchronously);
++		appCloseRequest = (area, id, completion);
++		try
++		{
++			Send(new { type = "kulinna.app-close-request", target = ownerId, requestId = id, workspace = area });
++			return await completion.Task;
++		}
++		finally { appCloseRequest = null; }
++	}
++
  	private static void PublishWindows()
  	{
  		SuiteWindow[] array = Windows();
@@ -1213,7 +1286,7 @@
  			});
  		}
  	}
-@@ -861,12 +1377,16 @@
+@@ -861,12 +1447,16 @@
  				view.CoreWebView2.PostWebMessageAsJson(Json.Serialize(new
  				{
  					type = "kulinna.explorer-file",
@@ -1231,7 +1304,7 @@
  				Program.StartupError(error);
  				return;
  			}
-@@ -874,14 +1394,18 @@
+@@ -874,14 +1464,18 @@
  		view.CoreWebView2.PostWebMessageAsJson(Json.Serialize(message));
  	}
  
@@ -1257,7 +1330,7 @@
  	}
  
  	private void ApplyCaptionColor(string area)
-@@ -945,13 +1469,16 @@
+@@ -945,13 +1539,16 @@
  		{
  			view.Margin = new Thickness(0.0);
  		}
@@ -1281,7 +1354,7 @@
  		}
  	}
  
-@@ -968,13 +1495,28 @@
+@@ -968,13 +1565,28 @@
  		}
  	}
  
@@ -1317,19 +1390,21 @@
  	}
  
  	private void DisplaysChanged(object? sender, EventArgs args)
-@@ -1139,6 +1681,12 @@
+@@ -1139,7 +1751,13 @@
  
  	private void OnClosing(object? sender, CancelEventArgs args)
  	{
+-		if (dirty && !audience)
 +		if (documentsAnchor && Windows().Any(window => window != this))
 +		{
 +			args.Cancel = true;
 +			WindowState = WindowState.Minimized;
 +			return;
 +		}
- 		if (dirty && !audience)
++		if (dirty && !audience && !approvedAppClose)
  		{
  			string text = ((unsavedCount > 3) ? ("\n… und " + (unsavedCount - 3) + " weitere.") : "");
+ 			string text2 = (string.IsNullOrWhiteSpace(unsavedNames) ? "" : ("\n\n" + unsavedNames + text));
 --- a/host48/Kulinna.Toolkit.Host/UpdateService.cs
 +++ b/host48/Kulinna.Toolkit.Host/UpdateService.cs
 @@ -3,6 +3,7 @@

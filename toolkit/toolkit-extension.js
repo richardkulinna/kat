@@ -539,22 +539,23 @@ function toolkitIsEmptyNewDocument(record, app) {
 
 let toolkitPendingClose;
 
-function toolkitCloseDocument(record, apps, anchor, {discard = false} = {}) {
+async function toolkitCloseDocument(record, apps, anchor, {discard = false, grouped = false} = {}) {
   if (record.nativeWindow) {
     a7e(record, apps);
     return;
   }
   const app = apps[record.workspace];
   const live = app?.documents().find(item => item.id === record.id);
-  if (!live) return;
+  if (!live) return true;
   const key = toolkitDocumentKey(record.workspace, record.id);
   if (toolkitPendingClose?.key === key && toolkitPendingClose.menu?.isConnected) {
+    if (grouped) return toolkitPendingClose.result;
     toolkitPendingClose.resolve("discard");
     return;
   }
   const empty = toolkitIsEmptyNewDocument(record, app) || !!app.isEmpty?.(record.id);
   async function finish(action) {
-    if (toolkitClosing.has(key)) return;
+    if (toolkitClosing.has(key)) return false;
     const afterClose = toolkitEditorControls?.beforeClose(record);
     toolkitClosing.add(key);
     try {
@@ -564,27 +565,46 @@ function toolkitCloseDocument(record, apps, anchor, {discard = false} = {}) {
       } else if (live.dirty && !empty) {
         await toolkitTrashClosedDocument(record, app);
       }
-      if (await app.closeDocument(record.id, {transferred: true, discardChanges: action === "discard"}) === false) return;
+      if (await app.closeDocument(record.id, {transferred: true, discardChanges: action === "discard"}) === false) return false;
       toolkitNewDocuments.delete(key);
       toolkitEditorControls?.closed(record, afterClose);
       toolkitAfterClosing?.(record.workspace);
-      hk();
-    } catch (error) { e4("Das Dokument konnte nicht geschlossen werden. " + error.message); }
+      const saved = hk();
+      if (grouped) await saved;
+      return true;
+    } catch (error) {
+      e4("Das Dokument konnte nicht geschlossen werden. " + error.message);
+      return false;
+    }
     finally { toolkitClosing.delete(key); }
   }
   if (discard || !live.dirty || empty) {
-    finish(discard || empty || app.saveLocal ? "discard" : "save");
-    return;
+    return finish(discard || empty || app.saveLocal ? "discard" : "save");
+  }
+  if (typeof toolkitDocumentVersions !== "undefined" && await toolkitDocumentVersions.canAutoClose(record.workspace, record.id)) {
+    return finish("save");
   }
   const trigger = anchor?.isConnected ? anchor : document.getElementById("workspace-title");
   const box = trigger.getBoundingClientRect();
-  const menu = sd({x: box.left, y: box.bottom, anchor: trigger, keepTrigger: true, onClose: () => { toolkitPendingClose = undefined; }, items: [
-    {icon: "save", label: "Speichern", action: () => finish("save")},
-    {icon: "trash-2", label: "Änderungen verwerfen · Papierkorb", action: () => finish("discard")},
+  let settle;
+  let selected = false;
+  const result = new Promise(resolve => { settle = resolve; });
+  function choose(action) {
+    selected = true;
+    settle(action ? finish(action) : false);
+  }
+  const menu = sd({x: box.left, y: box.bottom, anchor: trigger, keepTrigger: true, onClose: () => {
+    toolkitPendingClose = undefined;
+    queueMicrotask(() => { if (!selected) settle(false); });
+  }, items: [
+    {icon: "save", label: "Speichern", action: () => choose("save")},
+    {icon: "trash-2", label: "Änderungen verwerfen · Papierkorb", action: () => choose("discard")},
+    ...(grouped ? [{icon: "x", label: "Abbrechen", action: () => choose()}] : []),
   ]});
-  toolkitPendingClose = {key, menu, resolve(action) {
+  toolkitPendingClose = {key, menu, result, resolve(action) {
     toolkitPendingClose = undefined;
     JU?.();
-    finish(action);
+    choose(action);
   }};
+  return result;
 }

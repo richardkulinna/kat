@@ -1476,6 +1476,14 @@ function createToolkitInvoiceApp() {
       if (original?.issue?.xrechnung && !structured) {
         throw new Error("Wähle für die Berichtigung der ursprünglichen XRechnung erneut das Format XRechnung.");
       }
+      if (structured && original) {
+        const sameParty = (key, name) => original.form.links?.[key]?.id
+          ? original.form.links[key].id === form.links?.[key]?.id
+          : original.form[name].trim().normalize("NFC") === form[name].trim().normalize("NFC");
+        if (!sameParty("company", "issuerName") || !sameParty("customer", "recipientName")) {
+          throw new Error("Wähle für diese Berichtigung dieselben Vertragsparteien wie auf der ursprünglichen Rechnung.");
+        }
+      }
       const sequence = (state.sequence[year] ?? 0) + 1;
       const number = "K-" + year + "-" + String(sequence).padStart(5, "0");
       const candidate = {date: today, number, corrects: original?.issue.number, correctsDate: original?.issue.date, gross: total.gross};

@@ -1,4 +1,4 @@
-# Kulinna Toolkit 0.34.0
+# Kulinna Toolkit 0.35.0
 
 Das Toolkit gibt es als eigenständige HTML-Datei und als Windows-x64-Setup. [Im Browser öffnen](https://tools.kulinna.art/toolkit/studio/) · [Downloads](https://tools.kulinna.art/toolkit/updates/)
 
@@ -20,6 +20,12 @@ Das Toolkit gibt es als eigenständige HTML-Datei und als Windows-x64-Setup. [Im
 - Neue Dateien verwenden `.kcode`, `.kpdf`, `.kstd`, `.kpresent` und `.krech-archive`. Die bisherigen Endungen bleiben für das Öffnen vorhandener Projekte gültig. Normale PDF-Dateien behalten `.pdf`.
 - Das Toolkit prüft bei Internetverbindung beim Start, falls der letzte Check mindestens eine Stunde zurückliegt, und anschließend einmal pro Stunde auf Updates. Documents zeigt verfügbare Versionen oben als schließbare Kachel. In den Einstellungen findest du die manuelle Abfrage und den Einstieg in die Windows-Standard-App-Zuordnung.
 - Die Kontoprüfung bekommt pro lokalem Kalendertag eine zufällige Minute. Offene Fenster im selben Profil teilen sich den Termin. Einen verpassten Termin holt das Toolkit bei bestehender Verbindung nach. Ausfälle des Prüfdienstes beenden eine noch gültige Sitzung nicht.
+
+## KI-Quellensuche in References
+
+Neben „Originalquelle suchen“ öffnet das Zahnrad die Einstellungen für den eigenen OpenAI-API-Schlüssel und ein Modell mit Websuche in der Responses API. Standardmäßig bleibt der Schlüssel für die Sitzung im Toolkit-Profil. „API-Schlüssel in diesem Toolkit-Profil merken“ speichert ihn in diesem Profil über Sitzungen hinweg.
+
+Die Suche sendet vorhandene Publikationsangaben sowie bei einem PDF den Dateinamen und einen kurzen Auszug der ersten Seite direkt von der App an OpenAI. Die Verwendung von Notizen und importierten Textauszügen ist optional. Bei einem eindeutigen belegten Treffer übernimmt References die verfügbare Publikationsangabe. Bei mehreren oder nicht eindeutig verifizierbaren Treffern kannst du die Fundstelle öffnen und selbst auswählen. [OpenAI Websuche](https://developers.openai.com/api/docs/guides/tools-web-search)
 
 ## Rechnungen in Deutschland
 

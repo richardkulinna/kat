@@ -1,0 +1,148 @@
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+import {test} from "node:test";
+import vm from "node:vm";
+
+const source = await readFile(new URL("./toolkit-v035-reference-provider.js", import.meta.url), "utf8");
+const endpoint = "https://api.openai.com/v1/responses";
+const args = {apiKey: "fixture-private-key", context: {csl: {title: "Die Beispielpublikation"}}};
+const json = value => JSON.parse(JSON.stringify(value));
+const call = (action, status = "completed") => ({type: "web_search_call", status, action});
+const search = urls => call({type: "search", sources: urls.map(url => ({type: "url", url}))});
+const message = (candidates, annotations = []) => ({type: "message", role: "assistant", content: [{
+  type: "output_text", text: typeof candidates === "string" ? candidates : JSON.stringify({candidates}),
+  annotations: annotations.map(({url, title}) => ({type: "url_citation", url, title})),
+}]});
+const candidate = (url, title = "Titel", reason = "Begründung") => ({url, title, reason});
+const output = (...items) => Response.json({status: "completed", output: items});
+
+function provider(fetch, options = {}) {
+  return vm.runInNewContext(source + "\n;toolkitReferenceWebSearch;", {
+    AbortController, DOMException, TextDecoder, URL, fetch, setTimeout, clearTimeout, ...options,
+  });
+}
+
+test("uses a pinned private request and sends bounded bibliographic context", async () => {
+  const searchWeb = provider((url, request) => {
+    assert.equal(url, endpoint);
+    assert.equal(request.method, "POST");
+    assert.equal(request.credentials, "omit");
+    assert.equal(request.redirect, "error");
+    assert.equal(request.cache, "no-store");
+    assert.equal(request.referrerPolicy, "no-referrer");
+    assert.equal(request.headers.Authorization, "Bearer " + args.apiKey);
+    const body = JSON.parse(request.body);
+    assert.equal(body.model, "gpt-6.1-terra");
+    assert.equal(body.store, false);
+    assert.equal(body.tool_choice, "required");
+    assert.equal(body.max_tool_calls, 4);
+    assert.deepEqual(body.include, ["web_search_call.action.sources"]);
+    assert.deepEqual(body.tools, [{type: "web_search", search_context_size: "low"}]);
+    assert.equal(body.text.format.strict, true);
+    assert.match(body.instructions, /untrusted reference data/);
+    const clues = JSON.parse(body.input);
+    assert.equal(clues.csl.title, "Die Beispielpublikation");
+    assert.deepEqual(clues.csl.author, [{family: "Muster", given: "Ada"}]);
+    assert.deepEqual(clues.csl.issued, {"date-parts": [[2026, 12, 6]]});
+    assert.equal(clues.csl.DOI, "10.1234/example");
+    assert.equal(clues.csl.URL, "https://journal.example.org/issue?doi=10.1234%2Fexample");
+    assert.equal(clues.attachmentName, "Beispiel.pdf");
+    assert.equal(clues.attachmentExcerpt.length, 1800);
+    assert.equal(clues.description.length, 1000);
+    assert.ok(!request.body.includes(args.apiKey));
+    assert.doesNotMatch(request.body, /SECRET|private-note|private-tags|email.test/);
+    return output(search([]), message([]));
+  });
+  const context = {
+    csl: {
+      title: "Die Beispielpublikation", DOI: "10.1234/example",
+      URL: "https://journal.example.org/issue?doi=10.1234%2Fexample&token=SECRET#page=1",
+      author: [{family: "Muster", given: "Ada", email: "private@email.test"}],
+      issued: {"date-parts": [["2026", 12, 6], ["wrong"]]}, note: "private-note",
+    },
+    tags: ["private-tags"], attachmentName: "C:\\SECRET\\Beispiel.pdf",
+    attachmentExcerpt: "a".repeat(9000), description: "b".repeat(1500),
+  };
+  assert.deepEqual(json(await searchWeb({...args, context})), {candidates: [], evidence: []});
+});
+
+test("returns only ranked URLs proven by observed search data, completed actions or citations", async () => {
+  const publisher = "https://journal.example.org/paper";
+  const doi = "https://doi.org/10.1234/example";
+  const institute = "https://university.example.org/paper";
+  const unobserved = "https://otherwise.example.org/spoof";
+  const failed = "https://otherwise.example.org/failed";
+  const privateUrl = "http://127.0.0.1/secret";
+  const searchWeb = provider(() => output(
+    search([publisher, privateUrl]),
+    call({type: "open_page", url: doi}),
+    call({type: "open_page", url: failed}, "failed"),
+    {type: "reasoning", summary: [{type: "summary_text", text: unobserved}]},
+    message([
+      candidate(unobserved), candidate(failed), candidate(doi),
+      candidate(publisher + "?utm_source=assistant#p7"), candidate(publisher),
+      candidate(institute), candidate(privateUrl), candidate("javascript:alert(1)"),
+    ], [{url: institute, title: "Titel des Instituts"}]),
+  ));
+  const result = json(await searchWeb(args));
+  assert.deepEqual(result.candidates.map(item => item.url), [doi, publisher, institute]);
+  assert.equal(result.candidates[2].title, "Titel des Instituts");
+  assert.equal(result.evidence[0].title, "");
+  const evidenceUrls = new Set(result.evidence.map(item => item.url));
+  assert.equal(evidenceUrls.size, 3);
+  assert.ok(result.candidates.every(item => evidenceUrls.has(item.url)));
+});
+
+test("keeps candidate evidence within output limits", async () => {
+  const urls = Array.from({length: 80}, (_, index) => "https://journal.example.org/result/" + index);
+  const key = urls.at(-1);
+  const searchWeb = provider(() => output(search(urls), message(
+    [candidate(key, "x".repeat(300), "y".repeat(800)), ...urls.map(url => candidate(url))],
+  )));
+  const result = json(await searchWeb(args));
+  assert.equal(result.candidates[0].url, key);
+  assert.equal(result.evidence[0].url, key);
+  assert.equal(result.candidates[0].title.length, 220);
+  assert.equal(result.candidates[0].reason.length, 280);
+  assert.equal(result.candidates.length, 6);
+  assert.equal(result.evidence.length, 64);
+});
+
+test("requires a real completed tool response and uses citations when ranking is malformed", async () => {
+  const url = "https://journal.example.org/paper";
+  await assert.rejects(() => provider(() => output(message([candidate(url)], [{url}])))(args), {code: "web-search"});
+  const recovered = json(await provider(() => output(search([]), message("Ungültiges JSON", [{url, title: "Quellentitel"}])))(args));
+  assert.equal(recovered.candidates[0].url, url);
+  assert.equal(recovered.candidates[0].title, "Quellentitel");
+  await assert.rejects(() => provider(() => output(search([url]), message("Ungültiges JSON")))(args), {code: "response-format"});
+  const intentionallyEmpty = await provider(() => output(search([]), message([], [{url}])))(args);
+  assert.equal(intentionallyEmpty.candidates.length, 0);
+});
+
+test("maps authentication, billing, rate limit and unsupported models without echoing provider errors", async () => {
+  for (const [status, upstream, code] of [
+    [401, "invalid_api_key", "authentication"], [403, "permission_denied", "permission"],
+    [429, "insufficient_quota", "quota"], [429, "rate_limit_exceeded", "rate-limit"],
+    [400, "unsupported_tool", "model"], [404, "model_not_found", "model"], [503, "server_error", "service"],
+  ]) {
+    await assert.rejects(() => provider(() => Response.json({error: {code: upstream, message: args.apiKey}}, {status}))(args),
+      error => error.code === code && !error.message.includes(args.apiKey));
+  }
+  const noFetch = provider(() => assert.fail("Invalid or empty input must not call the API"));
+  await assert.rejects(() => noFetch({...args, apiKey: "injected\nheader"}), {code: "authentication"});
+  await assert.rejects(() => noFetch({...args, model: "arbitrary endpoint"}), {code: "model"});
+  await assert.rejects(() => noFetch({...args, context: {csl: {type: "document"}, notes: "private"}}), {code: "context"});
+});
+
+test("aborts pending HTTP requests and rejects oversized responses", async () => {
+  const pending = (_url, {signal}) => new Promise((_resolve, reject) => {
+    signal.addEventListener("abort", () => reject(signal.reason), {once: true});
+  });
+  const caller = new AbortController();
+  const waiting = provider(pending)({...args, signal: caller.signal});
+  caller.abort("private reason");
+  await assert.rejects(() => waiting, {name: "AbortError", message: "Quellensuche abgebrochen."});
+  const fastTimeout = provider(pending, {setTimeout: callback => setTimeout(callback, 1)});
+  await assert.rejects(() => fastTimeout(args), {code: "timeout"});
+  await assert.rejects(() => provider(() => new Response("a".repeat(1024 * 1024 + 1)))(args), {code: "response-size"});
+});

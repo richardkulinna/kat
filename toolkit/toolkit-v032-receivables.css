@@ -1,24 +1,46 @@
 .invoice-receivable-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: .75rem 1rem;
-  margin: .75rem 0 1rem;
-}
-
-.invoice-receivable-controls label {
   display: grid;
-  gap: .3rem;
+  grid-template-columns: minmax(12rem, 1.65fr) minmax(8rem, .7fr) minmax(9rem, .8fr) minmax(9rem, 1fr);
+  align-items: end;
+  gap: .65rem .9rem;
+  margin: .45rem 0 .85rem;
 }
 
-.invoice-receivable-controls select {
-  min-height: 2rem;
+#invoice-dashboard:not([hidden]) .invoice-receivable-controls label {
+  max-width: none;
+  font-size: .82rem;
+  color: var(--studio-muted);
+}
+
+.invoice-receivable-controls :is(input, select) {
+  min-height: var(--toolkit-control-size, 2.25rem);
   width: 100%;
 }
 
-.invoice-receivable-summary {
-  align-self: flex-end;
-  padding: .3rem 0;
+#invoice-dashboard .invoice-receivable-summary {
+  margin: 0;
+  padding-block: .4rem;
+  color: var(--studio-muted);
   font-variant-numeric: tabular-nums;
-  font-weight: 650;
+  font-size: .84rem;
+  font-weight: 600;
+}
+
+#invoice-dashboard > details {
+  background: transparent;
+  border: 0;
+  padding-inline: 0;
+}
+
+@media (max-width: 62rem) {
+  .invoice-receivable-controls {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 31rem) {
+  .invoice-receivable-controls > :first-child,
+  .invoice-receivable-summary {
+    grid-column: 1 / -1;
+  }
 }

@@ -1,4 +1,4 @@
-# Kulinna Toolkit 0.33.0
+# Kulinna Toolkit 0.34.0
 
 Das Toolkit gibt es als eigenständige HTML-Datei und als Windows-x64-Setup. [Im Browser öffnen](https://tools.kulinna.art/toolkit/studio/) · [Downloads](https://tools.kulinna.art/toolkit/updates/)
 
@@ -46,3 +46,9 @@ Das Skript baut `toolkit/kulinna-toolkit.html` aus dem veröffentlichten Stand 0
 `toolkit/cloudflare-browser-release.mjs` enthält das Routing für Browser, Windows-Downloads und die öffentliche Setup-Versionsabfrage. Das Toolkit nutzt dieselben persistenten Profile in Browser und Desktop wie in früheren Versionen.
 
 Der native Windows-Build in `toolkit/windows/build-native.py` verwendet .NET SDK 8.0.419 und Zig 0.15.2. Zig kann mit `python -m pip install ziglang==0.15.2` installiert oder mit `--zig` angegeben werden.
+
+Mit einem verifizierten Herausgeberprofil signiert der Build zuerst das Programm und die Explorer-Erweiterung, danach die Setup-Datei. SHA-256, RFC-3161-Zeitstempel und SignTool-Verifikation werden vor dem Schreiben der Ausgaben geprüft.
+
+- Für Microsoft Artifact Signing sind `--signing-dlib` und `--signing-metadata` die Pfade zum installierten Client und zur JSON-Konfiguration des Public-Trust-Profils. SignTool kann mit `--signtool` angegeben werden.
+- Für ein öffentlich vertrauenswürdiges Zertifikat im Windows-Zertifikatspeicher wählt `--signing-thumbprint` den Herausgeber aus. `--signing-machine-store` wählt den Computerspeicher.
+- In einer eingerichteten Build-Umgebung setzt `KULINNA_REQUIRE_SIGNATURE=1` die Signatur als Voraussetzung. Die übrigen Einstellungen lassen sich als `KULINNA_SIGNING_DLIB`, `KULINNA_SIGNING_METADATA`, `KULINNA_SIGNING_THUMBPRINT`, `KULINNA_SIGNING_MACHINE_STORE`, `KULINNA_SIGNING_TIMESTAMP_URL` und `KULINNA_SIGNTOOL` übergeben. [SignTool und Artifact Signing](https://learn.microsoft.com/azure/artifact-signing/how-to-signing-integrations) · [SmartScreen-Reputation](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation)

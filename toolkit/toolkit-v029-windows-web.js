@@ -44,8 +44,13 @@ function toolkitWorkspaceIsOpen(workspace) {
     (!go && [...UF.values()].some(peer => peer.workspace === workspace));
 }
 
-function toolkitCloseReferenceDraft() {
+async function toolkitCloseReferenceDraft() {
   if (!vC()) return true;
+  const id = Ah()?.id;
+  if (id) {
+    try { await toolkitDocumentVersions.flush("references", id); } catch {}
+    if (!vC()) return true;
+  }
   const ask = toolkitMenuExit({
     dirty: vC,
     name: () => "References",

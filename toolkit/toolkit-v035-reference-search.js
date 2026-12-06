@@ -1,6 +1,11 @@
 const toolkitReferenceSearchPreferences = "kulinna-references-ai-preferences-v1";
 const toolkitReferenceSearchKey = "kulinna-references-openai-key-v1";
 const toolkitReferenceSearchState = {id: null, request: null, undo: null, config: null};
+const toolkitReferenceSearchActions = {
+  ai: ["refs-research-search", "sparkles", "Mit KI suchen"],
+  identifier: ["refs-lookup-identifier", "hash", "DOI oder ISBN prüfen"],
+  pdf: ["refs-research-pdf", "file-search", "PDF prüfen"],
+};
 
 function toolkitReferenceSearchConfig() {
   const config = {model: toolkitReferenceDefaultSearchModel, notes: false, remember: false, apiKey: ""};
@@ -42,6 +47,18 @@ function toolkitReferenceSearchResultsClear() {
   toolkitReferenceSearchState.undo = null;
 }
 
+function toolkitReferenceFinderToggle(open, restoreFocus = false) {
+  const button = Ne("refs-source-finder");
+  button.removeAttribute("data-ui-icon");
+  button.setAttribute("aria-expanded", String(open));
+  button.replaceChildren(kv(open ? "x" : "search"), Po("span", "Quellenfinder"));
+  if (open) button.setAttribute("aria-label", "Quellenfinder schließen");
+  else button.removeAttribute("aria-label");
+  Ne("refs-source-finder-panel").hidden = !open;
+  if (!open) toolkitReferenceSearchState.request?.controller.abort();
+  if (restoreFocus) button.focus({preventScroll: true});
+}
+
 function toolkitReferenceSearchSelection(id) {
   const state = toolkitReferenceSearchState;
   if ((id ?? null) === state.id) return;
@@ -50,15 +67,48 @@ function toolkitReferenceSearchSelection(id) {
   state.request = null;
   toolkitReferenceSearchResultsClear();
   toolkitReferenceSearchStatus("");
-  toolkitReferenceSearchButton(false);
+  toolkitReferenceFinderToggle(false);
+  toolkitReferenceSearchControls();
 }
 
-function toolkitReferenceSearchButton(searching) {
-  const button = Ne("refs-research-search");
-  const label = searching ? "Suche abbrechen" : "Originalquelle suchen";
-  button.toggleAttribute("data-searching", searching);
-  button.removeAttribute("data-ui-icon");
-  button.replaceChildren(kv(searching ? "x" : "sparkles"), Po("span", label));
+function toolkitReferenceFieldIdentifier(field, value) {
+  const url = toolkitReferenceVerifyUrl(value)?.url;
+  if (field === "URL") return toolkitReferenceVerifyIdAtUrl(url);
+  const kind = field.toLowerCase();
+  const linked = toolkitReferenceVerifyIdAtUrl(url);
+  return toolkitReferenceVerifyIdentifier(kind, value) ?? (linked?.kind === kind ? linked : null);
+}
+
+function toolkitReferenceSearchControls() {
+  const source = Ah();
+  const request = toolkitReferenceSearchState.request;
+  const {elements} = Ne("refs-form");
+  const identifier = ["DOI", "ISBN", "URL"].map(field => toolkitReferenceFieldIdentifier(field, elements[field].value)).find(Boolean);
+  const available = {ai: !!source, identifier: !!source && !!identifier, pdf: !!source?.attachment};
+  for (const [kind, [id, icon, label]] of Object.entries(toolkitReferenceSearchActions)) {
+    const button = Ne(id);
+    const searching = request?.kind === kind;
+    button.disabled = !searching && (!available[kind] || !!request);
+    if (searching !== button.hasAttribute("data-searching")) {
+      button.toggleAttribute("data-searching", searching);
+      button.removeAttribute("data-ui-icon");
+      button.replaceChildren(kv(searching ? "x" : icon), Po("span", searching ? "Suche abbrechen" : label));
+    }
+  }
+  Ne("refs-lookup-identifier").title = identifier ? "Nur diese Kennung an " + identifier.provider + " senden" : "Eine gültige DOI oder ISBN eintragen";
+  Ne("refs-research-pdf").title = available.pdf ? "Publikationsangaben aus dem PDF-Anhang lesen" : "Ein PDF an diese Quelle anhängen";
+  Ne("refs-image-review").disabled = !!request;
+  Ne("refs-research-options").disabled = !!request;
+  Ne("refs-research-progress").hidden = !request;
+  for (const field of ["DOI", "ISBN", "URL"]) {
+    const value = elements[field].value;
+    const identity = field === "URL" ? null : toolkitReferenceFieldIdentifier(field, value);
+    const href = identity ? toolkitReferenceVerifyRegistryUrl(identity) : field === "URL" ? toolkitReferenceVerifyUrl(value)?.url.href : "";
+    const link = Ne("refs-form").querySelector('[data-refs-open-link="' + field + '"]');
+    link.hidden = !href;
+    if (href) link.href = href;
+    else link.removeAttribute("href");
+  }
 }
 
 function toolkitReferenceSearchFingerprint() {
@@ -108,83 +158,138 @@ function toolkitReferenceSearchAnchor(link, candidate) {
   link.title = candidate.url;
 }
 
-async function toolkitReferenceSearchApply(request, candidate) {
+function toolkitReferenceSearchCurrent(request) {
   if (Ah()?.id !== request.source.id || _n(request.source.id) !== request.saved || toolkitReferenceSearchFingerprint() !== request.fingerprint) {
     toolkitReferenceSearchResultsClear();
     toolkitReferenceSearchStatus("Die Quelle wurde geändert. Starte die Suche mit den aktuellen Angaben erneut.");
-    return;
+    return false;
   }
+  return true;
+}
+
+async function toolkitReferenceSearchApply(request, candidate) {
+  if (!toolkitReferenceSearchCurrent(request)) return;
   const current = toolkitReferenceSearchSource();
   const detailsChanged = el;
+  const draftOnly = request.kind !== "ai" && !!li;
   const merged = _s({...current, csl: {...current.csl, ...candidate.csl}});
   if (!merged.csl.title) {
     toolkitReferenceSearchStatus("Ergänze zuerst einen Titel für diese Quelle.");
     return;
   }
   try {
-    await dl(merged);
+    if (draftOnly) li = merged;
+    else await dl(merged);
   } catch {
     toolkitReferenceSearchStatus("Die Angaben konnten nicht gespeichert werden. Versuche es erneut.");
     return;
   }
   if (Ah()?.id !== current.id) return;
-  vi = merged.id;
-  li = null;
+  if (!draftOnly) {
+    vi = merged.id;
+    li = null;
+  }
   if (toolkitReferenceSearchFingerprint() === request.fingerprint) {
-    el = false;
+    el = draftOnly && detailsChanged;
     xh();
   }
   $l();
   toolkitReferenceSearchResultsClear();
   const state = toolkitReferenceSearchState;
-  state.undo = {before: current, written: merged, isNew: !request.saved, detailsChanged};
+  state.undo = {before: current, written: merged, isNew: !request.saved, detailsChanged, draftOnly, kind: request.kind};
   const link = Ne("refs-research-original");
-  toolkitReferenceSearchAnchor(link, candidate);
+  link.hidden = !candidate.url;
+  if (candidate.url) toolkitReferenceSearchAnchor(link, candidate);
   Ne("refs-research-result").hidden = false;
-  toolkitReferenceSearchStatus(candidate.certainty === "verified" ? "Originalquelle gefunden. Publikationsangaben gespeichert." : "Angaben zur gewählten Fundstelle gespeichert.");
-  document.dispatchEvent(new CustomEvent("kulinna:source-saved", {detail: {id: merged.id}}));
+  toolkitReferenceSearchStatus(draftOnly ? "Publikationsangaben in den Entwurf übernommen." : request.kind === "pdf" ? "Angaben aus dem PDF-Anhang ergänzt." :
+    candidate.certainty === "verified" ? "Originalquelle gefunden. Publikationsangaben gespeichert." : "Angaben zur gewählten Fundstelle gespeichert.");
+  if (!draftOnly) document.dispatchEvent(new CustomEvent("kulinna:source-saved", {detail: {id: merged.id}}));
 }
 
-function toolkitReferenceSearchChoices(request, matches) {
+function toolkitReferenceSearchChoices(request, matches, message = "") {
   const list = Ne("refs-research-candidates");
   const verified = matches.filter(match => match.certainty === "verified");
   for (const candidate of (verified.length > 1 ? verified : matches)) {
     const row = document.createElement("li");
     const csl = candidate.csl;
-    const address = new URL(candidate.url);
+    const address = candidate.url && new URL(candidate.url);
     const identity = csl.DOI ? `DOI ${csl.DOI}` : csl.ISBN ? `ISBN ${csl.ISBN}` :
-      (address.hostname + address.pathname).replace(/\/$/u, "").slice(0, 100);
-    const link = document.createElement("a");
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    link.referrerPolicy = "no-referrer";
-    link.textContent = csl.title || candidate.evidenceTitle || address.hostname;
-    toolkitReferenceSearchAnchor(link, candidate);
+      address ? (address.hostname + address.pathname).replace(/\/$/u, "").slice(0, 100) : "";
+    const title = csl.title || candidate.evidenceTitle || address?.hostname || "Angaben aus dem PDF-Anhang";
+    const heading = Po(address ? "a" : "strong", title);
+    if (address) {
+      heading.target = "_blank";
+      heading.rel = "noopener noreferrer";
+      heading.referrerPolicy = "no-referrer";
+      toolkitReferenceSearchAnchor(heading, candidate);
+    }
     const details = Po("small", [Hm(csl), Bl(csl), csl.publisher, csl.edition && `Auflage ${csl.edition}`,
-      csl.volume && `Band ${csl.volume}`, csl.issue && `Ausgabe ${csl.issue}`, csl.page && `S. ${csl.page}`, identity].filter(Boolean).join(" · "));
+      csl["container-title"], csl.volume && `Band ${csl.volume}`, csl.issue && `Ausgabe ${csl.issue}`, csl.page && `S. ${csl.page}`, identity].filter(Boolean).join(" · "));
     const use = Po("button");
     use.type = "button";
     use.append(kv("check"), Po("span", "Angaben übernehmen"));
-    use.setAttribute("aria-label", `Angaben übernehmen für „${link.textContent}“ (${identity})`);
+    use.setAttribute("aria-label", `Angaben übernehmen für „${title}“${identity ? ` (${identity})` : ""}`);
     use.addEventListener("click", async () => {
       const buttons = list.querySelectorAll("button");
       buttons.forEach(button => { button.disabled = true; });
       try { await toolkitReferenceSearchApply(request, candidate); }
       finally { buttons.forEach(button => { button.disabled = false; }); }
     });
-    row.append(link, details, use);
+    row.append(heading);
+    if (request.kind === "pdf") row.append(toolkitReferencePdfReview(csl));
+    else if (details.textContent) row.append(details);
+    const metadataSource = toolkitReferenceVerifyUrl(candidate.metadataSource)?.url.href;
+    if (metadataSource && metadataSource !== candidate.url) {
+      const source = Po("a", "Metadatenquelle öffnen", "refs-research-metadata-source");
+      source.href = metadataSource;
+      source.target = "_blank";
+      source.rel = "noopener noreferrer";
+      source.referrerPolicy = "no-referrer";
+      row.append(source);
+    }
+    row.append(use);
     list.append(row);
   }
   list.hidden = false;
-  toolkitReferenceSearchStatus(verified.length > 1 ? "Mehrere passende Originale gefunden. Wähle die richtige Ausgabe." : "Mögliche Originale gefunden. Prüfe die Fundstelle vor dem Übernehmen.");
+  toolkitReferenceSearchStatus(message || (verified.length > 1 ? "Mehrere passende Originale gefunden. Wähle die richtige Ausgabe." : "Mögliche Originale gefunden. Prüfe die Fundstelle vor dem Übernehmen."));
 }
 
-async function toolkitReferenceSearchStart() {
+async function toolkitReferenceSearchRun(kind, source, timeout, work) {
   const state = toolkitReferenceSearchState;
   if (state.request) {
-    state.request.controller.abort();
+    if (state.request.kind === kind) state.request.controller.abort();
     return;
   }
+  const controller = new AbortController();
+  const request = {kind, source, controller, saved: _n(source.id), fingerprint: toolkitReferenceSearchFingerprint()};
+  state.request = request;
+  toolkitReferenceSearchResultsClear();
+  toolkitReferenceSearchControls();
+  const stage = message => {
+    if (state.request === request && !controller.signal.aborted) toolkitReferenceSearchStatus(message);
+  };
+  try {
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(timeout)]);
+    const result = await work(signal, stage);
+    signal.throwIfAborted();
+    if (state.request !== request || !toolkitReferenceSearchCurrent(request)) return;
+    if (result.automatic) await toolkitReferenceSearchApply(request, result.automatic);
+    else if (result.matches?.length) toolkitReferenceSearchChoices(request, result.matches, result.message);
+    else toolkitReferenceSearchStatus(result.message);
+  } catch (error) {
+    if (state.request !== request) return;
+    if (controller.signal.aborted) toolkitReferenceSearchStatus("Suche abgebrochen.");
+    else if (error?.name === "TimeoutError") toolkitReferenceSearchStatus("Die Suche dauert zu lange. Versuche es erneut.");
+    else toolkitReferenceSearchStatus(error?.message || "Die Quelle konnte nicht geprüft werden.");
+  } finally {
+    if (state.request === request) {
+      state.request = null;
+      toolkitReferenceSearchControls();
+    }
+  }
+}
+
+function toolkitReferenceSearchStart() {
   if (!Ah()) return;
   const config = toolkitReferenceSearchConfig();
   if (!config.apiKey) {
@@ -198,39 +303,91 @@ async function toolkitReferenceSearchStart() {
     toolkitReferenceSearchStatus("Ergänze einen Titel, einen Link oder weitere Angaben zur Quelle.");
     return;
   }
-  const controller = new AbortController();
-  const request = {source, controller, saved: _n(source.id), fingerprint: toolkitReferenceSearchFingerprint()};
-  state.request = request;
-  toolkitReferenceSearchResultsClear();
-  toolkitReferenceSearchButton(true);
-  toolkitReferenceSearchStatus("Originalquelle wird gesucht …");
-  try {
-    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(85000)]);
+  return toolkitReferenceSearchRun("ai", source, 85000, async (signal, stage) => {
+    stage(source.attachment ? "PDF-Anhang wird gelesen …" : "Publikationsangaben werden vorbereitet …");
     const context = await toolkitReadReferenceSearchContext(source, config, signal);
+    stage("Originalquelle wird im Web gesucht …");
     const results = await toolkitReferenceWebSearch({apiKey: config.apiKey, model: config.model, context, signal});
+    stage("Fundstellen werden geprüft …");
     const matches = await toolkitVerifyReferenceCandidates({context, results, signal,
       lookupIdentifier: ({identifier, provider}, lookupSignal) => Sat({key: identifier, provider}, lookupSignal)});
-    signal.throwIfAborted();
-    if (state.request !== request || Ah()?.id !== source.id) return;
-    if (request.fingerprint !== toolkitReferenceSearchFingerprint() || request.saved !== _n(source.id)) {
-      toolkitReferenceSearchStatus("Die Quelle wurde geändert. Starte die Suche mit den aktuellen Angaben erneut.");
-      return;
-    }
     const verified = matches.filter(match => match.certainty === "verified");
-    if (verified.length === 1) await toolkitReferenceSearchApply(request, verified[0]);
-    else if (matches.length) toolkitReferenceSearchChoices(request, matches);
-    else toolkitReferenceSearchStatus("Keine belegte Originalquelle gefunden. Ergänze einen eindeutigen Titel, DOI, ISBN oder Link und versuche es erneut.");
-  } catch (error) {
-    if (state.request !== request) return;
-    if (controller.signal.aborted) toolkitReferenceSearchStatus("Suche abgebrochen.");
-    else if (error?.name === "TimeoutError") toolkitReferenceSearchStatus("Die Suche dauert zu lange. Versuche es erneut.");
-    else toolkitReferenceSearchStatus(error?.message || "Die KI-Suche ist gerade nicht verfügbar.");
-  } finally {
-    if (state.request === request) {
-      state.request = null;
-      toolkitReferenceSearchButton(false);
+    if (verified.length === 1) return {automatic: verified[0]};
+    if (matches.length) return {matches};
+    return {message: "Keine belegte Originalquelle gefunden. Ergänze einen eindeutigen Titel, DOI, ISBN oder Link und versuche es erneut."};
+  });
+}
+
+function toolkitReferenceIdentifierSearch() {
+  if (!Ah()) return;
+  const {elements} = Ne("refs-form");
+  const entry = ["DOI", "ISBN", "URL"].map(field => toolkitReferenceFieldIdentifier(field, elements[field].value)).find(Boolean);
+  if (!entry) return;
+  return toolkitReferenceSearchRun("identifier", toolkitReferenceSearchSource(), 15000, async (signal, stage) => {
+    stage("Kennung wird bei " + entry.provider + " geprüft …");
+    let csl;
+    try { csl = await Sat({key: entry.identifier, provider: entry.provider}, signal); }
+    catch (error) {
+      signal.throwIfAborted();
+      if (entry.kind !== "doi") throw error;
+      stage("DOI wird bei DataCite geprüft …");
+      csl = await toolkitReferenceVerifyDataCite(entry, signal);
+      if (!csl?.title) throw error;
     }
+    return {matches: [{csl, url: toolkitReferenceVerifyRegistryUrl(entry), certainty: "review"}],
+      message: "Kennung gefunden. Prüfe die Publikationsangaben vor der Übernahme."};
+  });
+}
+
+const toolkitReferencePdfFields = {
+  title: "Titel", author: "Verfasser", issued: "Jahr", "container-title": "Publikation", publisher: "Verlag",
+  type: "Typ", DOI: "DOI", ISBN: "ISBN", URL: "URL", abstract: "Zusammenfassung", keyword: "Schlagwörter",
+};
+
+function toolkitReferencePdfReview(csl) {
+  const list = Po("dl", "", "refs-research-changes");
+  for (const [field, label] of Object.entries(toolkitReferencePdfFields)) {
+    if (!csl[field]) continue;
+    const data = field === "author" ? Hm(csl) : field === "issued" ? Bl(csl) : field === "type" ? Uq[csl.type] ?? csl.type : csl[field];
+    list.append(Po("dt", label), Po("dd", String(data)));
   }
+  return list;
+}
+
+function toolkitReferencePdfSearch() {
+  if (!Ah()?.attachment) return;
+  const source = toolkitReferenceSearchSource();
+  return toolkitReferenceSearchRun("pdf", source, 20000, async (signal, stage) => {
+    stage("PDF-Anhang wird gelesen …");
+    const blob = await M2(source.id);
+    signal.throwIfAborted();
+    if (!blob) return {message: "Die lokale PDF-Dateikopie wurde nicht gefunden."};
+    const file = new File([blob], source.attachment.name, {type: "application/pdf"});
+    const {csl} = await vtn(file, signal);
+    signal.throwIfAborted();
+    stage("Publikationsangaben aus dem PDF werden abgeglichen …");
+    const incoming = ZE(csl, source.id);
+    const knownDoi = toolkitReferenceFieldIdentifier("DOI", source.csl.DOI ?? "");
+    const incomingDoi = toolkitReferenceFieldIdentifier("DOI", incoming.DOI ?? "");
+    const knownIsbn = toolkitReferenceFieldIdentifier("ISBN", source.csl.ISBN ?? "");
+    const incomingIsbn = toolkitReferenceFieldIdentifier("ISBN", incoming.ISBN ?? "");
+    if (knownDoi && incomingDoi && knownDoi.key !== incomingDoi.key ||
+        knownIsbn && incomingIsbn && knownIsbn.key !== incomingIsbn.key) {
+      return {message: "Die Kennung im PDF weicht von dieser Quelle ab. Prüfe, ob das PDF zur Quelle gehört."};
+    }
+    if (incoming.DOI && !incomingDoi) delete incoming.DOI;
+    if (incoming.ISBN && !incomingIsbn) delete incoming.ISBN;
+    const url = toolkitReferenceVerifyUrl(incoming.URL)?.url.href;
+    if (url) incoming.URL = url;
+    else delete incoming.URL;
+    if (p6(incoming.title) === p6(Dk(file.name))) delete incoming.title;
+    const merged = cEe(source.csl, incoming);
+    const changes = Object.fromEntries(Object.keys(toolkitReferencePdfFields).flatMap(field =>
+      merged[field] && merged[field] !== source.csl[field] ? [[field, merged[field]]] : []));
+    if (!Object.keys(changes).length) return {message: "Im PDF-Anhang wurden keine ergänzenden Publikationsangaben gefunden."};
+    return {matches: [{csl: changes, url, evidenceTitle: source.attachment.name, certainty: "review"}],
+      message: "Das PDF enthält ergänzende Angaben. Prüfe sie vor der Übernahme."};
+  });
 }
 
 function toolkitReferenceSearchOpenOptions(trigger) {
@@ -259,7 +416,29 @@ function toolkitReferenceSearchSetup() {
   const form = dialog.querySelector("form");
   const key = form.elements.apiKey;
   const model = form.elements.model;
-  Ne("refs-research-search").onclick = toolkitReferenceSearchStart;
+  const finder = Ne("refs-source-finder");
+  finder.onclick = () => toolkitReferenceFinderToggle(finder.getAttribute("aria-expanded") !== "true");
+  Ne("refs-source-finder-panel").addEventListener("keydown", event => {
+    if (event.key !== "Escape" || event.defaultPrevented) return;
+    event.preventDefault();
+    event.stopPropagation();
+    toolkitReferenceFinderToggle(false, true);
+  });
+  for (const [kind, start] of Object.entries({ai: toolkitReferenceSearchStart, identifier: toolkitReferenceIdentifierSearch, pdf: toolkitReferencePdfSearch})) {
+    Ne(toolkitReferenceSearchActions[kind][0]).onclick = () => {
+      const request = toolkitReferenceSearchState.request;
+      if (request?.kind === kind) request.controller.abort();
+      else if (!request) start();
+    };
+  }
+  const sourceForm = Ne("refs-form");
+  for (const link of sourceForm.querySelectorAll("[data-refs-open-link]")) {
+    sourceForm.elements[link.dataset.refsOpenLink].addEventListener("dblclick", event => {
+      if (event.button !== 0 || !link.hasAttribute("href")) return;
+      event.preventDefault();
+      link.click();
+    });
+  }
   Ne("refs-research-options").onclick = event => toolkitReferenceSearchOpenOptions(event.currentTarget);
   Ne("refs-research-cancel").onclick = () => dialog.close();
   Ne("refs-research-remove-key").onclick = () => {
@@ -295,14 +474,15 @@ function toolkitReferenceSearchSetup() {
     const origin = event.currentTarget;
     const state = toolkitReferenceSearchState;
     const undo = state.undo;
-    if (!undo || _n(undo.written.id) !== undo.written || el) {
+    if (!undo || (undo.draftOnly ? li !== undo.written || el !== undo.detailsChanged : _n(undo.written.id) !== undo.written || el)) {
       toolkitReferenceSearchResultsClear();
       toolkitReferenceSearchStatus("Die Quelle wurde seit der Übernahme geändert.");
       return;
     }
     origin.disabled = true;
     try {
-      if (undo.isNew) await aEe(undo.written.id);
+      if (undo.draftOnly) li = undo.before;
+      else if (undo.isNew) await aEe(undo.written.id);
       else await dl(_s({...undo.written, csl: undo.before.csl}));
       if (state.undo !== undo) return;
       if (undo.isNew) {
@@ -314,7 +494,8 @@ function toolkitReferenceSearchSetup() {
       xh();
       $l();
       toolkitReferenceSearchStatus("Vorherige Publikationsangaben wiederhergestellt.");
-      Ne("refs-research-search").focus();
+      const control = Ne(toolkitReferenceSearchActions[undo.kind][0]);
+      (control.disabled ? finder : control).focus();
     } catch { toolkitReferenceSearchStatus("Die vorherigen Angaben konnten nicht gespeichert werden."); }
     finally { origin.disabled = false; }
   };

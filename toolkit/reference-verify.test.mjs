@@ -202,3 +202,14 @@ test("Review results omit incidental raw links and cap explicitly proposed ones"
   assert.deepEqual(await verify({results: {...results, candidates: []}}), []);
   assert.deepEqual(calls, []);
 });
+
+test("A user-entered publisher DOI link is eligible even when search offers no result", async () => {
+  const {verify} = fixture();
+  const publisher = "https://journals.example/doi/full/" + first;
+  const found = await verify({context: {csl: {URL: publisher}}, lookupIdentifier: () => record()});
+  assert.equal(found[0].certainty, "review");
+  assert.equal(found[0].url, doiUrl(first));
+  assert.equal(found[0].csl.title, title);
+  const distinct = await verify({context: {csl: {URL: "https://commons.datacite.org/doi.org/" + first}}, lookupIdentifier: () => record()});
+  assert.equal(distinct[0].certainty, "verified");
+});

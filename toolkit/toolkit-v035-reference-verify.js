@@ -79,6 +79,8 @@ function toolkitReferenceVerifyIdAtUrl(url, allowEmbedded = true) {
   const host = url.hostname;
   if (["doi.org", "dx.doi.org"].includes(host)) return toolkitReferenceVerifyIdentifier("doi", path.slice(1));
   if (host === "api.crossref.org" && path.startsWith("/works/")) return toolkitReferenceVerifyIdentifier("doi", path.slice(7));
+  if (host === "api.datacite.org" && path.startsWith("/dois/")) return toolkitReferenceVerifyIdentifier("doi", path.slice(6));
+  if (host === "commons.datacite.org" && path.startsWith("/doi.org/")) return toolkitReferenceVerifyIdentifier("doi", path.slice(9));
   if (["openlibrary.org", "www.openlibrary.org", "search.worldcat.org", "www.worldcat.org", "worldcat.org"].includes(host)) {
     if (path === "/api/books" && host === "openlibrary.org") {
       return toolkitReferenceVerifyIdentifier("isbn", url.searchParams.get("bibkeys"));
@@ -323,7 +325,9 @@ async function toolkitVerifyReferenceCandidates({context = {}, results, signal, 
   }
 
   for (const entry of explicit) addIdentifier(entry, "", true);
-  if (draftUrl && !toolkitReferenceVerifyIdAtUrl(draftUrl.url)) {
+  const draftEntry = toolkitReferenceVerifyIdAtUrl(draftUrl?.url);
+  if (draftEntry) addIdentifier(draftEntry, "", true);
+  if (draftUrl && !draftEntry) {
     const url = draftUrl.url.href;
     candidates.set(url, {url, title: "", video: explicitVideo, canReview: true});
   }

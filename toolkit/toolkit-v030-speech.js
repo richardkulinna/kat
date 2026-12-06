@@ -9,6 +9,11 @@ function toolkitSpeechJoin(items, separator = "\n") {
   return items.map(toolkitSpeechPlain).filter(Boolean).join(separator);
 }
 
+function toolkitSpeechFrom(value, bookmark) {
+  const text = bookmark?.firstText ?? value;
+  return typeof text === "string" || typeof text === "number" ? String(text).slice(bookmark?.offset ?? 0) : "";
+}
+
 function toolkitSpeechWriterText(node) {
   if (!node) return "";
   if (node.type === "text") return node.text ?? "";
@@ -25,28 +30,34 @@ function toolkitSpeechWriterText(node) {
 function toolkitSpeechSlideText({deck}, bookmark) {
   const first = bookmark?.slideIndex ?? 0;
   return toolkitSpeechJoin((deck?.slides ?? []).slice(first).map((slide, index) => {
+    const position = index === 0 ? bookmark : null;
     const objects = [...(slide.objects ?? [])].sort((a, b) => (a.y ?? 0) - (b.y ?? 0) || (a.x ?? 0) - (b.x ?? 0));
-    const start = index === 0 && bookmark?.notes ? objects.length : index === 0
-      ? Math.max(0, objects.findIndex(object => object.id === bookmark?.objectId)) : 0;
-    const parts = objects.slice(start).map(object => {
+    const start = position?.notes ? objects.length : Math.max(0, objects.findIndex(object => object.id === position?.objectId));
+    const parts = objects.slice(start).map((object, objectIndex) => {
+      const location = objectIndex === 0 && position?.objectId === object.id ? position : null;
       if (object.type === "table") {
-        return toolkitSpeechJoin((object.rows ?? []).map(row => toolkitSpeechJoin(
-          (Array.isArray(row) ? row : []).map(cell => cell?.text ?? cell), "; ")));
+        return toolkitSpeechJoin((object.rows ?? []).slice(location?.row ?? 0).map((row, rowIndex) => {
+          const cellStart = rowIndex === 0 ? location?.column ?? 0 : 0;
+          return toolkitSpeechJoin((Array.isArray(row) ? row : []).slice(cellStart).map((cell, cellIndex) =>
+            toolkitSpeechFrom(cell?.text ?? cell, rowIndex === 0 && cellIndex === 0 ? location : null)), "; ");
+        }));
       }
-      if (object.type === "citation") return object.reference?.fallback?.title;
-      return object.text || object.generatedCaption || object.alt;
+      const text = object.type === "citation" ? object.reference?.fallback?.title : object.text || object.generatedCaption || object.alt;
+      return toolkitSpeechFrom(text, location);
     });
-    if (slide.notes?.trim()) parts.push(`Notizen: ${slide.notes}`);
+    const notes = toolkitSpeechFrom(slide.notes, position?.notes ? position : null);
+    if (notes.trim()) parts.push(position?.notes ? notes : `Notizen: ${notes}`);
     const text = toolkitSpeechJoin(parts);
-    return text ? `Folie ${first + index + 1}. ${text}` : "";
+    return text && !position ? `Folie ${first + index + 1}. ${text}` : text;
   }), "\n\n");
 }
 
 function toolkitSpeechLayerText(layers = [], bookmark) {
   const start = Math.max(0, layers.findIndex(layer => layer.id === bookmark?.layerId));
-  return toolkitSpeechJoin(layers.slice(start).filter(layer => !layer.hidden && layer.visible !== false).map(layer => (
-    layer.type === "text" || layer.kind === "text" ? layer.text : layer.alt || layer.htmlItem?.description
-  )));
+  return toolkitSpeechJoin(layers.slice(start).filter(layer => !layer.hidden && layer.visible !== false).map(layer => {
+    const text = layer.type === "text" || layer.kind === "text" ? layer.text : layer.alt || layer.htmlItem?.description;
+    return toolkitSpeechFrom(text, layer.id === bookmark?.layerId ? bookmark : null);
+  }));
 }
 
 function toolkitSpeechDesignText({document: design}, bookmark) {
@@ -63,15 +74,17 @@ async function toolkitSpeechDataText(file, signal, bookmark) {
   const rows = new Map();
   for (const key of keys) {
     const row = Math.floor(key / 80);
-    if (row < (bookmark?.row ?? 0)) continue;
+    const column = key % 80;
+    if (row < (bookmark?.row ?? 0) || row === bookmark?.row && column < bookmark.column) continue;
     const media = sheet.media?.get(key);
-    const text = _a(calculate(row, key % 80)) || media?.alt || media?.text;
+    const source = _a(calculate(row, column)) || media?.alt || media?.text;
+    const text = toolkitSpeechFrom(source, row === bookmark?.row && column === bookmark.column ? bookmark : null);
     if (!toolkitSpeechPlain(text)) continue;
     if (!rows.has(row)) rows.set(row, []);
     rows.get(row).push(text);
   }
   return toolkitSpeechJoin([bookmark ? "" : sheet.chart?.title, ...[...rows.entries()].map(([row, cells]) => (
-    `Zeile ${row + 1}: ${toolkitSpeechJoin(cells, "; ")}`
+    row === bookmark?.row ? toolkitSpeechJoin(cells, "; ") : `Zeile ${row + 1}: ${toolkitSpeechJoin(cells, "; ")}`
   ))]);
 }
 
@@ -86,11 +99,12 @@ async function toolkitSpeechPdfText(file, signal, bookmark, limit) {
     for (const [index, page] of project.pages.slice(first).entries()) {
       signal.throwIfAborted();
       const pageNumber = page.source + 1;
-      const pageText = await reader.toolkitSpeechPageText(pageNumber);
-      const original = index === 0 ? toolkitSpeechPdfFrom(pageText, bookmark) : pageText;
-      const notes = new Set(page.marks.filter(mark => mark.kind === "text" || mark.kind === "note").map(mark => (
-        toolkitSpeechPlain(mark.text)
-      )).filter(Boolean));
+      const position = index === 0 ? bookmark : null;
+      const original = position?.markId ? "" : await reader.toolkitSpeechPageText(pageNumber, position);
+      const markStart = position?.markId ? Math.max(0, page.marks.findIndex(mark => mark.id === position.markId)) : 0;
+      const notes = new Set(page.marks.slice(markStart).filter(mark => mark.kind === "text" || mark.kind === "note")
+        .map(mark => toolkitSpeechPlain(toolkitSpeechFrom(mark.text, mark.id === position?.markId ? position : null)))
+        .filter(Boolean));
       if (!page.nativeNotesLoaded && !project.importedComments) {
         const {annotations} = await reader.pageInfo(pageNumber, true);
         for (const note of annotations) {
@@ -100,7 +114,7 @@ async function toolkitSpeechPdfText(file, signal, bookmark, limit) {
       }
       const text = toolkitSpeechJoin([original, ...notes]);
       if (!text) continue;
-      const content = `Seite ${first + index + 1}. ${text}`;
+      const content = position ? text : `Seite ${first + index + 1}. ${text}`;
       characters += content.length + 2;
       if (characters > limit) throw toolkitSpeechLengthError();
       pages.push(content);
@@ -114,17 +128,19 @@ async function toolkitSpeechPdfText(file, signal, bookmark, limit) {
 
 function toolkitSpeechInvoiceText({form}, bookmark) {
   if (!form) return "";
-  const fields = ["issuerName", "issuerAddress", "recipientName", "recipientAddress", "service", "performanceDate"];
-  const parts = fields.map(field => [field, form[field]]);
+  const fields = ["issuerName", "issuerAddress", "taxNumber", "iban", "recipientName", "recipientAddress", "service", "performanceDate"];
+  const parts = fields.filter(field => field === bookmark?.field || !["taxNumber", "iban"].includes(field))
+    .map(field => [field, form[field]]);
+  const lineFields = ["description", "quantity", "unit", "price"];
   for (const [index, item] of (form.items ?? []).entries()) {
     if (item.description?.trim() || item.price?.trim()) {
-      parts.push([`line:${index}`, toolkitSpeechJoin([item.description, item.quantity, item.unit, item.price], "; ")]);
+      for (const field of lineFields) parts.push([`line:${index}:${field}`, item[field]]);
     }
   }
   parts.push(["due", form.due], ["reductionTerms", form.reductionTerms]);
-  const key = bookmark?.line != null ? `line:${bookmark.line}` : bookmark?.field;
+  const key = bookmark?.line != null ? `line:${bookmark.line}:${lineFields[bookmark.column] ?? "description"}` : bookmark?.field;
   const start = Math.max(0, parts.findIndex(([field]) => field === key));
-  return toolkitSpeechJoin(parts.slice(start).map(([, text]) => text));
+  return toolkitSpeechJoin(parts.slice(start).map(([field, text]) => toolkitSpeechFrom(text, field === key ? bookmark : null)));
 }
 
 function toolkitSpeechReferenceText(reference, bookmark) {
@@ -140,7 +156,8 @@ function toolkitSpeechReferenceText(reference, bookmark) {
     ...(reference.annotations ?? []).map(note => ["annotation", toolkitSpeechJoin([note.quote, note.text])]),
   ];
   const start = Math.max(0, parts.findIndex(([field]) => field === bookmark?.field));
-  return toolkitSpeechJoin(parts.slice(start).map(([, text]) => text));
+  return toolkitSpeechJoin(parts.slice(start).map(([, text], index) =>
+    toolkitSpeechFrom(text, index === 0 && parts[start][0] === bookmark?.field ? bookmark : null)));
 }
 
 function toolkitSpeechLengthError() {
@@ -158,12 +175,12 @@ async function toolkitSpeechContent(scope, signal, bookmark, limit) {
   if (file.type === "application/pdf" || area === "pdf" || /\.pdf$/iu.test(file.name ?? "")) {
     return toolkitSpeechPdfText(file, signal, bookmark, limit);
   }
-  if (area === "text") return (await oh(file)).text.slice(bookmark?.offset ?? 0);
+  if (area === "text") return (await oh(file)).text;
   if (area === "data") return toolkitSpeechDataText(file, signal, bookmark);
   const data = JSON.parse(await file.text());
   signal.throwIfAborted();
   switch (area) {
-    case "writer": return toolkitSpeechWriterText(toolkitSpeechWriterFrom(data.content, bookmark?.path));
+    case "writer": return toolkitSpeechWriterText(data.content);
     case "slides": return toolkitSpeechSlideText(data, bookmark);
     case "design": return toolkitSpeechDesignText(data, bookmark);
     case "motion": return toolkitSpeechLayerText(data.project?.layers, bookmark);

@@ -328,10 +328,12 @@ async function toolkitSendWorkspaceData(workspace, data) {
 }
 
 function toolkitSendWorkspaceFile(workspace, file, details = {}) {
+  const offlineArchive = toolkitOfflineArchiveFiles.has(file);
   return toolkitSendWorkspaceData(workspace, {
     blob: file, filename: file.name, modified: file.lastModified,
     sourceId: details.sourceId, documentId: details.documentId, recoveredDirty: details.recoveredDirty, receive: details.receive,
-    nativeFileId: details.nativeFileId, path: details.path, archiveEntryId: details.archiveEntryId,
+    nativeFileId: offlineArchive ? undefined : details.nativeFileId,
+    path: offlineArchive ? undefined : details.path, archiveEntryId: details.archiveEntryId,
     editorTab: details.editorTab, activateSlide: details.activateSlide,
   });
 }

@@ -88,8 +88,17 @@ def apply(header, bundle):
     row_open = bundle.index('Y.addEventListener("click",async', row_caption)
     bundle = bundle[:row_caption] + 'Y.append(kv($.icon,"home-doc-icon"),toolkitHomeFileName(U,ne),toolkitHomeFileStatus(U,ne)),' + bundle[row_open:]
     replace('return G.append(pe),G.dataset.documentId=', 'const actions=[...G.querySelectorAll(".home-document-action"),pe];for(const action of actions)action.remove();toolkitHomePopulateFile(G,Y,U,{archive:ne,actions,status:z});return G.dataset.documentId=')
+    replace('ne.title.toLocaleLowerCase("de").includes(_)',
+        '[ne.title,toolkitHomeName(ne,false)].some(name=>name?.toLocaleLowerCase("de").includes(_))')
+    replace('_.filter(({workspace:ne,blob:re})=>(ne==="external"||Object.hasOwn(r,ne))&&re instanceof Blob).sort((ne,re)=>re.modified-ne.modified)',
+        'toolkitHomeArchiveRecords(_,r)')
+    replace('p=toolkitHomeArchiveRecords(_,r),s.hidden||H()', 'p=toolkitHomeArchiveRecords(_,r),s.hidden||H(),toolkitRecoverManagedArchive(r)')
+    replace('window.addEventListener("focus",J),()=>{H(),W(),x()}',
+        'window.addEventListener("focus",J),document.addEventListener("kulinna:downloads",J),()=>{H(),W(),x()}')
+    replace('function y(q){return q.nativeFileId&&gy()?OO(q.nativeFileId):new File([q.blob],q.filename,{type:q.blob.type,lastModified:q.modified})}',
+        'function y(q){return toolkitArchivedDocumentFile(q)}')
     replace('g.append(m),g.onclick=async()=>{g.disabled=!0;try{e(""),d.workspace?', 'g.append(toolkitHomeFileName(d,true),toolkitHomeFileStatus(d,true)),g.onclick=async()=>{g.disabled=!0;try{e(""),d.workspace?')
     replace('return w.disabled=!d.exists,h.append(g,w),h', '''h.append(g);
 toolkitCompactDocumentVisual(g,{...d,workspace:d.workspace??"external"},d.filename,g.querySelector("svg"),()=>OO(d.id));
-return toolkitHomePopulateFile(h,g,d,{archive:true,actions:[],status:e})''')
+return toolkitHomePopulateFile(h,g,d,{archive:true,actions:d.exists?[w]:[],status:e})''')
     return header, bundle

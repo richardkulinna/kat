@@ -18,8 +18,9 @@ function toolkitLoadNativeFileId(record) {
 function toolkitPublishNativeFileIds(records) {
   return records.map(record => {
     toolkitLoadNativeFileId(record);
-    const fileId = yhe.get(SNe(record.workspace, record.id))?.nativeFileId;
-    return fileId ? {...record, nativeFileId: fileId} : record;
+    const location = yhe.get(SNe(record.workspace, record.id));
+    if (!location?.nativeFileId) return record;
+    return {...record, nativeFileId: location.nativeFileId, path: location.path, filename: location.filename || record.filename};
   });
 }
 

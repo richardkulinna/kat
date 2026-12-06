@@ -1,0 +1,24 @@
+.invoice-receivable-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: .75rem 1rem;
+  margin: .75rem 0 1rem;
+}
+
+.invoice-receivable-controls label {
+  display: grid;
+  gap: .3rem;
+}
+
+.invoice-receivable-controls select {
+  min-height: 2rem;
+  width: 100%;
+}
+
+.invoice-receivable-summary {
+  align-self: flex-end;
+  padding: .3rem 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}

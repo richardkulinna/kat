@@ -34,10 +34,8 @@ MARKUP = '''<dialog id="toolkit-advanced-dialog" class="toolkit-dialog toolkit-s
   <div id="toolkit-speech-actions" class="toolkit-speech-actions">
     <button type="button" id="toolkit-speech-play" class="primary" data-ui-icon="play">Vorlesen</button>
     <button type="button" id="toolkit-speech-download" data-ui-icon="download">MP3 herunterladen</button>
-    <button type="button" id="toolkit-speech-pause" class="toolkit-icon-only" data-ui-icon="pause" aria-label="Wiedergabe pausieren" title="Wiedergabe pausieren" hidden></button>
-    <button type="button" id="toolkit-speech-stop" class="toolkit-icon-only" data-ui-icon="square" aria-label="Abbrechen oder stoppen" title="Abbrechen oder stoppen" disabled></button>
+    <button type="button" id="toolkit-speech-cancel-export" class="toolkit-icon-only" data-ui-icon="x" aria-label="MP3-Erstellung abbrechen" title="MP3-Erstellung abbrechen" hidden></button>
   </div>
-  <progress id="toolkit-speech-progress" aria-label="Wiedergabefortschritt" value="0" max="1" hidden></progress>
   <p id="toolkit-speech-status" role="status" aria-live="polite" aria-atomic="true"></p>
   <details class="toolkit-speech-credits">
     <summary>Audio-Komponenten</summary>
@@ -50,6 +48,15 @@ MARKUP = '''<dialog id="toolkit-advanced-dialog" class="toolkit-dialog toolkit-s
   </details>
   </section>
 </dialog>
+<section id="toolkit-speech-player" class="toolkit-speech-player" aria-label="Vorlesen" hidden>
+  <div class="toolkit-speech-player-text">
+    <strong id="toolkit-speech-player-title"></strong>
+    <p id="toolkit-speech-player-status" role="status" aria-live="polite" aria-atomic="true"></p>
+  </div>
+  <button type="button" id="toolkit-speech-pause" class="toolkit-icon-only" data-ui-icon="pause" aria-label="Wiedergabe pausieren" title="Wiedergabe pausieren" disabled></button>
+  <button type="button" id="toolkit-speech-stop" class="toolkit-icon-only" data-ui-icon="square" aria-label="Vorlesen stoppen" title="Vorlesen stoppen"></button>
+  <progress id="toolkit-speech-progress" aria-label="Wiedergabefortschritt" value="0" max="1" hidden></progress>
+</section>
 '''
 
 
@@ -87,11 +94,22 @@ def apply(header, bundle):
         "script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; media-src blob:;")
     styles = (ROOT / "toolkit-v030-speech.css").read_text(encoding="utf-8")
     header = replace(header, "</head>", "<style>\n" + styles + "</style>\n</head>")
-    bundle = replace(bundle, 'async pageInfo(e,n=!1){let r=await this.#t.getPage(e)', '''async toolkitSpeechPageText(number) {
+    bundle = replace(bundle, 'async pageInfo(e,n=!1){let r=await this.#t.getPage(e)', '''async toolkitSpeechPageText(number, bookmark) {
       const page = await this.#t.getPage(number);
       try {
         const {items} = await page.getTextContent();
-        return items.filter(item => typeof item.str === "string").map(item => item.str + (item.hasEOL ? "\\n" : " ")).join("").trim();
+        const text = items.filter(item => typeof item.str === "string");
+        const join = parts => parts.map(item => item.str + (item.hasEOL ? "\\n" : " ")).join("").trim();
+        if (!bookmark) return join(text);
+        const normalize = value => value.trim().replace(/\\s+/gu, " ");
+        const quote = normalize(bookmark.quote ?? "");
+        const matches = text.flatMap((item, index) => normalize(item.str) === quote && quote ? [index] : []);
+        const start = matches[bookmark.occurrence];
+        if (start === undefined) return bookmark.visibleSuffix.trim();
+        const item = text[start];
+        const offset = Math.max(0, item.str.length - item.str.trimStart().length +
+          bookmark.offset - (bookmark.quote.length - bookmark.quote.trimStart().length));
+        return join([{...item, str: item.str.slice(offset)}, ...text.slice(start + 1)]);
       } finally { page.cleanup(); }
     }
     async pageInfo(e,n=!1){let r=await this.#t.getPage(e)''')

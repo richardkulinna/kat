@@ -27,7 +27,9 @@ SAVE = '''async function ad({workspace,id,title,formats,defaultFormat,mode}) {
       if (result) vhe("Kopie „" + result.filename + "“ gespeichert.");
       return null;
     }
-    if (!WP()) return {format, filename: Jf(await bytes(format), P8(title,format))};
+    if (!eh && !await Kv().then(() => true, () => false)) {
+      return {format, filename: Jf(await bytes(format), P8(title,format))};
+    }
 
     const key = SNe(workspace,id);
     const previous = id ? await Br("documents",key).catch(()=>null) : null;
@@ -39,19 +41,11 @@ SAVE = '''async function ad({workspace,id,title,formats,defaultFormat,mode}) {
     const localInPlace = !eh && sameFormat && previous?.blob instanceof Blob &&
       (location.destination === "library" || !location.destination && !location.nativeFileId && !location.path);
     const destinations = FU();
-    const changeDestination = (input, select) => {
-      if (!eh) {
-        const local = [...select.options].find(option => option.value === "library");
-        local.disabled = !p2("Datei."+input.value);
-        if (local.disabled) select.value = "browser";
-      }
-    };
     const choice = (inPlace || localInPlace) ? {format:extension, destination:inPlace ? "existing" : "library"} : await Kt(
       mode === "save-as" ? "Speicherort ändern" : "In Documents speichern",
       [{name:"title", label:"Dateiname", value:title, required:true, maxLength:180},
        {name:"format", label:"Format", value:format,
-        options:Object.entries(formats).map(([key,value])=>({value:key,label:value.label+" (."+key+")"})),
-        prepare:input=>input.addEventListener("change",()=>changeDestination(input,input.form.elements.destination))},
+        options:Object.entries(formats).map(([key,value])=>({value:key,label:value.label+" (."+key+")"}))},
        {name:"destination", label:"Speicherort", value:mode === "save-as" && eh ? "file" : "library",
         options:destinations}],
       "Speichern"
@@ -61,13 +55,17 @@ SAVE = '''async function ad({workspace,id,title,formats,defaultFormat,mode}) {
     const blob = await bytes(chosen);
     const saved = await xhe(blob, (inPlace || localInPlace) ? location.filename : P8(choice.title,chosen), choice.destination, fileId);
     if (!saved) return null;
-    const documentFile = id && (chosen === format || formats[chosen].document === true || inPlace || localInPlace || mode === "save-as");
-    if (documentFile || !eh && choice.destination === "library") {
-      const entryKey = documentFile ? key : $e();
-      const stored = documentFile && previous;
+    const fileWorkspace = p2(saved.filename) ?? (chosen === format ? workspace : "external");
+    const documentFile = id && fileWorkspace === workspace &&
+      (chosen === format || formats[chosen].document === true || inPlace || localInPlace || mode === "save-as");
+    if (documentFile || choice.destination === "library") {
+      const recovered = documentFile && !previous && saved.id && saved.id === location?.nativeFileId
+        ? await Br("documents", toolkitManagedDocumentKey(saved.id)).catch(() => null) : null;
+      const stored = documentFile && (previous ?? recovered);
+      const entryKey = documentFile ? stored?.id ?? key : $e();
       const entry = {
-        id:entryKey, workspace:documentFile?workspace:p2(saved.filename), blob, folder:stored?.folder??"",
-        filename:saved.filename, title:saved.filename.slice(0,-(chosen.length+1)), modified:saved.modified,
+        id:entryKey, workspace:documentFile?workspace:fileWorkspace, blob, folder:stored?.folder??"",
+        filename:saved.filename, title:toolkitDocumentNameParts(saved.filename).name, modified:saved.modified,
         nativeFileId:saved.id, path:saved.path, destination:inPlace ? stored?.destination ?? "file" : choice.destination, documentId:documentFile?id:void 0
       };
       if (documentFile) yhe.set(key,entry);
@@ -75,6 +73,7 @@ SAVE = '''async function ad({workspace,id,title,formats,defaultFormat,mode}) {
         await dr([{table:"documents",key:entryKey,value:entry},
           ...(eh&&documentFile?[{table:"fileLocations",key,value:{nativeFileId:saved.id,path:saved.path,filename:saved.filename}}]:[])]);
         document.dispatchEvent(new Event("kulinna:archive-changed"));
+        if (eh && documentFile) document.dispatchEvent(new Event("kulinna:documents"));
       } catch (error) {
         if (!eh && choice.destination === "library") throw error;
         vhe(eh ? "Datei gespeichert. Öffne sie bei Bedarf über Documents → Downloads." : "Datei heruntergeladen. Die lokale Ablage ist nicht verfügbar.");
@@ -107,6 +106,7 @@ def apply(header, bundle):
     bundle = bundle[:begin] + SAVE + bundle[end:]
     bundle = replace_one(bundle, 't.files===!0&&(eh=!0,', 't.files===!0&&(eh=!0,toolkitDownloadsDirectory=t.downloads===true,')
     bundle = replace_one(bundle, 'async function GZt(t,e){', 'async function GZt(t,e,mode){')
+    bundle = replace_one(bundle, 'if(WP()){GZt(t,n);return}', 'if(WP()||globalThis.indexedDB){GZt(t,n);return}')
     for workspace, (_, handler) in COMMANDS.items():
         if workspace not in {'slides', 'text'}:
             bundle = replace_one(bundle, f'async function {handler}(){{', f'async function {handler}(mode){{')

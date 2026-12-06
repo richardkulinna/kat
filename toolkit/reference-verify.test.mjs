@@ -213,3 +213,89 @@ test("A user-entered publisher DOI link is eligible even when search offers no r
   const distinct = await verify({context: {csl: {URL: "https://commons.datacite.org/doi.org/" + first}}, lookupIdentifier: () => record()});
   assert.equal(distinct[0].certainty, "verified");
 });
+
+const page = "https://public.example.org/story?id=5";
+const canonical = "https://public.example.org/archiv/geschichte-5";
+const observedPage = (url, opened = true) => ({url, opened, title: "Titel aus der Websuche"});
+const field = (field, value, excerpt = value) => ({field, value, excerpt});
+const pageCandidate = (url, fields, sourceUrl = url) => ({url, metadata: {sourceUrl, fields}});
+
+test("Opened first-party article metadata yields a complete CSL proposal without automatic verification", async () => {
+  const {verify, calls} = fixture();
+  const fields = [
+    field("title", "Forschung im Alltag", "Forschung im Alltag"),
+    field("author", "Ada Muster", "Von Ada Muster und Institut für Technik"),
+    field("author", "Institut für Technik", "Von Ada Muster und Institut für Technik"),
+    field("published", "2024-02-29", "Veröffentlicht am 29. Februar 2024"),
+    field("site", "Forschungsmagazin", "Zeitschrift Forschungsmagazin"),
+    field("publisher", "Beispielverlag", "Verlag: Beispielverlag"),
+    field("edition", "3", "3. Auflage"),
+    field("language", "de-DE", 'lang="de-DE"'),
+    field("canonical", canonical, '<link rel="canonical" href="' + canonical + '">'),
+  ];
+  const found = await verify({context: {csl: {URL: page, title: "Forschung im Alltag"}},
+    results: {candidates: [pageCandidate(page, fields), {url: canonical}], evidence: [observedPage(page), observedPage(canonical)]}});
+  assert.deepEqual(found, [{
+    url: canonical,
+    csl: {type: "webpage", URL: canonical, title: "Forschung im Alltag", language: "de-DE",
+      author: [{literal: "Ada Muster"}, {literal: "Institut für Technik"}], issued: {"date-parts": [[2024, 2, 29]]},
+      "container-title": "Forschungsmagazin", publisher: "Beispielverlag", edition: "3"},
+    certainty: "review", evidenceTitle: "Titel aus der Websuche", metadataSource: page,
+  }]);
+  assert.deepEqual(calls, []);
+});
+
+test("Unopened, mismatched and private page evidence leaves only a review link", async () => {
+  const {verify, calls} = fixture();
+  const local = "http://127.0.0.1/story";
+  const excerpt = [field("published", "2025")];
+  for (const [url, sourceUrl, evidence] of [
+    [page, page, [observedPage(page, false)]],
+    [page, canonical, [observedPage(page), observedPage(canonical)]],
+    [local, local, [observedPage(local)]],
+  ]) {
+    const [found] = await verify({results: {candidates: [pageCandidate(url, excerpt, sourceUrl)], evidence}});
+    assert.equal(found.certainty, "review");
+    assert.equal(found.metadataSource, undefined);
+    assert.equal(found.csl.issued, undefined);
+  }
+  assert.deepEqual(calls, []);
+});
+
+test("Citation evidence does not substitute authors or publishers, invent dates or redirect to another origin", async () => {
+  const {verify, calls} = fixture();
+  const external = "https://elsewhere.example.org/wrong";
+  for (const [url, evidence] of [[canonical, [observedPage(page), observedPage(canonical, false)]],
+    [external, [observedPage(page), observedPage(external)]]]) {
+    const [found] = await verify({results: {evidence, candidates: [pageCandidate(page, [
+      field("author", "Ada Muster", "Von Adrian Muster"),
+      field("publisher", "Forschungsmagazin", "© Forschungsmagazin"),
+      field("published", "2023-02-29", "29. Februar 2023"),
+      field("doi", first), field("__proto__", "unsupported"),
+      field("site", "Forschungsmagazin"),
+      field("canonical", url, '<link rel="canonical" href="' + url + '">'),
+    ])]}});
+    assert.equal(found.url, page);
+    assert.equal(found.csl["container-title"], "Forschungsmagazin");
+    for (const name of ["author", "publisher", "issued", "DOI"]) assert.equal(found.csl[name], undefined);
+  }
+  assert.deepEqual(calls, []);
+});
+
+test("Partial and stated human dates keep their precision", async () => {
+  const {verify} = fixture();
+  for (const [value, excerpt, language, expected] of [
+    ["2021", "Erstveröffentlichung 2021", "de", [2021]],
+    ["2025-03", "March 2025", "en", [2025, 3]],
+    ["2025-03-04", "4 de marzo de 2025", "es", [2025, 3, 4]],
+    ["2025-03-04", "Veröffentlicht am 04.03.2025", "de", [2025, 3, 4]],
+    ["2025-03-04", "4. Februar 2025", "de", undefined],
+    ["2025-03-04", "2025-03-03", "de", undefined],
+    ["2025-03-04", "03/04/2025", "", undefined],
+    ["2025-03-04", "Zuletzt aktualisiert am 4. März 2025", "de", undefined],
+  ]) {
+    const [found] = await verify({results: {evidence: [observedPage(page)],
+      candidates: [pageCandidate(page, [field("published", value, excerpt), field("language", language)])]}});
+    assert.deepEqual(found.csl.issued?.["date-parts"]?.[0], expected, excerpt);
+  }
+});

@@ -16,10 +16,10 @@ function gct() {
   const settingsStatus = settings.querySelector("[data-update-status]");
   const bannerStatus = banner.querySelector("[data-update-status]");
   const actions = [banner.querySelector("[data-update-install]"), settings.querySelector("[data-update-install]")];
-  const installed = document.querySelector('meta[name="kulinna-version"]').content;
+  const installed = document.querySelector('meta[name="kulinna-version"]').content.trim();
   const checkInterval = 60 * 60 * 1000;
   const site = "https://tools.kulinna.art/toolkit/";
-  const prefix = "kulinna.toolkit.update." + (go ? "windows" : "browser");
+  const prefix = `kulinna.toolkit.update.${go ? "windows" : "browser"}.${installed}`;
   const key = name => prefix + "." + name;
   const read = name => { try { return localStorage.getItem(key(name)); } catch { return null; } };
   const write = (name, value) => { try { localStorage.setItem(key(name),value); } catch {} };
@@ -36,12 +36,12 @@ function gct() {
     try { return JSON.parse(read("result")); } catch { return null; }
   }
 
-  document.getElementById("desktop-version").textContent = "Installiert: " + installed;
-  if (!go) {
-    const versionLabel = document.getElementById("toolkit-web-version");
-    versionLabel.textContent = installed;
-    versionLabel.hidden = false;
-  }
+  const platform = go ? "Windows-Version" : "Browser-Version";
+  document.getElementById("desktop-version").textContent = platform + " " + installed;
+  const versionLabel = document.getElementById("toolkit-web-version");
+  versionLabel.textContent = installed;
+  versionLabel.title = platform + " " + installed;
+  versionLabel.hidden = false;
   settings.hidden = false;
 
   let release = savedResult();
@@ -112,6 +112,9 @@ function gct() {
     render();
     try {
       const result = await (go ? nativeUpdate(action) : browserUpdate());
+      if (go && validVersion(result.current) && result.current !== installed) {
+        throw new Error("Die geöffnete Oberfläche und die Windows-Anwendung melden verschiedene Versionen. Starte das Toolkit neu.");
+      }
       if (result.state !== "current" && (!validVersion(result.version) || !Object.hasOwn(notices, result.state))) {
         throw new Error(result.message || "Die Update-Abfrage konnte nicht abgeschlossen werden.");
       }

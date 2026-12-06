@@ -172,15 +172,107 @@ function toolkitInvoiceValidFont(value, customFont) {
   return toolkitInvoiceFonts.some(([font]) => font === value) && (value !== "Custom" || customFont);
 }
 
+const toolkitInvoiceGridSteps = [5, 10, 15, 20, 25, 30];
+const toolkitInvoiceResizeEdges = {
+  nw: [-1, -1], n: [0, -1], ne: [1, -1],
+  e: [1, 0], se: [1, 1], s: [0, 1], sw: [-1, 1], w: [-1, 0],
+};
+
+function toolkitInvoiceRotation(value) {
+  if (typeof value !== "number" || !Number.isFinite(value)) return 0;
+  return Math.round((((value + 180) % 360 + 360) % 360 - 180) * 100) / 100;
+}
+
+function toolkitInvoiceGrid(value) {
+  return {enabled: value?.enabled === true, spacing: toolkitInvoiceGridSteps.includes(value?.spacing) ? value.spacing : 10};
+}
+
+function toolkitInvoiceBoxMinimum(key, type) {
+  return {width: key === "services" ? 280 : 24, height: type === "rule" ? 2 : 16};
+}
+
+function toolkitInvoiceTurn(dx, dy, angle) {
+  const radians = angle * Math.PI / 180;
+  const cosine = Math.cos(radians);
+  const sine = Math.sin(radians);
+  return [dx * cosine - dy * sine, dx * sine + dy * cosine];
+}
+
+function toolkitInvoicePivot(box) {
+  return {rotation: box.rotation ?? 0, pivotX: box.x + box.width / 2, pivotY: box.y + box.height / 2};
+}
+
+function toolkitInvoicePoint(x, y, transform) {
+  if (!transform?.rotation) return [x, y];
+  const {pivotX, pivotY, rotation} = transform;
+  const [dx, dy] = toolkitInvoiceTurn(x - pivotX, y - pivotY, rotation);
+  return [pivotX + dx, pivotY + dy];
+}
+
+function toolkitInvoiceTransformedBounds({x, y, width, height}, transform) {
+  return [[x, y], [x + width, y], [x + width, y + height], [x, y + height]].map(
+    ([left, top]) => toolkitInvoicePoint(left, top, transform));
+}
+
+function toolkitInvoiceOverlap(first, second) {
+  // Adjacent edges do not cover one another. Test axes from both oriented rectangles.
+  for (const shape of [first, second]) {
+    for (const end of [1, 3]) {
+      const dx = shape[end][0] - shape[0][0];
+      const dy = shape[end][1] - shape[0][1];
+      const length = Math.hypot(dx, dy);
+      if (!length) continue;
+      const projection = ([x, y]) => (x * dx + y * dy) / length;
+      const a = first.map(projection);
+      const b = second.map(projection);
+      if (Math.max(...a) <= Math.min(...b) + .5 || Math.max(...b) <= Math.min(...a) + .5) return false;
+    }
+  }
+  return true;
+}
+
+function toolkitInvoiceResize(box, key, dir, dx, dy, spacing, keepRatio = false) {
+  const [sideX, sideY] = dir;
+  const [localX, localY] = toolkitInvoiceTurn(dx, dy, -box.rotation);
+  const minimum = toolkitInvoiceBoxMinimum(key, box.type);
+  const snapDimension = value => spacing ? Math.round(value / spacing) * spacing : Math.round(value * 100) / 100;
+  let width = sideX ? Math.max(minimum.width, snapDimension(box.width + sideX * localX)) : box.width;
+  let height = sideY ? Math.max(minimum.height, snapDimension(box.height + sideY * localY)) : box.height;
+  if (keepRatio) {
+    const factorX = width / box.width;
+    const factorY = height / box.height;
+    const factor = Math.max(minimum.width / box.width, minimum.height / box.height,
+      Math.abs(factorX - 1) >= Math.abs(factorY - 1) ? factorX : factorY);
+    width = factor * box.width;
+    height = factor * box.height;
+  }
+  const {inset, width: pageWidth, bottom} = toolkitInvoicePage;
+  function geometry(w, h) {
+    // Keep the opposite edge or corner fixed in page coordinates, even after rotation.
+    const [offsetX, offsetY] = toolkitInvoiceTurn(sideX * (w - box.width) / 2, sideY * (h - box.height) / 2, box.rotation);
+    return {x: box.x + offsetX + (box.width - w) / 2, y: box.y + offsetY + (box.height - h) / 2, width: w, height: h};
+  }
+  const fits = ({x, y, width, height}) => x >= inset - .001 && y >= inset - .001 && x + width <= pageWidth - inset + .001 && y + height <= bottom + .001;
+  const proposed = geometry(width, height);
+  if (fits(proposed)) return proposed;
+  let lower = 0;
+  let upper = 1;
+  for (let iteration = 0; iteration < 16; iteration++) {
+    const ratio = (lower + upper) / 2;
+    if (fits(geometry(box.width + (width - box.width) * ratio, box.height + (height - box.height) * ratio))) lower = ratio;
+    else upper = ratio;
+  }
+  return geometry(box.width + (width - box.width) * lower, box.height + (height - box.height) * lower);
+}
+
 function toolkitInvoiceEditorialBox(source, key, customFont) {
   const {width: pageWidth, inset, bottom} = toolkitInvoicePage;
   const [initialX, initialY, initialWidth, initialHeight] = toolkitInvoiceEditorialGeometry[key] ?? [38, 772, 162, 18];
-  const minimumWidth = key === "services" ? 280 : 24;
-  const minHeight = source?.type === "rule" ? 2 : 16;
+  const {width: minimumWidth, height: minHeight} = toolkitInvoiceBoxMinimum(key, source?.type);
   const x = toolkitInvoiceBound(source?.x, inset, pageWidth - inset - minimumWidth, initialX);
   const y = toolkitInvoiceBound(source?.y, inset, bottom - minHeight, initialY);
   return {
-    x, y,
+    x, y, rotation: toolkitInvoiceRotation(source?.rotation), keepAspect: source?.keepAspect === true,
     width: toolkitInvoiceBound(source?.width, minimumWidth, pageWidth - inset - x, Math.min(initialWidth, pageWidth - inset - x)),
     height: toolkitInvoiceBound(source?.height, minHeight, bottom - y, Math.min(initialHeight, bottom - y)),
     font: toolkitInvoiceValidFont(source?.font, customFont) ? source.font : "",
@@ -206,7 +298,7 @@ function toolkitInvoiceEditorial(source, customFont) {
     decorations.push({...toolkitInvoiceEditorialBox(decoration, decoration.id, customFont),
       id: decoration.id, type: decoration.type, text: decoration.type === "text" ? String(decoration.text ?? "").slice(0, 240) : ""});
   }
-  return {blocks, decorations};
+  return {blocks, decorations, grid: toolkitInvoiceGrid(source.grid)};
 }
 
 function toolkitInvoiceEditorialStart(layout) {
@@ -553,8 +645,22 @@ function toolkitInvoiceWrap(text, face, size, maximum) {
   return lines;
 }
 
+function toolkitInvoiceArtworkBounds(operations, transform) {
+  const edges = operations.map(operation => {
+    const {x, y, width, kind} = operation;
+    if (kind === "text") return [x, y - operation.size, x + width, y + operation.size * .26];
+    if (kind === "rule") return [x, y - operation.thickness / 2, x + width, y + operation.thickness / 2];
+    return [x, y, x + width, y + operation.height];
+  });
+  const x = Math.min(...edges.map(([left]) => left));
+  const y = Math.min(...edges.map(([, top]) => top));
+  const width = Math.max(...edges.map(([, , right]) => right)) - x;
+  const height = Math.max(...edges.map(([, , , bottom]) => bottom)) - y;
+  return toolkitInvoiceTransformedBounds({x, y, width, height}, transform);
+}
+
 function toolkitInvoiceRenderPlan(title, sections, layout, faces, logoSize) {
-  const {bottom, width: pageWidth, height: pageHeight} = toolkitInvoicePage;
+  const {inset, bottom, width: pageWidth, height: pageHeight} = toolkitInvoicePage;
   const {blocks, decorations} = layout.editorial;
   const {blocks: content, columns, rows, gross} = sections.content;
   const paperInk = "#192630";
@@ -562,7 +668,6 @@ function toolkitInvoiceRenderPlan(title, sections, layout, faces, logoSize) {
   const pages = [[]];
   const errors = [];
   const occupied = [];
-  const positions = [];
 
   function style(box, options = {}) {
     const family = box.font || layout.font;
@@ -672,15 +777,27 @@ function toolkitInvoiceRenderPlan(title, sections, layout, faces, logoSize) {
     return {operations, height: y - box.y + box.padding, end};
   }
 
-  function addFirst(key, box, result) {
+  function appendBox(target, footprints, key, box, result) {
     const name = toolkitInvoiceEditorialBlocks[key] ?? (box.type === "text" ? "Freitext" : "Trennlinie");
     if (result.height > box.height + .01) {
       errors.push("Vergrößere „" + name + "“ auf mindestens " + Math.ceil(result.height) + " pt Höhe oder verkleinere die Schrift.");
     }
     if (!result.operations.length) return;
-    positions.push({key, result});
-    const {x, y, width} = box;
-    occupied.push({key, name, x, y, width, height: result.height});
+    const transform = toolkitInvoicePivot(box);
+    const polygon = toolkitInvoiceArtworkBounds(result.operations, transform);
+    const outsidePage = polygon.some(([x, y]) => x < inset - .5 || x > pageWidth - inset + .5 || y < inset - .5 || y > bottom + .5);
+    if (outsidePage) errors.push("Verschiebe „" + name + "“ in den druckbaren Bereich oder reduziere seine Drehung.");
+    for (const other of footprints) {
+      if (toolkitInvoiceOverlap(polygon, other.polygon)) {
+        errors.push("Verschiebe „" + name + "“ oder „" + other.name + "“. Die Blöcke überlappen sich.");
+      }
+    }
+    footprints.push({name, polygon});
+    target.push(...result.operations.map(operation => transform.rotation ? {...operation, transform} : operation));
+  }
+
+  function addFirst(key, box, result) {
+    appendBox(pages[0], occupied, key, box, result);
   }
 
   function addImage(box) {
@@ -717,16 +834,6 @@ function toolkitInvoiceRenderPlan(title, sections, layout, faces, logoSize) {
       addFirst(decoration.id, decoration, textBlock(decoration, decoration.id, [decoration.text]));
     }
   }
-  for (const [index, first] of occupied.entries()) {
-    for (const other of occupied.slice(index + 1)) {
-      if (first.x < other.x + other.width - 1 && first.x + first.width > other.x + 1 &&
-          first.y < other.y + other.height - 1 && first.y + first.height > other.y + 1) {
-        errors.push("Verschiebe „" + first.name + "“ oder „" + other.name + "“. Die Blöcke überlappen sich.");
-      }
-    }
-  }
-  pages[0].push(...positions.flatMap(({result}) => result.operations));
-
   if (needsContinuation && table.end > 0) {
     const amountBox = blocks.totals;
     const amount = textBlock(amountBox, "totals", content.totals);
@@ -743,10 +850,15 @@ function toolkitInvoiceRenderPlan(title, sections, layout, faces, logoSize) {
         errors.push("Mindestens eine Position ist zu hoch. Verbreitere die Tabelle, kürze die Leistungsbeschreibung oder wähle eine kleinere Schrift.");
         break;
       }
-      const operations = [...continued.operations, ...result.operations];
+      const operations = [...continued.operations];
+      const footprints = [{name: "Fortsetzungstitel", polygon: toolkitInvoiceArtworkBounds(continued.operations)}];
+      const tableBox = {...blocks.services, y, height: result.height};
+      appendBox(operations, footprints, "services", tableBox, result);
       if (result.end === rows.length) {
-        const totals = textBlock({...amountBox, y: y + result.height + 12}, "totals", content.totals);
-        operations.push(...totals.operations);
+        const tableBottom = Math.max(...footprints.at(-1).polygon.map(([, bottom]) => bottom));
+        const totalBox = {...amountBox, y: Math.max(y + result.height, tableBottom) + 12};
+        const totals = textBlock(totalBox, "totals", content.totals);
+        appendBox(operations, footprints, "totals", totalBox, totals);
       }
       pages.push(operations);
       start = result.end;
@@ -766,28 +878,32 @@ function toolkitInvoicePdfColor(rgb, hex) {
   return rgb(...hex.slice(1).match(/.{2}/gu).map(value => parseInt(value, 16) / 255));
 }
 
-function toolkitInvoicePaintPlan(pdf, plan, faces, companyLogo, watermark, rgb) {
+function toolkitInvoicePaintPlan(pdf, plan, faces, companyLogo, watermark, rgb, degrees) {
   for (const operations of plan.pages) {
     const {width: pageWidth, height: pageHeight} = toolkitInvoicePage;
     const page = pdf.addPage([pageWidth, pageHeight]);
     for (const operation of operations) {
-      const {x, y, width, height} = operation;
+      const {x, y, width, height, transform} = operation;
+      const [left, top] = toolkitInvoicePoint(x, y, transform);
+      const rotate = degrees(-(transform?.rotation ?? 0));
       if (operation.kind === "text") {
-        page.drawText(operation.text, {x, y: pageHeight - y, size: operation.size,
+        page.drawText(operation.text, {x: left, y: pageHeight - top, size: operation.size, rotate,
           font: faces[operation.font][operation.bold ? "bold" : "normal"], color: toolkitInvoicePdfColor(rgb, operation.color)});
       } else if (operation.kind === "rule") {
-        page.drawLine({start: {x, y: pageHeight - y}, end: {x: x + width, y: pageHeight - y},
+        const [right, endY] = toolkitInvoicePoint(x + width, y, transform);
+        page.drawLine({start: {x: left, y: pageHeight - top}, end: {x: right, y: pageHeight - endY},
           thickness: operation.thickness, color: toolkitInvoicePdfColor(rgb, operation.color)});
       } else {
         const image = operation.kind === "watermark" ? watermark : companyLogo;
-        page.drawImage(image, {x, y: pageHeight - y - height, width, height});
+        const [imageX, imageY] = toolkitInvoicePoint(x, y + height, transform);
+        page.drawImage(image, {x: imageX, y: pageHeight - imageY, width, height, rotate});
       }
     }
   }
 }
 
 async function toolkitInvoicePdf(title, sections) {
-  const {PDFDocument, StandardFonts, rgb} = await Promise.resolve().then(() => (eP(), oBe));
+  const {PDFDocument, StandardFonts, rgb, degrees} = await Promise.resolve().then(() => (eP(), oBe));
   const pdf = await PDFDocument.create();
   pdf.setTitle(title);
   const layout = toolkitInvoiceLayout(sections.layout);
@@ -811,7 +927,7 @@ async function toolkitInvoicePdf(title, sections) {
   if (layout.editorial && sections.content) {
     const plan = toolkitInvoiceRenderPlan(title, sections, layout, faces, companyLogo);
     if (plan.errors.length) throw new Error(plan.errors[0]);
-    toolkitInvoicePaintPlan(pdf, plan, faces, companyLogo, logo, rgb);
+    toolkitInvoicePaintPlan(pdf, plan, faces, companyLogo, logo, rgb, degrees);
     return new Blob([await pdf.save()], {type: "application/pdf"});
   }
   const ink = rgb(0.10, 0.15, 0.19);
@@ -1576,6 +1692,17 @@ function createToolkitInvoiceApp() {
     const inspector = Po("div", "", "invoice-editorial-inspector");
     const scroll = Po("div", "", "invoice-editorial-paper-scroll");
     const paper = yr("svg", {viewBox: "0 0 595.28 841.89", class: "invoice-editorial-paper", "aria-label": "Bearbeitbare A4-Musterrechnung"});
+    const gridId = "invoice-grid-" + $e();
+    const gridTile = yr("pattern", {id: gridId, patternUnits: "userSpaceOnUse"});
+    const gridLine = yr("path", {class: "invoice-editorial-grid-line"});
+    gridTile.append(gridLine);
+    const gridDefinitions = yr("defs", {});
+    gridDefinitions.append(gridTile);
+    const gridLayer = yr("g", {"pointer-events": "none", "aria-hidden": "true"});
+    const gridBackdrop = yr("rect", {fill: "url(#" + gridId + ")"});
+    const guideX = yr("line", {class: "invoice-editorial-guide"});
+    const guideY = yr("line", {class: "invoice-editorial-guide"});
+    gridLayer.append(gridBackdrop, guideX, guideY);
     const artwork = yr("g", {"pointer-events": "none"});
     const handles = yr("g");
     const status = Po("p", "", "invoice-editorial-status");
@@ -1623,15 +1750,16 @@ function createToolkitInvoiceApp() {
 
     function paint(target, operations, logo) {
       target.replaceChildren(...operations.map(operation => {
-        const {x, y, width, height} = operation;
+        const {x, y, width, height, transform} = operation;
+        const rotation = transform ? {transform: "rotate(" + transform.rotation + " " + transform.pivotX + " " + transform.pivotY + ")"} : {};
         if (operation.kind === "text") {
-          return svgText(operation.text, {x, y, fill: operation.color, "font-size": operation.size,
+          return svgText(operation.text, {x, y, ...rotation, fill: operation.color, "font-size": operation.size,
             "font-family": operation.font === "Custom" ? customFaceName : cssFaces[operation.font],
             "font-weight": operation.bold ? 700 : 400, ...(operation.width > 0 && {textLength: operation.width, lengthAdjust: "spacingAndGlyphs"})});
         }
-        if (operation.kind === "rule") return yr("line", {x1: x, y1: y, x2: x + width, y2: y,
+        if (operation.kind === "rule") return yr("line", {x1: x, y1: y, x2: x + width, y2: y, ...rotation,
           stroke: operation.color, "stroke-width": operation.thickness});
-        return yr("image", {x, y, width, height, href: operation.kind === "watermark" ? IOe("invoice") : logo});
+        return yr("image", {x, y, width, height, ...rotation, href: operation.kind === "watermark" ? IOe("invoice") : logo});
       }));
     }
 
@@ -1744,9 +1872,9 @@ function createToolkitInvoiceApp() {
     function withBox(current, key, box) {
       const {blocks, decorations} = current.editorial;
       const changed = {...box, ...toolkitInvoiceEditorialBox(box, key, current.customFont)};
-      return {...current, editorial: Object.hasOwn(blocks, key) ?
-        {blocks: {...blocks, [key]: changed}, decorations} :
-        {blocks, decorations: decorations.map(item => item.id === key ? changed : item)}};
+      const updated = Object.hasOwn(blocks, key) ? {blocks: {...blocks, [key]: changed}} :
+        {decorations: decorations.map(item => item.id === key ? changed : item)};
+      return {...current, editorial: {...current.editorial, ...updated}};
     }
 
     function updateBox(key, values, refresh = false) {
@@ -1757,11 +1885,12 @@ function createToolkitInvoiceApp() {
       syncHandles();
     }
 
-    function moved(box, dx, dy) {
+    function moved(box, dx, dy, spacing = 0) {
       const {width, inset, bottom} = toolkitInvoicePage;
+      const snap = (value, delta) => delta && spacing ? inset + Math.round((value + delta - inset) / spacing) * spacing : value + delta;
       return {
-        x: toolkitInvoiceBound(box.x + dx, inset, width - inset - box.width, box.x),
-        y: toolkitInvoiceBound(box.y + dy, inset, bottom - box.height, box.y),
+        x: toolkitInvoiceBound(snap(box.x, dx), inset, width - inset - box.width, box.x),
+        y: toolkitInvoiceBound(snap(box.y, dy), inset, bottom - box.height, box.y),
       };
     }
 
@@ -1778,7 +1907,8 @@ function createToolkitInvoiceApp() {
       const keys = [...Object.keys(layout.editorial.blocks), ...layout.editorial.decorations.map(item => item.id)];
       for (const key of keys) {
         const rect = yr("rect", {tabindex: 0, role: "button", "data-box-key": key,
-          "aria-label": boxTitle(key), class: "invoice-editorial-box"});
+          "aria-label": boxTitle(key), "aria-keyshortcuts": "ArrowUp ArrowDown ArrowLeft ArrowRight Alt+ArrowRight Alt+Shift+ArrowRight",
+          class: "invoice-editorial-box"});
         const title = yr("title", {});
         title.textContent = boxTitle(key);
         rect.append(title);
@@ -1788,14 +1918,31 @@ function createToolkitInvoiceApp() {
           if (!direction) return;
           event.preventDefault();
           if (selected !== key) select(key);
+          const box = editableBox(key);
+          if (event.altKey && event.shiftKey && direction[0]) {
+            updateBox(key, {rotation: box.rotation + direction[0] * 5});
+            return;
+          }
           const step = event.shiftKey ? 10 : 1;
           const [dx, dy] = direction.map(distance => distance * step);
-          const box = editableBox(key);
-          updateBox(key, event.altKey ? {width: box.width + dx, height: box.height + dy} : moved(box, dx, dy));
+          const [shiftX, shiftY] = toolkitInvoiceTurn(dx, dy, box.rotation);
+          const change = event.altKey ? toolkitInvoiceResize(box, key, toolkitInvoiceResizeEdges.se, shiftX, shiftY, 0, box.keepAspect) : moved(box, dx, dy);
+          updateBox(key, change);
         });
         handles.append(rect);
       }
-      handles.append(yr("rect", {width: 12, height: 12, rx: 2, class: "invoice-editorial-grip", "data-size-grip": "", "aria-hidden": "true"}));
+      const overlay = yr("g", {"aria-hidden": "true", class: "invoice-editorial-grips"});
+      for (const edge of Object.keys(toolkitInvoiceResizeEdges)) {
+        const grip = yr("g", {"data-size-grip": edge, class: "invoice-editorial-resize-handle"});
+        grip.append(yr("circle", {class: "invoice-editorial-grab-area", r: 12}), yr("rect", {class: "invoice-editorial-grip", rx: 1.5}));
+        overlay.append(grip);
+      }
+      const spin = yr("g", {"data-rotation-grip": "", class: "invoice-editorial-rotation-handle"});
+      spin.append(yr("circle", {class: "invoice-editorial-grab-area", r: 12}),
+        yr("circle", {class: "invoice-editorial-grip invoice-editorial-rotation-grip"}));
+      overlay.prepend(yr("line", {class: "invoice-editorial-rotation-stem"}));
+      overlay.append(spin);
+      handles.append(overlay);
       syncHandles();
     }
 
@@ -1805,35 +1952,110 @@ function createToolkitInvoiceApp() {
         const box = gesture?.key === key ? gesture.proposed : editableBox(key);
         if (!box) continue;
         for (const attr of ["x", "y", "width", "height"]) child.setAttribute(attr, box[attr]);
+        const {rotation, pivotX, pivotY} = toolkitInvoicePivot(box);
+        child.setAttribute("transform", "rotate(" + rotation + " " + pivotX + " " + pivotY + ")");
         child.setAttribute("aria-pressed", String(key === selected));
       }
-      const grip = handles.querySelector("[data-size-grip]");
       const box = gesture?.key === selected ? gesture.proposed : editableBox(selected);
-      if (grip && box) {
-        grip.setAttribute("x", box.x + box.width - 6);
-        grip.setAttribute("y", box.y + box.height - 6);
+      if (!box) return;
+      const {width: pageWidth, height: pageHeight} = toolkitInvoicePage;
+      const transform = toolkitInvoicePivot(box);
+      const screenScale = paper.clientWidth / pageWidth || 1;
+      const hit = (window.matchMedia("(pointer: coarse)").matches ? 15 : 10) / screenScale;
+      const visual = 4.5 / screenScale;
+      const cursorNames = ["ew", "nwse", "ns", "nesw"];
+      for (const grip of handles.querySelectorAll("[data-size-grip]")) {
+        const [dx, dy] = toolkitInvoiceResizeEdges[grip.dataset.sizeGrip];
+        const pointX = transform.pivotX + dx * Math.max(box.width / 2, visual * 2.2);
+        const pointY = transform.pivotY + dy * Math.max(box.height / 2, visual * 2.2);
+        const [x, y] = toolkitInvoicePoint(pointX, pointY, transform);
+        grip.setAttribute("transform", "translate(" + x + " " + y + ") rotate(" + box.rotation + ")");
+        const cursorIndex = Math.round((Math.atan2(dy, dx) * 180 / Math.PI + box.rotation) / 45);
+        grip.style.cursor = cursorNames[(cursorIndex % 4 + 4) % 4] + "-resize";
+        grip.firstElementChild.setAttribute("r", hit);
+        const marker = grip.lastElementChild;
+        for (const [name, value] of Object.entries({x: -visual, y: -visual, width: visual * 2, height: visual * 2})) marker.setAttribute(name, value);
       }
+      const rotationGrip = handles.querySelector("[data-rotation-grip]");
+      const stem = handles.querySelector(".invoice-editorial-rotation-stem");
+      const base = Math.max(box.height / 2, visual * 2.2);
+      const above = toolkitInvoicePoint(transform.pivotX, transform.pivotY - base - visual * 5, transform);
+      const side = above[0] >= hit && above[0] <= pageWidth - hit && above[1] >= hit && above[1] <= pageHeight - hit ? -1 : 1;
+      const [x, y] = toolkitInvoicePoint(transform.pivotX, transform.pivotY + side * (base + visual * 5), transform);
+      const [edgeX, edgeY] = toolkitInvoicePoint(transform.pivotX, transform.pivotY + side * base, transform);
+      rotationGrip?.setAttribute("transform", "translate(" + x + " " + y + ")");
+      rotationGrip?.firstElementChild.setAttribute("r", hit);
+      rotationGrip?.lastElementChild.setAttribute("r", visual * 1.12);
+      if (stem) for (const [name, value] of Object.entries({x1: edgeX, y1: edgeY, x2: x, y2: y})) stem.setAttribute(name, value);
+      syncGuides(box);
+    }
+
+    function syncGuides(box) {
+      const grid = layout.editorial?.grid;
+      gridLayer.style.display = grid?.enabled ? "" : "none";
+      gridToggle.setAttribute("aria-pressed", String(Boolean(grid?.enabled)));
+      if (gridSpacing) {
+        gridSpacing.value = grid?.spacing ?? 10;
+        gridSpacing.disabled = !grid?.enabled;
+      }
+      if (!grid?.enabled) return;
+      const {inset, width, bottom} = toolkitInvoicePage;
+      const {spacing} = grid;
+      for (const [name, value] of Object.entries({x: inset, y: inset, width: spacing, height: spacing})) gridTile.setAttribute(name, value);
+      gridLine.setAttribute("d", "M " + spacing + " 0 H 0 V " + spacing);
+      for (const [key, value] of Object.entries({x: inset, y: inset, width: width - 2 * inset, height: bottom - inset})) gridBackdrop.setAttribute(key, value);
+      guideX.style.display = guideY.style.display = gesture && !gesture.rotate ? "" : "none";
+      if (!gesture || gesture.rotate) return;
+      const angle = toolkitInvoicePivot(box);
+      const target = gesture.edge ? toolkitInvoicePoint(box.x + (gesture.edge[0] + 1) * box.width / 2,
+        box.y + (gesture.edge[1] + 1) * box.height / 2, angle) : [box.x, box.y];
+      for (const [key, value] of Object.entries({x1: target[0], x2: target[0], y1: inset, y2: bottom})) guideX.setAttribute(key, value);
+      for (const [key, value] of Object.entries({x1: inset, x2: width - inset, y1: target[1], y2: target[1]})) guideY.setAttribute(key, value);
+    }
+
+    function pagePoint(event) {
+      const transform = paper.getScreenCTM();
+      return transform ? new DOMPoint(event.clientX, event.clientY).matrixTransform(transform.inverse()) : null;
     }
 
     paper.addEventListener("pointerdown", event => {
-      const resize = event.target.hasAttribute("data-size-grip");
-      const key = resize ? selected : event.target.dataset.boxKey;
-      if (!key || event.button !== 0 || gesture) return;
+      const target = event.target.closest("[data-size-grip], [data-rotation-grip], [data-box-key]");
+      if (!target || event.button !== 0 || !event.isPrimary || gesture) return;
+      const edge = toolkitInvoiceResizeEdges[target.dataset.sizeGrip];
+      const rotate = target.hasAttribute("data-rotation-grip");
+      const key = edge || rotate ? selected : target.dataset.boxKey;
       const box = editableBox(key);
-      const screen = paper.getBoundingClientRect();
+      const point = pagePoint(event);
+      if (!box || !point) return;
       event.preventDefault();
       select(key, true);
-      gesture = {key, box, proposed: box, resize, id: event.pointerId, x: event.clientX, y: event.clientY,
-        scaleX: toolkitInvoicePage.width / screen.width, scaleY: toolkitInvoicePage.height / screen.height};
+      gesture = {key, box, proposed: box, edge, rotate, id: event.pointerId, point, clientX: event.clientX, clientY: event.clientY};
       paper.setPointerCapture(event.pointerId);
     });
+    paper.addEventListener("touchstart", event => {
+      // Chromium can start a scroll from an SVG shape despite touch-action on that shape.
+      if (gesture && event.touches.length === 1 && event.cancelable) event.preventDefault();
+    }, {passive: false});
     paper.addEventListener("pointermove", event => {
       if (gesture?.id !== event.pointerId) return;
-      const {key, box, x, y, scaleX, scaleY, resize} = gesture;
-      const step = event.shiftKey ? 10 : 1;
-      const dx = Math.round((event.clientX - x) * scaleX / step) * step;
-      const dy = Math.round((event.clientY - y) * scaleY / step) * step;
-      const changes = resize ? {width: box.width + dx, height: box.height + dy} : moved(box, dx, dy);
+      const {key, box, point, edge, rotate, clientX, clientY} = gesture;
+      const current = pagePoint(event);
+      if (!current || Math.hypot(event.clientX - clientX, event.clientY - clientY) < 2 && gesture.proposed === box) return;
+      const grid = layout.editorial.grid;
+      const spacing = grid.enabled && !event.altKey ? grid.spacing : 0;
+      const dx = current.x - point.x;
+      const dy = current.y - point.y;
+      let changes;
+      if (rotate) {
+        const {pivotX, pivotY} = toolkitInvoicePivot(box);
+        const angle = item => Math.atan2(item.y - pivotY, item.x - pivotX) * 180 / Math.PI;
+        const step = event.shiftKey ? 15 : 1;
+        changes = {rotation: Math.round((box.rotation + angle(current) - angle(point)) / step) * step};
+      } else if (edge) {
+        changes = toolkitInvoiceResize(box, key, edge, dx, dy, spacing, event.shiftKey || box.keepAspect);
+      } else {
+        changes = moved(box, dx, dy, spacing);
+      }
       gesture.proposed = {...box, ...toolkitInvoiceEditorialBox({...box, ...changes}, key, layout.customFont)};
       syncHandles();
       syncGeometry(gesture.proposed);
@@ -1843,12 +2065,17 @@ function createToolkitInvoiceApp() {
       if (event.pointerId !== gesture?.id) return;
       const {key, box, proposed} = gesture;
       gesture = null;
-      if (event.type === "pointerup" && ["x", "y", "width", "height"].some(name => box[name] !== proposed[name])) updateBox(key, proposed);
+      if (event.type === "pointerup" && ["x", "y", "width", "height", "rotation"].some(name => box[name] !== proposed[name])) updateBox(key, proposed);
       else { syncHandles(); syncGeometry(); schedule(); }
     }
     paper.addEventListener("pointerup", endGesture);
     paper.addEventListener("pointercancel", endGesture);
     paper.addEventListener("lostpointercapture", endGesture);
+    paper.addEventListener("keydown", event => {
+      if (event.key !== "Escape" || !gesture) return;
+      event.preventDefault();
+      paper.releasePointerCapture(gesture.id);
+    });
 
     function field(parent, label, name, input, value, change) {
       const wrap = Po("label");
@@ -2009,11 +2236,23 @@ function createToolkitInvoiceApp() {
       for (const [key, label] of [["x", "X"], ["y", "Y"], ["width", "Breite"], ["height", "Höhe"]]) {
         geometryInputs.set(key, number(dimensions, label + " (pt)", key, box[key], 2, 790, .01, value => {
           const current = editableBox(selected);
-          const change = key === "x" || key === "y" ? moved(current, key === "x" ? value - current.x : 0, key === "y" ? value - current.y : 0) : {[key]: value};
-          updateBox(selected, change);
+          if (!Number.isFinite(value)) { syncGeometry(current); return; }
+          if (key === "x" || key === "y") {
+            updateBox(selected, moved(current, key === "x" ? value - current.x : 0, key === "y" ? value - current.y : 0));
+          } else if (current.keepAspect) {
+            const [dx, dy] = toolkitInvoiceTurn(key === "width" ? value - current.width : 0,
+              key === "height" ? value - current.height : 0, current.rotation);
+            updateBox(selected, toolkitInvoiceResize(current, selected, toolkitInvoiceResizeEdges.se, dx, dy, 0, true));
+          } else updateBox(selected, {[key]: value});
         }));
       }
       primary.append(dimensions);
+      const lockAspect = Po("input");
+      lockAspect.type = "checkbox";
+      const preserveDimensions = field(primary, "Proportionen sperren", "keepAspect", lockAspect, box.keepAspect,
+        keepAspect => updateBox(selected, {keepAspect}));
+      preserveDimensions.parentElement.classList.add("invoice-editorial-toggle");
+      geometryInputs.set("rotation", number(primary, "Drehung (°)", "rotation", box.rotation, -180, 180, .01, rotation => updateBox(selected, {rotation})));
       if (box.type === "text") {
         const input = Po("textarea");
         input.maxLength = 240;
@@ -2074,30 +2313,46 @@ function createToolkitInvoiceApp() {
       fitPage.setAttribute("aria-label", fitPage.title);
     }, true);
     fitPage.setAttribute("aria-pressed", "false");
-    toolbar.append(addRule, addText, fitPage);
+    const gridTools = Po("div", "", "invoice-editorial-grid-controls");
+    const gridToggle = tool("Am Raster ausrichten", "grid-3x3", () => {
+      const {grid} = layout.editorial;
+      update({editorial: {...layout.editorial, grid: {...grid, enabled: !grid.enabled}}});
+      syncHandles();
+    });
+    gridToggle.title = "Rasterfang beim Ziehen mit Alt vorübergehend lösen";
+    gridTools.append(gridToggle);
+    const gridSpacing = choice(gridTools, "Rasterweite", "grid-spacing", layout.editorial?.grid.spacing ?? 10,
+      toolkitInvoiceGridSteps.map(step => [String(step), step + " pt"]), spacing => {
+        update({editorial: {...layout.editorial, grid: {...layout.editorial.grid, spacing: Number(spacing)}}});
+        syncHandles();
+      });
+    toolbar.append(addRule, addText, fitPage, gridTools);
     function setLayout(values) {
       update(values);
       addRule.hidden = !layout.editorial;
       addText.hidden = !layout.editorial;
-      fitPage.hidden = !layout.editorial;
+      fitPage.hidden = gridTools.hidden = !layout.editorial;
       if (!editableBox(selected)) selected = "recipient";
       renderInspector();
       renderHandles();
     }
+    const paperWatcher = new ResizeObserver(() => syncHandles());
+    paperWatcher.observe(paper);
     const observer = new MutationObserver(() => {
       if (section.isConnected) return;
       for (const font of customFaces) document.fonts.delete(font);
       customFaces = [];
+      paperWatcher.disconnect();
       observer.disconnect();
     });
     observer.observe(root, {childList: true, subtree: true});
-    paper.append(artwork, handles);
+    paper.append(gridDefinitions, gridLayer, artwork, handles);
     scroll.append(paper, nextPages);
     workspace.append(scroll, legacy, inspector);
     section.append(toolbar, status, workspace);
     addRule.hidden = !layout.editorial;
     addText.hidden = !layout.editorial;
-    fitPage.hidden = !layout.editorial;
+    fitPage.hidden = gridTools.hidden = !layout.editorial;
     renderInspector();
     renderHandles();
     schedule();

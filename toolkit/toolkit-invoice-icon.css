@@ -724,3 +724,77 @@ html[data-theme] :is(#invoice-workspace .toolkit-overview-feature,
   .invoice-draft-layout .toolkit-inline-actions { gap: .4rem; }
   .invoice-draft-layout .toolkit-inline-actions button { min-block-size: 2.35rem; }
 }
+#invoice-workspace[data-invoice-section="templates"]:has(#invoice-dashboard) > .toolkit-invoice-content {
+  display: grid;
+  width: min(100%, 92rem);
+  height: 100%;
+  min-block-size: 0;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  gap: clamp(.5rem, 1.8vh, 1.1rem);
+  padding: clamp(.65rem, 2.2vh, 1.55rem) clamp(1rem, 4vw, 3rem) .9rem;
+}
+
+.invoice-editorial-resize-handle,
+.invoice-editorial-rotation-handle {
+  touch-action: none;
+}
+.invoice-editorial-resize-handle .invoice-editorial-grip {
+  pointer-events: none;
+  cursor: inherit;
+}
+.invoice-editorial-grab-area {
+  fill: transparent;
+  touch-action: none;
+}
+.invoice-editorial-rotation-handle { cursor: grab; }
+.invoice-editorial-rotation-handle:active { cursor: grabbing; }
+.invoice-editorial-rotation-stem {
+  stroke: #896900;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+.invoice-editorial-grid-line,
+.invoice-editorial-guide {
+  fill: none;
+  stroke: #896900;
+  vector-effect: non-scaling-stroke;
+}
+.invoice-editorial-grid-line {
+  stroke-width: .55;
+  stroke-opacity: .3;
+}
+.invoice-editorial-guide {
+  stroke-width: .9;
+  stroke-opacity: .72;
+  stroke-dasharray: 4 2;
+}
+
+.invoice-editorial-grid-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .45rem;
+}
+#invoice-workspace .invoice-editorial-grid-controls[hidden] { display: none; }
+#invoice-workspace .invoice-editorial-grid-controls > label {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  font-size: .79rem;
+  color: var(--studio-muted);
+}
+#invoice-workspace .invoice-editorial-grid-controls select { inline-size: auto; }
+#invoice-workspace .invoice-editorial-grid-controls button[aria-pressed="true"] {
+  color: var(--studio-action);
+  background: var(--studio-selected);
+  border-color: var(--action-line);
+}
+#invoice-workspace .invoice-editorial-toggle {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: start;
+  align-items: center;
+  gap: .45rem;
+}
+#invoice-workspace[data-invoice-section="templates"] #invoice-title::before { display: none; }

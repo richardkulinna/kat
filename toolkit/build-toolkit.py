@@ -328,13 +328,13 @@ e("toolkit-preferences-tour").addEventListener("click",()=>requestSettingsClose(
   e("home-tour-open").click();
 }));'''+prefs[original_submit_end+1:]
 bundle = before + prefs + after
-patches = os.environ.get("KULINNA_BUILD_PATCHES", "editor overview examples home windows settings update actions view controls duplicate taskbar formats windows-web isolated native latex speech code update-card export receivables license invoice-fonts invoice-write").split()
+patches = os.environ.get("KULINNA_BUILD_PATCHES", "editor overview examples home windows settings update actions view controls duplicate taskbar formats windows-web isolated native latex speech code update-card export receivables license invoice-fonts invoice-write invoice-xrechnung").split()
 patch_generations = {
     "settings": "027", "update": "027", "actions": "027", "gallery": "027", "view": "027",
     "controls": "028", "duplicate": "028", "taskbar": "028",
     "formats": "029", "windows-web": "029", "isolated": "029", "latex": "030", "speech": "030",
     "code": "031", "native": "031", "update-card": "031", "export": "031", "receivables": "032", "license": "032",
-    "invoice-fonts": "033", "invoice-write": "033",
+    "invoice-fonts": "033", "invoice-write": "033", "invoice-xrechnung": "033",
 }
 for module_name in patches:
     generation = patch_generations.get(module_name, "026")

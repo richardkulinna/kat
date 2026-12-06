@@ -258,18 +258,20 @@ function toolkitInvoiceLayout(layout = {}) {
   const customFont = toolkitInvoiceCustomFonts(layout?.customFont);
   const editorial = toolkitInvoiceEditorial(layout?.editorial, customFont);
   const validOrder = Array.isArray(layout?.order) ? layout.order.filter(key => Object.hasOwn(toolkitInvoiceBlockTitles, key)) : [];
+  const logo = toolkitInvoiceLogoData(layout?.logo);
+  const logoMode = (["inherit", "none"].includes(layout?.logoMode) || layout?.logoMode === "template" && logo)
+    ? layout.logoMode : logo ? "template" : "inherit";
   return {
     order: [...new Set([...validOrder, ...toolkitInvoiceDefaultLayout.order])],
     accent: typeof layout?.accent === "string" && /^#[\da-f]{6}$/iu.test(layout.accent) ? layout.accent : toolkitInvoiceDefaultLayout.accent,
     font: toolkitInvoiceValidFont(layout?.font, customFont) ? layout.font : "Helvetica",
     density: layout?.density === "compact" ? "compact" : "normal",
     heading: layout?.heading === "right" ? "right" : "left",
-    logoMode: layout?.logoMode === "none" ? "none" : "inherit",
+    logoMode,
     ...(customFont && {customFont}), ...(editorial && {editorial}),
     ...(layout?.standard && typeof Xr === "function" && {standard: Xr(layout.standard)}),
     margin: layout?.margin === "wide" ? "wide" : "normal",
-    logo: typeof layout?.logo === "string" && layout.logo.length <= 64000 &&
-      /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/u.test(layout.logo) ? layout.logo : "",
+    logo,
   };
 }
 
@@ -317,8 +319,8 @@ function toolkitInvoiceEffectiveLayout(form) {
   const template = form.links?.template?.layout;
   const layout = toolkitInvoiceLayout(template);
   const companyLogo = toolkitInvoiceLogoData(form.links?.company?.logo);
-  if (template?.logoMode === "none") return {...layout, logo: ""};
-  const templateLogo = template?.logoMode === "inherit" ? "" : toolkitInvoiceLogoData(layout.logo);
+  if (layout.logoMode === "none") return {...layout, logo: ""};
+  const templateLogo = layout.logoMode === "template" ? layout.logo : "";
   return {...layout, logo: templateLogo || companyLogo};
 }
 
@@ -869,7 +871,9 @@ async function toolkitInvoiceDigest(blob) {
 }
 
 const toolkitInvoiceMaxDraftBytes = 3.25 * 1024 * 1024;
+const toolkitInvoiceMaxArchiveBytes = 64 * 1024 * 1024;
 const toolkitInvoiceMaxXmlChars = 512 * 1024;
+const toolkitInvoiceArchiveFacePrefix = "kulinna-archive-font:";
 
 function toolkitInvoiceXmlBlob(text) {
   return new Blob([text], {type: "application/xml;charset=utf-8"});
@@ -889,17 +893,54 @@ async function toolkitInvoiceOriginalXml(issue) {
   return xml;
 }
 
+function toolkitInvoiceEncodeArchive(backup) {
+  const faces = new Map();
+  const json = JSON.stringify(backup, (key, value) => {
+    if ((key !== "regular" && key !== "bold") || !toolkitInvoiceCustomFonts({regular: value})) return value;
+    if (!faces.has(value)) faces.set(value, faces.size);
+    return toolkitInvoiceArchiveFacePrefix + faces.get(value);
+  });
+  const contents = faces.size ? json.slice(0, -1) + ',"fontAssets":' + JSON.stringify([...faces.keys()]) + "}" : json;
+  const blob = new Blob([contents], {type: "application/json"});
+  if (blob.size > toolkitInvoiceMaxArchiveBytes) throw new Error("Das Rechnungsarchiv überschreitet die Größe von 64 MB.");
+  return blob;
+}
+
+function toolkitInvoiceRestoreArchiveFaces(backup, invalid) {
+  if (backup.fontAssets === undefined) return;
+  const faces = backup.fontAssets;
+  if (!Array.isArray(faces) || faces.some(face => !toolkitInvoiceCustomFonts({regular: face}))) throw invalid();
+  const layouts = [
+    ...backup.records.map(record => record?.form?.links?.template?.layout),
+    ...(Array.isArray(backup.masterData?.templates) ? backup.masterData.templates.map(record => record?.layout) : []),
+  ];
+  for (const layout of layouts) {
+    const font = layout?.customFont;
+    if (!font || typeof font !== "object") continue;
+    for (const key of ["regular", "bold"]) {
+      const source = font[key];
+      if (typeof source !== "string" || !source.startsWith(toolkitInvoiceArchiveFacePrefix)) continue;
+      const index = source.slice(toolkitInvoiceArchiveFacePrefix.length);
+      if (!/^(?:0|[1-9]\d*)$/u.test(index) || !Object.hasOwn(faces, index)) throw invalid();
+      font[key] = faces[index];
+    }
+  }
+}
+
 function toolkitInvoiceSections(form, issue, total) {
   const date = toolkitFormatDate(issue.date);
   const performanceDate = toolkitIsInvoiceDate(form.performanceDate) ? toolkitFormatDate(form.performanceDate) : "";
   const {company, bank: linkedBank, customer, project, template} = form.links ?? {};
   const bank = linkedBank?.iban === form.iban.replace(/\s/gu, "").toUpperCase() ? linkedBank : null;
   const blocks = {
-    details: ["Rechnungsdatum: " + date, "Leistungsdatum/-zeitraum: " + form.service,
+    details: [...(issue.xrechnung ? ["Rechnungsnummer: " + issue.number] : []),
+      "Rechnungsdatum: " + date, "Leistungsdatum/-zeitraum: " + form.service,
       ...(performanceDate ? ["Leistung ausgeführt am: " + performanceDate] : []),
       "Zahlbar bis: " + toolkitFormatDate(form.due),
       ...(customer?.customerNumber ? ["Kundennummer: " + customer.customerNumber] : []),
       ...(customer?.reference ? ["Bestellreferenz: " + customer.reference] : []),
+      ...(issue.xrechnung && customer?.buyerReference && customer.buyerReference !== customer.reference
+        ? ["Käuferreferenz: " + customer.buyerReference] : []),
       ...(project ? ["Projekt: " + [project.code, project.name].filter(Boolean).join(" · ")] : []),
       ...(form.reductionTerms?.trim() ? ["Vereinbarte Entgeltminderung: " + form.reductionTerms.trim()] : []),
       ...(issue.corrects ? [toolkitIsInvoiceDate(issue.correctsDate) ?
@@ -1939,12 +1980,16 @@ function createToolkitInvoiceApp() {
         const revision = ++uploadRevision;
         try {
           const data = await normalizeLogo(file);
-          if (revision === uploadRevision && section.isConnected) update({logo: data, logoMode: "inherit"}, true);
+          if (revision === uploadRevision && section.isConnected) update({logo: data, logoMode: "template"}, true);
         } catch (error) { if (revision === uploadRevision) errorMessage(error); }
       });
       logoActions.append(tool(layout.logo ? "Logo ersetzen" : "Logo laden", "image-up", () => logo.click()), logo);
-      if (layout.logo) logoActions.append(tool("Vorlagenlogo entfernen", "x", () => { uploadRevision++; update({logo: ""}, true); }, true));
-      choice(controls, "Firmenlogo", "logoMode", layout.logoMode, [["inherit", "Vorlagen- oder Unternehmenslogo"], ["none", "Ohne Logo"]],
+      if (layout.logo) logoActions.append(tool("Vorlagenlogo entfernen", "x", () => {
+        uploadRevision++;
+        update({logo: "", logoMode: layout.logoMode === "none" ? "none" : "inherit"}, true);
+      }, true));
+      const logoOptions = [["inherit", "Unternehmenslogo"], ...(layout.logo ? [["template", "Vorlagenlogo"]] : []), ["none", "Ohne Logo"]];
+      choice(controls, "Firmenlogo", "logoMode", layout.logoMode, logoOptions,
         logoMode => update({logoMode}));
       controls.append(logoActions);
       master.append(Po("summary", "Schrift, Farbe und Logo"), controls);
@@ -2268,7 +2313,7 @@ function createToolkitInvoiceApp() {
         xrechnung = {text, digest: await toolkitInvoiceDigest(toolkitInvoiceXmlBlob(text))};
       }
       const pdfTitle = structured ? "XRechnung · Lesefassung" : "Rechnung " + number;
-      const pdf = await toolkitInvoicePdf(pdfTitle, toolkitInvoiceSections(form, candidate, total));
+      const pdf = await toolkitInvoicePdf(pdfTitle, toolkitInvoiceSections(form, structured ? {...candidate, xrechnung: true} : candidate, total));
       const digest = await toolkitInvoiceDigest(pdf);
       try {
         await write(latest => {
@@ -2720,15 +2765,16 @@ function createToolkitInvoiceApp() {
     }
     const backup = {kind: "kulinna-invoice-archive", version: 1, records, sequence: register.sequence,
       organization: register.organization, masterData};
-    Jf(new Blob([JSON.stringify(backup)], {type: "application/json"}), "Rechnungsarchiv-" + toolkitInvoiceDate() + ".krech-archive");
+    Jf(toolkitInvoiceEncodeArchive(backup), "Rechnungsarchiv-" + toolkitInvoiceDate() + ".krech-archive");
   }
 
   async function restoreRegister(file) {
-    if (file.size > 64 * 1024 * 1024) throw new Error("Die Archivdatei ist größer als 64 MB.");
+    if (file.size > toolkitInvoiceMaxArchiveBytes) throw new Error("Die Archivdatei ist größer als 64 MB.");
     const backup = JSON.parse(await file.text());
     const invalid = () => new Error("Die Datei enthält kein gültiges Kulinna-Rechnungsarchiv.");
     if (backup?.kind !== "kulinna-invoice-archive" || backup.version !== 1 ||
       !Array.isArray(backup.records) || !backup.sequence || typeof backup.sequence !== "object") throw invalid();
+    toolkitInvoiceRestoreArchiveFaces(backup, invalid);
     let organization;
     if (backup.organization !== undefined) {
       if (!backup.organization || typeof backup.organization !== "object" || Array.isArray(backup.organization) ||

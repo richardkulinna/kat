@@ -42,7 +42,7 @@ const toolkitInvoiceAddressFields = [
   ["country", "Land", "Deutschland", 48],
 ];
 const toolkitInvoiceContactFields = [
-  ["contact", "Kontaktperson", "Mara Beispiel", 130],
+  ["contactName", "Kontaktperson", "Mara Beispiel", 130],
   ["email", "E-Mail", "mara@beispiel.de", 160, "email"],
   ["phone", "Telefon", "+49 3943 123456", 40, "tel"],
 ];
@@ -51,45 +51,77 @@ const toolkitInvoiceTaxFields = [
   ["vatId", "USt-IdNr.", "DE123456789", 36],
 ];
 
-const toolkitInvoiceMasterFields = {
+const toolkitInvoiceElectronicFields = [
+  ["endpointId", "Elektronische Adresse", "rechnung@beispiel.de", 120],
+  ["endpointScheme", "Adressschema", "EM", 8],
+];
+const toolkitInvoiceCountryCodeField = ["countryCode", "Ländercode (ISO)", "DE", 2];
+
+const toolkitInvoiceMasterGroups = {
   customers: [
-    ["name", "Name oder Firma", "Studio Beispiel", 130, "text", true],
-    ["customerNumber", "Kundennummer", "KD-1042", 40],
-    ...toolkitInvoiceAddressFields, ...toolkitInvoiceContactFields, ...toolkitInvoiceTaxFields,
-    ["paymentDays", "Zahlungsfrist in Tagen", "14", 3, "number"],
-    ["reference", "Bestellreferenz", "PO-1234", 100],
-    ["recipientType", "Empfängertyp", "", 16, [
-      ["", "Keine Vorgabe"], ["business", "Unternehmen (Deutschland)"], ["private", "Privatperson (Deutschland)"],
-      ["other", "Öffentlicher Auftraggeber, Ausland oder Sonderfall"],
+    ["Kundendaten", [
+      ["name", "Name oder Firma", "Studio Beispiel", 130, "text", true],
+      ["customerNumber", "Kundennummer", "KD-1042", 40],
+      ["recipientType", "Empfängertyp", "", 16, [
+        ["", "Keine Vorgabe"], ["business", "Unternehmen (Deutschland)"], ["private", "Privatperson (Deutschland)"],
+        ["other", "Öffentlicher Auftraggeber, Ausland oder Sonderfall"],
+      ]],
+    ]],
+    ["Anschrift", [...toolkitInvoiceAddressFields, toolkitInvoiceCountryCodeField]],
+    ["Kontakt", toolkitInvoiceContactFields],
+    ["Steuern und Zahlung", [
+      ...toolkitInvoiceTaxFields,
+      ["paymentDays", "Zahlungsfrist in Tagen", "14", 3, "number"],
+      ["reference", "Bestellreferenz", "PO-1234", 100],
+    ]],
+    ["E-Rechnung", [
+      ...toolkitInvoiceElectronicFields,
+      ["buyerReference", "Käuferreferenz oder Leitweg-ID", "991-12345-67", 120],
     ]],
   ],
   projects: [
-    ["name", "Projektname", "Relaunch Unternehmenswebsite", 130, "text", true],
-    ["code", "Projektcode", "WEB-2026-01", 40],
-    ["customerId", "Kunde", "", 80, "customers", true],
-    ["status", "Projektstatus", "", 16, [["active", "Aktiv"], ["planned", "Geplant"], ["completed", "Abgeschlossen"]]],
-    ["description", "Standardleistung", "Gestaltung und Umsetzung der Website", 160],
-    ["rate", "Nettopreis in Euro", "85,00", 9],
-    ["unit", "Abrechnungseinheit", "", 8, [["Std.", "Stunde"], ["Tag", "Tag"], ["Stk.", "Stück"]]],
+    ["Projektdaten", [
+      ["name", "Projektname", "Relaunch Unternehmenswebsite", 130, "text", true],
+      ["code", "Projektcode", "WEB-2026-01", 40],
+      ["customerId", "Kunde", "", 80, "customers", true],
+      ["status", "Projektstatus", "", 16, [["active", "Aktiv"], ["planned", "Geplant"], ["completed", "Abgeschlossen"]]],
+    ]],
+    ["Leistung und Abrechnung", [
+      ["description", "Standardleistung", "Gestaltung und Umsetzung der Website", 160],
+      ["rate", "Nettopreis in Euro", "85,00", 9],
+      ["unit", "Abrechnungseinheit", "", 8, [["Std.", "Stunde"], ["Tag", "Tag"], ["Stk.", "Stück"]]],
+    ]],
   ],
   companies: [
-    ["name", "Unternehmensname", "Studio Beispiel", 130, "text", true],
-    ["legalForm", "Rechtsform", "GmbH", 29],
-    ["owner", "Inhaber oder Geschäftsführung", "Mara Beispiel", 130],
-    ...toolkitInvoiceAddressFields,
-    ["registry", "Registergericht und Registernummer", "Amtsgericht Stendal, HRB 12345", 110],
-    ...toolkitInvoiceTaxFields, ...toolkitInvoiceContactFields,
+    ["Unternehmen", [
+      ["name", "Unternehmensname", "Studio Beispiel", 130, "text", true],
+      ["legalForm", "Rechtsform", "GmbH", 29],
+      ["owner", "Inhaber oder Geschäftsführung", "Mara Beispiel", 130],
+    ]],
+    ["Anschrift", [...toolkitInvoiceAddressFields, toolkitInvoiceCountryCodeField]],
+    ["Kontakt", toolkitInvoiceContactFields],
+    ["Steuern und Register", [
+      ...toolkitInvoiceTaxFields,
+      ["registry", "Registergericht und Registernummer", "Amtsgericht Stendal, HRB 12345", 110],
+    ]],
+    ["E-Rechnung", toolkitInvoiceElectronicFields],
   ],
   banks: [
-    ["name", "Kontobezeichnung", "Geschäftskonto", 130, "text", true],
-    ["companyId", "Unternehmen", "", 80, "companies"],
-    ["holder", "Kontoinhaber", "Studio Beispiel GmbH", 130],
-    ["bank", "Bank", "Beispielbank", 130],
-    ["iban", "IBAN", "DE00 0000 0000 0000 0000 00", 38, "text", true],
-    ["bic", "BIC", "BEISDE00XXX", 11],
+    ["Kontodaten", [
+      ["name", "Kontobezeichnung", "Geschäftskonto", 130, "text", true],
+      ["companyId", "Unternehmen", "", 80, "companies"],
+      ["holder", "Kontoinhaber", "Studio Beispiel GmbH", 130],
+    ]],
+    ["Bank und Überweisung", [
+      ["bank", "Bank", "Beispielbank", 130],
+      ["iban", "IBAN", "DE00 0000 0000 0000 0000 00", 38, "text", true],
+      ["bic", "BIC", "BEISDE00XXX", 11],
+    ]],
   ],
-  templates: [["name", "Vorlagenname", "Standardrechnung", 130, "text", true]],
+  templates: [["", [["name", "Vorlagenname", "Standardrechnung", 130, "text", true]]]],
 };
+const toolkitInvoiceMasterFields = Object.fromEntries(Object.entries(toolkitInvoiceMasterGroups)
+  .map(([kind, groups]) => [kind, groups.flatMap(([, fields]) => fields)]));
 
 const toolkitInvoiceBlockTitles = {
   details: "Rechnungsdaten", issuer: "Aussteller", recipient: "Rechnungsempfänger",
@@ -117,17 +149,96 @@ function toolkitInvoiceLayout(layout = {}) {
   };
 }
 
+function toolkitInvoiceLogoData(value) {
+  const prefix = "data:image/png;base64,";
+  if (typeof value !== "string" || value.length < prefix.length + 32 || value.length > 64000 ||
+      !/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/u.test(value)) return "";
+  const header = atob(value.slice(prefix.length, prefix.length + 32));
+  if (!header.startsWith("\x89PNG\r\n\x1a\n") || header.slice(12, 16) !== "IHDR") return "";
+  const dimension = offset => Array.from(header.slice(offset, offset + 4))
+    .reduce((length, byte) => length * 256 + byte.charCodeAt(0), 0);
+  const width = dimension(16);
+  const height = dimension(20);
+  return width > 0 && width <= 320 && height > 0 && height <= 320 ? value : "";
+}
+
+async function toolkitInvoiceNormalizeLogo(file) {
+  if (file.size > 5 * 1024 * 1024) throw new Error("Wähle ein PNG-, JPEG- oder WebP-Bild bis 5 MB.");
+  const header = Array.from(new Uint8Array(await file.slice(0, 12).arrayBuffer()));
+  const startsWith = bytes => bytes.every((byte, index) => byte === header[index]);
+  const type = startsWith([137, 80, 78, 71, 13, 10, 26, 10]) ? "image/png"
+    : startsWith([255, 216, 255]) ? "image/jpeg"
+    : startsWith([82, 73, 70, 70]) && header.slice(8).join() === "87,69,66,80" ? "image/webp" : "";
+  if (!type) throw new Error("Wähle ein PNG-, JPEG- oder WebP-Bild bis 5 MB.");
+  const src = URL.createObjectURL(new Blob([file], {type}));
+  try {
+    const image = new Image();
+    image.src = src;
+    await image.decode();
+    if (!image.naturalWidth || !image.naturalHeight) throw new Error("Dieses Bild ist leer.");
+    const canvas = Po("canvas");
+    for (const limit of [320, 220, 160, 120, 96]) {
+      const scale = Math.min(1, limit / Math.max(image.naturalWidth, image.naturalHeight));
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+      const data = toolkitInvoiceLogoData(canvas.toDataURL("image/png"));
+      if (data) return data;
+    }
+    throw new Error("Das Logo ist nach der Skalierung zu groß.");
+  } finally { URL.revokeObjectURL(src); }
+}
+
+function toolkitInvoiceEffectiveLayout(form) {
+  const template = form.links?.template?.layout;
+  const layout = toolkitInvoiceLayout(template);
+  const companyLogo = toolkitInvoiceLogoData(form.links?.company?.logo);
+  if (template?.logoMode === "none") return {...layout, logo: ""};
+  const templateLogo = template?.logoMode === "inherit" ? "" : toolkitInvoiceLogoData(layout.logo);
+  return {...layout, logo: templateLogo || companyLogo};
+}
+
+const toolkitInvoiceCountries = new Set((
+  "AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ " +
+  "CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR " +
+  "GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO " +
+  "JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR " +
+  "MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO " +
+  "RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV " +
+  "TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW").split(" "));
+const toolkitInvoiceGermanCountries = new Intl.DisplayNames(["de"], {type:"region"});
+let toolkitInvoiceCountryLookup;
+
+function toolkitInvoiceCountryCode(value) {
+  const text = value?.trim() || "";
+  if (toolkitInvoiceCountries.has(text.toUpperCase())) return text.toUpperCase();
+  if (!text) return "";
+  if (!toolkitInvoiceCountryLookup) {
+    const english = new Intl.DisplayNames(["en"], {type:"region"});
+    toolkitInvoiceCountryLookup = new Map([...toolkitInvoiceCountries].flatMap(code =>
+      [toolkitInvoiceGermanCountries.of(code), english.of(code)].map(name => [name.toLowerCase(), code])));
+  }
+  return toolkitInvoiceCountryLookup.get(text.toLowerCase()) ?? "";
+}
+
 function toolkitInvoiceMasterRecord(kind, source) {
   if (!source || typeof source.id !== "string" || !/^[a-z0-9-]{6,80}$/iu.test(source.id) ||
       !Number.isSafeInteger(source.revision) || source.revision < 1) throw new Error("Ein Stammdatensatz ist ungültig.");
   const record = {id: source.id, revision: source.revision, archived: source.archived === true};
   for (const [key, , , limit, type] of toolkitInvoiceMasterFields[kind]) {
-    const value = source[key] ?? "";
+    const value = key === "contactName" ? source.contactName ?? source.contact ?? "" : source[key] ?? "";
     if (typeof value !== "string" || value.length > limit || (Array.isArray(type) && value && !type.some(([option]) => option === value))) {
       throw new Error("Ein Feld in den Stammdaten ist ungültig.");
     }
     record[key] = value;
   }
+  if (kind === "companies" || kind === "customers") {
+    const countryCode = record.countryCode.trim().toUpperCase();
+    if (countryCode && !toolkitInvoiceCountries.has(countryCode)) throw new Error("Der Ländercode ist ungültig.");
+    record.countryCode = countryCode || toolkitInvoiceCountryCode(record.country);
+    record.contact = record.contactName;
+  }
+  if (kind === "companies") record.logo = toolkitInvoiceLogoData(source.logo);
   if (kind === "companies" && typeof source.legacyAddress === "string") record.legacyAddress = source.legacyAddress.slice(0, 300);
   if (kind === "templates") record.layout = toolkitInvoiceLayout(source.layout);
   return record;
@@ -158,7 +269,7 @@ function toolkitInvoiceAddress(record) {
     [record.street, record.number].filter(Boolean).join(" "),
     record.addressLine, record.addressLine2,
     [record.postalCode, record.city].filter(Boolean).join(" "),
-    record.country,
+    record.country || (record.countryCode && toolkitInvoiceGermanCountries.of(record.countryCode)),
   ].filter(Boolean).join("\n") || record.legacyAddress || "";
 }
 
@@ -601,8 +712,10 @@ function createToolkitInvoiceApp() {
   }
 
   function iconAction(label, icon, operation, className) {
-    const button = action(label, operation, className);
-    button.prepend(kv(icon));
+    const button = action("", operation, className);
+    button.classList.add("invoice-icon-action");
+    button.append(kv(icon, "invoice-action-glyph"));
+    if (label) button.append(Po("span", label, "invoice-action-label"));
     return button;
   }
 
@@ -709,7 +822,9 @@ function createToolkitInvoiceApp() {
     const [label, , singular, addLabel] = toolkitInvoiceMasterTabs[kind];
     const records = catalog()[kind];
     const header = Po("div", "", "invoice-master-header");
-    header.append(Po("h2", label), iconAction(addLabel, "plus", () => editMaster(kind), "primary"));
+    const add = iconAction(addLabel, "plus", () => editMaster(kind), "primary");
+    add.dataset.invoiceMasterAdd = "";
+    header.append(Po("h2", label), add);
     const list = Po("ul", "", "invoice-master-list");
     const searchField = Po("label", "", "invoice-master-search");
     const filter = Po("input");
@@ -736,6 +851,12 @@ function createToolkitInvoiceApp() {
         const detail = masterDescription(kind, record);
         const title = Po("div", "", "invoice-master-row-title");
         title.append(Po("strong", selectedName(kind, record)), ...(detail ? [Po("span", detail)] : []));
+        if (kind === "companies" && toolkitInvoiceLogoData(record.logo)) {
+          const logo = Po("img", "", "invoice-master-brand-thumbnail");
+          logo.src = record.logo;
+          logo.alt = "";
+          entry.append(logo);
+        }
         entry.append(title);
         if (!record.archived && (kind === "customers" || kind === "projects")) {
           const links = linkedInvoices(kind, record.id);
@@ -807,13 +928,17 @@ function createToolkitInvoiceApp() {
 
   function editMaster(kind, source, revealInvoices = false) {
     const panel = areaPanels.get(kind);
-    const [, icon, singular, addLabel] = toolkitInvoiceMasterTabs[kind];
+    const [, , singular, addLabel] = toolkitInvoiceMasterTabs[kind];
     const form = Po("form", "", "invoice-master-editor");
+    form.dataset.masterKind = kind;
     const fields = Po("div", "", "invoice-master-form");
     let layout = toolkitInvoiceLayout(source?.layout);
+    let companyLogo = toolkitInvoiceLogoData(source?.logo);
+    let logoUpload;
     function close(focusId) {
       form.remove();
       renderMaster(kind, focusId);
+      if (!focusId) panel.querySelector("[data-invoice-master-add]")?.focus();
     }
     const header = Po("div", "", "invoice-master-header");
     const back = iconAction("", "arrow-left", () => leaveMaster(form, () => close(source?.id)));
@@ -821,11 +946,23 @@ function createToolkitInvoiceApp() {
     back.setAttribute("aria-label", back.title);
     header.append(Po("h2", source ? singular + " bearbeiten" : addLabel));
     const controls = new Map();
-    for (const [key, label, placeholder, limit, type, required] of toolkitInvoiceMasterFields[kind]) {
+    function group(title) {
+      const container = Po(title ? "fieldset" : "div", "", "invoice-master-group");
+      if (title) container.append(Po("legend", title));
+      const body = Po("div", "", "invoice-master-group-fields");
+      container.append(body);
+      fields.append(container);
+      return body;
+    }
+    function addField(parent, [key, label, placeholder, limit, type, required]) {
       const field = Po("label");
+      field.dataset.invoiceMasterField = key;
       const isSelect = Array.isArray(type) || Object.hasOwn(toolkitInvoiceMasterTabs, type);
       const input = Po(isSelect ? "select" : "input");
-      let defaultValue = source?.[key] ?? "";
+      let defaultValue = source?.[key];
+      if (key === "contactName" && defaultValue === undefined) defaultValue = source?.contact;
+      if (key === "countryCode" && !defaultValue) defaultValue = toolkitInvoiceCountryCode(source?.country);
+      defaultValue ??= "";
       if (isSelect) {
         const options = Array.isArray(type) ? type : [["", required ? label + " auswählen" : "Keine Zuordnung"],
           ...catalog()[type].filter(record => !record.archived || record.id === defaultValue).map(record => [record.id, selectedName(type, record)])];
@@ -837,34 +974,96 @@ function createToolkitInvoiceApp() {
         input.maxLength = limit;
         if (type === "number") Object.assign(input, {min: "0", max: "365", step: "1"});
         if (key === "rate") input.inputMode = "decimal";
+        if (key === "countryCode") {
+          input.pattern = "[A-Za-z]{2}";
+          input.autocapitalize = "characters";
+        }
       }
       input.value = defaultValue;
       input.required = Boolean(required);
       input.name = key;
       controls.set(key, input);
       field.append(Po("span", label), input);
-      fields.append(field);
+      parent.append(field);
     }
-    if (kind === "companies" && source?.legacyAddress) {
-      const previous = Po("label");
-      const address = Po("textarea");
-      address.name = "legacyAddress";
-      address.value = source.legacyAddress;
-      address.maxLength = 300;
-      controls.set("legacyAddress", address);
-      previous.append(Po("span", "Übernommene Anschrift"), address);
-      fields.append(previous);
+    for (const [heading, definitions] of toolkitInvoiceMasterGroups[kind]) {
+      const parent = group(heading);
+      for (const definition of definitions) addField(parent, definition);
+      if (heading === "Anschrift" && kind === "companies" && source?.legacyAddress) {
+        const previous = Po("label");
+        previous.dataset.invoiceMasterField = "legacyAddress";
+        const address = Po("textarea");
+        address.name = "legacyAddress";
+        address.value = source.legacyAddress;
+        address.maxLength = 300;
+        controls.set("legacyAddress", address);
+        previous.append(Po("span", "Übernommene Anschrift"), address);
+        parent.append(previous);
+      }
     }
     let archive;
     function setDirty() {
       form.dataset.dirty = "true";
       if (archive) archive.disabled = true;
     }
-    form.addEventListener("input", setDirty);
+    if (kind === "companies") {
+      const logoGroup = group("Firmenlogo");
+      const field = Po("div", "", "invoice-company-logo");
+      const image = Po("img", "", "invoice-company-logo-preview");
+      image.alt = "Hinterlegtes Firmenlogo";
+      const input = Po("input");
+      input.type = "file";
+      input.name = "companyLogo";
+      input.accept = "image/png,image/jpeg,image/webp";
+      input.hidden = true;
+      const select = iconAction("Logo auswählen", "upload", () => input.click());
+      const remove = iconAction("", "x", () => {
+        uploadRevision++;
+        companyLogo = "";
+        renderLogo();
+        setDirty();
+      });
+      remove.title = "Firmenlogo entfernen";
+      remove.setAttribute("aria-label", remove.title);
+      let uploadRevision = 0;
+      function renderLogo() {
+        image.hidden = remove.hidden = !companyLogo;
+        if (companyLogo) image.src = companyLogo;
+        else image.removeAttribute("src");
+        select.lastElementChild.textContent = companyLogo ? "Logo ersetzen" : "Logo auswählen";
+      }
+      input.addEventListener("change", () => {
+        const file = input.files[0];
+        if (!file) return;
+        input.value = "";
+        const revision = ++uploadRevision;
+        logoUpload = toolkitInvoiceNormalizeLogo(file).then(data => {
+          if (revision !== uploadRevision || !form.isConnected) return;
+          companyLogo = data;
+          renderLogo();
+          setDirty();
+        }, error => {
+          if (revision === uploadRevision && form.isConnected) errorMessage(error);
+        });
+      });
+      const logoActions = Po("div", "", "toolkit-inline-actions");
+      logoActions.append(select, remove);
+      field.append(image, logoActions, input);
+      logoGroup.append(field);
+      renderLogo();
+    }
+    form.addEventListener("input", event => { if (event.target.type !== "file") setDirty(); });
     const saveForm = async () => {
+      await logoUpload;
+      if (!form.isConnected) return false;
       if (!form.reportValidity()) return false;
       const changes = Object.fromEntries([...controls].map(([key, control]) => [key, control.value.trim()]));
       if (!changes.name) throw new Error("Gib einen Namen ein.");
+      if (changes.countryCode) {
+        changes.countryCode = changes.countryCode.toUpperCase();
+        const inferred = toolkitInvoiceCountryCode(changes.country);
+        if (inferred && inferred !== changes.countryCode) throw new Error("Land und Ländercode stimmen nicht überein.");
+      }
       if (kind === "companies" && toolkitInvoiceJoinName(changes).length > 130) throw new Error("Unternehmensname und Rechtsform dürfen zusammen höchstens 130 Zeichen umfassen.");
       if ((kind === "companies" || kind === "customers") && toolkitInvoiceAddress(changes).length > 300) {
         throw new Error("Die vollständige Anschrift darf höchstens 300 Zeichen umfassen.");
@@ -875,7 +1074,8 @@ function createToolkitInvoiceApp() {
       }
       if (kind === "projects" && changes.rate && !Number.isFinite(toolkitInvoiceUnits(changes.rate))) throw new Error("Gib einen gültigen Nettopreis ein.");
       const record = toolkitInvoiceMasterRecord(kind, {...source, ...changes,
-        id: source?.id ?? $e(), revision: (source?.revision ?? 0) + 1, layout});
+        id: source?.id ?? $e(), revision: (source?.revision ?? 0) + 1, layout,
+        ...(kind === "companies" && {logo:companyLogo})});
       await write(state => {
         const data = catalog(state);
         const current = data[kind].find(entry => entry.id === record.id);

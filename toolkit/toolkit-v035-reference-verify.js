@@ -2,7 +2,7 @@ const toolkitReferenceVerifyLimits = {candidates: 14, evidence: 60, lookups: 8, 
 const toolkitReferenceVerifyTextFields = [
   "container-title", "publisher", "publisher-place", "volume", "issue", "page", "edition", "ISSN", "language", "genre",
 ];
-const toolkitReferenceVerifyTracking = /^(?:utm_[a-z0-9_]+|fbclid|gclid|dclid|mc_cid|mc_eid|yclid)$/iu;
+const toolkitReferenceVerifyTracking = /^(?:utm_[a-z0-9_]+|fbclid|gclid|dclid|mc_cid|mc_eid|yclid|msclkid)$/iu;
 const toolkitReferenceVerifyYoutubeHosts = new Set(["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"]);
 
 function toolkitReferenceVerifyText(value, limit = 500) {
@@ -285,6 +285,106 @@ function toolkitReferenceVerifyHintIds(context) {
   return [...hintIds.values()].slice(0, 3);
 }
 
+function toolkitReferenceVerifyPublicPage(url) {
+  const host = url.hostname.replace(/\.$/u, "");
+  return !url.port && host.includes(".") && !host.includes(":") && !/^\d+(?:\.\d+){3}$/u.test(host) &&
+    !/\.(?:localhost|local|internal|test|invalid|example|onion)$/iu.test(host);
+}
+
+function toolkitReferenceVerifyPageWords(text) {
+  return text.normalize("NFKD").toLowerCase().replace(/\p{M}/gu, "").match(/[\p{L}\p{N}]+/gu) ?? [];
+}
+
+function toolkitReferenceVerifyPageDate(value, excerpt, language) {
+  if (!/^\d{4}(?:-\d{2}(?:-\d{2})?)?$/u.test(value)) return null;
+  if (/\b(?:dateModified|last.modified|last updated|updated|aktualisiert|mise a jour)\b/iu
+    .test(excerpt.normalize("NFKD").replace(/\p{M}/gu, ""))) return null;
+  const parts = value.split("-").map(Number);
+  const [year, month, day] = parts;
+  if (!year) return null;
+  const date = new Date(value);
+  if (!Number.isFinite(date.valueOf()) || day && day !== date.getUTCDate()) return null;
+  const words = toolkitReferenceVerifyPageWords(excerpt).filter(word => !["de", "del", "den", "of"].includes(word));
+  const yearText = value.slice(0, 4);
+  if (!words.includes(yearText)) return null;
+  if (!month || new RegExp(`(?:^|\\D)${value}(?!\\d)`, "u").test(excerpt)) return {"date-parts": [parts]};
+
+  const months = new Set();
+  for (const locale of new Set([language, "de", "en"].filter(Boolean))) {
+    for (const width of ["long", "short"]) {
+      try {
+        const label = new Intl.DateTimeFormat(locale, {month: width, timeZone: "UTC"}).format(date);
+        const tokens = toolkitReferenceVerifyPageWords(label);
+        if (tokens.length === 1 && /\p{L}/u.test(tokens[0])) months.add(tokens[0]);
+      } catch { /* the page language may not be a supported locale */ }
+    }
+  }
+  const days = new Set([String(day), String(day).padStart(2, "0")]);
+  const localized = day && excerpt.match(/\b(\d{1,2})\.(\d{1,2})\.(\d{4})\b/u);
+  if (localized && localized[3] === yearText && Number(localized[1]) === day && Number(localized[2]) === month) {
+    return {"date-parts": [parts]};
+  }
+  const corroborated = words.some((word, i) => {
+    if (!months.has(word)) return false;
+    if (!day) return words[i - 1] === yearText || words[i + 1] === yearText;
+    return days.has(words[i - 1]) && words[i + 1] === yearText ||
+      days.has(words[i + 1]) && (words[i + 2] === yearText || words[i - 1] === yearText);
+  });
+  return corroborated ? {"date-parts": [parts]} : null;
+}
+
+function toolkitReferenceVerifyPageMetadata(metadata, page, evidence) {
+  if (!page.opened || !toolkitReferenceVerifyPublicPage(page.url) ||
+      toolkitReferenceVerifyUrl(metadata?.sourceUrl)?.url.href !== page.url.href || !Array.isArray(metadata.fields)) return null;
+  const names = {title: "title", author: "author", published: "issued", site: "container-title",
+    publisher: "publisher", edition: "edition", language: "language", canonical: "URL"};
+  const observed = new Map();
+  for (const item of metadata.fields.slice(0, 24)) {
+    const field = typeof item?.field === "string" && Object.hasOwn(names, item.field) ? names[item.field] : "";
+    if (!field || typeof item.value !== "string" || typeof item.excerpt !== "string") continue;
+    const limit = field === "URL" ? 1800 : 480;
+    if (item.value.length > limit || item.excerpt.length > Math.max(limit, 640)) continue;
+    const value = toolkitReferenceVerifyText(item.value, limit);
+    const excerpt = toolkitReferenceVerifyText(item.excerpt, Math.max(limit, 640));
+    const words = toolkitReferenceVerifyPageWords(value).join(" ");
+    if (!words || !excerpt) continue;
+    const excerptWords = " " + toolkitReferenceVerifyPageWords(excerpt).join(" ") + " ";
+    const phrase = " " + words + " ";
+    const corroborated = field === "URL" ? excerpt.includes(value) && /\bcanonical\b/iu.test(excerpt.replace(value, "")) :
+      field === "issued" || excerptWords.includes(phrase);
+    if (!corroborated) continue;
+    if (field === "publisher" && !/\b(?:publisher|verlag|editeur|edizione|editore|editorial|editora|uitgever)\b/u
+      .test(excerptWords.replace(phrase, " "))) continue;
+    if (!observed.has(field)) observed.set(field, new Map());
+    observed.get(field).set(value, excerpt);
+  }
+
+  const csl = {};
+  const language = observed.get("language");
+  if (language?.size === 1) {
+    const [value] = language.keys();
+    if (/^[a-z]{2,3}(?:-[a-z\d]{2,8}){0,3}$/iu.test(value)) csl.language = value;
+  }
+  for (const [field, values] of observed) {
+    if (field === "language") continue;
+    if (field === "author") {
+      csl.author = [...values.keys()].slice(0, 12).map(literal => ({literal}));
+      continue;
+    }
+    if (values.size !== 1) continue;
+    const [[value, excerpt]] = values;
+    if (field === "issued") {
+      const date = toolkitReferenceVerifyPageDate(value, excerpt, csl.language);
+      if (date) csl.issued = date;
+    } else if (field === "URL") {
+      const canonical = toolkitReferenceVerifyUrl(value)?.url;
+      if (canonical?.origin === page.url.origin && canonical.href !== page.url.href &&
+          evidence.get(canonical.href)?.opened) csl.URL = canonical.href;
+    } else csl[field] = value;
+  }
+  return Object.keys(csl).length ? csl : null;
+}
+
 function toolkitReferenceVerifyObserved(results) {
   const evidence = new Map();
   const items = Array.isArray(results?.evidence) ? results.evidence.slice(0, toolkitReferenceVerifyLimits.evidence) : [];
@@ -293,13 +393,17 @@ function toolkitReferenceVerifyObserved(results) {
     if (!parsed) continue;
     const url = parsed.url.href;
     const title = toolkitReferenceVerifyText(source.title);
-    if (!evidence.has(url) || !evidence.get(url).title && title) evidence.set(url, {...parsed, title});
+    const existing = evidence.get(url);
+    evidence.set(url, {...parsed, title: existing?.title || title, opened: existing?.opened || source.opened === true});
   }
   const candidates = Array.isArray(results?.candidates) ? results.candidates.slice(0, toolkitReferenceVerifyLimits.candidates) : [];
   const observed = new Map();
   for (const candidate of candidates) {
     const url = toolkitReferenceVerifyUrl(candidate?.url)?.url.href;
-    if (evidence.has(url)) observed.set(url, {...evidence.get(url), proposed: true});
+    const page = evidence.get(url);
+    if (!page || observed.has(url)) continue;
+    const metadata = toolkitReferenceVerifyPageMetadata(candidate.metadata, page, evidence);
+    observed.set(url, {...page, proposed: true, metadata});
   }
   for (const [url, source] of evidence) if (observed.size < toolkitReferenceVerifyLimits.candidates && !observed.has(url)) observed.set(url, source);
   return [...observed.values()];
@@ -339,7 +443,8 @@ async function toolkitVerifyReferenceCandidates({context = {}, results, signal, 
     else {
       const url = source.url.href;
       if (source.proposed || source.video || candidates.has(url)) {
-        candidates.set(url, {url, title: source.title, video: source.video, canReview: Boolean(source.proposed || candidates.get(url)?.canReview)});
+        candidates.set(url, {url, title: source.title, video: source.video, metadata: source.metadata,
+          canReview: Boolean(source.proposed || candidates.get(url)?.canReview)});
       }
     }
   }
@@ -358,13 +463,15 @@ async function toolkitVerifyReferenceCandidates({context = {}, results, signal, 
   let lookups = 0;
   let dataCite = 0;
   let videos = 0;
-  const ranked = await Promise.all([...candidates.values()].map(async ({entry, url, title, video, canReview}) => {
+  const ranked = await Promise.all([...candidates.values()].map(async ({entry, url, title, video, metadata, canReview}) => {
     const evidence = title ? {evidenceTitle: title} : {};
     if (!entry) {
       const authoritative = video && videos++ < toolkitReferenceVerifyLimits.videos ?
         await lookup(() => toolkitReferenceVerifyYoutubeMetadata(video, signal)) : null;
-      const csl = authoritative ?? {type: "webpage", URL: url, ...(title && {title}), ...(video && {genre: "Video"})};
-      return {url, csl, canReview, rank: authoritative ? toolkitReferenceVerifyYoutubeIdentity(draft, csl, video, explicitVideo) : 0, ...evidence};
+      const webpage = !video && metadata;
+      const csl = authoritative ?? {type: "webpage", URL: url, ...(title && {title}), ...(video && {genre: "Video"}), ...webpage};
+      return {url: csl.URL, csl, canReview, rank: authoritative ? toolkitReferenceVerifyYoutubeIdentity(draft, csl, video, explicitVideo) : 0,
+        ...evidence, ...(webpage && {metadataSource: url})};
     }
 
     const registry = toolkitReferenceVerifyRegistryUrl(entry);
@@ -386,7 +493,12 @@ async function toolkitVerifyReferenceCandidates({context = {}, results, signal, 
   const review = [];
   for (const {rank, canReview, ...item} of ranked) {
     if (rank === 2 || rank === 1 && !exact && inferred === 1) verified.push({...item, certainty: "verified"});
-    else if (canReview || rank === 1) review.push({...item, certainty: "review"});
+    else if (canReview || rank === 1) {
+      const existing = review.findIndex(match => match.url === item.url);
+      const choice = {...item, certainty: "review"};
+      if (existing < 0) review.push(choice);
+      else if (item.metadataSource && !review[existing].metadataSource) review[existing] = choice;
+    }
   }
   return [...verified, ...review.slice(0, toolkitReferenceVerifyLimits.reviews)].slice(0, toolkitReferenceVerifyLimits.results);
 }

@@ -17,11 +17,11 @@ def apply(header, bundle):
     anchor = "var va=t=>document.getElementById(t),yct="
     bundle = replace(bundle, anchor, source + "\n" + anchor)
     bundle = replace(bundle, 'Y?"Dokumentstandard anpassen":"Gestaltungsstandards"',
-                     'G==="invoice-template"?"Standard für die Rechnungsvorlage":Y?"Dokumentstandard anpassen":"Gestaltungsstandards"')
+                     'G==="invoice-template"?(y.id?.startsWith("invoice-draft-")?"Standard für diese Rechnung":"Standard für die Rechnungsvorlage"):Y?"Dokumentstandard anpassen":"Gestaltungsstandards"')
     bundle = replace(bundle, 'pe.hidden=Y&&!["writer","slides"].includes(G),i.useMargins.closest("fieldset").hidden=Y&&G!=="writer"',
                      'pe.hidden=Y&&!["writer","slides","invoice-template"].includes(G),i.useMargins.closest("fieldset").hidden=Y&&!["writer","invoice-template"].includes(G)')
     bundle = replace(bundle, r'Y?"\xC4nderungen werden mit diesem Dokument gespeichert.',
-                     r'G==="invoice-template"?"W\xE4hle ein Profil als Ausgangspunkt und speichere anschlie\xDFend die Rechnungsvorlage.":Y?"\xC4nderungen werden mit diesem Dokument gespeichert.')
+                     r'G==="invoice-template"?(y.id?.startsWith("invoice-draft-")?"W\xE4hle ein Profil f\xFCr das Layout dieser Rechnung.":"W\xE4hle ein Profil als Ausgangspunkt und speichere anschlie\xDFend die Rechnungsvorlage."):Y?"\xC4nderungen werden mit diesem Dokument gespeichert.')
     bundle = replace(bundle, r'Y?"Im Dokument \xFCbernehmen":"Profil aktivieren"',
-                     r'G==="invoice-template"?"In Vorlage \xFCbernehmen":Y?"Im Dokument \xFCbernehmen":"Profil aktivieren"')
+                     r'G==="invoice-template"?(y.id?.startsWith("invoice-draft-")?"Ins Layout \xFCbernehmen":"In Vorlage \xFCbernehmen"):Y?"Im Dokument \xFCbernehmen":"Profil aktivieren"')
     return header, bundle

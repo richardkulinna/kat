@@ -58,6 +58,18 @@ function toolkitLaunchIsolated(area) {
 }
 
 function installToolkitIsolationUI() {
+  function showMenu(event, anchor, workspace, isolated = false) {
+    event.preventDefault();
+    const open = toolkitWorkspaceIsOpen(workspace);
+    const items = [open
+      ? {label: "Schließen", icon: "x", action: () => toolkitCloseWorkspace(workspace)}
+      : {label: "Öffnen", icon: "folder-open", action: () => toolkitOpenWorkspaceOverview(workspace)}];
+    if (!isolated) items.push({
+      label: $k[workspace].name + " eigenständig öffnen", icon: "external-link",
+      action: () => toolkitLaunchIsolated(workspace),
+    });
+    sd({x: event.clientX, y: event.clientY, anchor, items});
+  }
   const area = toolkitIsolationArea();
   if (area) {
     document.documentElement.dataset.toolkitIsolated = area;
@@ -68,16 +80,13 @@ function installToolkitIsolationUI() {
     brand.querySelector(".studio-wordmark span").textContent = $k[area].name;
     brand.title = $k[area].name + " öffnen";
     brand.setAttribute("aria-label", "Kulinna " + $k[area].name);
+    brand.addEventListener("contextmenu", event => showMenu(event, brand, area, true));
     return;
   }
   document.querySelector(".workspace-switch").addEventListener("contextmenu", event => {
     const anchor = event.target.closest("button[data-workspace]");
     const workspace = anchor?.dataset.workspace;
     if (!toolkitIsEditorArea(workspace)) return;
-    event.preventDefault();
-    sd({x: event.clientX, y: event.clientY, anchor, items: [{
-      label: $k[workspace].name + " eigenständig öffnen", icon: "external-link",
-      action: () => toolkitLaunchIsolated(workspace),
-    }]});
+    showMenu(event, anchor, workspace);
   });
 }

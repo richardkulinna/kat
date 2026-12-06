@@ -95,23 +95,7 @@ def apply(header, bundle):
           r'''pptx:{label:o.slides.some(slide=>slide.objects.some(object=>object.entrance.preset!=="none"))
     ? "PowerPoint-Präsentation ohne Objektanimationen" : "PowerPoint-Präsentation",write:()=>nfe(o)}''')
 
-    patch('  function renderIssued(record) {', '''  async function draftPdf(form) {
-    const date = toolkitInvoiceDate();
-    const total = toolkitValidateInvoice(form, date);
-    return toolkitInvoicePdf("Rechnungsentwurf", toolkitInvoiceSections(draftExportForm(form), {
-      date, corrects: recordFor(form.correctsId)?.issue?.number,
-    }, total));
-  }
-
-  async function draftWrite(form) {
-    const date = toolkitInvoiceDate();
-    const total = toolkitValidateInvoice(form, date);
-    return toolkitInvoiceWriteExport(draftExportForm(form), {
-      date, corrects: recordFor(form.correctsId)?.issue?.number, gross: total.gross,
-    }, total);
-  }
-
-  async function originalPdf(issue) {
+    patch('  function renderIssued(record) {', '''  async function originalPdf(issue) {
     if (await toolkitInvoiceDigest(issue.pdf) !== issue.digest) {
       throw new Error("Die gespeicherte Originaldatei stimmt nicht mit ihrer Prüfsumme überein.");
     }

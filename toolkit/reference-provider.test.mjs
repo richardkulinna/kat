@@ -4,6 +4,7 @@ import {test} from "node:test";
 import vm from "node:vm";
 
 const source = await readFile(new URL("./toolkit-v035-reference-provider.js", import.meta.url), "utf8");
+const verifier = await readFile(new URL("./toolkit-v035-reference-verify.js", import.meta.url), "utf8");
 const endpoint = "https://api.openai.com/v1/responses";
 const args = {apiKey: "fixture-private-key", context: {csl: {title: "Die Beispielpublikation"}}};
 const json = value => JSON.parse(JSON.stringify(value));
@@ -106,6 +107,57 @@ test("keeps candidate evidence within output limits", async () => {
   assert.equal(result.candidates[0].reason.length, 280);
   assert.equal(result.candidates.length, 6);
   assert.equal(result.evidence.length, 64);
+});
+
+test("page metadata requires a completed read of the same candidate URL", async () => {
+  const opened = "https://public.example.org/story?lang=de&id=5";
+  const canonical = "https://public.example.org/story/5";
+  const searchOnly = "https://public.example.org/other";
+  const failed = "https://public.example.org/unreadable";
+  const fields = [{field: "title", value: "Forschung im Alltag", excerpt: "Forschung im Alltag"}];
+  const withMetadata = (url, sourceUrl) => ({...candidate(url), metadata: {sourceUrl, fields}});
+  const searchWeb = provider(() => output(
+    search([opened, searchOnly, failed]),
+    call({type: "open_page", url: opened}),
+    call({type: "find_in_page", url: canonical}),
+    call({type: "open_page", url: failed}, "failed"),
+    message([
+      withMetadata(opened, "https://public.example.org/story?id=5&lang=de&utm_source=news#footnote"),
+      withMetadata(searchOnly, searchOnly),
+      withMetadata(failed, failed),
+      withMetadata(canonical, opened),
+    ], [{url: searchOnly, title: "Treffertitel"}]),
+  ));
+  const result = json(await searchWeb(args));
+  assert.deepEqual(result.candidates.map(item => item.metadata ?? null), [{sourceUrl: opened, fields}, null, null, null]);
+  assert.deepEqual(result.evidence.filter(item => item.opened).map(item => item.url), [opened, canonical]);
+});
+
+test("mocked Responses API evidence reaches the review flow without a direct website request", async () => {
+  const url = "https://public.example.org/story";
+  const title = "Forschung im Alltag";
+  const metadata = {sourceUrl: url, fields: [
+    {field: "title", value: title, excerpt: title},
+    {field: "author", value: "Ada Muster", excerpt: "Von Ada Muster"},
+    {field: "published", value: "2025-03-04", excerpt: "Veröffentlicht am 4. März 2025"},
+  ]};
+  let requests = 0;
+  const {searchWeb, verify} = vm.runInNewContext(source + "\n" + verifier +
+    "\n;({searchWeb: toolkitReferenceWebSearch, verify: toolkitVerifyReferenceCandidates});", {
+    AbortController, DOMException, TextDecoder, URL, URLSearchParams, setTimeout, clearTimeout,
+    fetch(target) {
+      requests++;
+      assert.equal(target, endpoint);
+      return output(search([url]), call({type: "open_page", url}), message([{...candidate(url), metadata}]));
+    },
+  });
+  const results = await searchWeb({...args, context: {csl: {URL: url, title}}});
+  const [proposal] = json(await verify({results, context: {csl: {URL: url, title}}}));
+  assert.equal(proposal.certainty, "review");
+  assert.equal(proposal.metadataSource, url);
+  assert.deepEqual(proposal.csl, {type: "webpage", URL: url, title,
+    author: [{literal: "Ada Muster"}], issued: {"date-parts": [[2025, 3, 4]]}});
+  assert.equal(requests, 1);
 });
 
 test("requires a real completed tool response and uses citations when ranking is malformed", async () => {

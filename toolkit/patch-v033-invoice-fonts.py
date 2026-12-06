@@ -9,7 +9,7 @@ ROOT = Path(__file__).parent
 
 def apply(header, bundle):
     vendor = ROOT / "fonts" / "vendor"
-    javascript = (vendor / "fontkit.umd.min.js").read_bytes()
+    javascript = (vendor / "fontkit.umd.min.js").read_bytes().replace(b"\r\n", b"\n")
     if hashlib.sha256(javascript).hexdigest() != "d8df561b9fba98e24f2e5130e40948809281bbbc55a20c412359f1a0a5eb35a6":
         raise ValueError("The PDF font engine does not match @pdf-lib/fontkit 1.1.1.")
     license_text = (vendor / "FONTKIT-LICENSE.txt").read_text(encoding="utf-8")

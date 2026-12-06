@@ -1269,10 +1269,12 @@ function createToolkitInvoiceApp() {
       if (form.correctsId && (!original?.issue || original.supersededBy || paid(original))) {
         throw new Error("Die Ausgangsrechnung ist bereits berichtigt oder hat einen Zahlungseingang.");
       }
-      if (original?.issue?.xrechnung) throw new Error("Für die Berichtigung dieser XRechnung ist ein strukturierter Berichtigungsbeleg erforderlich.");
+      if (original?.issue?.xrechnung && !structured) {
+        throw new Error("Wähle für die Berichtigung der ursprünglichen XRechnung erneut das Format XRechnung.");
+      }
       const sequence = (state.sequence[year] ?? 0) + 1;
       const number = "K-" + year + "-" + String(sequence).padStart(5, "0");
-      const candidate = {date: today, number, corrects: original?.issue.number, gross: total.gross};
+      const candidate = {date: today, number, corrects: original?.issue.number, correctsDate: original?.issue.date, gross: total.gross};
       let xrechnung;
       if (structured) {
         const generated = await toolkitXRechnungCreate(form, candidate, total);
@@ -1405,7 +1407,7 @@ function createToolkitInvoiceApp() {
     const exportStatus = action("Zahlungsstatus (PDF)", () => downloadPaymentStatus(record.id));
     exportStatus.prepend(kv("download"));
     actions.append(exportStatus);
-    if (!record.supersededBy && !paid(record) && !issue.xrechnung) actions.append(action("Berichtigung erstellen", () => create(record)));
+    if (!record.supersededBy && !paid(record)) actions.append(action("Berichtigung erstellen", () => create(record)));
     if (!record.supersededBy && paid(record) < issue.gross) actions.append(action("Zahlung erfassen", () => capturePayment(record)));
     const payments = Po("ul", "", "home-document-list");
     const events = paymentEvents(record);
@@ -1529,10 +1531,13 @@ function createToolkitInvoiceApp() {
     const turnover = deliveryCheck("within2027TurnoverLimit", "Vorjahresumsatz höchstens 800.000 €");
     const propertyWork = deliveryCheck("privatePropertyWork", "Leistung im Zusammenhang mit einem Grundstück");
     const consent = deliveryCheck("recipientConsent", "Der Empfänger stimmt dem Versand als PDF zu");
+    const pdfDelivery = recordFor(form.correctsId)?.issue?.xrechnung ? [] : [
+      ["paper", "Papier (PDF als Druckvorlage)"], ["electronic", "PDF zum elektronischen Versand"],
+    ];
     deliveryFields.append(selectDeliveryField("recipientType", "Empfängertyp", [["", "Bitte wählen"],
       ["private", "Privatperson"], ["business", "Unternehmen in Deutschland"], ["other", "Behörde, Ausland oder anderer Sonderfall"]]),
-      selectDeliveryField("delivery", "Versandweg", [["", "Bitte wählen"], ["paper", "Papier (PDF als Druckvorlage)"],
-        ["electronic", "PDF zum elektronischen Versand"], ["xrechnung", "XRechnung (XML)"]]), performance, turnover, propertyWork, consent, reduction);
+      selectDeliveryField("delivery", "Rechnungsformat und Versandweg", [["", "Bitte wählen"],
+        ...pdfDelivery, ["xrechnung", "XRechnung (XML)"]]), performance, turnover, propertyWork, consent, reduction);
     function renderLines() {
       items.replaceChildren(...form.items.map((item, index) => {
         const row = Po("fieldset", "", "toolkit-invoice-line");

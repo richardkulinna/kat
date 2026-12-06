@@ -98,9 +98,17 @@ def apply(header, bundle):
     patch('  function renderIssued(record) {', '''  async function draftPdf(form) {
     const date = toolkitInvoiceDate();
     const total = toolkitValidateInvoice(form, date);
-    return toolkitInvoicePdf("Rechnungsentwurf", toolkitInvoiceSections(form, {
+    return toolkitInvoicePdf("Rechnungsentwurf", toolkitInvoiceSections(draftExportForm(form), {
       date, corrects: recordFor(form.correctsId)?.issue?.number,
     }, total));
+  }
+
+  async function draftWrite(form) {
+    const date = toolkitInvoiceDate();
+    const total = toolkitValidateInvoice(form, date);
+    return toolkitInvoiceWriteExport(draftExportForm(form), {
+      date, corrects: recordFor(form.correctsId)?.issue?.number, gross: total.gross,
+    }, total);
   }
 
   async function originalPdf(issue) {
@@ -121,7 +129,13 @@ def apply(header, bundle):
       if (await toolkitInvoiceDigest(issue.pdf) !== issue.digest) throw new Error("Die gespeicherte Originaldatei stimmt nicht mit ihrer Prüfsumme überein.");
       Jf(issue.pdf, "Rechnung-" + issue.number + ".pdf");
     }, "primary"));''', '''    const download = action("Exportieren", () => toolkitExportDocument({title: "Rechnung-" + issue.number,
-      formats: {pdf: {label: "Originalrechnung", type: "application/pdf", write: () => originalPdf(issue)}}}), "primary");
+      defaultFormat: issue.xrechnung ? "xml" : "pdf",
+      formats: {
+        ...issue.xrechnung && {xml: {label: "XRechnung · Original", type: "application/xml", write: () => toolkitInvoiceOriginalXml(issue)}},
+        pdf: {label: issue.xrechnung ? "PDF-Lesefassung" : "Originalrechnung", type: "application/pdf", write: () => originalPdf(issue)},
+        kwrite: {label: "Editierbare Kopie für Write", type: "application/json",
+          write: () => toolkitInvoiceWriteExport(record.form, issue, toolkitInvoiceTotals(record.form))},
+      }}), "primary");
     download.prepend(kv("download"));
     actions.setAttribute("role", "group");
     actions.setAttribute("aria-label", "Datei");
@@ -136,8 +150,9 @@ def apply(header, bundle):
         const pdf = await toolkitInvoicePdf("Rechnungsentwurf", toolkitInvoiceSections(form, {
           date: toolkitInvoiceDate(), corrects: recordFor(form.correctsId)?.issue?.number,
         }, total));''', '''    const download = action("Exportieren", () => toolkitExportDocument({title: titleFor(entry), formats: {
-      krech: {label: "Rechnungsentwurf", type: "application/json", write: () => toolkitInvoiceDraftFile(titleFor(entry), form)},
+      krech: {label: "Rechnungsentwurf", type: "application/json", write: () => toolkitInvoiceDraftFile(titleFor(entry), draftExportForm(form))},
       pdf: {label: "Entwurf als PDF", type: "application/pdf", write: () => draftPdf(form)},
+      kwrite: {label: "Entwurf für Write", type: "application/json", write: () => draftWrite(form)},
     }}));
     download.prepend(kv("download"));
     actions.setAttribute("role", "group");

@@ -109,9 +109,10 @@ function toolkitSpeechSourceBookmark(event, scope) {
       copy: copy || cell?.textContent, focus: target} : null;
   }
   if (scope.area === "design") {
-    const element = target.closest("[data-layer]");
+    const element = target.closest("[data-layer], [data-layer-id]");
+    const id = element?.dataset.layer ?? element?.dataset.layerId;
     const layer = tc?.field === target ? tc.layer
-      : element ? Re?.document.layers.find(item => item.id === element.dataset.layer) : copy ? q0().at(-1) : null;
+      : id ? Re?.document.layers.find(item => item.id === id) : copy ? q0().at(-1) : null;
     return layer && (layer.text?.trim() || copy) ? {...inputStart, layerId: layer.id,
       offset: inputStart.offset ?? toolkitSpeechSelectionOffset(element, selection), copy: copy || layer.text, focus: target} : null;
   }

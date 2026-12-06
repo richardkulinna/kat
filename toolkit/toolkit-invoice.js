@@ -139,14 +139,134 @@ const toolkitInvoiceRelations = {
   company: "companies", bank: "banks", customer: "customers", project: "projects", template: "templates",
 };
 
+const toolkitInvoicePage = {width: 595.28, height: 841.89, inset: 18, bottom: 790};
+const toolkitInvoiceFonts = [["Helvetica", "Helvetica"], ["TimesRoman", "Times"], ["Courier", "Courier"], ["Custom", "Eigene Schrift"]];
+const toolkitInvoiceEditorialBlocks = {
+  title: "Rechnungstitel", logo: "Firmenlogo", recipient: "Rechnungsempfänger",
+  details: "Rechnungsdaten", issuer: "Aussteller", services: "Positionstabelle",
+  totals: "Rechnungsbetrag", bank: "Überweisung", retention: "Aufbewahrung",
+};
+const toolkitInvoiceEditorialGeometry = {
+  title: [38, 42, 370, 40], logo: [419, 36, 138, 50],
+  recipient: [38, 105, 235, 124], details: [302, 105, 255, 124],
+  issuer: [38, 239, 519, 116], services: [38, 369, 519, 169],
+  totals: [302, 549, 255, 112], bank: [38, 549, 244, 103],
+  retention: [38, 675, 519, 85],
+};
+const toolkitInvoiceCustomFontLimit = 1024 * 1024;
+
+function toolkitInvoiceBound(value, minimum, maximum, fallback) {
+  return typeof value === "number" && Number.isFinite(value) ?
+    Math.min(maximum, Math.max(minimum, Math.round(value * 100) / 100)) : fallback;
+}
+
+function toolkitInvoiceCustomFonts(source) {
+  const validFace = data => typeof data === "string" && data.length <= 1_398_132 &&
+    /^data:font\/(?:ttf|otf);base64,[A-Za-z0-9+/]+={0,2}$/u.test(data);
+  if (!validFace(source?.regular)) return null;
+  return {name: typeof source.name === "string" ? source.name.trim().slice(0, 100) : "",
+    regular: source.regular, bold: validFace(source.bold) ? source.bold : ""};
+}
+
+function toolkitInvoiceValidFont(value, customFont) {
+  return toolkitInvoiceFonts.some(([font]) => font === value) && (value !== "Custom" || customFont);
+}
+
+function toolkitInvoiceEditorialBox(source, key, customFont) {
+  const {width: pageWidth, inset, bottom} = toolkitInvoicePage;
+  const [initialX, initialY, initialWidth, initialHeight] = toolkitInvoiceEditorialGeometry[key] ?? [38, 772, 162, 18];
+  const minimumWidth = key === "services" ? 280 : 24;
+  const minHeight = source?.type === "rule" ? 2 : 16;
+  const x = toolkitInvoiceBound(source?.x, inset, pageWidth - inset - minimumWidth, initialX);
+  const y = toolkitInvoiceBound(source?.y, inset, bottom - minHeight, initialY);
+  return {
+    x, y,
+    width: toolkitInvoiceBound(source?.width, minimumWidth, pageWidth - inset - x, Math.min(initialWidth, pageWidth - inset - x)),
+    height: toolkitInvoiceBound(source?.height, minHeight, bottom - y, Math.min(initialHeight, bottom - y)),
+    font: toolkitInvoiceValidFont(source?.font, customFont) ? source.font : "",
+    fontSize: toolkitInvoiceBound(source?.fontSize, 7, 42, key === "title" ? 22 : key === "totals" ? 12 : 10),
+    color: /^#[\da-f]{6}$/iu.test(source?.color ?? "") ? source.color : "",
+    lineHeight: toolkitInvoiceBound(source?.lineHeight, 1.05, 2.2, 1.28),
+    padding: toolkitInvoiceBound(source?.padding, 0, 14, 2),
+    align: ["left", "center", "right"].includes(source?.align) ? source.align :
+      ["totals", "logo"].includes(key) ? "right" : "left",
+    showHeading: source?.showHeading === true || (source?.showHeading === undefined && ["details", "bank", "retention"].includes(key)),
+  };
+}
+
+function toolkitInvoiceEditorial(source, customFont) {
+  if (!source || typeof source !== "object" || Array.isArray(source)) return null;
+  const blocks = Object.fromEntries(Object.keys(toolkitInvoiceEditorialBlocks).map(key =>
+    [key, toolkitInvoiceEditorialBox(source.blocks?.[key], key, customFont)]));
+  const decorations = [];
+  const ids = new Set();
+  for (const decoration of Array.isArray(source.decorations) ? source.decorations.slice(0, 12) : []) {
+    if (!/^[a-z0-9-]{5,80}$/iu.test(decoration?.id ?? "") || ids.has(decoration.id) || !["rule", "text"].includes(decoration.type)) continue;
+    ids.add(decoration.id);
+    decorations.push({...toolkitInvoiceEditorialBox(decoration, decoration.id, customFont),
+      id: decoration.id, type: decoration.type, text: decoration.type === "text" ? String(decoration.text ?? "").slice(0, 240) : ""});
+  }
+  return {blocks, decorations};
+}
+
+function toolkitInvoiceEditorialStart(layout) {
+  const initial = toolkitInvoiceEditorial({}, layout.customFont);
+  if (layout.heading === "right") {
+    initial.blocks.title = {...initial.blocks.title, x: 187, align: "right"};
+    initial.blocks.logo = {...initial.blocks.logo, x: 38, align: "left"};
+  }
+  if (layout.density === "compact") for (const block of Object.values(initial.blocks)) block.lineHeight = 1.12;
+  if (layout.margin === "wide") {
+    const difference = 18;
+    const scale = (519 - difference * 2) / 519;
+    for (const block of Object.values(initial.blocks)) {
+      block.x = 38 + difference + (block.x - 38) * scale;
+      block.width *= scale;
+    }
+  }
+  return initial;
+}
+
+function toolkitInvoiceFontBytes(source) {
+  return Uint8Array.from(atob(source.split(",", 2)[1]), char => char.charCodeAt(0));
+}
+
+async function toolkitInvoiceFaces(pdf, standard, layout) {
+  const familyNames = new Set(["Helvetica", layout.font]);
+  for (const block of [...Object.values(layout.editorial?.blocks ?? {}), ...layout.editorial?.decorations ?? []]) {
+    if (block.font) familyNames.add(block.font);
+  }
+  const faces = {};
+  if (familyNames.has("Custom")) {
+    if (typeof toolkitInvoiceFontkit === "undefined") throw new Error("Eigene Schriften sind in dieser Installation nicht verfügbar.");
+    pdf.registerFontkit(toolkitInvoiceFontkit);
+    try {
+      const normal = await pdf.embedFont(toolkitInvoiceFontBytes(layout.customFont.regular), {subset: true});
+      const bold = layout.customFont.bold ? await pdf.embedFont(toolkitInvoiceFontBytes(layout.customFont.bold), {subset: true}) : normal;
+      faces.Custom = {normal, bold};
+    } catch { throw new Error("Die eigene Schrift konnte nicht eingebettet werden. Wähle eine statische TTF- oder OTF-Datei."); }
+  }
+  for (const family of familyNames) {
+    if (family !== "Custom") faces[family] = {
+      normal: await pdf.embedFont(standard[family]), bold: await pdf.embedFont(standard[family + "Bold"]),
+    };
+  }
+  return faces;
+}
+
 function toolkitInvoiceLayout(layout = {}) {
+  const customFont = toolkitInvoiceCustomFonts(layout?.customFont);
+  const editorial = toolkitInvoiceEditorial(layout?.editorial, customFont);
   const validOrder = Array.isArray(layout?.order) ? layout.order.filter(key => Object.hasOwn(toolkitInvoiceBlockTitles, key)) : [];
   return {
     order: [...new Set([...validOrder, ...toolkitInvoiceDefaultLayout.order])],
     accent: typeof layout?.accent === "string" && /^#[\da-f]{6}$/iu.test(layout.accent) ? layout.accent : toolkitInvoiceDefaultLayout.accent,
-    font: ["Helvetica", "TimesRoman", "Courier"].includes(layout?.font) ? layout.font : "Helvetica",
+    font: toolkitInvoiceValidFont(layout?.font, customFont) ? layout.font : "Helvetica",
     density: layout?.density === "compact" ? "compact" : "normal",
     heading: layout?.heading === "right" ? "right" : "left",
+    logoMode: layout?.logoMode === "none" ? "none" : "inherit",
+    ...(customFont && {customFont}), ...(editorial && {editorial}),
+    ...(layout?.standard && typeof Xr === "function" && {standard: Xr(layout.standard)}),
     margin: layout?.margin === "wide" ? "wide" : "normal",
     logo: typeof layout?.logo === "string" && layout.logo.length <= 64000 &&
       /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/u.test(layout.logo) ? layout.logo : "",
@@ -408,18 +528,275 @@ function toolkitInvoicePaymentHistoryValid(events, gross) {
   return true;
 }
 
+function toolkitInvoiceWrap(text, face, size, maximum) {
+  function measure(line) {
+    try { return face.widthOfTextAtSize(line, size); }
+    catch { throw new Error("Die gewählte Schrift unterstützt ein Zeichen in „" + String(text).slice(0, 38) + "“ nicht."); }
+  }
+  const lines = [];
+  for (const paragraph of String(text).split(/\r?\n/u)) {
+    let line = "";
+    for (const word of paragraph.split(/\s+/u)) {
+      const proposed = line ? line + " " + word : word;
+      if (measure(proposed) <= maximum) { line = proposed; continue; }
+      if (line) lines.push(line);
+      line = "";
+      for (const char of word) {
+        if (line && measure(line + char) > maximum) { lines.push(line); line = ""; }
+        line += char;
+      }
+    }
+    lines.push(line);
+  }
+  return lines;
+}
+
+function toolkitInvoiceRenderPlan(title, sections, layout, faces, logoSize) {
+  const {bottom, width: pageWidth, height: pageHeight} = toolkitInvoicePage;
+  const {blocks, decorations} = layout.editorial;
+  const {blocks: content, columns, rows, gross} = sections.content;
+  const paperInk = "#192630";
+  const accent = toolkitInvoiceReadableAccent(layout.accent);
+  const pages = [[]];
+  const errors = [];
+  const occupied = [];
+  const positions = [];
+
+  function style(box, options = {}) {
+    const family = box.font || layout.font;
+    const size = options.size ?? box.fontSize;
+    const bold = options.bold ?? false;
+    const face = faces[family][bold ? "bold" : "normal"];
+    const color = box.color ? toolkitInvoiceReadableAccent(box.color) : (options.accent ? accent : paperInk);
+    return {family, face, size, bold, color, spacing: size * box.lineHeight};
+  }
+
+  const glyphs = new Map();
+  function text(box, value, options = {}) {
+    const typed = style(box, options);
+    if (!glyphs.has(typed.face)) glyphs.set(typed.face, new Set(typed.face.getCharacterSet()));
+    const characters = glyphs.get(typed.face);
+    if (Array.from(value).some(character => character.trim() && !characters.has(character.codePointAt(0)))) {
+      throw new Error("Die Schrift im Block „" + (options.label ?? "Rechnung") +
+        "“ kann ein Zeichen in „" + value.slice(0, 30) + "“ nicht darstellen. Wähle eine andere Schrift.");
+    }
+    const lines = toolkitInvoiceWrap(value, typed.face, typed.size, box.width);
+    const align = options.align ?? box.align;
+    return {
+      height: lines.length * typed.spacing,
+      operations: lines.flatMap((line, index) => {
+        if (!line) return [];
+        const width = typed.face.widthOfTextAtSize(line, typed.size);
+        if (width > box.width + .01) throw new Error("Verbreitere „" + (options.label ?? "Rechnung") +
+          "“ oder verkleinere die Schrift. Der Text ist zu breit.");
+        const offset = align === "right" ? box.width - width : align === "center" ? (box.width - width) / 2 : 0;
+        return [{kind: "text", text: line, x: box.x + Math.max(0, offset), y: box.y + typed.size + index * typed.spacing,
+          width, size: typed.size, color: typed.color, font: typed.family, bold: typed.bold}];
+      }),
+    };
+  }
+
+  function inner(box) {
+    return {...box, x: box.x + box.padding, y: box.y + box.padding, width: box.width - 2 * box.padding};
+  }
+
+  function textBlock(box, key, values) {
+    const label = toolkitInvoiceEditorialBlocks[key] ?? "Textfeld";
+    const area = inner(box);
+    const operations = [];
+    let y = area.y;
+    const add = (value, options = {}) => {
+      const result = text({...area, y}, value, {...options, label});
+      operations.push(...result.operations);
+      y += result.height;
+    };
+    if (key === "title") add(title, {bold: true, accent: true});
+    else if (key === "totals") {
+      if (box.showHeading) add("Rechnungsbetrag", {bold: true, accent: true});
+      for (const line of values.slice(0, -1)) add(line);
+      y += 3;
+      add("Gesamt " + gross, {bold: true, accent: true, size: Math.min(42, box.fontSize * 1.65)});
+    } else {
+      if (box.showHeading) add(label, {bold: true, accent: true});
+      for (const [index, line] of values.entries()) add(line, {bold: index === 0 && ["issuer", "recipient"].includes(key)});
+    }
+    return {operations, height: y - box.y + box.padding};
+  }
+
+  function renderTable(box, start) {
+    const area = inner(box);
+    const widths = columns.length === 6 ? [.08, .33, .13, .17, .10, .19] : [.08, .37, .16, .19, .20];
+    const lineColor = "#b8bec7";
+    const label = toolkitInvoiceEditorialBlocks.services;
+    const operations = [];
+    let y = area.y;
+    const line = (y, color = lineColor) => ({kind: "rule", x: area.x, y, width: area.width, thickness: .55, color});
+    if (box.showHeading) {
+      const heading = text(area, label, {bold: true, accent: true, label});
+      operations.push(...heading.operations);
+      y += heading.height + 3;
+    }
+    function makeRow(values, header) {
+      let x = area.x;
+      let height = 0;
+      const lines = [];
+      for (const [index, value] of values.entries()) {
+        const colWidth = area.width * widths[index];
+        const align = index < 2 ? "left" : "right";
+        const formatted = text({...area, x: x + 3, y: y + 3, width: colWidth - 6}, value,
+          {bold: header, align, accent: header, label, size: header ? box.fontSize * .86 : box.fontSize});
+        height = Math.max(height, formatted.height + 6);
+        lines.push(...formatted.operations);
+        x += colWidth;
+      }
+      return {height, lines};
+    }
+    const header = makeRow(columns.map(column => column.label), true);
+    if (y + header.height + box.padding > box.y + box.height) {
+      return {operations: [], height: y - box.y + header.height + box.padding, end: start};
+    }
+    y += header.height;
+    operations.push(...header.lines, line(y, accent));
+    let end = start;
+    for (; end < rows.length; end++) {
+      const result = makeRow(columns.map(({key}) => {
+        const row = rows[end];
+        return key === "quantity" ? row.quantity + " " + row.unit : row[key];
+      }), false);
+      if (y + result.height + box.padding > box.y + box.height) break;
+      y += result.height;
+      operations.push(...result.lines, line(y));
+    }
+    return {operations, height: y - box.y + box.padding, end};
+  }
+
+  function addFirst(key, box, result) {
+    const name = toolkitInvoiceEditorialBlocks[key] ?? (box.type === "text" ? "Freitext" : "Trennlinie");
+    if (result.height > box.height + .01) {
+      errors.push("Vergrößere „" + name + "“ auf mindestens " + Math.ceil(result.height) + " pt Höhe oder verkleinere die Schrift.");
+    }
+    if (!result.operations.length) return;
+    positions.push({key, result});
+    const {x, y, width} = box;
+    occupied.push({key, name, x, y, width, height: result.height});
+  }
+
+  function addImage(box) {
+    if (!logoSize) return;
+    const area = inner(box);
+    const scale = Math.min(area.width / logoSize.width, (box.height - 2 * box.padding) / logoSize.height);
+    if (!(scale > 0)) { errors.push("Vergrößere „Firmenlogo“ oder reduziere seinen Innenabstand."); return; }
+    const width = logoSize.width * scale;
+    const height = logoSize.height * scale;
+    const offset = box.align === "right" ? area.width - width : box.align === "center" ? (area.width - width) / 2 : 0;
+    addFirst("logo", box, {height: height + 2 * box.padding, operations: [{kind: "image", x: area.x + offset, y: area.y, width, height}]});
+  }
+
+  const table = renderTable(blocks.services, 0);
+  const needsContinuation = table.end < rows.length;
+  if (needsContinuation && table.end === 0) {
+    errors.push("Vergrößere „Positionstabelle“, bis Kopf und mindestens eine vollständige Position auf die erste Seite passen.");
+  }
+
+  addFirst("services", blocks.services, table);
+  for (const [key, box] of Object.entries(blocks)) {
+    if (key === "logo") addImage(box);
+    else if (key !== "services" && !(key === "totals" && needsContinuation) && (key === "title" || content[key]?.length)) {
+      addFirst(key, box, textBlock(box, key, content[key]));
+    }
+  }
+  for (const decoration of decorations) {
+    if (decoration.type === "rule") {
+      addFirst(decoration.id, decoration, {height: decoration.height, operations: [{
+        kind: "rule", x: decoration.x, y: decoration.y + decoration.height / 2,
+        width: decoration.width, thickness: Math.min(5, decoration.height / 2), color: decoration.color || accent,
+      }]});
+    } else if (decoration.text.trim()) {
+      addFirst(decoration.id, decoration, textBlock(decoration, decoration.id, [decoration.text]));
+    }
+  }
+  for (const [index, first] of occupied.entries()) {
+    for (const other of occupied.slice(index + 1)) {
+      if (first.x < other.x + other.width - 1 && first.x + first.width > other.x + 1 &&
+          first.y < other.y + other.height - 1 && first.y + first.height > other.y + 1) {
+        errors.push("Verschiebe „" + first.name + "“ oder „" + other.name + "“. Die Blöcke überlappen sich.");
+      }
+    }
+  }
+  pages[0].push(...positions.flatMap(({result}) => result.operations));
+
+  if (needsContinuation && table.end > 0) {
+    const amountBox = blocks.totals;
+    const amount = textBlock(amountBox, "totals", content.totals);
+    if (amount.height > amountBox.height + .01) {
+      errors.push("Vergrößere „Rechnungsbetrag“ auf mindestens " + Math.ceil(amount.height) + " pt Höhe.");
+    }
+    let start = table.end;
+    while (start < rows.length) {
+      const continued = text({...blocks.title, x: 38, y: 38, width: pageWidth - 76}, title + " · Fortsetzung",
+        {bold: true, accent: true, label: "Rechnungstitel", size: 17});
+      const y = 52 + continued.height;
+      const result = renderTable({...blocks.services, y, height: bottom - y - amount.height - 18}, start);
+      if (result.end === start) {
+        errors.push("Mindestens eine Position ist zu hoch. Verbreitere die Tabelle, kürze die Leistungsbeschreibung oder wähle eine kleinere Schrift.");
+        break;
+      }
+      const operations = [...continued.operations, ...result.operations];
+      if (result.end === rows.length) {
+        const totals = textBlock({...amountBox, y: y + result.height + 12}, "totals", content.totals);
+        operations.push(...totals.operations);
+      }
+      pages.push(operations);
+      start = result.end;
+    }
+  }
+
+  for (const [index, operations] of pages.entries()) {
+    operations.push({kind: "watermark", x: 48, y: pageHeight - 41, width: 18, height: 18},
+      {kind: "text", text: toolkitInvoicePublisher, x: 72, y: pageHeight - 29, width: 40, size: 9, color: "#575f70", font: "Helvetica", bold: false},
+      {kind: "text", text: String(index + 1) + " / " + pages.length, x: 505, y: pageHeight - 29,
+        width: 24, size: 9, color: paperInk, font: "Helvetica", bold: false});
+  }
+  return {pages, errors: [...new Set(errors)]};
+}
+
+function toolkitInvoicePdfColor(rgb, hex) {
+  return rgb(...hex.slice(1).match(/.{2}/gu).map(value => parseInt(value, 16) / 255));
+}
+
+function toolkitInvoicePaintPlan(pdf, plan, faces, companyLogo, watermark, rgb) {
+  for (const operations of plan.pages) {
+    const {width: pageWidth, height: pageHeight} = toolkitInvoicePage;
+    const page = pdf.addPage([pageWidth, pageHeight]);
+    for (const operation of operations) {
+      const {x, y, width, height} = operation;
+      if (operation.kind === "text") {
+        page.drawText(operation.text, {x, y: pageHeight - y, size: operation.size,
+          font: faces[operation.font][operation.bold ? "bold" : "normal"], color: toolkitInvoicePdfColor(rgb, operation.color)});
+      } else if (operation.kind === "rule") {
+        page.drawLine({start: {x, y: pageHeight - y}, end: {x: x + width, y: pageHeight - y},
+          thickness: operation.thickness, color: toolkitInvoicePdfColor(rgb, operation.color)});
+      } else {
+        const image = operation.kind === "watermark" ? watermark : companyLogo;
+        page.drawImage(image, {x, y: pageHeight - y - height, width, height});
+      }
+    }
+  }
+}
+
 async function toolkitInvoicePdf(title, sections) {
   const {PDFDocument, StandardFonts, rgb} = await Promise.resolve().then(() => (eP(), oBe));
   const pdf = await PDFDocument.create();
   pdf.setTitle(title);
   const layout = toolkitInvoiceLayout(sections.layout);
-  const font = await pdf.embedFont(StandardFonts[layout.font]);
-  const bold = await pdf.embedFont(StandardFonts[layout.font + "Bold"]);
+  const faces = await toolkitInvoiceFaces(pdf, StandardFonts, layout);
+  const font = faces[layout.font].normal;
+  const bold = faces[layout.font].bold;
   const margin = layout.margin === "wide" ? 64 : 48;
   const pageWidth = 595.28;
   const contentWidth = pageWidth - 2 * margin;
   const spacing = layout.density === "compact" ? 3 : 5;
-  const companyLogo = layout.logo ? await pdf.embedPng(layout.logo) : null;
+  const companyLogo = layout.logoMode !== "none" && layout.logo ? await pdf.embedPng(layout.logo) : null;
   const colorDigits = toolkitInvoiceReadableAccent(layout.accent).slice(1).match(/.{2}/gu).map(value => parseInt(value, 16) / 255);
   const headingInk = rgb(...colorDigits);
   const image = new Image();
@@ -429,6 +806,12 @@ async function toolkitInvoicePdf(title, sections) {
   canvas.width = canvas.height = 96;
   canvas.getContext("2d").drawImage(image, 0, 0, 96, 96);
   const logo = await pdf.embedPng(canvas.toDataURL("image/png"));
+  if (layout.editorial && sections.content) {
+    const plan = toolkitInvoiceRenderPlan(title, sections, layout, faces, companyLogo);
+    if (plan.errors.length) throw new Error(plan.errors[0]);
+    toolkitInvoicePaintPlan(pdf, plan, faces, companyLogo, logo, rgb);
+    return new Blob([await pdf.save()], {type: "application/pdf"});
+  }
   const ink = rgb(0.10, 0.15, 0.19);
   const footerInk = rgb(0.34, 0.39, 0.44);
   let page;
@@ -519,7 +902,9 @@ function toolkitInvoiceSections(form, issue, total) {
       ...(customer?.reference ? ["Bestellreferenz: " + customer.reference] : []),
       ...(project ? ["Projekt: " + [project.code, project.name].filter(Boolean).join(" · ")] : []),
       ...(form.reductionTerms?.trim() ? ["Vereinbarte Entgeltminderung: " + form.reductionTerms.trim()] : []),
-      ...(issue.corrects ? ["Berichtigung zu Rechnung " + issue.corrects] : [])],
+      ...(issue.corrects ? [toolkitIsInvoiceDate(issue.correctsDate) ?
+        "Diese Rechnung ersetzt Rechnung " + issue.corrects + " vom " + toolkitFormatDate(issue.correctsDate) + " vollständig." :
+        "Berichtigung zu Rechnung " + issue.corrects] : [])],
     issuer: [form.issuerName, form.issuerAddress, "Steuernummer / USt-IdNr.: " + form.taxNumber,
       ...[company?.owner, company?.registry, company?.email, company?.phone].filter(Boolean)],
     recipient: [form.recipientName, form.recipientAddress,
@@ -537,9 +922,20 @@ function toolkitInvoiceSections(form, issue, total) {
     retention: form.recipientType === "private" && form.privatePropertyWork ? [
       "Private Leistungsempfänger müssen die Rechnung, einen Zahlungsbeleg oder eine andere beweiskräftige Unterlage zwei Jahre aufbewahren (§ 14b UStG)."] : [],
   };
-  const layout = toolkitInvoiceLayout(template?.layout);
+  const layout = typeof toolkitInvoiceEffectiveLayout === "function" ?
+    toolkitInvoiceEffectiveLayout(form) : toolkitInvoiceLayout(template?.layout);
   const sections = layout.order.filter(key => blocks[key].length).map(key => [toolkitInvoiceBlockTitles[key], ...blocks[key]]);
-  return Object.assign(sections, {layout});
+  const columns = [
+    {key: "position", label: "Pos."}, {key: "description", label: "Leistung"}, {key: "quantity", label: "Menge"},
+    {key: "price", label: "Einzelpreis"}, ...(!form.smallBusiness ? [{key: "rate", label: "USt."}] : []),
+    {key: "net", label: "Netto"},
+  ];
+  const rows = total.lines.map((item, index) => ({
+    position: String(index + 1), description: item.description, quantity: item.quantity, unit: item.unit,
+    price: toolkitInvoiceMoney(toolkitInvoiceUnits(item.price)), rate: form.smallBusiness ? "" : item.rate + " %",
+    net: toolkitInvoiceMoney(item.net),
+  }));
+  return Object.assign(sections, {layout, content: {blocks, columns, rows, gross: toolkitInvoiceMoney(total.gross)}});
 }
 
 async function toolkitInvoiceWrite(revise) {
@@ -939,6 +1335,7 @@ function createToolkitInvoiceApp() {
     let layout = toolkitInvoiceLayout(source?.layout);
     let companyLogo = toolkitInvoiceLogoData(source?.logo);
     let logoUpload;
+    if (kind === "templates" && !source) layout = toolkitInvoiceLayout({...layout, editorial: toolkitInvoiceEditorialStart(layout)});
     function close(focusId) {
       form.remove();
       renderMaster(kind, focusId);
@@ -1133,158 +1530,534 @@ function createToolkitInvoiceApp() {
   }
 
   function editInvoiceLayout(initial, onChange) {
-    const section = Po("div", "", "invoice-template-editor");
-    const settings = Po("fieldset", "", "invoice-template-options");
-    settings.append(Po("legend", "Gestaltung"));
-    const preview = Po("section", "", "invoice-template-preview");
-    const sheet = Po("div", "", "invoice-template-sheet");
-    const order = Po("ol", "", "invoice-template-order");
-    const orderAnnouncement = Po("p", "", "invoice-template-announcement");
-    orderAnnouncement.setAttribute("role", "status");
-    let layout = initial;
-    let uploadRevision = 0;
-    function control(key, label, options) {
-      const field = Po("label");
-      const input = Po(options ? "select" : "input");
-      if (options) for (const [value, text] of options) input.append(new Option(text, value));
-      else input.type = "color";
-      input.value = layout[key];
-      input.name = key;
-      input.addEventListener("input", () => update({[key]: input.value}));
-      field.append(Po("span", label), input);
-      return field;
-    }
-    const logoField = Po("div", "", "invoice-template-logo");
-    const logo = Po("input");
-    logo.type = "file";
-    logo.accept = "image/png,image/jpeg,image/webp";
-    logo.name = "logo";
-    logo.hidden = true;
-    const uploadLogo = iconAction("Logo auswählen", "upload", () => logo.click());
-    const logoCaption = uploadLogo.lastChild;
-    const logoActions = Po("div", "", "toolkit-inline-actions");
-    logoField.append(Po("strong", "Firmenlogo"), logoActions, logo);
-    logo.addEventListener("change", async () => {
-      const file = logo.files[0];
-      if (!file) return;
-      const revision = ++uploadRevision;
-      logo.value = "";
-      try {
-        if (file.size > 5 * 1024 * 1024 || !/^image\/(png|jpeg|webp)$/iu.test(file.type)) {
-          throw new Error("Wähle ein PNG-, JPEG- oder WebP-Bild bis 5 MB.");
-        }
-        const src = URL.createObjectURL(file);
-        try {
-          const image = new Image();
-          image.src = src;
-          await image.decode();
-          if (!image.width || !image.height) throw new Error("Dieses Bild ist leer.");
-          const canvas = Po("canvas");
-          let data;
-          for (const limit of [320, 220, 160, 120]) {
-            const scale = Math.min(1, limit / Math.max(image.width, image.height));
-            canvas.width = Math.max(1, Math.round(image.width * scale));
-            canvas.height = Math.max(1, Math.round(image.height * scale));
-            canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
-            data = canvas.toDataURL("image/png");
-            if (data.length <= 64000) break;
-          }
-          if (revision !== uploadRevision) return;
-          if (!toolkitInvoiceLayout({...layout, logo: data}).logo) throw new Error("Das Logo ist nach der Skalierung zu groß.");
-          update({logo: data});
-        } finally { URL.revokeObjectURL(src); }
-      } catch (error) {
-        if (revision === uploadRevision) errorMessage(error);
-      }
-    });
-    const removeLogo = iconAction("", "x", () => { uploadRevision++; update({logo: ""}); });
-    removeLogo.title = "Logo entfernen";
-    removeLogo.setAttribute("aria-label", removeLogo.title);
-    logoActions.append(uploadLogo, removeLogo);
-    settings.append(
-      control("accent", "Akzentfarbe"),
-      control("font", "Schrift", [["Helvetica", "Helvetica"], ["TimesRoman", "Times"], ["Courier", "Courier"]]),
-      control("density", "Zeilenabstand", [["normal", "Standard"], ["compact", "Kompakt"]]),
-      control("margin", "Seitenrand", [["normal", "Standard"], ["wide", "Breit"]]),
-      control("heading", "Titelausrichtung", [["left", "Linksbündig"], ["right", "Rechtsbündig"]]),
-      logoField, Po("h3", "Reihenfolge der Bereiche"), order, orderAnnouncement,
-    );
-    preview.append(Po("h3", "Live-Vorschau"), sheet);
-    section.append(settings, preview);
+    const section = Po("div", "", "invoice-template-editor invoice-editorial");
+    const toolbar = Po("div", "", "toolkit-inline-actions invoice-editorial-tools");
+    const workspace = Po("div", "", "invoice-editorial-workspace");
+    const inspector = Po("div", "", "invoice-editorial-inspector");
+    const scroll = Po("div", "", "invoice-editorial-paper-scroll");
+    const paper = yr("svg", {viewBox: "0 0 595.28 841.89", class: "invoice-editorial-paper", "aria-label": "Bearbeitbare A4-Musterrechnung"});
+    const artwork = yr("g", {"pointer-events": "none"});
+    const handles = yr("g");
+    const status = Po("p", "", "invoice-editorial-status");
+    status.setAttribute("role", "status");
+    const legacy = Po("article", "", "invoice-template-sheet");
+    const nextPages = Po("div", "", "invoice-editorial-pages");
     const sample = {
       issuerName: "Studio Beispiel GmbH", issuerAddress: "Breite Straße 12\n38855 Wernigerode",
       taxNumber: "DE123456789", recipientName: "Büro Muster", recipientAddress: "Markt 4\n38855 Wernigerode",
-      service: "Gestaltung und Beratung", due: toolkitInvoiceDueAfter(14),
-      iban: "DE00 0000 0000 0000 0000 00", recipientType: "private", privatePropertyWork: true,
-      items: [{description: "Entwurf und Gestaltung", quantity: "5", unit: "Std.", price: "85", rate: "19"}],
+      service: "1.–15. Dezember 2026", due: toolkitInvoiceDueAfter(14),
+      iban: "DE89 3704 0044 0532 0130 00", recipientType: "private", privatePropertyWork: true,
+      items: [
+        {description: "Konzeption und Gestaltung", quantity: "5", unit: "Std.", price: "85", rate: "19"},
+        {description: "Druckvorbereitung der Broschüre", quantity: "1", unit: "Stk.", price: "140", rate: "19"},
+        {description: "Satz und Korrektur", quantity: "2", unit: "Std.", price: "65", rate: "19"},
+      ],
     };
-    function update(values) {
+    const exampleIssue = {date: toolkitInvoiceDate(), number: "K-" + toolkitInvoiceDate().slice(0, 4) + "-00001"};
+    const exampleTitle = "Rechnung " + exampleIssue.number;
+    const exampleTotal = toolkitInvoiceTotals(sample);
+    const cssFaces = {Helvetica: "Arial, sans-serif", TimesRoman: "Times New Roman, serif", Courier: "Courier New, monospace"};
+    const customFaceName = "Invoice_" + $e().replace(/-/gu, "");
+    let customFaces = [];
+    let faceCache;
+    let logoCache;
+    let gesture;
+    let scheduled;
+    let uploadRevision = 0;
+    let layout = initial;
+    let selected = "recipient";
+    let geometryInputs = new Map();
+
+    function update(values, refresh = false) {
       layout = toolkitInvoiceLayout({...layout, ...values});
       onChange(layout);
-      renderPreview();
+      if (refresh) renderInspector();
+      schedule();
     }
-    function renderOrder(key, step) {
-      order.replaceChildren();
-      for (const [index, block] of layout.order.entries()) {
-        const name = toolkitInvoiceBlockTitles[block];
-        const move = (offset, icon, direction) => {
-          const button = iconAction("", icon, () => {
-            const reordered = [...layout.order];
-            const next = index + offset;
-            [reordered[index], reordered[next]] = [reordered[next], reordered[index]];
-            update({order: reordered});
-            renderOrder(block, offset);
-            orderAnnouncement.textContent = name + " steht jetzt an Position " + (next + 1) + ".";
-          });
-          button.title = name + " " + direction + " verschieben";
-          button.setAttribute("aria-label", button.title);
-          button.disabled = index + offset < 0 || index + offset >= layout.order.length;
-          button.dataset.invoiceMove = block + offset;
-          return button;
-        };
-        const item = Po("li");
-        const moves = Po("div", "", "toolkit-inline-actions");
-        moves.append(move(-1, "arrow-up", "nach oben"), move(1, "arrow-down", "nach unten"));
-        item.append(Po("span", name), moves);
-        order.append(item);
+
+    function svgText(value, properties) {
+      const node = yr("text", properties);
+      node.textContent = value;
+      return node;
+    }
+
+    function paint(target, operations, logo) {
+      target.replaceChildren(...operations.map(operation => {
+        const {x, y, width, height} = operation;
+        if (operation.kind === "text") {
+          return svgText(operation.text, {x, y, fill: operation.color, "font-size": operation.size,
+            "font-family": operation.font === "Custom" ? customFaceName : cssFaces[operation.font],
+            "font-weight": operation.bold ? 700 : 400, ...(operation.width > 0 && {textLength: operation.width, lengthAdjust: "spacingAndGlyphs"})});
+        }
+        if (operation.kind === "rule") return yr("line", {x1: x, y1: y, x2: x + width, y2: y,
+          stroke: operation.color, "stroke-width": operation.thickness});
+        return yr("image", {x, y, width, height, href: operation.kind === "watermark" ? IOe("invoice") : logo});
+      }));
+    }
+
+    async function prepareFonts(current) {
+      const kinds = [...new Set([current.font, ...Object.values(current.editorial?.blocks ?? {}).map(item => item.font),
+        ...(current.editorial?.decorations ?? []).map(item => item.font)])].sort().join(",");
+      if (faceCache?.kinds === kinds && faceCache?.custom === current.customFont?.regular && faceCache?.bold === current.customFont?.bold) return faceCache.loading;
+      const previous = faceCache;
+      const loading = (async () => {
+        const {PDFDocument, StandardFonts} = await Promise.resolve().then(() => (eP(), oBe));
+        const pdf = await PDFDocument.create();
+        const faces = await toolkitInvoiceFaces(pdf, StandardFonts, current);
+        if (kinds.split(",").includes("Custom") && (previous?.custom !== current.customFont?.regular || previous?.bold !== current.customFont?.bold || !customFaces.length)) {
+          const loaded = await Promise.all([[current.customFont.regular, "400"], [current.customFont.bold, "700"]]
+            .filter(([source]) => source).map(([source, weight]) => new FontFace(customFaceName, toolkitInvoiceFontBytes(source), {weight}).load()));
+          if (faceCache?.loading === loading) {
+            for (const font of customFaces) document.fonts.delete(font);
+            customFaces = loaded;
+            for (const font of customFaces) document.fonts.add(font);
+          }
+        }
+        return faces;
+      })();
+      faceCache = {kinds, custom: current.customFont?.regular, bold: current.customFont?.bold, loading};
+      return loading;
+    }
+
+    async function logoDimensions(logo) {
+      if (!logo) return null;
+      if (logoCache?.source === logo) return logoCache.result;
+      const image = new Image();
+      image.src = logo;
+      const result = image.decode().then(() => ({width: image.naturalWidth, height: image.naturalHeight}));
+      logoCache = {source: logo, result};
+      return result;
+    }
+
+    let paintRevision = 0;
+    function schedule() {
+      if (scheduled) return;
+      scheduled = requestAnimationFrame(() => { scheduled = 0; renderPreview(); });
+    }
+
+    async function renderPreview() {
+      const revision = ++paintRevision;
+      const editable = Boolean(layout.editorial);
+      const company = available("companies")[0];
+      scroll.hidden = !editable;
+      legacy.hidden = editable;
+      if (!editable) {
+        const form = {...sample, links: {company, template: {layout}}};
+        const sections = toolkitInvoiceSections(form, exampleIssue, exampleTotal);
+        legacy.style.fontFamily = cssFaces[layout.font];
+        legacy.dataset.heading = layout.heading;
+        legacy.dataset.density = layout.density;
+        legacy.dataset.margin = layout.margin;
+        legacy.style.setProperty("--invoice-paper-accent", toolkitInvoiceReadableAccent(layout.accent));
+        const header = Po("header", "", "invoice-template-sheet-header");
+        header.append(Po("strong", exampleTitle));
+        if (sections.layout.logo && sections.layout.logoMode !== "none") {
+          const image = Po("img");
+          image.src = sections.layout.logo;
+          image.alt = "Firmenlogo";
+          header.append(image);
+        }
+        const groups = sections.map(([title, ...lines]) => {
+          const block = Po("div", "", "invoice-template-sheet-block");
+          block.append(Po("strong", title), ...lines.map(line => Po("div", line)));
+          return block;
+        });
+        const footer = Po("div", "", "invoice-template-sheet-footer");
+        const watermark = Po("img");
+        watermark.src = IOe("invoice");
+        watermark.alt = "";
+        footer.append(watermark, Po("span", toolkitInvoicePublisher), Po("span", "1 / 1"));
+        legacy.replaceChildren(header, ...groups, footer);
+        status.textContent = "";
+        return;
       }
-      if (key) {
-        const same = order.querySelector('[data-invoice-move="' + key + step + '"]:not(:disabled)');
-        (same ?? order.querySelector('[data-invoice-move="' + key + -step + '"]'))?.focus();
+      try {
+        const current = gesture?.proposed ? withBox(layout, gesture.key, gesture.proposed) : layout;
+        const form = {...sample, links: {company, template: {layout: current}}};
+        const sections = toolkitInvoiceSections(form, exampleIssue, exampleTotal);
+        const effective = sections.layout;
+        const faces = await prepareFonts(effective);
+        const logo = effective.logoMode === "none" ? "" : effective.logo;
+        const logoSize = await logoDimensions(logo);
+        if (revision !== paintRevision) return;
+        const plan = toolkitInvoiceRenderPlan(exampleTitle, sections, effective, faces, logoSize);
+        paint(artwork, plan.pages[0], logo);
+        nextPages.replaceChildren(...plan.pages.slice(1).map((operations, index) => {
+          const page = yr("svg", {viewBox: "0 0 595.28 841.89", class: "invoice-editorial-paper", role: "img", "aria-label": "Seite " + (index + 2)});
+          paint(page, operations, logo);
+          return page;
+        }));
+        status.textContent = plan.errors[0] ?? "";
+      } catch (error) {
+        if (revision === paintRevision) status.textContent = error.message || "Die Vorschau konnte nicht aufgebaut werden.";
       }
     }
-    function renderPreview() {
-      const form = {...sample, links: {template: {layout}}};
-      const sections = toolkitInvoiceSections(form, {date: toolkitInvoiceDate(), number: "K-2026-00001"}, toolkitInvoiceTotals(form));
-      sheet.dataset.heading = layout.heading;
-      sheet.dataset.density = layout.density;
-      sheet.dataset.margin = layout.margin;
-      sheet.style.setProperty("--invoice-paper-accent", toolkitInvoiceReadableAccent(layout.accent));
-      sheet.style.fontFamily = {Helvetica: "Arial, sans-serif", TimesRoman: "Times New Roman, serif", Courier: "Courier New, monospace"}[layout.font];
-      const header = Po("div", "", "invoice-template-sheet-header");
-      header.append(Po("strong", "Rechnung K-2026-00001"));
-      if (layout.logo) {
-        const image = Po("img");
-        image.src = layout.logo;
-        image.alt = "Firmenlogo";
-        header.append(image);
+
+    function editableBox(key) {
+      return layout.editorial?.blocks[key] ?? layout.editorial?.decorations.find(item => item.id === key);
+    }
+
+    function boxTitle(key) {
+      return toolkitInvoiceEditorialBlocks[key] ?? (editableBox(key)?.type === "rule" ? "Trennlinie" : "Freitext");
+    }
+
+    function withBox(current, key, box) {
+      const {blocks, decorations} = current.editorial;
+      const changed = {...box, ...toolkitInvoiceEditorialBox(box, key, current.customFont)};
+      return {...current, editorial: Object.hasOwn(blocks, key) ?
+        {blocks: {...blocks, [key]: changed}, decorations} :
+        {blocks, decorations: decorations.map(item => item.id === key ? changed : item)}};
+    }
+
+    function updateBox(key, values, refresh = false) {
+      const source = editableBox(key);
+      if (!source) return;
+      update(withBox(layout, key, {...source, ...values}), refresh);
+      syncGeometry();
+      syncHandles();
+    }
+
+    function moved(box, dx, dy) {
+      const {width, inset, bottom} = toolkitInvoicePage;
+      return {
+        x: toolkitInvoiceBound(box.x + dx, inset, width - inset - box.width, box.x),
+        y: toolkitInvoiceBound(box.y + dy, inset, bottom - box.height, box.y),
+      };
+    }
+
+    function select(key, shouldFocus = false) {
+      selected = key;
+      renderInspector();
+      syncHandles();
+      if (shouldFocus) handles.querySelector('[data-box-key="' + key + '"]')?.focus({preventScroll: true});
+    }
+
+    function renderHandles() {
+      handles.replaceChildren();
+      if (!layout.editorial) return;
+      const keys = [...Object.keys(layout.editorial.blocks), ...layout.editorial.decorations.map(item => item.id)];
+      for (const key of keys) {
+        const rect = yr("rect", {tabindex: 0, role: "button", "data-box-key": key,
+          "aria-label": boxTitle(key), class: "invoice-editorial-box"});
+        const title = yr("title", {});
+        title.textContent = boxTitle(key);
+        rect.append(title);
+        rect.addEventListener("keydown", event => {
+          if (event.key === " " || event.key === "Enter") { event.preventDefault(); select(key); return; }
+          const direction = {ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0]}[event.key];
+          if (!direction) return;
+          event.preventDefault();
+          if (selected !== key) select(key);
+          const step = event.shiftKey ? 10 : 1;
+          const [dx, dy] = direction.map(distance => distance * step);
+          const box = editableBox(key);
+          updateBox(key, event.altKey ? {width: box.width + dx, height: box.height + dy} : moved(box, dx, dy));
+        });
+        handles.append(rect);
       }
-      const blocks = sections.map(([title, ...lines]) => {
-        const block = Po("div", "", "invoice-template-sheet-block");
-        block.append(Po("strong", title), ...lines.map(line => Po("div", line)));
-        return block;
+      handles.append(yr("rect", {width: 12, height: 12, rx: 2, class: "invoice-editorial-grip", "data-size-grip": "", "aria-hidden": "true"}));
+      syncHandles();
+    }
+
+    function syncHandles() {
+      for (const child of handles.querySelectorAll("[data-box-key]")) {
+        const key = child.dataset.boxKey;
+        const box = gesture?.key === key ? gesture.proposed : editableBox(key);
+        if (!box) continue;
+        for (const attr of ["x", "y", "width", "height"]) child.setAttribute(attr, box[attr]);
+        child.setAttribute("aria-pressed", String(key === selected));
+      }
+      const grip = handles.querySelector("[data-size-grip]");
+      const box = gesture?.key === selected ? gesture.proposed : editableBox(selected);
+      if (grip && box) {
+        grip.setAttribute("x", box.x + box.width - 6);
+        grip.setAttribute("y", box.y + box.height - 6);
+      }
+    }
+
+    paper.addEventListener("pointerdown", event => {
+      const resize = event.target.hasAttribute("data-size-grip");
+      const key = resize ? selected : event.target.dataset.boxKey;
+      if (!key || event.button !== 0 || gesture) return;
+      const box = editableBox(key);
+      const screen = paper.getBoundingClientRect();
+      event.preventDefault();
+      select(key, true);
+      gesture = {key, box, proposed: box, resize, id: event.pointerId, x: event.clientX, y: event.clientY,
+        scaleX: toolkitInvoicePage.width / screen.width, scaleY: toolkitInvoicePage.height / screen.height};
+      paper.setPointerCapture(event.pointerId);
+    });
+    paper.addEventListener("pointermove", event => {
+      if (gesture?.id !== event.pointerId) return;
+      const {key, box, x, y, scaleX, scaleY, resize} = gesture;
+      const step = event.shiftKey ? 10 : 1;
+      const dx = Math.round((event.clientX - x) * scaleX / step) * step;
+      const dy = Math.round((event.clientY - y) * scaleY / step) * step;
+      const changes = resize ? {width: box.width + dx, height: box.height + dy} : moved(box, dx, dy);
+      gesture.proposed = {...box, ...toolkitInvoiceEditorialBox({...box, ...changes}, key, layout.customFont)};
+      syncHandles();
+      syncGeometry(gesture.proposed);
+      schedule();
+    });
+    function endGesture(event) {
+      if (event.pointerId !== gesture?.id) return;
+      const {key, box, proposed} = gesture;
+      gesture = null;
+      if (event.type === "pointerup" && ["x", "y", "width", "height"].some(name => box[name] !== proposed[name])) updateBox(key, proposed);
+      else { syncHandles(); syncGeometry(); schedule(); }
+    }
+    paper.addEventListener("pointerup", endGesture);
+    paper.addEventListener("pointercancel", endGesture);
+    paper.addEventListener("lostpointercapture", endGesture);
+
+    function field(parent, label, name, input, value, change) {
+      const wrap = Po("label");
+      input.name = name;
+      if (input.type === "checkbox") input.checked = value;
+      else input.value = value;
+      input.addEventListener(input.type === "color" ? "input" : "change", () =>
+        change(input.type === "number" ? input.valueAsNumber : input.type === "checkbox" ? input.checked : input.value));
+      wrap.append(Po("span", label), input);
+      parent.append(wrap);
+      return input;
+    }
+
+    function choice(parent, label, name, value, options, change) {
+      const input = Po("select");
+      for (const [key, caption] of options) input.append(new Option(caption, key));
+      return field(parent, label, name, input, value, change);
+    }
+
+    function number(parent, label, name, value, minimum, maximum, step, change) {
+      const input = Po("input");
+      Object.assign(input, {type: "number", min: minimum, max: maximum, step});
+      return field(parent, label, name, input, value, change);
+    }
+
+    function syncGeometry(box = editableBox(selected)) {
+      if (!box) return;
+      for (const [key, input] of geometryInputs) input.value = box[key];
+    }
+
+    function uploadFile(accept, name) {
+      const input = Po("input");
+      input.type = "file";
+      input.accept = accept;
+      input.name = name;
+      input.hidden = true;
+      return input;
+    }
+
+    function tool(label, icon, operation, iconOnly = false) {
+      const button = iconAction(iconOnly ? "" : label, icon, operation);
+      if (iconOnly) {
+        button.title = label;
+        button.setAttribute("aria-label", label);
+      }
+      return button;
+    }
+
+    async function normalizeLogo(file) {
+      if (typeof toolkitInvoiceNormalizeLogo === "function") return toolkitInvoiceNormalizeLogo(file);
+      if (file.size > 5 * 1024 * 1024 || !/^image\/(png|jpeg|webp)$/iu.test(file.type)) throw new Error("Wähle ein PNG-, JPEG- oder WebP-Bild bis 5 MB.");
+      const source = URL.createObjectURL(file);
+      try {
+        const image = new Image();
+        image.src = source;
+        await image.decode();
+        const canvas = Po("canvas");
+        for (const limit of [320, 220, 160, 120]) {
+          const scale = Math.min(1, limit / Math.max(image.naturalWidth, image.naturalHeight));
+          canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+          canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+          canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+          const result = canvas.toDataURL("image/png");
+          if (result.length <= 64000) return result;
+        }
+        throw new Error("Das Logo ist nach der Skalierung zu groß.");
+      } finally { URL.revokeObjectURL(source); }
+    }
+
+    async function importFont(file, weight) {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const fileType = new TextDecoder().decode(bytes.subarray(0, 4));
+      const kind = fileType === "OTTO" ? "otf" : bytes[0] === 0 && bytes[1] === 1 && bytes[2] === 0 && bytes[3] === 0 ? "ttf" : "";
+      if (!kind || bytes.length > toolkitInvoiceCustomFontLimit) throw new Error("Wähle eine statische TTF- oder OTF-Datei bis 1 MB.");
+      if (typeof toolkitInvoiceFontkit === "undefined") throw new Error("Eigene Schriften sind in dieser Installation nicht verfügbar.");
+      let font;
+      try {
+        font = toolkitInvoiceFontkit.create(bytes);
+        if (typeof font.createSubset !== "function" || Object.keys(font.variationAxes ?? {}).length) throw new Error();
+        await new FontFace(customFaceName, bytes, {weight: weight === "bold" ? "700" : "400"}).load();
+      } catch { throw new Error("Die Datei ist keine unterstützte statische TTF- oder OTF-Schrift."); }
+      const chunks = [];
+      for (let offset = 0; offset < bytes.length; offset += 32768) chunks.push(String.fromCharCode(...bytes.subarray(offset, offset + 32768)));
+      return {name: font.familyName || file.name.replace(/\.[^.]+$/u, ""), data: "data:font/" + kind + ";base64," + btoa(chunks.join(""))};
+    }
+
+    function fontTools() {
+      const row = Po("div", "", "toolkit-inline-actions");
+      const revisionFor = new Map();
+      for (const [weight, label] of [["regular", layout.customFont ? "Schrift ersetzen" : "Schrift laden"], ["bold", "Fettschnitt laden"]]) {
+        if (weight === "bold" && !layout.customFont) continue;
+        const input = uploadFile(".ttf,.otf", "font-" + weight);
+        input.addEventListener("change", async () => {
+          const file = input.files[0];
+          if (!file) return;
+          if (file.size > toolkitInvoiceCustomFontLimit) { report("Wähle eine statische TTF- oder OTF-Datei bis 1 MB."); return; }
+          const revision = Symbol();
+          revisionFor.set(weight, revision);
+          try {
+            const face = await importFont(file, weight);
+            if (revisionFor.get(weight) !== revision || !section.isConnected) return;
+            const customFont = weight === "regular" ? {name: face.name, regular: face.data, bold: ""} : {...layout.customFont, bold: face.data};
+            update({customFont, font: "Custom"}, true);
+          } catch (error) { errorMessage(error); }
+        });
+        row.append(tool(label, "upload", () => input.click()), input);
+      }
+      if (layout.customFont) row.append(tool("Eigene Schrift entfernen", "x", () => update({font: "Helvetica", customFont: null}, true), true));
+      return row;
+    }
+
+    function renderInspector() {
+      const master = Po("details", "", "invoice-editorial-global");
+      master.open = inspector.querySelector(".invoice-editorial-global")?.open ?? false;
+      const controls = Po("div", "", "invoice-editorial-fields");
+      const color = Po("input");
+      color.type = "color";
+      field(controls, "Akzentfarbe", "accent", color, layout.accent, accent => update({accent}));
+      const fonts = toolkitInvoiceFonts.filter(([key]) => key !== "Custom" || layout.customFont)
+        .map(([key, title]) => [key, key === "Custom" ? layout.customFont.name || title : title]);
+      choice(controls, "Dokumentschrift", "font", layout.font, fonts, font => update({font}));
+      controls.append(fontTools());
+      const logo = uploadFile("image/png,image/jpeg,image/webp", "logo");
+      const logoActions = Po("div", "", "toolkit-inline-actions");
+      logo.addEventListener("change", async () => {
+        const file = logo.files[0];
+        if (!file) return;
+        const revision = ++uploadRevision;
+        try {
+          const data = await normalizeLogo(file);
+          if (revision === uploadRevision && section.isConnected) update({logo: data, logoMode: "inherit"}, true);
+        } catch (error) { if (revision === uploadRevision) errorMessage(error); }
       });
-      const footer = Po("div", "", "invoice-template-sheet-footer");
-      const icon = Po("img");
-      icon.src = IOe("invoice");
-      icon.alt = "";
-      footer.append(icon, Po("span", toolkitInvoicePublisher), Po("span", "1 / 1"));
-      sheet.replaceChildren(header, ...blocks, footer);
-      logoCaption.textContent = layout.logo ? "Logo ersetzen" : "Logo auswählen";
-      removeLogo.hidden = !layout.logo;
+      logoActions.append(tool(layout.logo ? "Logo ersetzen" : "Logo laden", "image-up", () => logo.click()), logo);
+      if (layout.logo) logoActions.append(tool("Vorlagenlogo entfernen", "x", () => { uploadRevision++; update({logo: ""}, true); }, true));
+      choice(controls, "Firmenlogo", "logoMode", layout.logoMode, [["inherit", "Vorlagen- oder Unternehmenslogo"], ["none", "Ohne Logo"]],
+        logoMode => update({logoMode}));
+      controls.append(logoActions);
+      master.append(Po("summary", "Schrift, Farbe und Logo"), controls);
+      inspector.replaceChildren(master);
+      geometryInputs = new Map();
+      const box = editableBox(selected);
+      if (!box) {
+        inspector.prepend(tool("Freies Layout aktivieren", "layout-template", () => {
+          setLayout({editorial: toolkitInvoiceEditorialStart(layout)});
+        }));
+        return;
+      }
+      const primary = Po("fieldset", "", "invoice-editorial-fields invoice-editorial-box-fields");
+      primary.append(Po("legend", "Element bearbeiten"));
+      const keys = [...Object.keys(layout.editorial.blocks), ...layout.editorial.decorations.map(item => item.id)];
+      choice(primary, "Element", "block", selected, keys.map(key => [key, boxTitle(key)]), key => select(key));
+      const dimensions = Po("div", "", "invoice-editorial-geometry");
+      for (const [key, label] of [["x", "X"], ["y", "Y"], ["width", "Breite"], ["height", "Höhe"]]) {
+        geometryInputs.set(key, number(dimensions, label + " (pt)", key, box[key], 2, 790, .01, value => {
+          const current = editableBox(selected);
+          const change = key === "x" || key === "y" ? moved(current, key === "x" ? value - current.x : 0, key === "y" ? value - current.y : 0) : {[key]: value};
+          updateBox(selected, change);
+        }));
+      }
+      primary.append(dimensions);
+      if (box.type === "text") {
+        const input = Po("textarea");
+        input.maxLength = 240;
+        input.rows = 3;
+        field(primary, "Freitext", "decoration-text", input, box.text, text => updateBox(selected, {text}));
+      }
+      if (selected !== "logo") {
+        const ink = Po("input");
+        ink.type = "color";
+        field(primary, "Farbe", "color", ink, box.color || layout.accent, value => updateBox(selected, {color: value}));
+        if (box.color) primary.append(tool("Standardfarbe verwenden", "rotate-ccw", () => updateBox(selected, {color: ""}, true)));
+      }
+      if (selected !== "logo" && box.type !== "rule") {
+        choice(primary, "Schrift", "block-font", box.font, [["", "Dokumentschrift"], ...fonts], font => updateBox(selected, {font}));
+        const typography = Po("div", "", "invoice-editorial-geometry");
+        number(typography, "Schriftgröße (pt)", "fontSize", box.fontSize, 7, 42, .1, fontSize => updateBox(selected, {fontSize}));
+        number(typography, "Zeilenabstand", "lineHeight", box.lineHeight, 1.05, 2.2, .01, lineHeight => updateBox(selected, {lineHeight}));
+        primary.append(typography);
+      }
+      if (box.type !== "rule") {
+        choice(primary, "Ausrichtung", "block-align", box.align, [["left", "Links"], ["center", "Mittig"], ["right", "Rechts"]],
+          align => updateBox(selected, {align}));
+        number(primary, "Innenabstand (pt)", "padding", box.padding, 0, 14, .25, padding => updateBox(selected, {padding}));
+      }
+      if (!box.type && !["title", "logo"].includes(selected)) {
+        const toggle = Po("input");
+        toggle.type = "checkbox";
+        field(primary, "Überschrift anzeigen", "showHeading", toggle, box.showHeading, showHeading => updateBox(selected, {showHeading}));
+      }
+      if (box.type) primary.append(tool("Element entfernen", "trash-2", () => {
+        update({editorial: {...layout.editorial, decorations: layout.editorial.decorations.filter(item => item.id !== selected)}});
+        select("recipient");
+        renderHandles();
+      }));
+      inspector.prepend(primary);
     }
-    renderOrder();
-    renderPreview();
+
+    function decoration(type) {
+      if (!layout.editorial || layout.editorial.decorations.length >= 12) {
+        report("Eine Vorlage kann bis zu zwölf freie Elemente enthalten.");
+        return;
+      }
+      const id = $e();
+      const item = {id, type, text: type === "text" ? "Ergänzender Text" : "", x: 38, y: type === "rule" ? 764 : 728,
+        width: type === "rule" ? 519 : 250, height: type === "rule" ? 3 : 38};
+      update({editorial: {...layout.editorial, decorations: [...layout.editorial.decorations, item]}});
+      select(id);
+      renderHandles();
+      if (type === "text") inspector.querySelector("[name=decoration-text]")?.select();
+    }
+
+    const addRule = tool("Trennlinie", "minus", () => decoration("rule"));
+    const addText = tool("Freitext", "type", () => decoration("text"));
+    const fitPage = tool("Ganze Seite einpassen", "maximize", () => {
+      const fitted = scroll.toggleAttribute("data-fit-page");
+      fitPage.setAttribute("aria-pressed", String(fitted));
+      fitPage.title = fitted ? "Auf Seitenbreite zurücksetzen" : "Ganze Seite einpassen";
+      fitPage.setAttribute("aria-label", fitPage.title);
+    }, true);
+    fitPage.setAttribute("aria-pressed", "false");
+    toolbar.append(addRule, addText, fitPage);
+    function setLayout(values) {
+      update(values);
+      addRule.hidden = !layout.editorial;
+      addText.hidden = !layout.editorial;
+      fitPage.hidden = !layout.editorial;
+      if (!editableBox(selected)) selected = "recipient";
+      renderInspector();
+      renderHandles();
+    }
+    const observer = new MutationObserver(() => {
+      if (section.isConnected) return;
+      for (const font of customFaces) document.fonts.delete(font);
+      customFaces = [];
+      observer.disconnect();
+    });
+    observer.observe(root, {childList: true, subtree: true});
+    paper.append(artwork, handles);
+    scroll.append(paper, nextPages);
+    workspace.append(scroll, legacy, inspector);
+    section.append(toolbar, status, workspace);
+    addRule.hidden = !layout.editorial;
+    addText.hidden = !layout.editorial;
+    fitPage.hidden = !layout.editorial;
+    renderInspector();
+    renderHandles();
+    schedule();
+    document.dispatchEvent(new CustomEvent("kulinna:invoice-template-editor", {detail: {container: toolbar, getLayout: () => structuredClone(layout), setLayout}}));
     return section;
   }
 

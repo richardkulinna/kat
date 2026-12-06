@@ -1,4 +1,4 @@
-# Kulinna Toolkit 0.31.0
+# Kulinna Toolkit 0.32.0
 
 Das Toolkit gibt es als eigenständige HTML-Datei und als Windows-x64-Setup. [Im Browser öffnen](https://tools.kulinna.art/toolkit/studio/) · [Downloads](https://tools.kulinna.art/toolkit/updates/)
 
@@ -18,7 +18,7 @@ Das Toolkit gibt es als eigenständige HTML-Datei und als Windows-x64-Setup. [Im
 - „Exportieren“ wählt Format und Optionen vor dem Speicherort. In Windows öffnet anschließend der Explorer-Dialog. Write exportiert auch als Klartext. Die Datei-Menüs bieten „Drucken“.
 - Für bereits dem Toolkit zugeordnete Importformate kann Setup ein Symbol direkt für die Dateiendung hinterlegen. Bei einem späteren Wechsel der Standard-App prüft ein erneutes Setup diese Symbolzuordnung und räumt alte Toolkit-Einträge auf. Die gewählte Standard-App bleibt Sache von Windows.
 - Neue Dateien verwenden `.kcode`, `.kpdf`, `.kstd`, `.kpresent` und `.krech-archive`. Die bisherigen Endungen bleiben für das Öffnen vorhandener Projekte gültig. Normale PDF-Dateien behalten `.pdf`.
-- Bei Internetverbindung sucht das Toolkit beim Start und alle fünf Minuten nach Updates. Documents zeigt verfügbare Versionen oben als schließbare Kachel. Einstellungen bietet die manuelle Abfrage und den direkten Einstieg in die Windows-Standard-App-Zuordnung.
+- Das Toolkit prüft bei Internetverbindung beim Start, falls der letzte Check mindestens eine Stunde zurückliegt, und anschließend einmal pro Stunde auf Updates. Documents zeigt verfügbare Versionen oben als schließbare Kachel. In den Einstellungen findest du die manuelle Abfrage und den Einstieg in die Windows-Standard-App-Zuordnung.
 
 ## Rechnungen in Deutschland
 

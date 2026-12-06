@@ -17,7 +17,7 @@ function gct() {
   const bannerStatus = banner.querySelector("[data-update-status]");
   const actions = [banner.querySelector("[data-update-install]"), settings.querySelector("[data-update-install]")];
   const installed = document.querySelector('meta[name="kulinna-version"]').content;
-  const minutes = 5 * 60 * 1000;
+  const checkInterval = 60 * 60 * 1000;
   const site = "https://tools.kulinna.art/toolkit/";
   const prefix = "kulinna.toolkit.update." + (go ? "windows" : "browser");
   const key = name => prefix + "." + name;
@@ -48,6 +48,7 @@ function gct() {
   let busy = false;
   let noticeText = "";
   let attemptedAt = 0;
+  let automaticTimer;
   let dismissed = read("dismissed");
   function render() {
     const state = release?.state;
@@ -105,6 +106,7 @@ function gct() {
     if (action === "check") {
       attemptedAt = Date.now();
       write("attempted", String(attemptedAt));
+      scheduleAutomatic();
     }
     if (manual) noticeText = action === "check" ? "Suche nach Updates …" : "Update wird vorbereitet …";
     render();
@@ -118,19 +120,31 @@ function gct() {
       noticeText = manual && release.state === "current" ? "Du verwendest die aktuelle Version." : "";
     } catch (error) {
       if (manual) noticeText = error.message || "Die Update-Abfrage konnte nicht abgeschlossen werden.";
-    } finally { busy = false; render(); }
+    } finally { busy = false; render(); scheduleAutomatic(); }
+  }
+
+  function remainingTime() {
+    const lastAttempt = Math.max(attemptedAt, Number(read("attempted")) || 0);
+    const elapsed = Date.now() - lastAttempt;
+    return elapsed < 0 ? 0 : Math.max(0, checkInterval - elapsed);
+  }
+
+  function scheduleAutomatic() {
+    clearTimeout(automaticTimer);
+    const remaining = remainingTime();
+    if (navigator.onLine && (!busy || remaining)) automaticTimer = window.setTimeout(automatic, Math.max(1000, remaining));
   }
 
   async function automatic() {
-    if (busy || !navigator.onLine) return;
-    const due = () => Date.now() - Math.max(attemptedAt, Number(read("attempted")) || 0) >= minutes;
-    if (!due()) return;
-    if (!navigator.locks) return request("check", false);
     try {
-      await navigator.locks.request(key("check"), {ifAvailable:true}, lock => {
-        if (lock && due()) return request("check", false);
-      });
-    } catch { if (due()) await request("check", false); }
+      if (busy || !navigator.onLine || remainingTime()) return;
+      if (!navigator.locks) return await request("check", false);
+      try {
+        await navigator.locks.request(key("check"), {ifAvailable:true}, lock => {
+          if (lock && !remainingTime()) return request("check", false);
+        });
+      } catch { if (!remainingTime()) await request("check", false); }
+    } finally { scheduleAutomatic(); }
   }
 
   function activate() {
@@ -154,10 +168,11 @@ function gct() {
   window.addEventListener("storage", event => {
     if (event.key === key("result")) { release = savedResult(); render(); }
     if (event.key === key("dismissed")) { dismissed = read("dismissed"); render(); }
+    if (event.key === key("attempted")) scheduleAutomatic();
   });
   window.addEventListener("online", automatic);
+  window.addEventListener("offline", scheduleAutomatic);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) automatic(); });
-  window.setInterval(automatic, minutes);
   render();
   queueMicrotask(automatic);
 }

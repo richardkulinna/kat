@@ -68,10 +68,12 @@ test("automatic mode handles language changes, foreign phrases and Anglicisms", 
     ["Buongiorno", "vorrei", "una", "grande", "pizza"],
     ["Olá", "você", "pode", "fazer", "isso"],
     ["Мы", "читаем", "русский", "текст"],
+    ["これは日本語の文章です"],
+    ["这是中文的一句话"],
     ["Wir", "werden", "morgen", "mit", "fragn", "beginnen"],
   ]);
   assert.deepEqual(errors, [
-    [["Rechung", "de-DE"]], [["recieves", "en-US"]], [["Feler", "de-DE"]], [], [], [], [], [["fragn", "de-DE"]],
+    [["Rechung", "de-DE"]], [["recieves", "en-US"]], [["Feler", "de-DE"]], [], [], [], [], [], [], [["fragn", "de-DE"]],
   ]);
   assert.deepEqual(await spell.check("de-DE", ["smiling", "invoice"]), ["smiling", "invoice"]);
   assert.deepEqual(await spell.check("en-US", ["Rechnung", "schöne"]), ["Rechnung", "schöne"]);

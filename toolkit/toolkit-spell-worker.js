@@ -12,6 +12,7 @@ const contextWords = {
 
 // Closed-class cues recognize a switch of language, without pretending to have
 // a dictionary for that language. A single foreign word or cue is insufficient.
+const unspacedForeignScript = /^[\p{Script_Extensions=Han}\p{Script_Extensions=Hiragana}\p{Script_Extensions=Katakana}\p{Script_Extensions=Thai}\p{M}]{4,}$/u;
 const otherLanguageCues = [
   ["bonjour bonsoir merci beaucoup allez vous nous voudrais avec chez sommes cette comme donc quoi toujours pourquoi quand c'est j'ai français française après enfin bien", "le la les du au des un une qui que où pour pas par ce ces mes ses sont est très"],
   ["hola gracias buenos buenas estamos quiero necesito eres cómo dónde ahora cuando mañana hasta muchas pueden nosotros ustedes español española también después", "el los las un una unos unas que de del al en para por no si con muy está este esta eso"],
@@ -24,7 +25,10 @@ function foreignSpans(batch) {
   const skip = new Set();
   let first = 0;
   for (let index = 0; index <= batch.length; index++) {
-    if (batch[index]?.nonLatin) continue;
+    if (batch[index]?.nonLatin) {
+      if (unspacedForeignScript.test(batch[index].lower)) skip.add(index);
+      continue;
+    }
     if (index - first >= 2) for (let p = first; p < index; p++) skip.add(p);
     first = index + 1;
   }
@@ -66,19 +70,25 @@ function dictionaryWithHomographs(aff, dic) {
   const flags = Object.fromEntries([...aff.matchAll(/^(FORBIDDENWORD|ONLYINCOMPOUND|NEEDAFFIX)\s+(\S+)/gmu)]
     .map(([, directive, flag]) => [directive, flag]));
   const spellings = new Map();
+  const duplicate = 1;
+  const standalone = 2;
+  const forbidden = 4;
   for (const line of dic.split("\n")) {
     const entry = /^([^/\t]+?)(?:\/([^\s]+))?(?:\t|$)/u.exec(line);
     if (!entry || !/\p{L}/u.test(entry[1])) continue;
     const [, word, wordFlags = ""] = entry;
     const flag = name => flags[name] && wordFlags.includes(flags[name]);
     const allowed = !(flag("FORBIDDENWORD") || flag("ONLYINCOMPOUND") || flag("NEEDAFFIX"));
-    const previous = spellings.get(word) ?? 0;
-    spellings.set(word, previous | 1 | (previous ? 2 : 0) | (allowed ? 4 : 0) | (flag("FORBIDDENWORD") ? 8 : 0));
+    const previous = spellings.get(word);
+    spellings.set(word, (previous ?? 0) | (previous !== undefined ? duplicate : 0) |
+      (allowed ? standalone : 0) | (flag("FORBIDDENWORD") ? forbidden : 0));
   }
   // Some Hunspell stems have multiple entries and only one allows the bare form.
   // Keep the allowed homograph when nspell has kept the compound-only variant.
   const literals = new Set();
-  for (const [word, type] of spellings) if ((type & 14) === 6) literals.add(word);
+  for (const [word, type] of spellings) {
+    if ((type & duplicate) && (type & standalone) && !(type & forbidden)) literals.add(word);
+  }
   return {engine: nspell({aff, dic}), literals};
 }
 

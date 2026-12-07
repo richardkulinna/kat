@@ -38,6 +38,8 @@ Der letzte Reiter „Erweitert“ öffnet eine Seitenleiste mit Kommentaren, Vor
 
 Documents organisiert Dateien in virtuellen Unterordnern und Projekten. „Projekte“ stellt Projektordner voran, „Ordner“ zeigt die aktuelle Ebene und „Baum“ zeigt die verschachtelte Struktur mit Dateien. Dokumente lassen sich miteinander verknüpfen. „ZIP-Export“ verwendet denselben Explorer-Baum. Du kannst Ordner und Dateien auswählen, Ausgabenamen ändern und die Zusammenstellung als Profil aufbewahren. „Ablage sichern (.kdoc)“ im Explorer-Menü exportiert eine portable Sicherung der Bibliothek. In Windows kann Documents die Identität einer Datei nach einem Umbenennen oder Verschieben auf demselben lokalen Datenträger im bisherigen oder ausgewählten Ordner erkennen. Im Browser hängt das Wiederfinden von den verfügbaren Dateizugriffsrechten ab.
 
+Die lokale Rechtschreibprüfung unter „Einstellungen → Bearbeiten“ markiert Wörter in editierbaren Texten rot. Deutsch und Englisch stehen als Prüfsprachen bereit. Die automatische Auswahl folgt in Write der unterstützten Dokumentsprache. Code prüft Klartext und Markdown-Prosa. [Wörterbuchlizenzen](spelling/README.md)
+
 ## Formeln und Diagramme in Data
 
 „Formel anwenden“ füllt einen Bereich, ausgewählte Zeilen oder Spalten. Relative Zellbezüge folgen der jeweiligen Zielzelle. Absolute Bezüge bleiben fest. Der Formelkatalog enthält mathematische, statistische, Such- und Textfunktionen mit deutschen und englischen Namen. Data unterstützt davon die im Katalog aufgeführten Excel-Formeln.

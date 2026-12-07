@@ -1,0 +1,91 @@
+.toolkit-comments-panel {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  color: var(--ink);
+}
+.toolkit-comments-heading,
+.toolkit-comment-meta,
+.toolkit-comment-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.toolkit-comments-heading { justify-content: space-between; }
+.toolkit-comments-panel button {
+  min-width: 32px;
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.toolkit-comments-panel button svg { width: 15px; height: 15px; flex: none; }
+.toolkit-comments-panel p { margin: 0; }
+.toolkit-comment-anchor,
+.toolkit-comment-empty,
+.toolkit-comment-status,
+.toolkit-comment-meta time { font-size: .73rem; }
+.toolkit-comment-anchor,
+.toolkit-comment-empty,
+.toolkit-comment-meta time { color: var(--muted); }
+.toolkit-comment-status:empty { display: none; }
+.toolkit-comment-compose {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: end;
+  gap: 8px;
+}
+.toolkit-comment-compose[hidden] { display: none; }
+.toolkit-comments-panel textarea {
+  width: 100%;
+  min-width: 0;
+  resize: vertical;
+  color: var(--ink);
+  background: var(--paper);
+}
+.toolkit-comments-list {
+  display: grid;
+  gap: 8px;
+  max-block-size: min(17rem, 45vh);
+  margin: 0;
+  padding: 2px;
+  overflow: auto;
+  list-style: none;
+  overscroll-behavior: contain;
+}
+.toolkit-comment-item {
+  display: grid;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.toolkit-comment-text {
+  font-size: .85rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.toolkit-comment-meta { flex-wrap: wrap; }
+.toolkit-comment-meta .toolkit-comment-jump {
+  justify-content: flex-start;
+  text-align: left;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.toolkit-comment-state, .toolkit-comment-confirmation { font-size: .75rem; }
+.toolkit-comment-actions { justify-content: flex-end; flex-wrap: wrap; }
+.toolkit-comment-target {
+  outline: 2px solid currentColor !important;
+  outline-offset: -2px;
+}
+::highlight(toolkit-comment-text) {
+  color: var(--ink);
+  background: color-mix(in srgb, #ff3d8e 30%, var(--paper));
+}
+.toolkit-comments-document {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

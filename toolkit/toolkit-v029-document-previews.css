@@ -94,8 +94,8 @@
   position: fixed;
   inset: auto;
   box-sizing: border-box;
-  width: min(22rem, 100vw - 1.2rem);
-  max-height: min(22rem, 100dvh - 1.2rem);
+  width: min(22rem, var(--toolkit-interface-width, 100vw) - 1.2rem);
+  max-height: min(22rem, var(--toolkit-interface-height, 100dvh) - 1.2rem);
   margin: 0;
   padding: .65rem;
   overflow: hidden;
@@ -116,7 +116,7 @@
 }
 .toolkit-document-peek-content:not(:empty) {
   min-block-size: 2.3rem;
-  max-block-size: min(18rem, 100dvh - 4.5rem);
+  max-block-size: min(18rem, var(--toolkit-interface-height, 100dvh) - 4.5rem);
   padding: .38rem;
   overflow: hidden;
   background: #f8fafb;

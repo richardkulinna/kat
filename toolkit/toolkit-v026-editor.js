@@ -84,7 +84,7 @@ function installToolkitEditorControls(apps, goTo, current, ready) {
   tabs.addEventListener("pointerleave", scheduleUnlock);
   tabs.addEventListener("pointerdown", event => {
     if (event.button !== 0 || !event.target.closest(".global-document-close") || measuredTabs) return;
-    measuredTabs = [...tabs.children].map(tab => [tab, tab.getBoundingClientRect().width]);
+    measuredTabs = [...tabs.children].map(tab => [tab, tab.getBoundingClientRect().width / toolkitInterfaceScale()]);
     for (const [tab, width] of measuredTabs) tab.style.setProperty("--toolkit-locked-tab", width + "px");
     tabs.setAttribute("data-toolkit-fixed-widths", "");
   }, {capture: true});

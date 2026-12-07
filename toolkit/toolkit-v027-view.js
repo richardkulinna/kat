@@ -1,10 +1,19 @@
+function toolkitInterfaceScale() {
+  return Number(document.documentElement.style.getPropertyValue("--toolkit-interface-scale")) || 1;
+}
+
+function toolkitInterfaceRect(element) {
+  const box = element.getBoundingClientRect();
+  const scale = toolkitInterfaceScale();
+  return {top: box.top / scale, right: box.right / scale, bottom: box.bottom / scale, left: box.left / scale};
+}
+
 function installToolkitViewZoom() {
   const existing = {
     design: {area: "design-workspace", status: "design-zoom-fit"},
     motion: {area: "motion-workspace", status: "motion-zoom-reset"},
   };
   const pages = {
-    home: "#home-workspace > .home-content",
     invoice: "#invoice-workspace > .toolkit-invoice-content",
     references: "#refs-body",
   };
@@ -42,9 +51,10 @@ function installToolkitViewZoom() {
     document.body.append(popup);
     popup.addEventListener("beforetoggle", event => {
       if (event.newState !== "open") return;
-      const rect = trigger.getBoundingClientRect();
-      popup.style.setProperty("--view-left", Math.max(8, Math.min(rect.left, innerWidth - 285)) + "px");
-      popup.style.setProperty("--view-top", Math.min(rect.bottom + 5, innerHeight - 80) + "px");
+      const rect = toolkitInterfaceRect(trigger);
+      const scale = toolkitInterfaceScale();
+      popup.style.setProperty("--view-left", Math.max(8, Math.min(rect.left, innerWidth / scale - 285)) + "px");
+      popup.style.setProperty("--view-top", Math.min(rect.bottom + 5, innerHeight / scale - 80) + "px");
     });
     popup.addEventListener("toggle", event => trigger.setAttribute("aria-expanded", String(event.newState === "open")));
     document.addEventListener("kulinna:workspace-changed", () => { if (popup.matches(":popover-open")) popup.hidePopover(); });

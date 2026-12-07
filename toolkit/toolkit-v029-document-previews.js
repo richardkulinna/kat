@@ -306,21 +306,24 @@ function toolkitPositionDocumentPeek() {
   const preview = toolkitActiveDocumentPeek;
   if (!preview?.panel) return;
   const {anchor, panel} = preview;
-  const bounds = anchor.getBoundingClientRect();
-  if (!anchor.isConnected || !bounds.width || bounds.bottom < 0 || bounds.top > innerHeight) {
+  const scale = toolkitInterfaceScale();
+  const viewportWidth = innerWidth / scale;
+  const viewportHeight = innerHeight / scale;
+  const bounds = toolkitInterfaceRect(anchor);
+  if (!anchor.isConnected || bounds.right <= bounds.left || bounds.bottom < 0 || bounds.top > viewportHeight) {
     toolkitStopDocumentPeek();
     return;
   }
   const width = panel.offsetWidth;
   const height = panel.offsetHeight;
   const gap = 9;
-  const fitsRight = bounds.right + gap + width <= innerWidth - gap;
+  const fitsRight = bounds.right + gap + width <= viewportWidth - gap;
   const fitsLeft = bounds.left - gap >= width + gap;
   const x = fitsRight ? bounds.right + gap : fitsLeft ? bounds.left - width - gap : bounds.left;
   const y = fitsRight || fitsLeft ? bounds.top
-    : bounds.bottom + height + 2 * gap <= innerHeight ? bounds.bottom + gap : bounds.top - height - gap;
-  panel.style.left = Math.max(gap, Math.min(x, innerWidth - width - gap)) + "px";
-  panel.style.top = Math.max(gap, Math.min(y, innerHeight - height - gap)) + "px";
+    : bounds.bottom + height + 2 * gap <= viewportHeight ? bounds.bottom + gap : bounds.top - height - gap;
+  panel.style.left = Math.max(gap, Math.min(x, viewportWidth - width - gap)) + "px";
+  panel.style.top = Math.max(gap, Math.min(y, viewportHeight - height - gap)) + "px";
 }
 
 function toolkitShowDocumentPeek(anchor, record, readBlob, delay) {

@@ -594,7 +594,7 @@ function installToolkitWindowDocuments(apps, goTo, current) {
   }
 
   function position() {
-    const rect = trigger.getBoundingClientRect();
+    const rect = toolkitInterfaceRect(trigger);
     panel.style.setProperty("--open-documents-x", `${rect.left}px`);
     panel.style.setProperty("--open-documents-y", `${rect.bottom + 5}px`);
   }

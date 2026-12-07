@@ -18,7 +18,7 @@
 .toolkit-view-popover {
   position: fixed;
   inset: var(--view-top, 0) auto auto var(--view-left, 0);
-  max-width: calc(100vw - 16px);
+  max-width: calc(var(--toolkit-interface-width, 100vw) - 16px);
   margin: 0;
   padding: .5rem;
   border: 1px solid var(--studio-rule);

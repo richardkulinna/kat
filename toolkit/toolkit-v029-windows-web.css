@@ -30,9 +30,9 @@ html[data-theme] body .document-strip #toolkit-open-documents:is(:hover, :focus-
   position: fixed;
   inset: auto;
   inset-block-start: var(--open-documents-y, 5rem);
-  inset-inline-start: clamp(.5rem, var(--open-documents-x, .5rem), calc(100vw - min(27rem, 100vw - 1rem) - .5rem));
-  inline-size: min(27rem, 100vw - 1rem);
-  max-block-size: min(28rem, calc(100dvh - var(--open-documents-y, 5rem) - 1rem));
+  inset-inline-start: clamp(.5rem, var(--open-documents-x, .5rem), calc(var(--toolkit-interface-width, 100vw) - min(27rem, var(--toolkit-interface-width, 100vw) - 1rem) - .5rem));
+  inline-size: min(27rem, var(--toolkit-interface-width, 100vw) - 1rem);
+  max-block-size: min(28rem, calc(var(--toolkit-interface-height, 100dvh) - var(--open-documents-y, 5rem) - 1rem));
   box-sizing: border-box;
   margin: 0;
   padding: .5rem;

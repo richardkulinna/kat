@@ -15,7 +15,7 @@ else:
 if hashlib.sha256(original_bytes).hexdigest() != expected_hash:
     raise ValueError("The Toolkit 0.21.1 baseline does not match its published SHA-256.")
 original = original_bytes.decode("utf-8")
-version = "0.37.0"
+version = "0.38.0"
 start = original.index("<script>") + len("<script>")
 end = original.index("</script>", start)
 header = original[:start]
@@ -326,7 +326,15 @@ e("toolkit-preferences-standards").addEventListener("click",()=>requestSettingsC
 e("toolkit-preferences-tour").addEventListener("click",()=>requestSettingsClose(()=>{
   closeSettings(false);
   t();
-  e("home-tour-open").click();
+  const tour = e("guided-setup");
+  tour.addEventListener("close", () => {
+    if (tour.returnValue !== "paused") return;
+    m();
+    e("toolkit-pref-tab-surface").click();
+    e("toolkit-preferences-tour").focus({preventScroll:true});
+  }, {once:true});
+  tour.returnValue = "";
+  tour.dispatchEvent(new Event("kulinna:surface-tour"));
 }));'''+prefs[original_submit_end+1:]
 bundle = before + prefs + after
 patches = os.environ.get("KULINNA_BUILD_PATCHES", "editor overview examples home windows settings update actions view controls duplicate taskbar formats windows-web isolated native latex speech code update-card export receivables license invoice-fonts invoice-write invoice-xrechnung invoice-history reference-search formats-data document-versions history-ui comments documents-workflow file-tracking").split()

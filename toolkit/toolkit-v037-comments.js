@@ -201,7 +201,9 @@ function toolkitCommentFieldLabel(input) {
 
 function toolkitCommentPdfPage(anchor) {
   const pages = Be?.project.pages ?? [];
-  return anchor.pageId ? pages.findIndex(page => page.id === anchor.pageId) : anchor.page;
+  if (!anchor.pageId) return anchor.page;
+  const index = pages.findIndex(page => page.id === anchor.pageId);
+  return index < 0 && anchor.kind === "pdf-text" ? anchor.page : index;
 }
 
 async function toolkitCommentPdfLayer(workspace, page) {
@@ -250,8 +252,6 @@ function toolkitCommentDomRange(node, start, end) {
 async function toolkitCommentJump(scope, anchor) {
   const workspace = document.getElementById(`${scope.area}-workspace`);
   const find = (attribute, value, root = workspace) => root?.querySelector(`[${attribute}="${CSS.escape(String(value))}"]`);
-  const legacyDialog = document.querySelector("#toolkit-advanced-dialog:modal");
-  if (legacyDialog) legacyDialog.close();
   if (anchor.kind === "text" && scope.area === "text") {
     const start = toolkitCommentMatchText(zn.state.doc.toString(), anchor);
     if (start < 0) return false;
@@ -373,9 +373,15 @@ async function toolkitCommentJump(scope, anchor) {
     return toolkitCommentHighlight(input?.closest("[hidden]") ? null : input);
   }
   if (anchor.kind === "file") {
-    if (scope.area !== "home") return false;
-    const rows = [...workspace.querySelectorAll(".toolkit-home-file-row")];
-    const matching = rows.filter(row => toolkitCommentRows.get(row)?.id === scope.id && !row.closest("[hidden]"));
+    if (scope.area !== "home") {
+      us("home", {focus: false});
+      await new Promise(resolve => requestAnimationFrame(resolve));
+    }
+    const rows = [...document.querySelectorAll("#home-workspace .toolkit-home-file-row")];
+    const matching = rows.filter(row => {
+      const record = toolkitCommentRows.get(row);
+      return record?.id === scope.id && record.workspace === scope.workspace && !row.closest("[hidden]");
+    });
     const row = matching.find(item => toolkitCommentRows.get(item)?.rowId === anchor.rowId) ?? matching[0];
     return toolkitCommentHighlight(row?.querySelector("button"));
   }
@@ -407,6 +413,7 @@ function toolkitMountComments(container, area) {
       input.focus();
     }
   });
+  capture.setAttribute("aria-keyshortcuts", "Control+Alt+M Meta+Alt+M");
   heading.append(title, capture);
   const target = Po("p", "", "toolkit-comment-anchor");
   const composer = Po("form", "", "toolkit-comment-compose");
@@ -591,6 +598,7 @@ function toolkitMountComments(container, area) {
   }
   panel.addEventListener("kulinna:comments:focus", () => { void refresh({focus: true}); }, options);
   panel.addEventListener("kulinna:comments:selection", () => {
+    if (toolkitCommentScope(area)?.key !== scope?.key) { void refresh(); return; }
     capture.disabled = !scope || toolkitCommentSelection?.scope.key !== scope.key;
   }, options);
   void refresh();
@@ -638,7 +646,17 @@ function toolkitInstallComments() {
     if (event.target.matches?.(".toolkit-home-file-row button, [data-invoice-field], [data-toolkit-comment-invoice-column], #refs-form [name], #refs-notes-text")) updateSelection(event);
   });
   document.addEventListener("pointerup", event => { if (event.button === 0) updateSelection(event); });
-  document.addEventListener("keyup", event => { if (event.shiftKey || event.key === "Tab") updateSelection(event); });
+  document.addEventListener("keyup", event => {
+    if (event.shiftKey || ["Tab", "Enter", " "].includes(event.key)) updateSelection(event);
+  });
+  document.addEventListener("keydown", event => {
+    if (event.defaultPrevented || event.repeat || !event.altKey || !(event.ctrlKey || event.metaKey) ||
+      event.shiftKey || event.getModifierState("AltGraph") || event.key.toLowerCase() !== "m" ||
+      document.querySelector("dialog:modal") || !(event.target instanceof Element)) return;
+    const area = document.body.dataset.activeWorkspace;
+    const selection = toolkitCommentCapture(area, event.target);
+    if (selection && toolkitOpenComments(area, selection)) event.preventDefault();
+  });
   document.addEventListener("contextmenu", event => {
     if (event.shiftKey || document.querySelector("dialog:modal") || !(event.target instanceof Element)) return;
     const area = document.body.dataset.activeWorkspace;

@@ -2,7 +2,7 @@
   display: grid;
   gap: 8px;
   min-width: 0;
-  color: var(--ink);
+  color: var(--studio-ink);
 }
 .toolkit-comments-heading,
 .toolkit-comment-meta,
@@ -29,7 +29,7 @@
 .toolkit-comment-meta time { font-size: .73rem; }
 .toolkit-comment-anchor,
 .toolkit-comment-empty,
-.toolkit-comment-meta time { color: var(--muted); }
+.toolkit-comment-meta time { color: var(--studio-muted); }
 .toolkit-comment-status:empty { display: none; }
 .toolkit-comment-compose {
   display: grid;
@@ -42,8 +42,8 @@
   width: 100%;
   min-width: 0;
   resize: vertical;
-  color: var(--ink);
-  background: var(--paper);
+  color: var(--studio-ink);
+  background: var(--studio-sheet);
 }
 .toolkit-comments-list {
   display: grid;
@@ -59,7 +59,7 @@
   display: grid;
   gap: 6px;
   padding: 6px 8px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--studio-rule);
   border-radius: 8px;
 }
 .toolkit-comment-text {
@@ -77,12 +77,12 @@
 .toolkit-comment-state, .toolkit-comment-confirmation { font-size: .75rem; }
 .toolkit-comment-actions { justify-content: flex-end; flex-wrap: wrap; }
 .toolkit-comment-target {
-  outline: 2px solid currentColor !important;
+  outline: 2px solid var(--studio-action, currentColor) !important;
   outline-offset: -2px;
 }
 ::highlight(toolkit-comment-text) {
-  color: var(--ink);
-  background: color-mix(in srgb, #ff3d8e 30%, var(--paper));
+  color: var(--studio-ink);
+  background: color-mix(in srgb, #ff3d8e 30%, var(--studio-sheet));
 }
 .toolkit-comments-document {
   overflow: hidden;

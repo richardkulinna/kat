@@ -25,26 +25,27 @@ function toolkitRecordExport(workspace, result, format) {
   const record = {workspace, filename: String(result.filename).slice(0, 260), format, at: Date.now()};
   if (typeof result.id === "string" && /^[a-f0-9-]{36}$/iu.test(result.id)) record.fileId = result.id;
   try { localStorage.setItem(toolkitExportHistoryKey(), JSON.stringify([record, ...toolkitExportHistory()].slice(0, 60))); } catch {}
+  document.dispatchEvent(new Event("kulinna:export-history"));
 }
 
 function toolkitInstallExportHistory() {
   const trigger = document.getElementById("toolkit-export-history");
-  const dialog = document.getElementById("toolkit-export-history-dialog");
-  if (!trigger || !dialog) return;
-  const list = dialog.querySelector("ul");
-  const empty = dialog.querySelector("p");
-  const close = dialog.querySelector("button");
+  const pane = document.getElementById("toolkit-export-history-pane");
+  if (!trigger || !pane) return;
+  const list = pane.querySelector("ul");
+  const empty = pane.querySelector("p");
   const formatter = new Intl.DateTimeFormat("de-DE", {dateStyle: "medium", timeStyle: "short"});
-  trigger.addEventListener("click", () => {
+  function render() {
+    if (trigger.getAttribute("aria-selected") !== "true") return;
     const records = toolkitExportHistory();
     empty.hidden = records.length > 0;
     list.replaceChildren(...records.map(entry => {
-      const row = Po("li");
+      const row = Po("li", "", "home-document toolkit-documents-export-row");
       const info = Po("span");
       info.append(Po("strong", entry.filename), Po("small", [$k[entry.workspace]?.name || "Toolkit", formatter.format(entry.at)].join(" · ")));
       row.append(info);
       if (eh && entry.fileId) {
-        const reveal = Po("button");
+        const reveal = Po("button", "", "toolkit-icon-only");
         reveal.type = "button";
         reveal.title = "Im Explorer anzeigen";
         reveal.setAttribute("aria-label", `„${entry.filename}“ im Explorer anzeigen`);
@@ -54,11 +55,10 @@ function toolkitInstallExportHistory() {
       }
       return row;
     }));
-    dialog.showModal();
-    close.focus();
-  });
-  close.addEventListener("click", () => dialog.close());
-  dialog.addEventListener("close", () => trigger.focus({preventScroll: true}));
+  }
+  new MutationObserver(render).observe(trigger, {attributes: true, attributeFilter: ["aria-selected"]});
+  document.addEventListener("kulinna:export-history", render);
+  window.addEventListener("storage", event => { if (event.key === toolkitExportHistoryKey()) render(); });
 }
 
 async function toolkitExportDocument({workspace = document.body.dataset.activeWorkspace, title, formats, defaultFormat, fields = [], fileId}) {

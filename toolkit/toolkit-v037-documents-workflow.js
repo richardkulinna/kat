@@ -81,7 +81,7 @@ function toolkitDocumentsControl(text, icon, click, iconOnly = false) {
   const button = Po("button", "", iconOnly ? "toolkit-icon-only" : "");
   button.type = "button";
   if (icon) button.append(kv(icon));
-  if (!iconOnly) button.append(document.createTextNode(text));
+  if (!iconOnly) button.append(Po("span", text, "toolkit-documents-control-label"));
   else {
     button.setAttribute("aria-label", text);
     button.title = text;
@@ -107,8 +107,192 @@ function toolkitDocumentsDialog(title, trigger) {
   return dialog;
 }
 
-function toolkitInstallDocumentsExplorer(host, {render, status, clearSearch, openFile}) {
-  const rootName = "Lokal abgelegt";
+function toolkitDocumentsTree(container, {label, expanded = [""], onExpand, onFolder, onFile, onOptions, onDrop, onDrag, selection} = {}) {
+  const list = Po("ul", "", "toolkit-documents-tree");
+  list.setAttribute("role", "tree");
+  list.setAttribute("aria-label", label);
+  list.addEventListener("focusin", event => {
+    if (!event.target.dataset.treeKey) return;
+    for (const button of list.querySelectorAll("[data-tree-key]")) button.tabIndex = button === event.target ? 0 : -1;
+  });
+  container.append(list);
+  const open = new Set(expanded);
+  let snapshot;
+
+  function reveal(path) {
+    for (const id of path) open.add(id);
+  }
+  function toggle(entry) {
+    if (open.has(entry.id)) open.delete(entry.id);
+    else open.add(entry.id);
+    onExpand?.([...open]);
+    draw(snapshot);
+  }
+  function draw(data) {
+    snapshot = data;
+    const {folders, files, current = "", filter = false} = data;
+    const previous = list.contains(document.activeElement) ? document.activeElement.dataset.treeFocus : null;
+    const parents = new Map(), branches = new Map([["", {folder: {id: "", name: "Lokal"}, folders: [], files: []}]]);
+    const reachable = filter ? new Set(files.flatMap(record => toolkitDocumentsFolderPath(folders, record.folder).map(folder => folder.id))) : null;
+    for (const {folder, depth} of toolkitDocumentsFolderOrder(folders)) {
+      if (reachable && !reachable.has(folder.id)) continue;
+      const branch = {folder, folders: [], files: [], depth: depth + 1};
+      branches.set(folder.id, branch);
+      branches.get(folder.parent).folders.push(branch);
+      parents.set("folder:" + folder.id, "folder:" + folder.parent);
+    }
+    for (const file of [...files].sort((a, b) => toolkitDocumentsCollator.compare(toolkitHomeName(a, true), toolkitHomeName(b, true)))) {
+      const parent = branches.get(file.folder) ?? branches.get("");
+      parent.files.push(file);
+      parents.set("file:" + file.id, "folder:" + parent.folder.id);
+    }
+
+    function subtree(branch) {
+      const ids = [], pending = [branch];
+      while (pending.length) {
+        const node = pending.pop();
+        ids.push(...node.files.map(file => file.id));
+        pending.push(...node.folders);
+      }
+      return ids;
+    }
+    function check(ids, name, key) {
+      const input = Po("input");
+      input.type = "checkbox";
+      input.setAttribute("aria-label", name);
+      input.dataset.treeFocus = "checkbox:" + key;
+      const count = ids.filter(selection.includes).length;
+      input.checked = count > 0 && count === ids.length;
+      input.indeterminate = count > 0 && count < ids.length;
+      input.disabled = selection.busy() || !ids.length;
+      input.onchange = () => selection.change(ids, input.checked);
+      return input;
+    }
+    function bind(item, key, title, action, icon, depth) {
+      const row = Po("div", "", "toolkit-documents-tree-row");
+      row.style.setProperty("--depth", Math.min(depth, 9));
+      const button = toolkitDocumentsControl(title, icon, action);
+      button.classList.add("toolkit-documents-tree-name");
+      button.setAttribute("role", "treeitem");
+      button.setAttribute("aria-level", String(depth + 1));
+      button.dataset.treeKey = key;
+      button.dataset.treeFocus = key;
+      button.title = title;
+      button.tabIndex = -1;
+      if (previous === key || !previous && key === "folder:" + current) button.tabIndex = 0;
+      item.setAttribute("role", "none");
+      item.append(row);
+      return {row, button};
+    }
+    const nodes = [], renderState = new Map();
+    const pending = [{branch: branches.get(""), depth: 0}];
+    while (pending.length) {
+      const {branch, file, depth} = pending.pop();
+      const item = Po("li");
+      if (file) {
+        item.classList.add("toolkit-documents-tree-file");
+        const name = toolkitHomeName(file, true);
+        const icon = $k[file.workspace]?.icon || "file";
+        const activate = () => selection ? selection.change([file.id], !selection.includes(file.id)) : onFile?.(file);
+        const {row, button} = bind(item, "file:" + file.id, name, activate, icon, depth);
+        if (selection) {
+          const box = check([file.id], "Für ZIP auswählen · " + name, "file:" + file.id);
+          button.setAttribute("aria-selected", String(box.checked));
+          row.append(box, button);
+          if (box.checked) {
+            const rename = Po("input", "", "toolkit-documents-tree-rename");
+            rename.type = "text";
+            rename.maxLength = 170;
+            rename.value = selection.name(file.id);
+            rename.placeholder = name;
+            rename.setAttribute("aria-label", "Dateiname im ZIP · " + name);
+            rename.dataset.treeFocus = "rename:" + file.id;
+            rename.disabled = selection.busy();
+            rename.oninput = () => selection.rename(file.id, rename.value);
+            row.append(rename);
+          }
+        } else {
+          row.append(button);
+          onDrag?.(button, file);
+          if (onOptions) {
+            const more = toolkitDocumentsControl("Optionen · " + name, "ellipsis", event => onOptions(more, file, event), true);
+            more.setAttribute("aria-haspopup", "menu");
+            row.append(more);
+            button.addEventListener("contextmenu", event => onOptions(button, file, event));
+          }
+        }
+      } else {
+        const entry = branch.folder;
+        const opened = filter || open.has(entry.id);
+        const expandable = branch.folders.length > 0 || branch.files.length > 0;
+        const {row, button} = bind(item, "folder:" + entry.id, entry.name,
+          () => selection ? toggle(entry) : onFolder?.(entry.id), entry.project ? "folder-kanban" : "folder", depth);
+        if (!selection && current === entry.id) button.setAttribute("aria-current", "location");
+        const switcher = toolkitDocumentsControl((opened ? "Zuklappen · " : "Aufklappen · ") + entry.name,
+          opened ? "chevron-down" : "chevron-right", () => toggle(entry), true);
+        switcher.classList.add("toolkit-documents-tree-disclosure");
+        switcher.disabled = !expandable || filter;
+        switcher.tabIndex = -1;
+        switcher.dataset.treeFocus = "expand:" + entry.id;
+        if (expandable) button.setAttribute("aria-expanded", String(opened));
+        row.append(switcher);
+        if (selection) {
+          const box = check(subtree(branch), "Ordner für ZIP auswählen · " + entry.name, "folder:" + entry.id);
+          button.setAttribute("aria-selected", String(box.checked));
+          row.append(box);
+        }
+        row.append(button);
+        if (onOptions && entry.id) {
+          const more = toolkitDocumentsControl("Optionen · " + entry.name, "ellipsis", event => onOptions(more, entry, event), true);
+          more.setAttribute("aria-haspopup", "menu");
+          row.append(more);
+          button.addEventListener("contextmenu", event => onOptions(button, entry, event));
+        }
+        onDrop?.(row, entry.id);
+        renderState.set(button.dataset.treeKey, {entry, expandable, opened});
+        if (opened) {
+          for (const file of [...branch.files].reverse()) pending.push({file, depth: depth + 1});
+          for (const child of [...branch.folders].reverse()) pending.push({branch: child, depth: depth + 1});
+        }
+      }
+      nodes.push(item);
+    }
+    list.replaceChildren(...nodes);
+    const buttons = [...list.querySelectorAll("[data-tree-key]")];
+    const focused = previous && [...list.querySelectorAll("[data-tree-focus]")].find(node => node.dataset.treeFocus === previous);
+    if (!buttons.some(button => button.tabIndex === 0)) buttons[0]?.setAttribute("tabindex", "0");
+    if (focused) focused.focus({preventScroll: true});
+    list.onkeydown = event => {
+      const button = event.target.closest("[data-tree-key]");
+      if (!button) return;
+      const key = button.dataset.treeKey;
+      const state = renderState.get(key);
+      const index = buttons.indexOf(button);
+      const move = {ArrowUp: index - 1, ArrowDown: index + 1, Home: 0, End: buttons.length - 1};
+      if (Object.hasOwn(move, event.key)) {
+        event.preventDefault();
+        buttons[Math.max(0, Math.min(move[event.key], buttons.length - 1))]?.focus();
+      } else if (event.key === "ArrowRight" && state?.expandable) {
+        event.preventDefault();
+        if (!state.opened) toggle(state.entry);
+        else buttons[index + 1]?.focus();
+      } else if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        if (state?.expandable && state.opened && !filter) toggle(state.entry);
+        else buttons.find(item => item.dataset.treeKey === parents.get(key))?.focus();
+      } else if (onOptions && (event.key === "ContextMenu" || event.shiftKey && event.key === "F10")) {
+        event.preventDefault();
+        button.dispatchEvent(new MouseEvent("contextmenu", {bubbles: true}));
+      }
+    };
+  }
+  return {draw, reveal, list};
+}
+
+function toolkitInstallDocumentsExplorer(host, {render, status, clearSearch, openFile, activateLocal}) {
+  const rootName = "Lokal";
+  const sidebar = document.getElementById("home-documents-explorer");
+  const sidebarActions = document.getElementById("home-documents-explorer-actions");
   const breadcrumb = Po("nav", "", "toolkit-documents-breadcrumb");
   breadcrumb.setAttribute("aria-label", "Ordnerpfad");
   const actions = Po("div", "", "toolkit-documents-folder-actions");
@@ -132,37 +316,14 @@ function toolkitInstallDocumentsExplorer(host, {render, status, clearSearch, ope
     folder = folders.has(id) ? id : "";
     Cr("archive.folder.home", folder);
     clearSearch();
+    activateLocal();
+    sidebarTree.reveal(["", ...toolkitDocumentsFolderPath(folders, folder).map(entry => entry.id)]);
+    drawTree();
     render();
     if (focus) {
       breadcrumb.scrollLeft = breadcrumb.scrollWidth;
       breadcrumb.querySelector('[aria-current="location"]')?.focus({preventScroll: true});
     }
-  }
-  function tree(trigger) {
-    const dialog = toolkitDocumentsDialog("Ordner", trigger);
-    const list = Po("ul", "", "toolkit-documents-tree");
-    for (const {folder: entry, depth} of [{folder: {id: "", name: rootName}, depth: 0}, ...toolkitDocumentsFolderOrder(folders)]) {
-      const item = Po("li");
-      const button = toolkitDocumentsControl(entry.name, entry.project ? "folder-kanban" : "folder", () => {
-        dialog.close("selected");
-        select(entry.id, true);
-      });
-      button.style.setProperty("--depth", Math.min(depth, 9));
-      if (entry.id === folder) button.setAttribute("aria-current", "location");
-      item.append(button);
-      list.append(item);
-    }
-    list.addEventListener("keydown", event => {
-      const buttons = [...list.querySelectorAll("button")];
-      const index = buttons.indexOf(document.activeElement);
-      const to = {ArrowDown: Math.min(buttons.length - 1, index + 1), ArrowUp: Math.max(0, index - 1), Home: 0, End: buttons.length - 1}[event.key];
-      if (to === undefined) return;
-      event.preventDefault();
-      buttons[to]?.focus();
-    });
-    dialog.append(list);
-    dialog.showModal();
-    list.querySelector('[aria-current="location"]')?.focus();
   }
   function checkName(latest, name, parent, ignore) {
     if (parent && !latest.has(parent)) throw new Error("Der Zielordner wurde inzwischen entfernt.");
@@ -350,7 +511,8 @@ function toolkitInstallDocumentsExplorer(host, {render, status, clearSearch, ope
         {icon: "arrow-down", label: "Nach unten", action: run(() => reorder(id, 1))},
         {icon: "folder-x", label: "Ordner auflösen", action: run(() => dissolve(id))});
     } else {
-      items.push({icon: "folder-kanban", label: "Projekt anlegen", action: run(() => create(true))});
+      items.push({icon: "folder-kanban", label: "Projekt anlegen", action: run(() => create(true))},
+        {icon: "archive", label: "Ablage sichern (.kdoc)", action: run(backup)});
       if (typeof toolkitCanTrackLinkedFiles === "function" && toolkitCanTrackLinkedFiles()) {
         items.push({icon: "folder-search", label: "Ordner zur Dateiverfolgung hinzufügen", action: run(toolkitSelectTrackingFolder)});
       }
@@ -395,11 +557,42 @@ function toolkitInstallDocumentsExplorer(host, {render, status, clearSearch, ope
     if (oldFocus) [...host.querySelectorAll("[data-documents-folder-focus]")]
       .find(button => button.dataset.documentsFolderFocus === oldFocus)?.focus({preventScroll: true});
   }
-  const browse = toolkitDocumentsControl("Ordnerbaum öffnen", "list-tree", () => tree(browse), true);
+  async function backup() {
+    const entries = await Br("documents");
+    Jf(Y9e(entries), "Dokumentenverzeichnis.kdoc");
+    status(`${entries.length} Einträge in der lokalen Ablage gesichert.`);
+  }
+  function sidebarOptions(trigger, record, event) {
+    event?.preventDefault();
+    if (!(record.blob instanceof Blob)) return menu(trigger, record.id, event);
+    const box = trigger.getBoundingClientRect();
+    const byPointer = event?.type === "contextmenu" && (event.clientX || event.clientY);
+    sd({x: byPointer ? event.clientX : box.left, y: byPointer ? event.clientY : box.bottom, anchor: trigger, items: [
+      {icon: "folder-open", label: "Öffnen", action: run(() => openFile(record))},
+      {icon: "folder", label: "Im Ordner anzeigen", action: () => {
+        select(record.folder, false);
+        document.getElementById("home-archived-documents").querySelector('[data-document-id="' + CSS.escape(record.id) + '"] .home-document-open')?.focus();
+      }},
+      {icon: "folder-input", label: "In Ordner verschieben", action: run(() => moveFile(record))},
+      {icon: "package", label: "ZIP-Export", action: run(() => toolkitOpenDocumentsZip(toolkitDocumentsExplorer, trigger, [record.id]))},
+    ]});
+  }
+  const storedExpanded = vr("archive.tree.home", [""]);
+  const sidebarTree = toolkitDocumentsTree(sidebar, {label: "Projekte, Ordner und Dateien",
+    expanded: Array.isArray(storedExpanded) ? storedExpanded : [""], onExpand: ids => Cr("archive.tree.home", ids),
+    onFolder: id => select(id, false), onFile: runFile => run(() => openFile(runFile))(), onOptions: sidebarOptions, onDrop: dropTarget,
+    onDrag: (button, record) => toolkitDocumentsExplorer?.makeDraggable(button, record),
+  });
+  function drawTree() {
+    sidebarTree.draw({folders, files, current: folder});
+    const empty = sidebar.querySelector(".toolkit-documents-tree-empty");
+    if (empty) empty.hidden = Boolean(folders.size || files.length);
+  }
   const createFolder = toolkitDocumentsControl("Ordner anlegen", "folder-plus", run(() => create(false)), true);
   const more = toolkitDocumentsControl("Ablageoptionen", "ellipsis", () => menu(more, ""), true);
   more.setAttribute("aria-haspopup", "menu");
-  actions.append(browse, createFolder, more, sort);
+  sidebarActions.prepend(createFolder, more);
+  actions.append(sort);
   host.replaceChildren(breadcrumb, actions);
   host.after(listing);
   host.classList.add("toolkit-documents-folders");
@@ -408,7 +601,9 @@ function toolkitInstallDocumentsExplorer(host, {render, status, clearSearch, ope
       folders = toolkitDocumentsFolders(entries);
       files = records;
       if (!folders.has(folder)) folder = "";
+      if (!ready && folder) sidebarTree.reveal(["", ...toolkitDocumentsFolderPath(folders, folder).map(entry => entry.id)]);
       ready = true;
+      drawTree();
     },
     records(records, search) {
       renderFolders(search);

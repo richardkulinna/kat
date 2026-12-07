@@ -58,12 +58,6 @@
   overflow: auto;
 }
 .toolkit-documents-dialog > header { display: flex; justify-content: space-between; gap: 1rem; align-items: center; }
-.toolkit-documents-tree > li > button {
-  width: 100%;
-  justify-content: flex-start;
-  margin-block-end: .18rem;
-  padding-inline-start: calc(.5rem + var(--depth, 0) * .85rem);
-}
 @media (max-width: 650px) {
   #home-workspace .toolkit-documents-folders { grid-template-columns: 1fr; }
   #home-workspace .toolkit-home-file-row[data-documents-actions] { grid-template-columns: minmax(0, 1fr) auto; }
@@ -84,12 +78,6 @@
   color: var(--studio-ink);
   background: var(--studio-surface);
 }
-@media (max-width: 760px) {
-  #home-workspace .home-section-heading:has(#home-publish-zip) { grid-template-columns: minmax(0, 1fr) repeat(4, 2rem); }
-  #home-workspace .home-section-heading:has(#home-publish-zip):has(#toolkit-export-history) { grid-template-columns: minmax(0, 1fr) repeat(5, 2rem); }
-  #home-workspace #home-publish-zip { justify-content: center; }
-  #home-workspace #home-publish-zip svg { width: .9rem; height: .9rem; }
-}
 .toolkit-publish-form { display: grid; gap: .75rem; min-width: 0; }
 .toolkit-publish-toolbar, .toolkit-publish-selection, .toolkit-publish-form > footer {
   display: flex;
@@ -98,34 +86,136 @@
   gap: .45rem;
 }
 .toolkit-publish-toolbar > label:not(.toolkit-publish-checkbox) { display: grid; flex: 1 1 11rem; gap: .25rem; }
-.toolkit-publish-toolbar input, .toolkit-publish-toolbar select, .toolkit-publish-files input { min-width: 0; }
-.toolkit-publish-toolbar .toolkit-publish-checkbox, .toolkit-publish-file { display: flex; align-items: center; gap: .55rem; }
+.toolkit-publish-toolbar input, .toolkit-publish-toolbar select { min-width: 0; }
+.toolkit-publish-toolbar .toolkit-publish-checkbox { display: flex; align-items: center; gap: .55rem; }
 .toolkit-publish-toolbar .toolkit-publish-checkbox { flex-basis: 100%; }
 .toolkit-publish-selection { align-items: center; }
 .toolkit-publish-selection input { flex: 1 1 11rem; }
 .toolkit-publish-selection output { margin-inline-start: auto; font-size: .85rem; color: var(--studio-muted); }
-.toolkit-publish-files {
-  overflow: auto;
-  overscroll-behavior: contain;
-  max-block-size: min(45dvh, 23rem);
-  margin: 0;
-  padding: .25rem;
-  border: 1px solid var(--studio-rule);
-  border-radius: var(--toolkit-control-radius);
-  list-style: none;
-}
-.toolkit-publish-files > li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, .85fr);
-  align-items: center;
-  gap: .35rem;
-  padding: .25rem;
-}
-.toolkit-publish-file span { display: grid; min-width: 0; }
-.toolkit-publish-file :is(strong, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.toolkit-publish-file small, .toolkit-publish-status { color: var(--studio-muted); }
+.toolkit-publish-status { color: var(--studio-muted); }
 .toolkit-publish-status { margin: 0; min-height: 1.25em; font-size: .85rem; }
 .toolkit-publish-form > footer { justify-content: flex-end; }
 .toolkit-documents-relations { display: grid; gap: .3rem; list-style: none; padding: 0; }
 .toolkit-documents-relations > li, .toolkit-documents-relation-controls { display: flex; gap: .4rem; align-items: center; }
 .toolkit-documents-relations > li > button:first-child, .toolkit-documents-relation-controls select { flex: 1 1 auto; min-width: 0; }
+
+#home-workspace .home-columns:has(#home-documents-explorer) {
+  grid-template-columns: minmax(0, 1fr) minmax(14rem, .45fr);
+  gap: clamp(.85rem, 3vw, 2.7rem);
+}
+#home-workspace .toolkit-documents-explorer-pane { display: flex; flex-direction: column; min-inline-size: 0; min-block-size: 0; }
+#home-workspace .toolkit-documents-explorer-pane h2 { margin: 0; }
+#home-workspace #home-documents-explorer {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  padding-inline: var(--toolkit-home-edge);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--toolkit-home-scrollbar, #fb0c7f) transparent;
+}
+#home-workspace .toolkit-home-workspace-heading { justify-content: flex-start; }
+.toolkit-documents-explorer-actions { display: flex; align-items: center; gap: .3rem; margin-inline-start: auto; }
+#home-workspace #home-settings-open[hidden] { display: none; }
+.toolkit-documents-tree-empty { margin: .15rem 0 .45rem; color: var(--studio-muted); font-size: .85rem; }
+.toolkit-documents-tree-row {
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+  gap: .18rem;
+  margin-block-end: .12rem;
+  padding-inline-start: min(calc(var(--depth, 0) * .75rem), 20%);
+  border-radius: var(--toolkit-control-radius);
+}
+.toolkit-documents-tree-row[data-document-drop] { background: var(--studio-selected); }
+.toolkit-documents-tree-row > input[type="checkbox"] { flex: 0 0 auto; }
+.toolkit-documents-tree-file .toolkit-documents-tree-row::before { content: ""; flex: 0 0 var(--toolkit-control-size, 2rem); }
+.toolkit-documents-tree .toolkit-documents-tree-disclosure { flex: 0 0 1.65rem; inline-size: 1.65rem; }
+.toolkit-documents-tree .toolkit-documents-tree-disclosure:disabled { visibility: hidden; }
+.toolkit-documents-tree .toolkit-documents-tree-name {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: start;
+  min-inline-size: 0;
+  padding-inline: .35rem;
+  gap: .38rem;
+  border-color: transparent;
+  text-align: start;
+}
+.toolkit-documents-tree .toolkit-documents-control-label { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.toolkit-documents-tree .toolkit-documents-tree-name > [aria-hidden] { flex: none; }
+.toolkit-documents-tree .toolkit-documents-tree-name[aria-current="location"] { border-color: var(--action-line); }
+.toolkit-documents-tree .toolkit-documents-tree-name[aria-selected="true"] { background: var(--studio-selected); }
+.toolkit-publish-tree {
+  max-block-size: min(45dvh, 23rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: .3rem;
+  border: 1px solid var(--studio-rule);
+  border-radius: var(--toolkit-control-radius);
+}
+.toolkit-publish-tree .toolkit-documents-tree-rename {
+  flex: 0 1 39%;
+  min-inline-size: 0;
+  padding-inline: .35rem;
+}
+.toolkit-documents-tree button.toolkit-icon-only,
+#home-workspace .toolkit-documents-explorer-actions button,
+#home-workspace .toolkit-documents-folder-list button.toolkit-icon-only,
+#home-workspace .toolkit-documents-file-menu,
+#home-workspace .toolkit-documents-export-row button {
+  display: inline-grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  gap: 0;
+  flex-shrink: 0;
+  inline-size: var(--toolkit-control-size, 2rem);
+  min-inline-size: var(--toolkit-control-size, 2rem);
+  min-block-size: var(--toolkit-control-size, 2rem);
+  padding: 0;
+}
+.toolkit-documents-tree button.toolkit-icon-only > span,
+#home-workspace :is(.toolkit-documents-explorer-actions button, .toolkit-documents-folder-list button.toolkit-icon-only,
+  .toolkit-documents-file-menu, .toolkit-documents-export-row button, .toolkit-documents-breadcrumb button) > span[aria-hidden] {
+  display: inline-grid;
+  place-items: center;
+  line-height: 0;
+}
+#home-workspace .toolkit-documents-breadcrumb button,
+#home-workspace .toolkit-documents-folder-list > li > button:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+}
+#home-workspace .toolkit-documents-folder-list .toolkit-documents-control-label { overflow: hidden; text-overflow: ellipsis; }
+#home-workspace [role="tab"]#toolkit-export-history { white-space: nowrap; }
+#home-workspace .home-library:has(#toolkit-export-history[aria-selected="true"]) > .home-list-filter { display: none; }
+#home-workspace .toolkit-documents-export-row { display: flex; gap: .5rem; justify-content: space-between; align-items: center; }
+#home-workspace .toolkit-documents-export-row > span { display: grid; min-inline-size: 0; gap: .2rem; overflow-wrap: anywhere; }
+#home-workspace .toolkit-documents-export-row small { color: var(--studio-muted); }
+#home-workspace #home-feedback.toolkit-documents-count-feedback {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  #home-workspace .home-columns:has(#home-documents-explorer) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(4.3rem, min(22vh, 11rem)) minmax(0, 1fr);
+    gap: .4rem;
+  }
+  #home-workspace .home-columns > .toolkit-documents-explorer-pane { grid-row: 1; }
+  #home-workspace .home-columns > .home-library { grid-row: 2; }
+  #home-workspace .home-section-heading:has(#home-publish-zip) { grid-template-columns: minmax(0, 1fr) repeat(2, 2rem); }
+  #home-workspace .home-section-heading:has([data-view-trigger="home"]) { grid-template-columns: minmax(0, 1fr) repeat(3, 2rem); }
+  #home-workspace #home-publish-zip { justify-content: center; }
+  #home-workspace .home-library .suite-tabs { gap: .3rem; }
+}
+@media (max-width: 32rem) {
+  .toolkit-publish-tree .toolkit-documents-tree-row { flex-wrap: wrap; }
+  .toolkit-publish-tree .toolkit-documents-tree-rename { flex: 1 0 90%; }
+}

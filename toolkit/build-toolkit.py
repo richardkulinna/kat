@@ -337,14 +337,14 @@ e("toolkit-preferences-tour").addEventListener("click",()=>requestSettingsClose(
   tour.dispatchEvent(new Event("kulinna:surface-tour"));
 }));'''+prefs[original_submit_end+1:]
 bundle = before + prefs + after
-patches = os.environ.get("KULINNA_BUILD_PATCHES", "editor overview examples home windows settings update actions view controls duplicate taskbar formats windows-web isolated native latex speech code update-card export receivables license invoice-fonts invoice-write invoice-xrechnung invoice-history reference-search formats-data document-versions history-ui comments present-comments documents-workflow file-tracking").split()
+patches = os.environ.get("KULINNA_BUILD_PATCHES", "editor overview examples home windows settings update actions view controls duplicate taskbar formats windows-web isolated native latex speech code update-card export receivables license invoice-fonts invoice-write invoice-xrechnung invoice-history reference-search formats-data document-versions history-ui comments present-comments text-pairs documents-workflow file-tracking").split()
 patch_generations = {
     "settings": "027", "update": "027", "actions": "027", "gallery": "027", "view": "027",
     "controls": "028", "duplicate": "028", "taskbar": "028",
     "formats": "029", "windows-web": "029", "isolated": "029", "latex": "030", "speech": "030",
     "code": "031", "native": "031", "update-card": "031", "export": "031", "receivables": "032", "license": "032",
     "invoice-fonts": "033", "invoice-write": "033", "invoice-xrechnung": "033", "invoice-history": "034", "reference-search": "035", "history-ui": "036", "document-versions": "036",
-    "formats-data": "037", "comments": "037", "present-comments": "038", "documents-workflow": "037", "file-tracking": "037",
+    "formats-data": "037", "comments": "037", "present-comments": "038", "text-pairs": "038", "documents-workflow": "037", "file-tracking": "037",
 }
 for module_name in patches:
     generation = patch_generations.get(module_name, "026")

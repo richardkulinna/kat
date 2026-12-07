@@ -1,15 +1,15 @@
-# Kulinna Toolkit 0.37.0
+# Kulinna Toolkit 0.38.0
 
 Das Toolkit gibt es als eigenständige HTML-Datei und als Windows-x64-Setup. [Im Browser öffnen](https://tools.kulinna.art/toolkit/studio/) · [Downloads](https://tools.kulinna.art/toolkit/updates/)
 
-- Documents zeigt die Arbeitsfläche und App-Vorstellung gemeinsam im Fenster. Die Dokumente und Arbeitsbereiche haben eigene Scrollbereiche. Die App-Vorstellung nutzt durchgehend das Layout von Present. Die Animation pausiert bei Hover und läuft danach weiter.
+- Documents zeigt die Arbeitsfläche und App-Vorstellung gemeinsam im Fenster. Die Dokumentliste und der Explorer für Dateien, Ordner und Projekte haben eigene Scrollbereiche. Die App-Vorstellung nutzt durchgehend das Layout von Present. Die Animation pausiert bei Hover und läuft danach weiter.
 - Der Tiefen-Shader der App-Übersichten beschleunigt dezente Partikel zur abgedunkelten Mitte. Vor der Textfläche blenden die Partikel aus. Bei reduzierter Bewegung und ohne WebGL erscheint ein statischer Verlauf.
 - `Strg+T` öffnet die Befehlssuche, `Strg+,` die Einstellungen. `Strg+D` und `Strg+J` duplizieren markierten Text oder ausgewählte Objekte. Bei wiederholtem Objektduplizieren übernimmt die nächste Kopie die Verschiebung, Skalierung und Drehung der vorigen Kopie.
-- Die Werkzeugleiste eines Editors hält beim Tabwechsel ihre Höhe.
-- „Ansicht“ bündelt Zoom und Reset. Rechnungen verwendet Gelb als Akzent.
+- Die Werkzeugleiste eines Editors hält beim Tabwechsel ihre Höhe. Auf kleinen Flächen lässt sie sich bei Bedarf intern scrollen.
+- „Einstellungen → Oberfläche → Zoom“ skaliert die Bedienoberfläche. Der Dokumentzoom ist über die Editorsteuerung, Strg+Mausrad und Strg++ oder Strg+− erreichbar. Den Rundgang startet „Oberfläche kennenlernen“.
 - `Strg+F` öffnet die Dateinamensuche auf Übersichtsseiten. In Code markiert die Auswahl auch einzelne Zeilen deutlich.
 - Beim schnellen Schließen bleiben verworfene Änderungen im Papierkorb wiederherstellbar. `Strg+W` gefolgt von `Strg+S` speichert und schließt.
-- Vorlagen zeigen beim Überfahren oder Tastaturfokus eine Vorschau. References öffnet direkt die Quellenverwaltung. Rechnungen zeigen kopierbare Firmendaten.
+- Vorlagen zeigen beim Überfahren oder Tastaturfokus eine Vorschau in der Akzentfarbe der jeweiligen App. Vorschaubilder sind frei von Wasserzeichen. References öffnet direkt die Quellenverwaltung. Rechnungen zeigen kopierbare Firmendaten.
 - Windows startet zuerst Documents. App-Übersichten können dort geöffnet werden. Sobald ein Dokument startet, erhält seine App ein eigenes Fenster. Erneutes Öffnen derselben Datei aktiviert das vorhandene Dokument. Ein Rechtsklick startet eine App auch eigenständig mit eigener Fenstergruppe und getrennten offenen Dokumenten.
 - „Offene Docs“ hält die gewählte Reihenfolge und die Namen bereits aufgeklappter Tabs sichtbar, solange die Maus über einem Dokument bleibt. Eine Sekunde nach dem Verlassen klappen sie gemeinsam zu. Das Plus sitzt hinter dem letzten Tab. Eine App-Schaltfläche öffnet per Doppelklick ihre Übersicht.
 - Documents und App-Übersichten zeigen App-Icon, Dateiname und Endung getrennt. Die Inhaltsvorschau erscheint bei Hover oder Tastaturfokus. Der Toolkit-Thumbnailhandler ergänzt unterstützte lokale Explorer-Vorschauen unten links um das App-Icon. Ohne Thumbnail kann der Explorer das Dateityp-Icon anzeigen.
@@ -34,9 +34,9 @@ Die KI-Suche nutzt Publikationsangaben sowie bei PDFs den Dateinamen und einen k
 
 ## Kommentare und Documents
 
-Der letzte Reiter „Erweitert“ bündelt die Kommentare und die Werkzeuge zum Vorlesen. Über „Kommentieren“ im Kontextmenü kannst du Hinweise an Dokumente und unterstützte Elemente wie Textstellen, Folienobjekte, Tabellenzellen oder PDF-Seiten hängen. Kommentare bleiben im lokalen Toolkit-Profil.
+Der letzte Reiter „Erweitert“ öffnet eine Seitenleiste mit Kommentaren, Vorlesewerkzeugen und Einstellungen für automatische Zeichenpaare. Auf schmalen Bildschirmen sitzt das Panel unten. Über „Kommentieren“ im Kontextmenü kannst du Hinweise an Dokumente und unterstützte Elemente wie Textstellen, Folienobjekte, Tabellenzellen oder PDF-Seiten hängen. Kommentare bleiben im lokalen Toolkit-Profil.
 
-Documents organisiert Dateien in virtuellen Unterordnern und Projekten. Dokumente lassen sich miteinander verknüpfen. Unter „Publish als ZIP“ kannst du Dateien und Ausgabenamen wählen und die Zusammenstellung als Profil aufbewahren. In Windows kann Documents die Identität einer Datei nach einem Umbenennen oder Verschieben auf demselben lokalen Datenträger im bisherigen oder ausgewählten Ordner erkennen. Im Browser hängt das Wiederfinden von den verfügbaren Dateizugriffsrechten ab.
+Documents organisiert Dateien in virtuellen Unterordnern und Projekten. Dokumente lassen sich miteinander verknüpfen. „ZIP-Export“ verwendet denselben Explorer-Baum. Du kannst Ordner und Dateien auswählen, Ausgabenamen ändern und die Zusammenstellung als Profil aufbewahren. „Ablage sichern (.kdoc)“ im Explorer-Menü exportiert eine portable Sicherung der Bibliothek. In Windows kann Documents die Identität einer Datei nach einem Umbenennen oder Verschieben auf demselben lokalen Datenträger im bisherigen oder ausgewählten Ordner erkennen. Im Browser hängt das Wiederfinden von den verfügbaren Dateizugriffsrechten ab.
 
 ## Rechnungen in Deutschland
 

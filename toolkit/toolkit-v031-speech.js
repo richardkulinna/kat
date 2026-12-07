@@ -261,7 +261,7 @@ function installToolkitSpeech() {
 
   function syncDrawerTop() {
     if (!route) return;
-    drawer.style.setProperty("--toolkit-advanced-top", `${Math.max(0, route.workspace.getBoundingClientRect().top)}px`);
+    drawer.style.setProperty("--toolkit-advanced-top", `${Math.max(0, toolkitInterfaceRect(route.workspace).top)}px`);
   }
 
   function setTrigger(button, expanded) {

@@ -15,7 +15,7 @@ else:
 if hashlib.sha256(original_bytes).hexdigest() != expected_hash:
     raise ValueError("The Toolkit 0.21.1 baseline does not match its published SHA-256.")
 original = original_bytes.decode("utf-8")
-version = "0.38.0"
+version = "0.39.0"
 start = original.index("<script>") + len("<script>")
 end = original.index("</script>", start)
 header = original[:start]
@@ -149,7 +149,7 @@ patch('let $=r[U.workspace],G=Po("li","","home-document")', 'let $=r[U.workspace
 patch('await dr([{table:"documents",key:U.id}]),await le(),z("Dateikopie entfernt.")', 'await toolkitMoveToTrash(U),await le(),z("Dateikopie in den Papierkorb verschoben.")')
 patch('if(!de)return;await V([{file:de,workspace:U.workspace}])', 'if(!de){z("Dieses Dokument ist bereits im Rechnungsarchiv abgelegt.");return}await V([{file:de,workspace:U.workspace}])')
 patch('ne&&U.path?U.path:$.name+', 'ne&&U.path?U.path:ne&&U.workspace!=="external"?U.filename+" · "+$.name:$.name+')
-patch('S.setAttribute("aria-expanded",String(q))}S.addEventListener', 'S.setAttribute("aria-expanded",String(q)),toolkitSetCreateMenuButton(S,q)}S.addEventListener')
+patch('S.setAttribute("aria-expanded",String(q))}S.addEventListener', 'S.setAttribute("aria-expanded",String(q)),toolkitSetCreateMenuButton(S,q)}toolkitSetCreateMenuButton(S,!1);S.addEventListener')
 patch('G.append(fe,de)}return G.append(pe)', 'G.append(fe,de,Frn("eye","Vorschau · "+U.title,()=>toolkitPreview(U)))}return G.append(pe)')
 patch('title:ne.name.replace(qrn,""),folder:m.folder', 'title:re==="external"?ne.name:ne.name.replace(qrn,""),folder:m.folder')
 patch('for(let ne of q.filter(re=>p2(re.name)==="references")){let{importFiles:re}=await Promise.resolve().then(()=>(zZ(),Eye));t("references"),await re([ne])}', '')
@@ -337,14 +337,14 @@ e("toolkit-preferences-tour").addEventListener("click",()=>requestSettingsClose(
   tour.dispatchEvent(new Event("kulinna:surface-tour"));
 }));'''+prefs[original_submit_end+1:]
 bundle = before + prefs + after
-patches = os.environ.get("KULINNA_BUILD_PATCHES", "editor overview examples home windows settings update actions view controls duplicate taskbar formats windows-web isolated native latex speech code update-card export receivables license invoice-fonts invoice-write invoice-xrechnung invoice-history reference-search formats-data document-versions history-ui comments present-comments text-pairs documents-workflow file-tracking data").split()
+patches = os.environ.get("KULINNA_BUILD_PATCHES", "editor overview examples home windows settings update actions view controls duplicate taskbar formats windows-web isolated native latex speech code update-card export receivables license invoice-fonts invoice-write invoice-xrechnung invoice-history reference-search formats-data document-versions history-ui comments present-comments text-pairs documents-workflow file-tracking data settings-search").split()
 patch_generations = {
     "settings": "027", "update": "027", "actions": "027", "gallery": "027", "view": "027",
     "controls": "028", "duplicate": "028", "taskbar": "028",
     "formats": "029", "windows-web": "029", "isolated": "029", "latex": "030", "speech": "030",
     "code": "031", "native": "031", "update-card": "031", "export": "031", "receivables": "032", "license": "032",
     "invoice-fonts": "033", "invoice-write": "033", "invoice-xrechnung": "033", "invoice-history": "034", "reference-search": "035", "history-ui": "036", "document-versions": "036",
-    "formats-data": "037", "comments": "037", "present-comments": "038", "text-pairs": "038", "documents-workflow": "037", "file-tracking": "037", "data": "038",
+    "formats-data": "037", "comments": "037", "present-comments": "038", "text-pairs": "038", "documents-workflow": "037", "file-tracking": "037", "data": "038", "settings-search": "039",
 }
 for module_name in patches:
     generation = patch_generations.get(module_name, "026")

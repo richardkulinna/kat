@@ -89,9 +89,12 @@ function toolkitReferenceSearchControls() {
   const mode = working ? "running" : open ? "open" : "closed";
   if (button.dataset.mode !== mode) {
     button.dataset.mode = mode;
-    button.removeAttribute("data-ui-icon");
-    const [icon, label] = working ? ["x", "Suche abbrechen"] : open ? ["x", "Quellenfinder schließen"] : ["search", "Quellenfinder"];
-    button.replaceChildren(kv(icon), Po("span", label));
+    toolkitSetMenuTrigger(button, {
+      icon: open || working ? "x" : "search",
+      text: working ? "Abbrechen" : open ? "Schließen" : "Quellenfinder",
+      label: working ? "Suche abbrechen" : open ? "Quellenfinder schließen" : "Quellenfinder",
+      reserve: "Quellenfinder",
+    });
   }
   Ne("refs-image-review").disabled = working;
   Ne("refs-research-options").disabled = working;
@@ -494,6 +497,7 @@ function toolkitReferenceSearchSetup() {
   const key = form.elements.apiKey;
   const model = form.elements.model;
   const finder = Ne("refs-source-finder");
+  toolkitReferenceSearchControls();
   finder.onclick = () => {
     const request = toolkitReferenceSearchState.request;
     if (request) {

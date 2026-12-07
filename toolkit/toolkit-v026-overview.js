@@ -65,14 +65,13 @@ function installToolkitWorkspaceOverview(openTemplate) {
   let previewRun;
 
   function setExpanded(button, open) {
-    if (!button || button.getAttribute("aria-expanded") === String(open)) return;
-    const icon = document.createElement("template");
-    icon.innerHTML = _t(open ? "x" : "layout-template");
-    const graphic = icon.content.firstElementChild;
-    graphic.setAttribute("aria-hidden", "true");
-    const label = open ? "Vorlagen schließen" : "Vorlage nutzen";
-    button.replaceChildren(graphic, document.createTextNode(label));
-    button.title = label;
+    if (!button || button.querySelector(".toolkit-menu-trigger-caption") && button.getAttribute("aria-expanded") === String(open)) return;
+    toolkitSetMenuTrigger(button, {
+      icon: open ? "x" : "layout-template",
+      text: open ? "Schließen" : "Vorlage nutzen",
+      label: open ? "Vorlagen schließen" : "Vorlage nutzen",
+      reserve: "Vorlage nutzen",
+    });
     button.setAttribute("aria-expanded", String(open));
   }
 
@@ -201,6 +200,7 @@ function installToolkitWorkspaceOverview(openTemplate) {
   }
 
   for (const [button, area] of [[generalToggle, () => document.body.dataset.overview], [invoiceToggle, () => "invoice"]]) {
+    setExpanded(button, false);
     button.addEventListener("click", event => {
       event.preventDefault();
       launch(button, area());

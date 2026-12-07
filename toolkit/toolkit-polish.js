@@ -7,13 +7,31 @@ function toolkitSetSettingsButton(button, opened) {
   button.title = label;
 }
 
-function toolkitSetCreateMenuButton(button, opened) {
-  const label = opened ? "Erstellen-Menü schließen" : "Neu erstellen";
-  button.innerHTML = _t(opened ? "x" : "plus");
-  button.firstElementChild?.setAttribute("aria-hidden", "true");
-  if (!opened) button.append(document.createTextNode(label));
+function toolkitSetMenuTrigger(button, {icon, text, label, reserve}) {
+  const graphic = document.createElement("template");
+  graphic.innerHTML = _t(icon);
+  graphic.content.firstElementChild.setAttribute("aria-hidden", "true");
+  const caption = document.createElement("span");
+  caption.className = "toolkit-menu-trigger-caption";
+  const sizing = document.createElement("span");
+  sizing.setAttribute("aria-hidden", "true");
+  sizing.textContent = reserve;
+  const visible = document.createElement("span");
+  visible.textContent = text;
+  caption.append(sizing, visible);
+  button.removeAttribute("data-ui-icon");
+  button.replaceChildren(graphic.content, caption);
   button.setAttribute("aria-label", label);
   button.title = label;
+}
+
+function toolkitSetCreateMenuButton(button, opened) {
+  toolkitSetMenuTrigger(button, {
+    icon: opened ? "x" : "plus",
+    text: opened ? "Schließen" : "Neu erstellen",
+    label: opened ? "Erstellen-Menü schließen" : "Neu erstellen",
+    reserve: "Neu erstellen",
+  });
 }
 
 function installToolkitPolish() {

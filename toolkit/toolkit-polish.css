@@ -17,7 +17,7 @@
 :root[data-theme="dark"] body :is(input, select, textarea) {
   color-scheme: dark;
 }
-:root[data-theme="dark"] #slides-notes {
+:root[data-theme="dark"] #slides-workspace #slides-notes {
   background-color: var(--toolkit-control-bg);
   color: var(--toolkit-control-ink);
 }

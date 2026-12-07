@@ -19,6 +19,8 @@ def apply(header, bundle):
     menu_item = 'f.setAttribute("role","menuitem"),f.disabled=!!h.disabled'
     bundle = replace(bundle, menu_item,
         'f.setAttribute("role",typeof h.checked=="boolean"?"menuitemcheckbox":"menuitem"),typeof h.checked=="boolean"&&f.setAttribute("aria-checked",String(h.checked)),f.disabled=!!h.disabled')
+    bundle = replace(bundle, "      status.before(panel);",
+        "      status.closest('#toolkit-invoice-status').before(panel);")
     invoice = '<p id="invoice-feedback" role="status" aria-live="polite"></p>'
     header = replace(header, invoice, '<footer id="toolkit-invoice-status">' + invoice + '</footer>')
     styles = (ROOT / "toolkit-v039-status-bar.css").read_text(encoding="utf-8")

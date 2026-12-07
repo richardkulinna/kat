@@ -24,6 +24,8 @@ def apply(header, bundle):
         null, {icon: "message-square-plus", label: "Kommentieren", action: () => toolkitOpenComments("home", toolkitCommentCapture("home", main))}]});''')
     note = 'for(let n of t?.annotations??[]){let r=document.createElement("article"),i=document.createElement("button");'
     patch(note, note + 'r.dataset.toolkitCommentReferenceNote=n.id;')
+    reference_view = 'function xye(){let t=Ah()?hm:"";'
+    patch(reference_view, reference_view + 'document.dispatchEvent(new Event("kulinna:reference-view"));')
     column = 'input.value = item[key];\n          input.addEventListener("input", () => { item[key] = input.value; change(); });'
     patch(column, 'input.dataset.toolkitCommentInvoiceColumn = key;\n          ' + column)
     paid_line = 'const row = Po("li", "", "home-document");\n      const description = Po("span", "", "home-document-name");'

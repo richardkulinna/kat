@@ -148,7 +148,10 @@ def apply(header, bundle):
   if(fileResult===!1)return !1;
   if(fileResult!==toolkitRemoteFileReused)n(L,{focus:!1});
   return !0;
-}let T=async L=>O(L.workspace,await toolkitArchivedDocumentFile(L),L);''')
+}let T=async L=>{let file=await toolkitArchivedDocumentFile(L);
+  if(L.template&&L.workspace==="writer"&&typeof toolkitWriterTemplateFile==="function")file=await toolkitWriterTemplateFile(file);
+  return O(L.workspace,file,L);
+};''')
     patch('if(ne.id&&ne.path){let we=re.documents().find(U=>U.active)',
           'if(ne.id&&ne.path&&!toolkitOfflineArchiveFiles.has(_)){let we=re.documents().find(U=>U.active)')
     patch('await UY[area];\n  if (!file || await Ls[area].openFile(file, {recoveredDirty: true}) === false)',

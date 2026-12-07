@@ -34,12 +34,19 @@ function toolkitInstallExportHistory() {
   if (!trigger || !pane) return;
   const list = pane.querySelector("ul");
   const empty = pane.querySelector("p");
+  const search = document.getElementById("home-filter");
+  const appFilter = document.getElementById("home-format");
   const formatter = new Intl.DateTimeFormat("de-DE", {dateStyle: "medium", timeStyle: "short"});
   function render() {
     if (trigger.getAttribute("aria-selected") !== "true") return;
     const records = toolkitExportHistory();
-    empty.hidden = records.length > 0;
-    list.replaceChildren(...records.map(entry => {
+    const query = search?.value.trim().toLocaleLowerCase("de") ?? "";
+    const app = appFilter?.value;
+    const matches = records.filter(entry => (!app || entry.workspace === app) &&
+      entry.filename.toLocaleLowerCase("de").includes(query));
+    empty.hidden = matches.length > 0;
+    empty.textContent = records.length ? "Keine Exporte für diese Suche." : "Noch keine Dateien exportiert.";
+    list.replaceChildren(...matches.map(entry => {
       const row = Po("li", "", "home-document toolkit-documents-export-row");
       const info = Po("span");
       info.append(Po("strong", entry.filename), Po("small", [$k[entry.workspace]?.name || "Toolkit", formatter.format(entry.at)].join(" · ")));
@@ -57,6 +64,8 @@ function toolkitInstallExportHistory() {
     }));
   }
   new MutationObserver(render).observe(trigger, {attributes: true, attributeFilter: ["aria-selected"]});
+  search?.addEventListener("input", render);
+  appFilter?.addEventListener("change", render);
   document.addEventListener("kulinna:export-history", render);
   window.addEventListener("storage", event => { if (event.key === toolkitExportHistoryKey()) render(); });
 }

@@ -261,7 +261,7 @@ function installToolkitSpeech() {
 
   function syncDrawerTop() {
     if (!route) return;
-    drawer.style.setProperty("--toolkit-advanced-top", `${Math.max(0, route.workspace.getBoundingClientRect().top)}px`);
+    drawer.style.setProperty("--toolkit-advanced-top", `${Math.max(0, toolkitInterfaceRect(route.workspace).top)}px`);
   }
 
   function setTrigger(button, expanded) {
@@ -346,7 +346,7 @@ function installToolkitSpeech() {
       const target = [...options.children].find(child => child.dataset.toolkitAdvancedOption === focusPanel);
       const firstField = target?.querySelector("textarea:not([disabled]), input:not([disabled]), button:not([disabled])");
       (firstField?.getClientRects().length ? firstField : target?.querySelector("h3") ?? route.panel).focus({preventScroll: true});
-      if (target) drawerBody.scrollTop += target.getBoundingClientRect().top - drawerBody.getBoundingClientRect().top;
+      if (target) drawerBody.scrollTop += toolkitInterfaceRect(target).top - toolkitInterfaceRect(drawerBody).top;
     }
     return true;
   };

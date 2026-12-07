@@ -111,7 +111,7 @@
   88%, 100% { transform: translateY(calc(-1 * var(--preview-travel, 0px))); }
 }
 
-.toolkit-preview-media .toolkit-preview-sheet :is(strong,span) {
+.toolkit-preview-media .toolkit-preview-sheet :is(strong,span):not(.toolkit-preview-writer-link) {
   padding: 0;
   font: inherit;
   color: inherit;
@@ -119,24 +119,52 @@
 
 .toolkit-preview-media .toolkit-preview-sheet strong { font-weight: 700; }
 
+#template-inspection:has(> .toolkit-writer-template-paper),
+.saved-preview-content:has(> .toolkit-writer-template-paper) { container-type: inline-size; }
+
 .toolkit-writer-template-paper {
-  padding: 9% 9% 11%;
-  background: #fff;
-  color: #282b32;
-  font: 400 clamp(.58rem, 3.2cqi, .89rem)/1.44 Georgia, serif;
+  box-sizing: border-box;
+  width: 100%;
+  min-block-size: 100%;
+  background: var(--document-paper);
+  color: var(--document-color);
+  font-family: var(--document-font), sans-serif;
+  font-size: clamp(.52rem, var(--writer-preview-size), var(--document-size));
+  line-height: var(--document-leading);
+  overflow-wrap: anywhere;
 }
 
-.toolkit-preview-media .toolkit-writer-template-paper :is(h1,h2,h3,h4,h5,h6) {
+#template-inspection > .toolkit-writer-template-paper { min-block-size: min(45cqi, 25rem); }
+:is(#template-library, #overview-template-preview, .saved-template-preview) .toolkit-writer-template-paper :is(h2,h3,h4,h5,h6) {
   margin: .65em 0 .45em;
-  color: var(--template-paper-ink, #203d67);
-  font: 675 1.24em/1.18 Inter, sans-serif;
+  --studio-ink: var(--heading-color);
+  color: var(--heading-color);
+  font-family: var(--heading-font), sans-serif;
+  font-weight: 700;
+  line-height: 1.16;
 }
-
-.toolkit-preview-media .toolkit-writer-template-paper :is(p,ul,ol,table) { margin: 0 0 .7em; }
-.toolkit-preview-media .toolkit-writer-template-paper :is(img,svg) { max-inline-size: 100%; block-size: auto; }
-
-.toolkit-preview-media .toolkit-writer-template-paper td p,
-.toolkit-preview-media .toolkit-writer-template-paper th p { margin: 0; }
+:is(#template-library, #overview-template-preview, .saved-template-preview) .toolkit-writer-template-paper h2 { font-size: var(--title-size); letter-spacing: var(--title-spacing); }
+:is(#template-library, #overview-template-preview, .saved-template-preview) .toolkit-writer-template-paper h3 {
+  --studio-ink: var(--subtitle-color);
+  color: var(--subtitle-color);
+  font-family: var(--subtitle-font), sans-serif;
+  font-size: var(--subtitle-size);
+  font-weight: var(--subtitle-weight);
+  letter-spacing: var(--subtitle-spacing);
+}
+.toolkit-writer-template-paper :is(p,ul,ol,table) { margin: 0 0 var(--paragraph-gap); }
+.toolkit-writer-template-paper :is(img,svg) { max-inline-size: 100%; block-size: auto; }
+.toolkit-writer-template-paper :is(td,th) p { margin: 0; }
+.toolkit-writer-template-paper :is(a, .toolkit-preview-writer-link) {
+  color: var(--document-link);
+  text-decoration: underline;
+}
+.toolkit-preview-media .toolkit-writer-template-paper :is(strong,span):not(.toolkit-preview-writer-link) {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+}
+.toolkit-preview-media .toolkit-writer-template-paper strong { font-weight: 700; }
 
 .toolkit-preview-media table {
   width: 100%;
@@ -154,6 +182,21 @@
 
 .toolkit-preview-media th { background: var(--template-paper-tint, #e7edf4); }
 
+.toolkit-preview-media .toolkit-writer-template-paper table,
+.toolkit-writer-template-paper table {
+  width: 100%;
+  color: inherit;
+  background: var(--document-paper);
+  border-collapse: collapse;
+}
+.toolkit-preview-media .toolkit-writer-template-paper :is(td,th),
+.toolkit-writer-template-paper :is(td,th) {
+  padding: .3em .4em;
+  border: var(--document-stroke) solid var(--document-border);
+}
+.toolkit-preview-media .toolkit-writer-template-paper th,
+.toolkit-writer-template-paper th { background: var(--document-table-fill); }
+
 .toolkit-preview-grid {
   padding: .4rem;
   font: 450 clamp(.44rem, 2.45cqi, .72rem)/1.25 Inter, sans-serif;
@@ -165,6 +208,19 @@
   text-align: start;
   font-weight: 650;
 }
+
+.toolkit-preview-media .toolkit-preview-grid[data-template-sheet-colors],
+.toolkit-preview-media .toolkit-preview-grid[data-template-sheet-colors] table {
+  background: var(--cell-paper);
+  color: var(--cell-ink);
+  font-family: var(--cell-font);
+}
+.toolkit-preview-media .toolkit-preview-grid[data-template-sheet-colors] :is(th,td) { border-color: var(--cell-line); }
+.toolkit-preview-media .toolkit-preview-grid[data-template-sheet-colors] :is(th, tr:nth-child(2) td) {
+  color: var(--cell-headerInk);
+  background: var(--cell-header);
+}
+.toolkit-preview-media .toolkit-preview-grid[data-template-sheet-colors] caption { color: var(--cell-ink); }
 
 .toolkit-preview-code,
 .toolkit-preview-output {

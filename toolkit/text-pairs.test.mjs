@@ -6,7 +6,7 @@ import vm from "node:vm";
 const source = await readFile(new URL("./toolkit-v038-text-pairs.js", import.meta.url), "utf8");
 
 function fixture(stored = {}, legacy = false) {
-  return vm.runInNewContext(source + "\n;({action: toolkitTextPairAction, settings: toolkitTextPairSettings});", {
+  return vm.runInNewContext(source + "\n;({action: toolkitTextPairAction, settings: toolkitTextPairSettings, targets: toolkitTextPairTargets});", {
     localStorage: {getItem: key => JSON.stringify(stored[key.split(".").at(-1)] ?? null)},
     jf: {closeBrackets: legacy},
     or: {define: () => {}},
@@ -43,4 +43,34 @@ test("Typing a closing character skips only a tracked, enabled and unescaped one
   assert.equal(action("text", '"', '"abc\\\\', "", '"', paired)?.skip, true);
   assert.equal(action("text", '"', '"abc', "", '"'), null);
   assert.equal(action("text", '"', '"abc', "", ')', paired), null);
+});
+
+test("Straight quotes produce German marks from context with pairing off", () => {
+  const {action} = fixture({writer: ["smartDouble"], text: ["double"]});
+  assert.equal(action("writer", '"', "", "", "")?.insert, "„");
+  assert.equal(action("writer", '"', "Er sagte: ", "", "")?.insert, "„");
+  assert.equal(action("writer", '"', "Er sagte: „Hallo", "", "")?.insert, "“");
+  assert.equal(action("writer", '"', "Er sagte: „Hallo ", "", "")?.insert, "“");
+  assert.equal(action("writer", '"', "„Hallo“ ", "", "")?.insert, "„");
+  assert.equal(action("writer", '"', "„Hallo\n", "", "")?.insert, "„");
+  assert.equal(action("writer", '"', "abc\\", "", ""), null);
+  assert.equal(action("text", '"', "", "", "")?.pair.close, '"');
+});
+
+test("Smart quotes reuse quote pairing and can preserve straight syntax in formulas", () => {
+  const {action} = fixture({writer: ["smartDouble", "german"], data: ["smartDouble", "double"]});
+  const smart = action("writer", '"', "", "", "")?.pair;
+  assert.equal(smart?.open + smart?.close, "„“");
+  assert.equal(action("writer", '"', "„Hallo", "", "“", smart)?.skip, true);
+  assert.equal(action("writer", '"', "", "Text", "X")?.pair.open, "„");
+  assert.equal(action("data", '"', "=", "", "", null, false)?.pair.close, '"');
+  assert.equal(action("data", '"', "", "", "")?.pair.key, "double");
+});
+
+test("All-app changes target each app that offers the selected option", () => {
+  const {targets} = fixture();
+  assert.equal(targets("all", "smartDouble").length, 10);
+  assert.deepEqual([...targets("all", "angle")], ["writer", "text"]);
+  assert.deepEqual([...targets("text", "smartDouble")], ["text"]);
+  assert.deepEqual([...targets("slides", "angle")], []);
 });

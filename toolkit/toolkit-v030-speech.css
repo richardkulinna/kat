@@ -1,7 +1,9 @@
+:root[data-theme] body .toolkit-advanced-trigger[role="tab"] { flex: 0 0 auto }
+.toolkit-advanced-trigger > span { font-weight: 600 }
 .toolkit-advanced-trigger > svg { width: 14px; height: 14px }
 body {
-  --toolkit-advanced-width: clamp(272px, 28vw, 384px);
-  --toolkit-advanced-compact-height: min(48dvh, 360px);
+  --toolkit-advanced-width: clamp(272px, calc(var(--toolkit-interface-width, 100vw) * .28), 384px);
+  --toolkit-advanced-compact-height: min(calc(var(--toolkit-interface-height, 100dvh) * .48), 360px);
 }
 [data-toolkit-advanced-viewport] {
   max-inline-size: calc(100% - var(--toolkit-advanced-width));
@@ -94,7 +96,7 @@ body {
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 6px;
-  inline-size: min(350px, calc(100vw - 24px));
+  inline-size: min(350px, calc(var(--toolkit-interface-width, 100vw) - 24px));
   padding: 8px;
   border: 1px solid var(--studio-rule);
   border-radius: 12px;

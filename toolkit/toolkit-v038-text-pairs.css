@@ -16,3 +16,13 @@
   font-variant-ligatures: none;
   white-space: nowrap;
 }
+
+#toolkit-text-pairs-settings > select {
+  inline-size: min(100%, 16rem);
+}
+
+.toolkit-text-pair-settings-hint {
+  margin: .15rem 0 .4rem;
+  font-size: .85rem;
+  color: var(--studio-muted, inherit);
+}

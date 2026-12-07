@@ -206,9 +206,25 @@ let N=B&&I.preview?await I.preview(B):await toolkitTemplateImage(P,I);''')
     bundle = replace_one(bundle, ':P.standardNote||(B?"":', ':M==="invoice"?"":P.standardNote||(B?"":')
     bundle = replace_one(bundle, 'preview(a=null){return aje(i,o,Xr(a))},create(a=null){let s=Xr(a),l=[];',
         'preview(a=null){return aje(i,o,toolkitDataTemplateStandard(a))},create(a=null){let s=toolkitDataTemplateStandard(a),l=[];')
+    bundle = replace_one(bundle,
+        'function a(s){let l=Xr(s);return{paper:"A4",language:"de-DE",profile:"standard",...o,standard:l,...l&&{useDocumentStyle:!1,...l.writerMargins&&{margins:l.writerMargins}}}}return{id:t,title:e,description:n,preview(s=null){return yOe(i,a(s))}',
+        'function a(s){return toolkitWriterTemplatePresentation({paper:"A4",language:"de-DE",profile:"standard",...o},s)}return{id:t,title:e,description:n,preview(s=null){return yOe(i,a(s))}')
+    bundle = replace_one(bundle, 'function fet(t){let e=t.attrs??{};', 'function fet(t,templateStyles=false){let e=t.attrs??{};')
+    bundle = replace_one(bundle, 'if(a){let s=Oo(a);s.append(i),i=s}}return i}',
+        'const s=a?Oo(a):templateStyles?toolkitWriterPreviewMark(o):null;if(s)s.append(i),i=s}return i}')
+    bundle = replace_one(bundle, 'r.append(fet(i));return r}async function zGt(t,e){',
+        'r.append(fet(i,templateStyles));return r}async function zGt(t,e,templateStyles=false){')
+    bundle = replace_one(bundle, 'let n=await zV(t),r=eb(n.cells),i=[...n.cells.keys(),...n.media?.keys()??[]];',
+        '''let n=await zV(t),r=eb(n.cells),i=[...n.cells.keys(),...n.media?.keys()??[]];
+if(templateStyles){Mz(e,n.standard);e.dataset.templateSheetColors="";}''')
+    bundle = replace_one(bundle, 'case"writer":{let{content:i}=await SG(r);',
+        'case"writer":{if(templatePreview){const sheet=await toolkitWriterTemplatePage(r);if(!n.aborted)e.append(sheet);break;}let{content:i}=await SG(r);')
+    bundle = replace_one(bundle, 'let N=B&&I.preview?await I.preview(B):await toolkitTemplateImage(P,I);',
+        '''if(P==="writer"){const sheet=await toolkitWriterTemplatePage(await I.create(B));if(M===g)d.replaceChildren(sheet);return;}
+let N=B&&I.preview?await I.preview(B):await toolkitTemplateImage(P,I);''')
     start = bundle.index('PV={') + len('PV=')
     end = bundle.index(';var DV=', start)
     posters = json.loads(bundle[start:end])
-    retained = {name: image for name, image in posters.items() if name.split('/')[0] in ('writer', 'text')}
+    retained = {name: image for name, image in posters.items() if name.startswith('text/')}
     bundle = bundle[:start] + json.dumps(retained, separators=(',', ':')) + bundle[end:]
     return header, bundle

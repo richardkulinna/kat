@@ -156,10 +156,13 @@ body #home-workspace .home-content[hidden] { display: none; }
   padding: 0;
 }
 
-#home-workspace #home-create-toggle[aria-expanded="true"] {
-  min-inline-size: 2.25rem;
-  justify-content: center;
+.toolkit-menu-trigger-caption {
+  display: inline-grid;
+  place-items: center;
+  white-space: nowrap;
 }
+.toolkit-menu-trigger-caption > span { grid-area: 1 / 1; }
+.toolkit-menu-trigger-caption > [aria-hidden] { visibility: hidden; }
 #home-workspace #home-title {
   display: flex;
   align-items: center;

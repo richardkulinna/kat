@@ -1,4 +1,4 @@
-"""Install per-workspace typing pairs in Code, Write and native text fields."""
+"""Install typing pairs and their central settings in Toolkit."""
 
 from pathlib import Path
 
@@ -13,6 +13,17 @@ def replace(source, old, new):
 
 
 def apply(header, bundle):
+    edit_tab = '<section id="toolkit-pref-panel-edit" role="tabpanel" aria-labelledby="toolkit-pref-tab-edit" hidden>'
+    header = replace(header, edit_tab, edit_tab + '''
+      <fieldset id="toolkit-text-pairs-settings">
+        <legend>Automatische Zeichenpaare</legend>
+        <label for="toolkit-text-pair-settings-scope">Geltungsbereich</label>
+        <select id="toolkit-text-pair-settings-scope">
+          <option value="all">Alle Apps</option>
+        </select>
+        <p class="toolkit-text-pair-settings-hint">Änderungen in diesem Abschnitt gelten sofort.</p>
+        <div id="toolkit-text-pair-settings-options"></div>
+      </fieldset>''')
     styles = (ROOT / 'toolkit-v038-text-pairs.css').read_text(encoding='utf-8')
     header = replace(header, '</head>', '<style>\n' + styles + '\n</style>\n</head>')
     helpers = (ROOT / 'toolkit-v038-text-pairs.js').read_text(encoding='utf-8')

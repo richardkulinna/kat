@@ -70,6 +70,7 @@
   height: 1em;
   flex: 0 0 auto;
 }
+#home-workspace #home-publish-zip svg { inline-size: 1rem; block-size: 1rem; }
 #home-workspace .toolkit-documents-folder-actions select {
   min-block-size: var(--toolkit-control-size);
   border: 1px solid var(--studio-rule);
@@ -116,6 +117,29 @@
 }
 #home-workspace .toolkit-home-workspace-heading { justify-content: flex-start; }
 .toolkit-documents-explorer-actions { display: flex; align-items: center; gap: .3rem; margin-inline-start: auto; }
+#home-workspace #home-documents-view-cycle {
+  inline-size: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  padding-inline: .5rem;
+  white-space: nowrap;
+}
+.toolkit-documents-level-path {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  padding-block-end: .3rem;
+  margin-block-end: .25rem;
+  border-block-end: 1px solid var(--studio-rule);
+}
+.toolkit-documents-level-path[hidden] { display: none; }
+.toolkit-documents-level-path > span, .toolkit-documents-mode-parent { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.toolkit-documents-level-path > span { min-inline-size: 0; color: var(--studio-muted); font-size: .82rem; }
+.toolkit-documents-mode-parent { display: block; color: var(--studio-muted); font-size: .72rem; }
+.toolkit-documents-view-group { margin: .45rem .35rem .2rem; color: var(--studio-muted); font-size: .78rem; font-weight: 600; }
+.toolkit-documents-view-group:first-child { margin-block-start: .1rem; }
 #home-workspace #home-settings-open[hidden] { display: none; }
 .toolkit-documents-tree-empty { margin: .15rem 0 .45rem; color: var(--studio-muted); font-size: .85rem; }
 .toolkit-documents-tree-row {
@@ -190,7 +214,6 @@
 }
 #home-workspace .toolkit-documents-folder-list .toolkit-documents-control-label { overflow: hidden; text-overflow: ellipsis; }
 #home-workspace [role="tab"]#toolkit-export-history { white-space: nowrap; }
-#home-workspace .home-library:has(#toolkit-export-history[aria-selected="true"]) > .home-list-filter { display: none; }
 #home-workspace .toolkit-documents-export-row { display: flex; gap: .5rem; justify-content: space-between; align-items: center; }
 #home-workspace .toolkit-documents-export-row > span { display: grid; min-inline-size: 0; gap: .2rem; overflow-wrap: anywhere; }
 #home-workspace .toolkit-documents-export-row small { color: var(--studio-muted); }

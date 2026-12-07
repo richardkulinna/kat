@@ -1,0 +1,44 @@
+::highlight(toolkit-spell) {
+  text-decoration: underline wavy #c32857;
+  text-decoration-skip-ink: none;
+}
+
+.toolkit-spell-overlay {
+  position: fixed !important;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  background: transparent;
+  color: transparent;
+}
+
+.toolkit-spell-overlay > div {
+  position: absolute;
+  box-sizing: border-box;
+  color: transparent;
+  margin: 0;
+}
+
+.toolkit-spell-overlay span {
+  text-decoration: underline wavy #c32857;
+  text-decoration-skip-ink: none;
+  text-underline-offset: .12em;
+}
+
+:root[data-theme="dark"] ::highlight(toolkit-spell),
+:root[data-theme="dark"] .toolkit-spell-overlay span {
+  text-decoration-color: #ff6588;
+}
+
+#toolkit-pref-spell-licenses {
+  margin-block-start: .5rem;
+}
+
+#toolkit-pref-spell-licenses a {
+  text-underline-offset: .15em;
+}

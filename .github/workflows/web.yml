@@ -13,7 +13,11 @@ jobs:
         with:
           node-version: 24
       - name: Build the Toolkit bundle for integration tests
-        run: python3 toolkit/build-toolkit.py
+        run: |
+          curl --fail --silent --show-error --location --retry 2 --max-time 60 \
+            https://tools.kulinna.art/toolkit/updates/v0.21.1/kulinna-toolkit.html \
+            --output toolkit/published.html
+          python3 toolkit/build-toolkit.py
         env:
           KULINNA_BUILD_CHECK: 1
       - run: node --test

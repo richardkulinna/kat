@@ -127,56 +127,106 @@ function installToolkitRibbonSizing() {
       const stack = panels[0]?.parentElement;
       if (!stack || !panels.every(panel => panel.parentElement === stack)) return;
       for (const panel of panels) panel.dataset.toolkitRibbonPanel = "";
-      return {workspace, stack, panels};
+      return {workspace, stack, panels, size:undefined, needsMeasurement:true};
     }).filter(Boolean);
   let frame;
-  const sizes = new WeakMap();
+  const owners = new WeakMap();
+  for (const group of groups) {
+    owners.set(group.stack, group);
+    for (const panel of group.panels) owners.set(panel, group);
+  }
   function measure() {
+    frame = undefined;
     const scale = toolkitInterfaceScale();
-    for (const {workspace, stack, panels} of groups) {
+    const viewportWidth = window.innerWidth;
+    for (const group of groups) {
+      const {workspace, stack, panels} = group;
+      if (workspace.hidden) continue;
       const visible = panels.find(panel => !panel.hidden && !panel.inert);
       const width = stack.clientWidth || visible?.clientWidth;
-      if (workspace.hidden || !width || !visible) continue;
-      const previous = sizes.get(stack);
-      if (previous?.width !== width) stack.style.removeProperty("--toolkit-ribbon-height");
-      const probes = panels.map(panel => {
-        const probe = panel.cloneNode(true);
-        probe.removeAttribute("data-toolkit-ribbon-panel");
-        probe.hidden = false;
-        probe.inert = false;
-        probe.setAttribute("aria-hidden", "true");
-        probe.classList.add("toolkit-ribbon-probe");
-        probe.style.width = width + "px";
-        return probe;
-      });
-      stack.append(...probes);
-      const preferred = Math.ceil(Math.max(visible.getBoundingClientRect().height,
-        ...probes.map(probe => probe.getBoundingClientRect().height)) / scale);
-      for (const probe of probes) probe.remove();
+      if (!width || !visible) continue;
+      const previous = group.size;
+      const dimensionsChanged = previous?.width !== width || previous?.scale !== scale || previous?.viewportWidth !== viewportWidth;
+      const contentChanged = group.needsMeasurement;
+      group.needsMeasurement = false;
       const limit = Math.max(70, Math.floor(workspace.clientHeight * .35));
+      if (!dimensionsChanged && !contentChanged && previous.limit === limit) continue;
+      let preferred = previous?.preferred;
+      if (dimensionsChanged || contentChanged) {
+        if (dimensionsChanged) stack.style.removeProperty("--toolkit-ribbon-height");
+        const probes = panels.map(panel => {
+          const probe = panel.cloneNode(true);
+          probe.removeAttribute("data-toolkit-ribbon-panel");
+          probe.hidden = false;
+          probe.inert = false;
+          probe.setAttribute("aria-hidden", "true");
+          probe.classList.add("toolkit-ribbon-probe");
+          probe.style.width = width + "px";
+          return probe;
+        });
+        stack.append(...probes);
+        preferred = Math.ceil(Math.max(visible.getBoundingClientRect().height,
+          ...probes.map(probe => probe.getBoundingClientRect().height)) / scale);
+        for (const probe of probes) probe.remove();
+      }
       const height = Math.min(preferred, limit);
-      stack.style.setProperty("--toolkit-ribbon-limit", limit + "px");
-      if (height && (previous?.width !== width || previous?.height !== height)) {
-        sizes.set(stack, {width, height});
+      if (previous?.limit !== limit) stack.style.setProperty("--toolkit-ribbon-limit", limit + "px");
+      if (height && (dimensionsChanged || previous?.height !== height)) {
         stack.style.setProperty("--toolkit-ribbon-height", height + "px");
       }
+      group.size = {width, scale, viewportWidth, preferred, limit, height};
     }
   }
   function schedule() {
-    cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(measure);
+    frame ??= requestAnimationFrame(measure);
   }
-  const observer = new ResizeObserver(entries => {
-    if (entries.some(({target}) => target.getBoundingClientRect().height / toolkitInterfaceScale() >
-      (sizes.get(target.parentElement)?.height ?? 0) + 1)) schedule();
+  const resize = new ResizeObserver(entries => {
+    const scale = toolkitInterfaceScale();
+    for (const {target} of entries) {
+      const group = owners.get(target);
+      if (group.workspace.hidden || target.hidden || target.inert) continue;
+      const previous = group.size;
+      if (target === group.stack) {
+        if (previous?.width !== target.clientWidth) schedule();
+      } else if (target.getBoundingClientRect().height / scale > (previous?.height ?? 0) + 1) {
+        group.needsMeasurement = true;
+        schedule();
+      }
+    }
   });
-  for (const {panels} of groups) for (const panel of panels) observer.observe(panel);
+  const content = new MutationObserver(records => {
+    for (const record of records) {
+      const element = record.target instanceof Element ? record.target : record.target.parentElement;
+      const panel = element?.closest("[data-toolkit-ribbon-panel]");
+      if (!panel) continue;
+      // Selecting a tab only changes the visibility of the panel itself.
+      if (record.type === "attributes" && (element.getAttribute(record.attributeName) === record.oldValue ||
+        element === panel && (record.attributeName === "hidden" || record.attributeName === "inert"))) continue;
+      const group = owners.get(panel);
+      if (!group || group.needsMeasurement) continue;
+      group.needsMeasurement = true;
+      if (!group.workspace.hidden) schedule();
+    }
+  });
+  for (const {stack, panels} of groups) {
+    resize.observe(stack);
+    for (const panel of panels) {
+      resize.observe(panel);
+      content.observe(panel, {subtree:true, childList:true, characterData:true, attributes:true,
+        attributeOldValue:true, attributeFilter:["class", "hidden", "inert"]});
+    }
+  }
+  function invalidateAll() {
+    for (const group of groups) group.needsMeasurement = true;
+    schedule();
+  }
   window.addEventListener("resize", schedule, {passive: true});
   document.addEventListener("kulinna:workspace-changed", schedule);
-  document.addEventListener("kulinna:theme", schedule);
+  document.addEventListener("kulinna:theme", invalidateAll);
   document.addEventListener("click", event => {
     if (event.target.closest?.(".writer-sections, .slides-ribbon-tabs, .app-ribbon-tabs")) schedule();
   });
-  document.fonts?.ready.then(schedule);
+  document.fonts?.ready.then(invalidateAll);
+  document.fonts?.addEventListener("loadingdone", invalidateAll);
   schedule();
 }

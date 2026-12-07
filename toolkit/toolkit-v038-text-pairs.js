@@ -245,7 +245,7 @@ function toolkitTextPairNativeField(target, area) {
       target.disabled || target.readOnly || target.closest("#toolkit-preferences")) return null;
   const selector = toolkitTextPairNativeSelectors[area];
   if (!selector) return null;
-  return target.matches(selector) || target instanceof HTMLTextAreaElement && target.closest(".toolkit-comments-panel") ?
+  return target.matches(selector) || target instanceof HTMLTextAreaElement && target.closest(".toolkit-comments-panel, .toolkit-comment-card") ?
     target : null;
 }
 

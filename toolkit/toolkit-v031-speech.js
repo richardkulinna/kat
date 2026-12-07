@@ -334,6 +334,7 @@ function installToolkitSpeech() {
       panel.append(options, speech);
       panel.hidden = false;
       drawer.hidden = false;
+      drawerBody.scrollTop = 0;
       workspace.setAttribute("data-toolkit-advanced-viewport", "");
       drawerLayout.observe(workspace);
       syncDrawerTop();
@@ -345,6 +346,7 @@ function installToolkitSpeech() {
       const target = [...options.children].find(child => child.dataset.toolkitAdvancedOption === focusPanel);
       const firstField = target?.querySelector("textarea:not([disabled]), input:not([disabled]), button:not([disabled])");
       (firstField?.getClientRects().length ? firstField : target?.querySelector("h3") ?? route.panel).focus({preventScroll: true});
+      if (target) drawerBody.scrollTop += target.getBoundingClientRect().top - drawerBody.getBoundingClientRect().top;
     }
     return true;
   };

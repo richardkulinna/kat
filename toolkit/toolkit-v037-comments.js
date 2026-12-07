@@ -810,8 +810,10 @@ function toolkitInstallComments() {
       if (current.used || scope.key !== toolkitCommentScope(area, event.target)?.key) return;
       const focus = event.target.closest("button, textarea, input, [tabindex]") ?? document.activeElement;
       const rect = focus?.getBoundingClientRect();
-      const copy = anchor.quote && {label: "Kopieren", icon: "copy", action: async () => {
-        try { await navigator.clipboard.writeText(anchor.quote); }
+      const copyText = presentSelection ? presentSelection.field.value.slice(presentSelection.start, presentSelection.end)
+        : toolkitSpeechSelection(event.target)?.text || anchor.quote;
+      const copy = copyText && {label: "Kopieren", icon: "copy", action: async () => {
+        try { await navigator.clipboard.writeText(copyText); }
         catch { document.execCommand("copy"); }
       }};
       sd({x: event.clientX || rect?.left || 0, y: event.clientY || rect?.bottom || 0, anchor: focus,

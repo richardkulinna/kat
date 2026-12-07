@@ -245,7 +245,7 @@ function toolkitTextPairNativeField(target, area) {
       target.disabled || target.readOnly || target.closest("#toolkit-preferences")) return null;
   const selector = toolkitTextPairNativeSelectors[area];
   if (!selector) return null;
-  return target.matches(selector) || target instanceof HTMLTextAreaElement && target.closest(".toolkit-comments-panel") ?
+  return target.matches(selector) || target instanceof HTMLTextAreaElement && target.closest(".toolkit-comments-panel, .toolkit-comment-card") ?
     target : null;
 }
 
@@ -376,7 +376,9 @@ function toolkitTextPairMount(scope, container) {
       }
       toolkitTextPairRefreshControls();
     });
-    label.append(toggle, Po("span", pair.title), Po("code", pair.sample ?? pair.open + " " + pair.close));
+    const example = Po("code", pair.sample ?? pair.open + " " + pair.close);
+    example.setAttribute("aria-hidden", "true");
+    label.append(toggle, example, Po("span", pair.title));
     grid.append(label);
   }
   container.replaceChildren(grid);

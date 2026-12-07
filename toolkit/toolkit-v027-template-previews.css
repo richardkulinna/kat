@@ -119,8 +119,23 @@
 
 .toolkit-preview-media .toolkit-preview-sheet strong { font-weight: 700; }
 
-#template-inspection:has(> .toolkit-writer-template-paper),
-.saved-preview-content:has(> .toolkit-writer-template-paper) { container-type: inline-size; }
+#template-inspection:has(> :is(.toolkit-writer-template-paper, .toolkit-preview-writer-pages)),
+.saved-preview-content:has(> :is(.toolkit-writer-template-paper, .toolkit-preview-writer-pages)) { container-type: inline-size; }
+
+.toolkit-preview-writer-pages,
+.toolkit-preview-pdf-pages {
+  display: grid;
+  align-content: start;
+  gap: .35rem;
+  background: var(--studio-rule);
+}
+
+.toolkit-preview-pdf-pages > img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: auto;
+}
 
 .toolkit-writer-template-paper {
   box-sizing: border-box;

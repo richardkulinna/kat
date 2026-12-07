@@ -80,12 +80,124 @@
   outline: 2px solid var(--studio-action, currentColor) !important;
   outline-offset: -2px;
 }
-::highlight(toolkit-comment-text) {
-  color: var(--studio-ink);
-  background: color-mix(in srgb, #ff3d8e 30%, var(--studio-sheet));
-}
 .toolkit-comments-document {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+:root {
+  --comment-yellow: #ffcf46;
+  --comment-mint: #35cfa2;
+  --comment-cyan: #3bcde5;
+  --comment-rose: #ee70a3;
+  --comment-lime: #b6ce43;
+  --comment-blue: #659eec;
+  --comment-violet: #a38af0;
+  --comment-coral: #f3836b;
+  --comment-wash: 32%;
+}
+
+html[data-theme="dark"] { --comment-wash: 37%; }
+::highlight(toolkit-comment-live-yellow) { background-color: color-mix(in srgb, var(--comment-yellow) var(--comment-wash), transparent); }
+::highlight(toolkit-comment-live-mint) { background-color: color-mix(in srgb, var(--comment-mint) var(--comment-wash), transparent); }
+::highlight(toolkit-comment-live-cyan) { background-color: color-mix(in srgb, var(--comment-cyan) var(--comment-wash), transparent); }
+::highlight(toolkit-comment-live-rose) { background-color: color-mix(in srgb, var(--comment-rose) var(--comment-wash), transparent); }
+::highlight(toolkit-comment-live-lime) { background-color: color-mix(in srgb, var(--comment-lime) var(--comment-wash), transparent); }
+::highlight(toolkit-comment-live-blue) { background-color: color-mix(in srgb, var(--comment-blue) var(--comment-wash), transparent); }
+::highlight(toolkit-comment-live-violet) { background-color: color-mix(in srgb, var(--comment-violet) var(--comment-wash), transparent); }
+::highlight(toolkit-comment-live-coral) { background-color: color-mix(in srgb, var(--comment-coral) var(--comment-wash), transparent); }
+.toolkit-comment-item { border-inline-start: 3px solid var(--comment-marker, var(--comment-yellow)); }
+.toolkit-comment-compose { grid-template-columns: minmax(0, 1fr); }
+.toolkit-comment-color {
+  max-inline-size: 100%;
+  min-block-size: 32px;
+  color: var(--studio-ink);
+  background: var(--studio-sheet);
+  border: 1px solid var(--studio-rule);
+  border-radius: 6px;
+  padding-inline: 5px;
+  font: inherit;
+  font-size: .75rem;
+}
+.toolkit-comment-inline {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+}
+.toolkit-comment-mirror {
+  position: absolute;
+  left: -10000px;
+  top: 0;
+  border: 0;
+  box-sizing: border-box;
+  visibility: hidden;
+}
+.toolkit-comment-object, .toolkit-comment-range, .toolkit-comment-bubble, .toolkit-comment-card {
+  position: absolute;
+  box-sizing: border-box;
+}
+.toolkit-comment-object {
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 2px var(--comment-marker);
+}
+.toolkit-comment-range {
+  border-radius: 2px;
+  background-color: color-mix(in srgb, var(--comment-marker) var(--comment-wash), transparent);
+}
+.toolkit-comment-inline .toolkit-comment-bubble {
+  inline-size: 25px;
+  block-size: 25px;
+  min-inline-size: 25px;
+  min-block-size: 25px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: #0f1728;
+  background: var(--comment-marker);
+  border: 1px solid color-mix(in srgb, var(--comment-marker) 65%, #0f1728);
+  border-radius: 50%;
+  box-shadow: 0 1px 5px #0f17283b;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.toolkit-comment-inline .toolkit-comment-bubble svg { inline-size: 14px; block-size: 14px; }
+.toolkit-comment-bubble:focus-visible, .toolkit-comment-card button:focus-visible, .toolkit-comment-color:focus-visible {
+  outline: 2px solid var(--studio-ink);
+  outline-offset: 2px;
+}
+.toolkit-comment-card {
+  display: grid;
+  gap: 7px;
+  inline-size: min(270px, calc(var(--toolkit-interface-width, 100vw) - 16px));
+  max-block-size: min(45vh, 18rem);
+  overflow: auto;
+  padding: 9px;
+  border: 1px solid var(--studio-rule);
+  border-inline-start: 3px solid var(--comment-marker);
+  border-radius: 9px;
+  background: var(--studio-sheet);
+  color: var(--studio-ink);
+  box-shadow: 0 6px 22px #0f17283b;
+  pointer-events: auto;
+  font-size: .82rem;
+}
+.toolkit-comment-card[hidden] { display: none; }
+.toolkit-comment-card :is(p,strong) { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.toolkit-comment-card textarea {
+  min-inline-size: 0;
+  inline-size: 100%;
+  resize: vertical;
+  color: var(--studio-ink);
+  background: var(--studio-sheet);
+  border: 1px solid var(--studio-rule);
+  border-radius: 5px;
+  padding: 5px;
+}
+.toolkit-comment-card button { min-block-size: 32px; min-inline-size: 32px; }
+.toolkit-comment-card button svg { inline-size: 15px; block-size: 15px; }
+@media (forced-colors: active) {
+  .toolkit-comment-bubble, .toolkit-comment-card { border: 1px solid ButtonText; }
+  .toolkit-comment-object, .toolkit-comment-range { outline: 2px solid Highlight; box-shadow: none; }
 }

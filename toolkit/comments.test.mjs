@@ -1,0 +1,68 @@
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+import {test} from "node:test";
+import vm from "node:vm";
+
+const scripts = await Promise.all(["toolkit-v040-comment-inline.js", "toolkit-v037-comments.js"]
+  .map(name => readFile(new URL(name, import.meta.url), "utf8")));
+const styles = await readFile(new URL("./toolkit-v037-comments.css", import.meta.url), "utf8");
+const {color, match, target, invoiceRow, clip} = vm.runInNewContext(scripts.join("\n") + `
+  ;({color: toolkitCommentColor, match: toolkitCommentMatchText, target: toolkitCommentTextTarget,
+    invoiceRow: toolkitCommentInvoiceRow, clip: toolkitCommentBoxIntersection});`, {queueMicrotask: () => {}});
+
+test("Legacy comments derive color from the underlying app, including in Documents", () => {
+  const colors = {home: "mint", writer: "yellow", slides: "cyan", data: "rose", design: "lime",
+    motion: "blue", pdf: "cyan", text: "yellow", references: "lime", invoice: "blue"};
+  for (const [area, expected] of Object.entries(colors)) assert.equal(color({area}, undefined), expected);
+  assert.equal(color({area: "home", workspace: "writer"}, "auto"), "yellow");
+  assert.equal(color({area: "writer"}, "violet"), "violet");
+  assert.equal(color({area: "writer"}, "<invalid>"), "yellow");
+  assert.equal(color({area: "constructor"}, "auto"), "yellow");
+});
+
+test("Changed or ambiguous text anchors do not move silently", () => {
+  const before = "Ein erstes Ereignis. Ein zweites Ereignis mit Marker.";
+  const start = before.lastIndexOf("Ereignis");
+  const anchor = target(before, start, start + "Ereignis".length);
+  assert.ok(anchor.repeated);
+  assert.equal(match("Vorspann. " + before, anchor), "Vorspann. ".length + start);
+  assert.equal(match("t Ereignis 0 oder x Ereignis 1", anchor), -1);
+  assert.equal(match(before.replaceAll("Ereignis", "anderes Thema"), anchor), -1);
+  const unique = target("Quelle auswählen", 0, "Quelle".length);
+  assert.equal(match("Neue Quelle prüfen", unique), 5);
+});
+
+test("Reused invoice descriptions require an unambiguous original line fingerprint", () => {
+  const line = fee => ({querySelector(selector) {
+    const values = {description: "Textsatz", quantity: "1", unit: "Std.", price: fee};
+    return {value: values[selector.match(/="([^"]+)"/u)[1]]};
+  }});
+  const first = line("25,00"), second = line("50,00");
+  const anchor = {description:"Textsatz", fingerprint: JSON.stringify(["Textsatz", "1", "Std.", "50,00"])};
+  assert.equal(invoiceRow([first, second], anchor), second);
+  assert.equal(invoiceRow([first, second], {description: "Textsatz"}), null);
+});
+
+test("Only the visible portion of a selected region can be used as a hover trigger", () => {
+  const a = {left:20, top:10, right:50, bottom:40};
+  const b = {left:0, top:25, right:40, bottom:60};
+  assert.deepEqual({...clip(a,b)}, {left:20, top:25, right:40, bottom:40});
+  assert.equal(clip(a,{...b,right:19}), null);
+});
+
+test("Highlight fills retain readable ink in the light and dark brand palettes", () => {
+  const rgb = hex => hex.match(/../gu).map(component => parseInt(component,16) / 255);
+  const luminance = channels => channels.map(channel => channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4)
+    .reduce((sum, channel, index) => sum + channel * [.2126,.7152,.0722][index], 0);
+  const paints = [...styles.matchAll(/--comment-\w+: #([a-f\d]{6});/giu)];
+  const [light, dark] = [...styles.matchAll(/--comment-wash: (\d+)%/gu)].map(match => Number(match[1]) / 100);
+  assert.equal(paints.length, 8);
+  for (const [,hex] of paints) {
+    for (const [ink,sheet,alpha] of [["0f1728","f8fafb",light],["f8fafb","0f1728",dark]]) {
+      const base = rgb(sheet);
+      const fill = rgb(hex).map((channel,index) => alpha * channel + (1 - alpha) * base[index]);
+      const values = [luminance(rgb(ink)), luminance(fill)].sort((a,b) => b - a);
+      assert.ok((values[0] + .05) / (values[1] + .05) >= 4.5, hex + "/" + sheet);
+    }
+  }
+});

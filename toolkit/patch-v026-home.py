@@ -36,10 +36,16 @@ def apply(header, bundle):
       <button type="button" class="toolkit-icon-only" aria-label="Datenschutz schließen" data-home-info-close data-ui-icon="x" autofocus></button>
     </header>
     <div class="toolkit-home-info-content" tabindex="0">
-      <h3>Dokumente und Rechnungen</h3>
-      <p>Das Toolkit speichert deine Dokumente, Rechnungsdaten, Entwürfe und Einstellungen im lokalen Browser- oder App-Profil. Als Datei gespeicherte Dokumente liegen am gewählten Speicherort. Du kannst Ablage und Rechnungsarchiv über die App sichern.</p>
-      <h3>Online-Funktionen</h3>
-      <p>Beim Aufruf der Web-App und bei Update-Abfragen verarbeitet das Hosting technische Verbindungsdaten. Bei Online-Suchen in der Medien- und Quellenbibliothek gehen die Suchangaben an den jeweiligen Dienst. Den automatischen Quellenabgleich für Bilder kannst du in den Einstellungen steuern.</p>
+      <h3>Dokumente und lokale Daten</h3>
+      <p>Dokumente, Rechnungsdaten, Kommentare, Einstellungen und der Exportverlauf bleiben im lokalen Browser- oder App-Profil. Exportierte Dateien liegen am gewählten Speicherort. Documents verwaltet außerdem die Ordnerzuordnung und verfügbare lokale Dateiverweise.</p>
+      <p>Autosave sichert Änderungen im Profil. In den Einstellungen kannst du den Versionsverlauf und seine Aufbewahrung festlegen. Gelöschte Einträge lassen sich im Papierkorb wiederherstellen oder endgültig löschen.</p>
+      <h3>Rechtschreibprüfung und Vorlesen</h3>
+      <p>Die eingebaute Rechtschreibprüfung, Spracherkennung und Korrekturvorschläge arbeiten mit lokalen Wörterbüchern. Auch Vorlesen und der MP3-Export werden im Toolkit erzeugt. Dabei werden keine Dokumenttexte an einen Server übertragen.</p>
+      <h3>Quellenfinder und Mediendienste</h3>
+      <p>Bei einer Online-Suche erhält der jeweilige Dienst die Suchangaben, etwa DOI, ISBN oder Titel. Zu diesen Diensten gehören je nach Suche Crossref, DataCite, Open Library und Wikimedia Commons. Beim Bildabgleich erhält Wikimedia Commons die SHA-1-Prüfsumme der Bilddatei. Den automatischen Quellenabgleich für Bilder steuerst du in den Einstellungen.</p>
+      <p>Wenn die KI-Suche mit einem hinterlegten Schlüssel läuft, gehen bibliografische Angaben und verfügbare kurze PDF-Ausschnitte direkt an OpenAI. Die Übermittlung von Notizen zur geöffneten Quelle lässt sich in den Optionen des Quellenfinders steuern. Die Suche lädt keine vollständigen Dateien zu OpenAI hoch. Mit „API-Schlüssel speichern“ bleibt der Schlüssel im Toolkit-Profil, sonst nur für die Sitzung. Du kannst ihn in den Optionen des Quellenfinders entfernen. <a href="https://openai.com/policies/privacy-policy/" target="_blank" rel="noopener">Datenschutzerklärung von OpenAI</a></p>
+      <h3>Website, Updates und Lizenz</h3>
+      <p>Beim Aufruf der Web-App und bei Update-Abfragen verarbeitet das Hosting technische Verbindungsdaten. Wenn du angemeldet bist, kann der Lizenzdienst deine Sitzung oder dein Zugriffstoken zur Prüfung des Kontos und der Lizenz verwenden.</p>
       <h3>Kontakt und weitere Informationen</h3>
       <p>Für Fragen zum Datenschutz erreichst du kulinna.art unter <a href="mailto:richard@kulinna.art">richard@kulinna.art</a>. Die <a href="https://kulinna.art/datenschutz/" target="_blank" rel="noopener">Datenschutzerklärung von kulinna.art</a> erklärt den verantwortlichen Anbieter, die technische Bereitstellung und deine Rechte.</p>
     </div>
@@ -66,7 +72,18 @@ def apply(header, bundle):
         <li><a href="https://prosemirror.net/" target="_blank" rel="noopener">ProseMirror</a> für Rich-Text-Bearbeitung</li>
         <li><a href="https://mozilla.github.io/pdf.js/" target="_blank" rel="noopener">PDF.js</a> und <a href="https://pdf-lib.js.org/" target="_blank" rel="noopener">pdf-lib</a> für PDF-Ansicht und Ausgabe</li>
       </ul>
-      <p>Weitere Lizenzhinweise stehen in der Toolkit-Datei.</p>
+      <h3>Rechtschreibprüfung</h3>
+      <ul>
+        <li><a href="https://github.com/wooorm/nspell" target="_blank" rel="noopener">nspell</a> für Wörterbuchabgleich und Korrekturvorschläge</li>
+        <li><a href="https://www.j3e.de/ispell/igerman98/" target="_blank" rel="noopener">igerman98</a> für Deutsch · GPL 2 oder 3</li>
+        <li><a href="https://wordlist.aspell.net/dicts/" target="_blank" rel="noopener">SCOWL</a> für US-Englisch · MIT und BSD</li>
+      </ul>
+      <h3>Audio</h3>
+      <ul>
+        <li><a href="https://github.com/jpwhiting/svox-pico" target="_blank" rel="noopener">SVOX Pico</a> für die lokale Sprachausgabe</li>
+        <li><a href="https://lame.sourceforge.io/" target="_blank" rel="noopener">LAME</a> und <a href="https://github.com/shijinyu/lamejs" target="_blank" rel="noopener">LAME JS</a> für den MP3-Export</li>
+      </ul>
+      <p>Wörterbuchlizenzen findest du unter Einstellungen → Bearbeiten. Die Lizenztexte für die Audio-Komponenten findest du unter Erweitert → Vorlesen.</p>
       </div>
     </div>
   </section>

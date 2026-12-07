@@ -17,7 +17,7 @@ def replace(source, old, new):
 
 
 def pack(path):
-    return base64.b64encode(gzip.compress(path.read_bytes(), compresslevel=9, mtime=0)).decode("ascii")
+    return base64.b64encode(gzip.compress(path.read_text(encoding="utf-8").encode("utf-8"), compresslevel=9, mtime=0)).decode("ascii")
 
 
 def apply(header, bundle):
@@ -33,7 +33,7 @@ def apply(header, bundle):
       </label>
       <label for="toolkit-pref-spell-language">Prüfsprache</label>
       <select id="toolkit-pref-spell-language" name="spellLanguage">
-        <option value="document">Deutsch · in Write die Dokumentsprache</option>
+        <option value="document">Automatisch · Deutsch und Englisch</option>
         <option value="de-DE">Deutsch</option>
         <option value="en-US">Englisch (USA)</option>
       </select>
@@ -52,7 +52,8 @@ def apply(header, bundle):
     worker = "/*\n" + licenses.replace("*/", "* /") + "\n*/\n" + worker
     payload = (f"const toolkitSpellPack = {json.dumps(dictionary, separators=(',', ':'))};\n"
                f"const toolkitSpellWorkerSource = {json.dumps(worker).replace('<', chr(92) + 'u003c')};\n")
-    code = (ROOT / 'toolkit-v039-spelling.js').read_text(encoding="utf-8")
+    code = "\n".join((ROOT / filename).read_text(encoding="utf-8") for filename in
+                     ("toolkit-v039-spelling.js", "toolkit-v040-spelling-menu.js"))
     marker = 'function wct({goHome:t,view,restore})'
     bundle = replace(bundle, marker, payload + code + '\n' + marker)
     bundle = replace(bundle, 'clipboardButtons:false,uiZoom:"100"',
@@ -65,4 +66,10 @@ def apply(header, bundle):
                      'w.name=m.name,w.setAttribute("aria-label",m.label),toolkitSpellMarkFormField(w,m.name,m.label),w.value=m.value')
     bundle = replace(bundle, 'Dt.updateListener.of(VZt)]})}',
                      'Dt.updateListener.of(VZt),Dt.updateListener.of(update=>{if(update.docChanged||update.viewportChanged)toolkitSpellSchedule()})]})}')
+    bundle = replace(bundle, 'r=toolkitCommentMenuItems(toolkitSpeechMenuItems(r));JU?.(!1);',
+                     'r=toolkitCommentMenuItems(toolkitSpeechMenuItems(r));const spelling=toolkitSpellConsumeMenu();if(spelling)r=toolkitSpellMenuItems(r);JU?.(!1);')
+    bundle = replace(bundle, 'if(document.body.append(o),n&&!t&&!e)',
+                     'if((spelling?.host??document.body).append(o),n&&!t&&!e)')
+    bundle = replace(bundle, 'JU=u,toolkitKeepPresentContextFocus(o,a,presentSelection,u,l)||a[0].focus(),',
+                     'JU=u,toolkitKeepPresentContextFocus(o,a,presentSelection,u,l)||a[0].focus(),toolkitSpellFillMenu(spelling,o,a,u,t,e),')
     return header, bundle

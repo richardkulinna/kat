@@ -28,18 +28,61 @@ function toolkitReferenceSearchPersist(config) {
   }
 }
 
-function toolkitReferenceSearchStatus(message, tone = "neutral") {
+function toolkitReferenceSearchStatus(message, tone = "neutral", searchComplete = false) {
   const status = Ne("refs-research-status");
   status.textContent = message;
   status.dataset.tone = tone;
   const progress = Ne("refs-research-progress-wrap");
-  const complete = tone === "success" || tone === "negative";
   progress.dataset.tone = tone;
-  progress.hidden = !complete && tone !== "working";
-  if (complete) {
+  progress.hidden = !searchComplete && tone !== "working";
+  if (searchComplete) {
     Ne("refs-research-progress").value = 100;
     Ne("refs-research-progress-label").textContent = "Suche abgeschlossen · 100 %";
   }
+}
+
+let toolkitReferencePreviousSlowdown = 0;
+
+function toolkitReferenceSearchProgress(update, signal) {
+  const ceilings = {prepare: 14, registry: 39, pdf: 50, pdfRegistry: 59, commons: 68, ai: 94, verify: 99};
+  const previous = toolkitReferencePreviousSlowdown;
+  const sampled = 70 + Math.floor(Math.random() * (previous ? 15 : 16));
+  const slowdown = previous && sampled >= previous ? sampled + 1 : sampled;
+  toolkitReferencePreviousSlowdown = slowdown;
+  let phase = "prepare";
+  let value = 0;
+  let timer = null;
+  let stopped = false;
+  const researching = () => phase === "ai" || phase === "verify";
+  const slow = () => researching() && value >= slowdown;
+  const ceiling = () => researching() && value < slowdown ? slowdown : ceilings[phase];
+
+  function schedule() {
+    if (stopped || timer !== null || value >= ceiling()) return;
+    timer = setTimeout(() => {
+      timer = null;
+      value = Math.min(ceiling(), value + (slow() ? 1 : 4));
+      update(value);
+      schedule();
+    }, slow() ? 720 : 125);
+  }
+  function stop() {
+    stopped = true;
+    clearTimeout(timer);
+    timer = null;
+    signal.removeEventListener("abort", stop);
+  }
+
+  update(value);
+  if (signal.aborted) stop();
+  else signal.addEventListener("abort", stop, {once: true});
+  return {
+    stage(next) {
+      phase = next;
+      schedule();
+    },
+    stop,
+  };
 }
 
 function toolkitReferenceSearchResultsClear() {
@@ -259,7 +302,7 @@ function toolkitReferenceSearchChoices(request, matches, message) {
     list.append(row);
   }
   list.hidden = false;
-  toolkitReferenceSearchStatus(message, "success");
+  toolkitReferenceSearchStatus(message, "success", true);
 }
 
 function toolkitReferenceFinderExternalLink(label, url) {
@@ -271,7 +314,7 @@ function toolkitReferenceFinderExternalLink(label, url) {
   return link;
 }
 
-function toolkitReferenceFinderNext(source, message, tone = "negative") {
+function toolkitReferenceFinderNext(source, message, tone = "negative", searchComplete = false) {
   const csl = source.csl;
   const query = [csl.title, Hm(csl)].filter(Boolean).join(" ").slice(0, 280);
   const links = [];
@@ -292,7 +335,7 @@ function toolkitReferenceFinderNext(source, message, tone = "negative") {
   }));
   Ne("refs-research-links").hidden = !links.length;
   Ne("refs-research-next").hidden = false;
-  toolkitReferenceSearchStatus(message, tone);
+  toolkitReferenceSearchStatus(message, tone, searchComplete);
 }
 
 function toolkitReferenceFinderIdentifiers(csl, clues = "") {
@@ -306,10 +349,10 @@ function toolkitReferenceFinderIdentifiers(csl, clues = "") {
   return [...new Map(items.filter(Boolean).map(entry => [entry.key, entry])).values()];
 }
 
-async function toolkitReferenceFinderRegistry(entries, signal, stage, start, target) {
+async function toolkitReferenceFinderRegistry(entries, signal, stage, phase) {
   const matches = [];
   for (const entry of entries) {
-    stage("Kennung wird bei " + entry.provider + " geprüft …", start, target, 550);
+    stage("Kennung wird bei " + entry.provider + " geprüft …", phase);
     let csl;
     try {
       const limit = AbortSignal.any([signal, AbortSignal.timeout(7000)]);
@@ -318,7 +361,7 @@ async function toolkitReferenceFinderRegistry(entries, signal, stage, start, tar
     let provider = entry.provider;
     if (!csl && entry.kind === "doi") {
       provider = "DataCite";
-      stage("DOI wird bei DataCite geprüft …", start + 3, target, 700);
+      stage("DOI wird bei DataCite geprüft …", phase);
       try {
         csl = toolkitReferenceVerifyCsl(await toolkitReferenceVerifyDataCite(entry, signal), entry);
       } catch { signal.throwIfAborted(); }
@@ -330,7 +373,7 @@ async function toolkitReferenceFinderRegistry(entries, signal, stage, start, tar
 }
 
 async function toolkitReferenceFinderPdf(source, signal, stage) {
-  stage("PDF-Anhang wird auf diesem Gerät gelesen …", 25, 50, 650);
+  stage("PDF-Anhang wird auf diesem Gerät gelesen …", "pdf");
   const blob = await M2(source.id);
   signal.throwIfAborted();
   if (!blob) return null;
@@ -364,7 +407,7 @@ async function toolkitReferenceFinderPdf(source, signal, stage) {
 
 async function toolkitReferenceFind(source, config, clues, signal, stage) {
   const entries = toolkitReferenceFinderIdentifiers(source.csl, clues);
-  const identifiers = await toolkitReferenceFinderRegistry(entries, signal, stage, 8, 39);
+  const identifiers = await toolkitReferenceFinderRegistry(entries, signal, stage, "registry");
   if (identifiers.length) return {matches: identifiers, message: "Registereintrag gefunden. Prüfe die Angaben vor der Übernahme."};
 
   let pdf;
@@ -372,7 +415,7 @@ async function toolkitReferenceFind(source, config, clues, signal, stage) {
     try { pdf = await toolkitReferenceFinderPdf(source, signal, stage); }
     catch { signal.throwIfAborted(); }
     if (pdf?.identifiers?.length) {
-      const matched = await toolkitReferenceFinderRegistry(pdf.identifiers, signal, stage, 42, 59);
+      const matched = await toolkitReferenceFinderRegistry(pdf.identifiers, signal, stage, "pdfRegistry");
       if (matched.length) return {matches: matched, message: "Kennung aus dem PDF im Register gefunden. Prüfe die Angaben vor der Übernahme."};
     }
     if (pdf?.proposal) return {matches: [pdf.proposal], message: "Ergänzende Angaben aus dem PDF gefunden. Prüfe sie vor der Übernahme."};
@@ -380,7 +423,7 @@ async function toolkitReferenceFind(source, config, clues, signal, stage) {
 
   let commonsMessage = "";
   if (source.thumbnail && source.imageIdentity) {
-    stage("Wikimedia Commons prüft die Dateikennung …", 58, 68, 1050);
+    stage("Wikimedia Commons prüft die Dateikennung …", "commons");
     try {
       const limit = AbortSignal.any([signal, AbortSignal.timeout(8000)]);
       const {state, credit} = await Jq(source.imageIdentity.sha1, source.imageIdentity.size, limit);
@@ -397,12 +440,17 @@ async function toolkitReferenceFind(source, config, clues, signal, stage) {
   const hasClue = Object.entries(context.csl).some(([field, value]) => field !== "type" && (Array.isArray(value) ? value.length : value)) ||
     context.attachmentName || context.description || context.attachmentExcerpt;
   const extra = pdf?.conflict ? "Die Kennung im PDF weicht von dieser Quelle ab." : commonsMessage;
-  if (!hasClue) return {message: "Ergänze einen Titel, eine DOI, eine ISBN oder einen Link und suche erneut."};
-  if (!config.apiKey) return {message: [extra, "Keine Fundstelle gefunden. Für die KI-Suche kannst du einen OpenAI-Schlüssel einrichten."].filter(Boolean).join(" ")};
+  if (!hasClue) return {needsInput: true, message: "Ergänze einen Titel, eine DOI, eine ISBN oder einen Link und suche erneut."};
+  if (!config.apiKey) {
+    const checkedLocally = entries.length || source.attachment || (source.thumbnail && source.imageIdentity);
+    const reason = checkedLocally ? "Bei den ersten Prüfungen wurde keine Fundstelle gefunden." : "";
+    return {needsInput: !checkedLocally, message: [extra, reason,
+      "Für die KI-Suche kannst du einen OpenAI-Schlüssel einrichten."].filter(Boolean).join(" ")};
+  }
 
-  stage("KI sucht nach dem Original im Web …", 72, 92, 8500);
+  stage("KI sucht nach dem Original im Web …", "ai");
   const results = await toolkitReferenceWebSearch({apiKey: config.apiKey, model: config.model, context, signal});
-  stage("Fundstellen werden geprüft …", 94, 98, 3500);
+  stage("Fundstellen werden geprüft …", "verify");
   const verified = await toolkitVerifyReferenceCandidates({context, results, signal,
     lookupIdentifier: ({identifier, provider}, lookupSignal) => Sat({key: identifier, provider}, lookupSignal)});
   if (verified.length) return {matches: verified.map(candidate => ({...candidate, origin: "ai"})),
@@ -424,34 +472,24 @@ async function toolkitReferenceSearchStart() {
   toolkitReferenceSearchControls();
   const progress = Ne("refs-research-progress");
   const label = Ne("refs-research-progress-label");
-  let meter;
-  function update(value) {
+  const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(110000)]);
+  const meter = toolkitReferenceSearchProgress(value => {
     progress.value = value;
     label.textContent = "Fortschritt geschätzt · " + value + " %";
-  }
-  function stage(message, begin, end, duration) {
-    if (state.request !== request || controller.signal.aborted) return;
-    clearInterval(meter);
-    const started = performance.now();
-    const minimum = Math.max(progress.value, begin);
-    const cap = Math.max(end, minimum);
-    update(minimum);
-    if (minimum < cap) meter = setInterval(() => {
-      if (state.request !== request || controller.signal.aborted) return clearInterval(meter);
-      update(Math.round(cap - (cap - minimum) * Math.exp(-(performance.now() - started) / duration)));
-    }, 160);
+  }, signal);
+  function stage(message, phase) {
+    if (state.request !== request || signal.aborted) return;
+    meter.stage(phase);
     toolkitReferenceSearchStatus(message, "working");
   }
-  update(0);
-  stage("Quellenangaben werden geprüft …", 5, 14, 350);
+  stage("Quellenangaben werden geprüft …", "prepare");
   try {
-    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(110000)]);
     const result = await toolkitReferenceFind(source, config, clues, signal, stage);
     signal.throwIfAborted();
     if (state.request !== request || !toolkitReferenceSearchCurrent(request)) return;
     state.completedFingerprint = request.fingerprint;
     if (result.matches?.length) toolkitReferenceSearchChoices(request, result.matches, result.message);
-    else toolkitReferenceFinderNext(source, result.message);
+    else toolkitReferenceFinderNext(source, result.message, "negative", !result.needsInput);
   } catch (error) {
     if (state.request !== request) return;
     state.completedFingerprint = request.fingerprint;
@@ -459,7 +497,7 @@ async function toolkitReferenceSearchStart() {
     else if (error?.name === "TimeoutError") toolkitReferenceFinderNext(source, "Die Suche dauert zu lange. Versuche es erneut.");
     else toolkitReferenceFinderNext(source, error?.message || "Die Quelle konnte nicht geprüft werden.");
   } finally {
-    clearInterval(meter);
+    meter.stop();
     if (state.request === request) {
       state.request = null;
       toolkitReferenceSearchControls();

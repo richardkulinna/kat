@@ -56,7 +56,7 @@ def apply(header, bundle):
                 <ul id="refs-research-links" aria-label="Links zum Weitersuchen"></ul>
               </div>
               <div id="refs-research-progress-wrap" hidden>
-                <progress id="refs-research-progress" aria-label="Geschätzter Suchfortschritt" value="0" max="100"></progress>
+                <progress id="refs-research-progress" aria-label="Geschätzter Suchfortschritt" aria-describedby="refs-research-status" value="0" max="100"></progress>
                 <span id="refs-research-progress-label">Fortschritt geschätzt · 0 %</span>
               </div>
             </div>

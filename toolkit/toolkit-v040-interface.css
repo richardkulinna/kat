@@ -1,0 +1,141 @@
+:root {
+  --toolkit-interface-duration: 200ms;
+  --toolkit-interface-ease: cubic-bezier(.22, 1, .36, 1);
+}
+
+#toolkit-preferences form > [role="tabpanel"]:not([hidden]) {
+  min-inline-size: 0;
+}
+#toolkit-preferences form > [role="tabpanel"] > fieldset {
+  border: 1px solid var(--studio-rule);
+  border-radius: max(.45rem, var(--toolkit-control-radius));
+  padding: .8rem 1rem .95rem;
+}
+#toolkit-preferences form > [role="tabpanel"] > fieldset > legend {
+  padding-inline: .35rem;
+  font-size: .95rem;
+  font-weight: 650;
+}
+#toolkit-preferences #toolkit-pref-panel-surface select { inline-size: min(100%, 22rem); }
+#toolkit-preferences #toolkit-pref-panel-surface #toolkit-ui-zoom { inline-size: auto; }
+#toolkit-preferences :is(#toolkit-pref-panel-edit, #toolkit-pref-panel-files) select { max-inline-size: min(100%, 32rem); }
+#toolkit-preferences .toolkit-interface-help {
+  margin: 0;
+  color: var(--studio-muted);
+  font-size: .85rem;
+  line-height: 1.45;
+  max-inline-size: 65ch;
+}
+#toolkit-preferences form > .dialog-actions {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 1;
+  padding-block: .6rem;
+  background: var(--studio-desk);
+  border-block-start: 1px solid var(--studio-rule);
+}
+
+:root[data-theme] :is(#toolkit-preferences, #toolkit-advanced-drawer) input.toolkit-setting-switch {
+  display: inline-block;
+  position: relative;
+  flex: 0 0 auto;
+  appearance: none;
+  box-sizing: border-box;
+  inline-size: 2rem;
+  block-size: 1.2rem;
+  min-inline-size: 2rem;
+  min-block-size: 1.2rem;
+  padding: 0;
+  margin: 0;
+  border: 1px solid var(--toolkit-control-border);
+  border-radius: 100vmax;
+  background: var(--toolkit-control-bg);
+  color: var(--studio-ink);
+  cursor: pointer;
+}
+:root[data-theme] :is(#toolkit-preferences, #toolkit-advanced-drawer) input.toolkit-setting-switch::after {
+  content: "";
+  position: absolute;
+  inset: .15rem auto auto .15rem;
+  inline-size: .8rem;
+  block-size: .8rem;
+  border-radius: 50%;
+  background: currentColor;
+  pointer-events: none;
+}
+:root[data-theme] :is(#toolkit-preferences, #toolkit-advanced-drawer) input.toolkit-setting-switch:checked {
+  color: var(--studio-sheet);
+  background: var(--studio-action);
+  border-color: var(--studio-action);
+}
+:root[data-theme] :is(#toolkit-preferences, #toolkit-advanced-drawer) input.toolkit-setting-switch:checked::after {
+  inset-inline-start: .92rem;
+}
+:root[data-theme] :is(#toolkit-preferences, #toolkit-advanced-drawer) input.toolkit-setting-switch:disabled { opacity: .55; cursor: default; }
+:root[data-theme] :is(#toolkit-preferences, #toolkit-advanced-drawer) input.toolkit-setting-switch:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+@media (forced-colors: active) {
+  :root[data-theme] :is(#toolkit-preferences, #toolkit-advanced-drawer) input.toolkit-setting-switch { appearance: auto; }
+  :root[data-theme] :is(#toolkit-preferences, #toolkit-advanced-drawer) input.toolkit-setting-switch::after { display: none; }
+}
+
+.toolkit-advanced-surface { max-inline-size: 100%; }
+.toolkit-advanced-surface[data-toolkit-advanced-viewport] { max-inline-size: calc(100% - var(--toolkit-advanced-width)); }
+#toolkit-advanced-drawer:not([hidden]) { animation: none; }
+#toolkit-advanced-drawer:not([hidden])[data-toolkit-advanced-state="closed"] { opacity: 0; translate: 100% 0; pointer-events: none; }
+#toolkit-advanced-drawer:not([hidden])[data-toolkit-advanced-state="open"] { opacity: 1; translate: 0 0; }
+#toolkit-advanced-drawer #toolkit-advanced-workspace-options > .toolkit-advanced-group { margin: 0; }
+#toolkit-advanced-drawer #toolkit-advanced-workspace-options > .toolkit-advanced-group + .toolkit-advanced-group {
+  margin-block-start: 1rem;
+  padding-block-start: .75rem;
+  border-block-start: 1px solid var(--studio-rule);
+}
+#toolkit-advanced-drawer .toolkit-advanced-group > h3 {
+  margin: 0 0 .50rem;
+  color: var(--studio-muted);
+  font-size: .77rem;
+  font-weight: 650;
+}
+#toolkit-advanced-drawer .toolkit-advanced-group-tool h4,
+#toolkit-advanced-drawer #toolkit-speech-title { margin: 0 0 .45rem; font-size: .94rem; }
+#toolkit-advanced-drawer .toolkit-advanced-group > :is(.toolkit-advanced-group-tool, #toolkit-advanced-speech) + :is(.toolkit-advanced-group-tool, #toolkit-advanced-speech) { margin-block-start: .85rem; }
+#toolkit-advanced-drawer .toolkit-status-choices { display: grid; gap: .45rem; }
+#toolkit-advanced-drawer .toolkit-status-choices label { display: flex; align-items: center; gap: .55rem; }
+html[data-toolkit-ambient-motion="off"] #home-workspace .toolkit-home-motion-sun { animation: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-motion="full"] .toolkit-advanced-surface {
+    transition: max-inline-size var(--toolkit-interface-duration) var(--toolkit-interface-ease),
+      margin-block-end var(--toolkit-interface-duration) var(--toolkit-interface-ease);
+  }
+  :root[data-motion="full"] #toolkit-advanced-drawer:not([hidden]) {
+    transition: translate var(--toolkit-interface-duration) var(--toolkit-interface-ease),
+      opacity 155ms ease-out;
+  }
+  @starting-style {
+    :root[data-motion="full"] #toolkit-advanced-drawer:not([hidden])[data-toolkit-advanced-state="open"] { opacity: 0; translate: 100% 0; }
+  }
+  :root[data-motion="full"] :is(#toolkit-preferences form > [role="tabpanel"], #invoice-workspace .invoice-area,
+    #references-workspace .refs-pane):not([hidden]),
+  :root[data-motion="full"] dialog.toolkit-dialog[open] {
+    animation: toolkit-interface-enter 155ms ease-out;
+  }
+  :root[data-motion="full"] :is(#toolkit-preferences, #toolkit-advanced-drawer) input.toolkit-setting-switch::after {
+    transition: inset-inline-start 150ms ease-out;
+  }
+}
+@keyframes toolkit-interface-enter {
+  from { opacity: .82; translate: 0 3px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@media (max-width: 720px) {
+  .toolkit-advanced-surface, .toolkit-advanced-surface[data-toolkit-advanced-viewport] { max-inline-size: 100%; }
+  .toolkit-advanced-surface { margin-block-end: 0; }
+  .toolkit-advanced-surface[data-toolkit-advanced-viewport] { margin-block-end: var(--toolkit-advanced-compact-height); }
+  #toolkit-advanced-drawer:not([hidden])[data-toolkit-advanced-state="closed"] { translate: 0 100%; }
+  @media (prefers-reduced-motion: no-preference) {
+    @starting-style {
+      :root[data-motion="full"] #toolkit-advanced-drawer:not([hidden])[data-toolkit-advanced-state="open"] { opacity: 0; translate: 0 100%; }
+    }
+  }
+}

@@ -14,16 +14,57 @@ function toolkitPreviewImage(source) {
 }
 
 const toolkitPreviewReducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-const toolkitPreviewImageCache = new WeakMap();
+const toolkitTemplatePreviewCache = new WeakMap();
 const toolkitTemplatePosterJobs = new WeakMap();
+const toolkitReadyTemplatePosters = new Set();
+let toolkitTemplatePosterScheduled = false;
+
+function toolkitScheduleTemplatePoster() {
+  if (toolkitTemplatePosterScheduled || !toolkitReadyTemplatePosters.size) return;
+  toolkitTemplatePosterScheduled = true;
+  requestAnimationFrame(() => {
+    const renderNext = async () => {
+      try {
+        const poster = toolkitReadyTemplatePosters.values().next().value;
+        if (poster) {
+          toolkitReadyTemplatePosters.delete(poster);
+          toolkitTemplatePosterObserver.unobserve(poster);
+          const render = toolkitTemplatePosterJobs.get(poster);
+          toolkitTemplatePosterJobs.delete(poster);
+          await render?.();
+        }
+      } finally {
+        toolkitTemplatePosterScheduled = false;
+        toolkitScheduleTemplatePoster();
+      }
+    };
+    if (typeof requestIdleCallback === "function") requestIdleCallback(renderNext, {timeout: 220});
+    else setTimeout(renderNext, 0);
+  });
+}
+
 const toolkitTemplatePosterObserver = new IntersectionObserver(entries => {
-  for (const {target, isIntersecting} of entries) if (isIntersecting) {
-    toolkitTemplatePosterObserver.unobserve(target);
-    toolkitTemplatePosterJobs.get(target)?.();
-    toolkitTemplatePosterJobs.delete(target);
+  for (const {target, isIntersecting} of entries) {
+    if (isIntersecting && toolkitTemplatePosterJobs.has(target)) toolkitReadyTemplatePosters.add(target);
+    else toolkitReadyTemplatePosters.delete(target);
   }
-}, {rootMargin: "100px"});
+  toolkitScheduleTemplatePoster();
+});
 const toolkitTemplateScrollSpeed = 1.15;
+
+function toolkitTemplateAsset(record, key, build) {
+  if (record.custom) return Promise.resolve().then(build);
+  if (!toolkitTemplatePreviewCache.has(record)) toolkitTemplatePreviewCache.set(record, new Map());
+  const assets = toolkitTemplatePreviewCache.get(record);
+  if (!assets.has(key)) {
+    const promise = Promise.resolve().then(build).catch(error => {
+      assets.delete(key);
+      throw error;
+    });
+    assets.set(key, promise);
+  }
+  return assets.get(key);
+}
 
 function toolkitSetTemplateWorkspace(node, area) {
   if (area) node.dataset.previewWorkspace = area;
@@ -62,11 +103,11 @@ async function toolkitWriterTemplateFile(file) {
 async function toolkitWriterTemplatePage(file) {
   const {content, settings: saved} = await SG(file);
   const settings = toolkitNativeWriterTemplate.test(file.name) ? toolkitWriterTemplatePresentation(saved) : saved;
-  const sheet = toolkitPreviewElement("div", "toolkit-writer-template-paper");
-  const [width] = wf(settings);
+  const [width, height] = wf(settings);
   const {top, right, bottom, left} = h1(settings);
   const unit = mm => mm * 100 / width + "cqi";
-  Object.assign(sheet.style, {padding: [top, right, bottom, left].map(unit).join(" ")});
+  const sheet = toolkitPreviewElement("div", "toolkit-writer-template-paper");
+  sheet.style.padding = [top, right, bottom, left].map(unit).join(" ");
   for (const [property, value] of Object.entries(z7(settings))) sheet.style.setProperty(property, value);
   sheet.style.setProperty("--writer-preview-point", unit(25.4 / 72));
   sheet.style.setProperty("--writer-preview-size", unit(ig(settings).size * 25.4 / 72));
@@ -75,8 +116,41 @@ async function toolkitWriterTemplatePage(file) {
     template.innerHTML = content;
     for (const link of template.content.querySelectorAll("a[href]")) link.removeAttribute("href");
     sheet.append(template.content);
-  } else sheet.append(fet(content, true));
+  } else {
+    const pages = [[]];
+    for (const node of content.content ?? []) {
+      if (node.type === "pageBreak") pages.push([]);
+      else pages.at(-1).push(node);
+    }
+    if (pages.length > 1) {
+      const sheets = toolkitPreviewElement("div", "toolkit-preview-writer-pages");
+      for (const page of pages) {
+        const paper = sheet.cloneNode();
+        paper.style.minBlockSize = unit(height);
+        paper.append(fet({...content, content: page}, true));
+        sheets.append(paper);
+      }
+      return sheets;
+    }
+    sheet.append(fet(content, true));
+  }
   return sheet;
+}
+
+async function toolkitWriterTemplateContent(record, profile = null) {
+  if (profile) return toolkitWriterTemplatePage(await record.create(profile));
+  const page = await toolkitTemplateAsset(record, "writer-page", async () =>
+    toolkitWriterTemplatePage(await record.create(null)));
+  return page.cloneNode(true);
+}
+
+async function toolkitTemplateDataGrid(record) {
+  const grid = await toolkitTemplateAsset(record, "data-grid", async () => {
+    const node = toolkitPreviewElement("div", "toolkit-preview-grid");
+    await zGt(await record.create(null), node, true);
+    return node;
+  });
+  return grid.cloneNode(true);
 }
 
 function toolkitWriterPreviewMark(mark) {
@@ -101,25 +175,25 @@ function toolkitWriterPreviewMark(mark) {
 }
 
 function toolkitTemplateImage(area, record) {
+  if (area === "pdf") return toolkitPdfTemplateCover(record, null, 0).then(page => page.source);
   if (!record.preview) return Promise.resolve(["slides", "design", "motion", "invoice"].includes(area)
     ? null : PV[area + "/" + record.id] ?? null);
-  if (!toolkitPreviewImageCache.has(record)) {
-    const preview = Promise.resolve().then(() => record.preview(null)).catch(error => {
-      toolkitPreviewImageCache.delete(record);
-      throw error;
-    });
-    toolkitPreviewImageCache.set(record, preview);
-  }
-  return toolkitPreviewImageCache.get(record);
+  return toolkitTemplateAsset(record, "cover-image", () => record.preview(null));
 }
 
 function toolkitCycleTemplateFrames(mount, frames, signal, interval = 2150) {
   const stack = toolkitPreviewElement("div", "toolkit-preview-stack");
-  frames.forEach((frame, index) => {
+  const slots = frames.map((entry, index) => {
+    const frame = typeof entry === "function" ? toolkitPreviewElement("div") : entry;
     frame.classList.add("toolkit-preview-frame");
     frame.dataset.previewCurrent = String(index === 0);
     stack.append(frame);
+    return frame;
   });
+  const draw = index => {
+    if (typeof frames[index] === "function" && !slots[index].firstChild) frames[index](slots[index]);
+  };
+  draw(0);
   mount.append(stack);
   if (frames.length < 2) return;
   let index = 0;
@@ -128,9 +202,10 @@ function toolkitCycleTemplateFrames(mount, frames, signal, interval = 2150) {
     clearInterval(timer);
     if (signal.aborted || document.hidden || toolkitPreviewReducedMotion.matches || document.documentElement.dataset.motion === "reduce") return;
     timer = setInterval(() => {
-      frames[index].dataset.previewCurrent = "false";
+      slots[index].dataset.previewCurrent = "false";
       index = (index + 1) % frames.length;
-      frames[index].dataset.previewCurrent = "true";
+      draw(index);
+      slots[index].dataset.previewCurrent = "true";
     }, interval);
   }
   for (const [target, event] of [[document, "visibilitychange"], [toolkitPreviewReducedMotion, "change"], [document, "kulinna:theme"]]) {
@@ -206,6 +281,11 @@ async function toolkitCleanTemplatePdf(blob) {
 }
 
 async function toolkitTemplateSourceList(record) {
+  const list = await toolkitTemplateAsset(record, "sources-list", () => toolkitBuildTemplateSourceList(record));
+  return list.cloneNode(true);
+}
+
+async function toolkitBuildTemplateSourceList(record) {
   const file = await record.create(null);
   const entries = JSON.parse(await file.text());
   const list = toolkitPreviewElement("ul", "toolkit-preview-sources");
@@ -217,6 +297,27 @@ async function toolkitTemplateSourceList(record) {
     list.append(row);
   }
   return list;
+}
+
+function toolkitTemplateDeck(record) {
+  return toolkitTemplateAsset(record, "slides-deck", () => nje(record.id, null));
+}
+
+async function toolkitPdfTemplateCover(record, profile, index) {
+  async function render() {
+    const file = profile ? await record.create(profile)
+      : await toolkitTemplateAsset(record, "pdf-file", () => record.create(null));
+    const reader = new Tc();
+    try {
+      const count = await reader.open(file);
+      const canvas = await reader.renderRegion(index + 1, {x: 0, y: 0, w: 1, h: 1}, 680);
+      const source = canvas.toDataURL("image/png");
+      canvas.width = canvas.height = 0;
+      return {source, count};
+    } finally { reader.close(); }
+  }
+  if (profile) return render();
+  return toolkitTemplateAsset(record, "pdf-page-" + index, render);
 }
 
 function toolkitMountTemplatePoster(mount, area, record, signal, lazy = true) {
@@ -238,14 +339,18 @@ function toolkitMountTemplatePoster(mount, area, record, signal, lazy = true) {
     if (signal.aborted) return;
     try {
       if (area === "slides") {
+        const slide = await toolkitTemplateAsset(record, "slides-cover-deck", () => {
+          const template = Sz.find(template => template.id === record.id);
+          return template ? Cz({...template, slides: [template.slides[0]]}, null) : null;
+        });
+        if (signal.aborted) return;
         poster.classList.add("toolkit-preview-slide");
-        wqe(nje(record.id, null), poster, 0, false);
+        wqe(slide, poster, 0, false);
       } else if (area === "writer") {
-        const sheet = await toolkitWriterTemplatePage(await record.create(null));
+        const sheet = await toolkitWriterTemplateContent(record);
         if (!signal.aborted) poster.append(sheet);
       } else if (area === "data") {
-        const grid = toolkitPreviewElement("div", "toolkit-preview-grid");
-        await zGt(await record.create(null), grid, true);
+        const grid = await toolkitTemplateDataGrid(record);
         if (!signal.aborted) poster.append(grid);
       } else if (area === "references") {
         const list = await toolkitTemplateSourceList(record);
@@ -262,6 +367,7 @@ function toolkitMountTemplatePoster(mount, area, record, signal, lazy = true) {
     signal.addEventListener("abort", () => {
       toolkitTemplatePosterObserver.unobserve(poster);
       toolkitTemplatePosterJobs.delete(poster);
+      toolkitReadyTemplatePosters.delete(poster);
     }, {once: true});
   } else void render();
 }
@@ -319,12 +425,11 @@ async function toolkitMountTemplatePreview(mount, area, record, signal) {
       const file = await record.create(null);
       const archived = /\.pptx$/iu.test(file.name) ? (await cV(file)).deck : JSON.parse(await file.text());
       deck = Sb(archived?.deck ?? archived);
-    } else deck = nje(record.id, null);
+    } else deck = await toolkitTemplateDeck(record);
     signal.throwIfAborted();
-    const frames = Array.from({length: Math.min(deck?.slides.length ?? 0, record.custom ? 12 : Infinity)}, (_, index) => {
-      const slide = toolkitPreviewElement("div", "toolkit-preview-slide");
-      wqe(deck, slide, index, false);
-      return slide;
+    const frames = Array.from({length: Math.min(deck?.slides.length ?? 0, record.custom ? 12 : Infinity)}, (_, index) => frame => {
+      frame.classList.add("toolkit-preview-slide");
+      wqe(deck, frame, index, false);
     });
     toolkitCycleTemplateFrames(mount, frames, signal);
     return;
@@ -352,23 +457,36 @@ async function toolkitMountTemplatePreview(mount, area, record, signal) {
   }
 
   if (area === "writer") {
-    const sheet = await toolkitWriterTemplatePage(await record.create(null));
+    const sheet = await toolkitWriterTemplateContent(record);
     signal.throwIfAborted();
     toolkitScrollTemplatePreview(mount, sheet, signal);
     return;
   }
 
   if (area === "data") {
-    const file = await record.create(null);
-    const image = await toolkitTemplateImage(area, record);
+    const [image, grid] = await Promise.all([toolkitTemplateImage(area, record), toolkitTemplateDataGrid(record)]);
     const chart = toolkitPreviewElement("div", "toolkit-preview-art toolkit-preview-chart");
     if (image) chart.append(toolkitPreviewImage(image));
-    const grid = toolkitPreviewElement("div", "toolkit-preview-grid");
-    await zGt(file, grid, true);
     signal.throwIfAborted();
     const table = toolkitPreviewElement("div");
     toolkitCycleTemplateFrames(mount, image ? [chart, table] : [table], signal);
     toolkitScrollTemplatePreview(table, grid, signal);
+    return;
+  }
+
+  if (area === "pdf") {
+    const {source, count} = await toolkitPdfTemplateCover(record, null, 0);
+    signal.throwIfAborted();
+    const pages = toolkitPreviewElement("div", "toolkit-preview-pdf-pages");
+    pages.append(toolkitPreviewImage(source));
+    toolkitScrollTemplatePreview(mount, pages, signal);
+    async function appendPages() {
+      for (let index = 1; index < count && !signal.aborted; index++) {
+        const page = await toolkitPdfTemplateCover(record, null, index);
+        if (!signal.aborted) pages.append(toolkitPreviewImage(page.source));
+      }
+    }
+    if (count > 1) void appendPages().catch(() => {});
     return;
   }
 

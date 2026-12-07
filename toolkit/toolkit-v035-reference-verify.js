@@ -1,13 +1,126 @@
 const toolkitReferenceVerifyLimits = {candidates: 14, evidence: 60, lookups: 8, dataCite: 5, videos: 3, reviews: 5, results: 12};
 const toolkitReferenceVerifyTextFields = [
-  "container-title", "publisher", "publisher-place", "volume", "issue", "page", "edition", "ISSN", "language", "genre",
+  "container-title", "publisher", "publisher-place", "volume", "issue", "edition", "ISSN", "language", "genre",
 ];
+const toolkitReferencePageTypes = new Set(["article", "article-journal", "article-magazine", "article-newspaper",
+  "chapter", "paper-conference", "entry", "entry-dictionary", "entry-encyclopedia", "review", "review-book"]);
+const toolkitReferenceWebTypes = new Set(["webpage", "post", "post-weblog"]);
+const toolkitReferenceScopedFields = ["container-title", "publisher", "publisher-place", "volume", "issue",
+  "page", "edition", "ISBN", "ISSN", "DOI", "genre", "editor", "translator"];
+const toolkitReferenceCrossrefTypes = new Map(Object.entries({
+  "journal-article": "article-journal", "book-chapter": "chapter", "book-section": "chapter", "book-part": "chapter",
+  "reference-entry": "entry", book: "book", monograph: "book", "edited-book": "book", "reference-book": "book",
+  dissertation: "thesis", "proceedings-article": "paper-conference", proceedings: "book",
+  report: "report", dataset: "dataset", posted_content: "manuscript", "posted-content": "manuscript",
+  "journal-issue": "periodical", journal: "periodical", standard: "standard", "peer-review": "review",
+  "other": "document", component: "document",
+}));
+const toolkitReferenceDataCiteTypes = new Map(Object.entries({
+  Audiovisual: "motion_picture", Book: "book", BookChapter: "chapter", Collection: "collection",
+  ConferencePaper: "paper-conference", ConferenceProceeding: "book", Dataset: "dataset", Dissertation: "thesis",
+  Image: "graphic", Journal: "periodical", JournalArticle: "article-journal", Preprint: "manuscript",
+  Report: "report", Software: "software", Standard: "standard",
+}));
+const toolkitReferencePageStructuredTypes = new Map(Object.entries({
+  Article: "article", ScholarlyArticle: "article-journal", NewsArticle: "article-newspaper",
+  BlogPosting: "post-weblog", Book: "book", Chapter: "chapter", Report: "report", Dataset: "dataset",
+  WebPage: "webpage", TechArticle: "article", Thesis: "thesis",
+}));
 const toolkitReferenceVerifyTracking = /^(?:utm_[a-z0-9_]+|fbclid|gclid|dclid|mc_cid|mc_eid|yclid|msclkid)$/iu;
 const toolkitReferenceVerifyYoutubeHosts = new Set(["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"]);
 
 function toolkitReferenceVerifyText(value, limit = 500) {
   if (typeof value !== "string" && typeof value !== "number") return "";
   return String(value).slice(0, limit * 2).replace(/[\p{Cc}\u202a-\u202e\u2066-\u2069]+/gu, " ").replace(/\s+/gu, " ").trim().slice(0, limit);
+}
+
+function toolkitReferencePageType(value) {
+  const name = typeof value === "string" ? value.trim().replace(/^https?:\/\/schema\.org\//u, "") : "";
+  return toolkitReferencePageStructuredTypes.get(name) || "";
+}
+
+function toolkitReferencePdfType(aggregationType, dcType, fallback) {
+  const declared = typeof aggregationType === "string" ? aggregationType.trim().toLowerCase() : "";
+  const prismTypes = {journal: "article-journal", newspaper: "article-newspaper", magazine: "article-magazine",
+    book: "book", report: "report"};
+  return (Object.hasOwn(prismTypes, declared) && prismTypes[declared]) || toolkitReferencePageType(dcType) || fallback;
+}
+
+function toolkitReferenceSourceType(value, fallback = "document") {
+  if (typeof value !== "string") return fallback;
+  return toolkitReferenceCrossrefTypes.get(value) ||
+    (/^[a-z][a-z_-]{0,47}$/u.test(value) ? value : fallback);
+}
+
+function toolkitReferencePublicationPage(value) {
+  const text = toolkitReferenceVerifyText(value, 160).replace(/[\p{Pd}\u2212]/gu, "-");
+  const token = "(?:[a-z]{0,3}\\d{1,8}[a-z]?|[ivxlcdm]{1,14})";
+  const span = `${token}(?:\\s*-\\s*${token})?`;
+  if (!new RegExp(`^${span}(?:\\s*[,;]\\s*${span})*$`, "iu").test(text)) return "";
+  return text.replace(/\s*-\s*/gu, "–").replace(/\s*[,;]\s*/gu, ", ");
+}
+
+function toolkitReferencePageRange(first, last) {
+  const start = toolkitReferencePublicationPage(first);
+  const end = toolkitReferencePublicationPage(last);
+  if (!start) return undefined;
+  return end && start !== end && !/[–,]/u.test(start + end) ? start + "–" + end : start;
+}
+
+function toolkitReferenceCrossrefCsl(record, doi) {
+  const type = toolkitReferenceSourceType(record.type);
+  return {
+    type, title: record.title[0], author: record.author, editor: record.editor, translator: record.translator,
+    DOI: record.DOI, URL: "https://doi.org/" + doi,
+    issued: record.published || record.issued || record["published-print"] || record["published-online"],
+    "container-title": record["container-title"]?.[0], publisher: record.publisher,
+    volume: record.volume, issue: record.issue, ISBN: record.ISBN?.[0], ISSN: record.ISSN?.[0],
+    edition: record["edition-number"], language: record.language,
+    page: toolkitReferencePageTypes.has(type) ? toolkitReferencePublicationPage(record.page) : undefined,
+  };
+}
+
+// Keep this operation on the CSL record. The selected source's notes, collections,
+// annotations and attachment belong to the enclosing References item.
+function toolkitReferenceMergeCsl(current = {}, candidate = {}) {
+  const incoming = candidate.csl ?? {};
+  const oldType = toolkitReferenceSourceType(current.type);
+  const type = toolkitReferenceSourceType(incoming.type, oldType);
+  const previousDoi = toolkitReferenceVerifyDoi(current.DOI);
+  const nextDoi = toolkitReferenceVerifyDoi(incoming.DOI);
+  const previousIsbn = toolkitReferenceVerifyIsbn(current.ISBN);
+  const nextIsbn = toolkitReferenceVerifyIsbn(incoming.ISBN);
+  const previousUrl = toolkitReferenceVerifyUrl(current.URL)?.url.href;
+  const nextUrl = toolkitReferenceVerifyUrl(incoming.URL)?.url.href;
+  const sourceUrl = toolkitReferenceVerifyUrl(candidate.metadataSource)?.url.href;
+  const sameIdentifier = previousDoi && previousDoi === nextDoi ||
+    previousIsbn && nextIsbn && toolkitReferenceVerifyIsbnKey(previousIsbn) === toolkitReferenceVerifyIsbnKey(nextIsbn);
+  const newWork = !sameIdentifier && (previousDoi && nextDoi || previousIsbn && nextIsbn ||
+    previousUrl && nextUrl && previousUrl !== nextUrl && previousUrl !== sourceUrl);
+  const result = {...current};
+  if (oldType !== type || newWork) {
+    for (const field of toolkitReferenceScopedFields) delete result[field];
+  }
+  if (newWork) {
+    for (const field of ["title", "language", "issued", "author", "accessed", "abstract"]) delete result[field];
+  }
+  for (const [field, value] of Object.entries(incoming)) {
+    if (!["id", "page", "__proto__"].includes(field) && value != null && value !== "" &&
+        (!Array.isArray(value) || value.length)) result[field] = value;
+  }
+  result.type = type;
+  if (toolkitReferenceWebTypes.has(type)) {
+    for (const field of ["volume", "issue", "page", "edition", "ISBN", "ISSN"]) delete result[field];
+  } else if (type === "book") {
+    for (const field of ["container-title", "issue", "page", "ISSN"]) delete result[field];
+  } else if (toolkitReferencePageTypes.has(type)) {
+    const page = toolkitReferencePublicationPage(incoming.page);
+    if (candidate.authoritative) {
+      if (page) result.page = page;
+      else delete result.page;
+    }
+  } else delete result.page;
+  return result;
 }
 
 function toolkitReferenceVerifyVideo(url) {
@@ -162,7 +275,7 @@ function toolkitReferenceVerifyCsl(raw, identifier) {
   const returned = toolkitReferenceVerifyIdentifier(identifier.kind, identifier.kind === "doi" ? doi : isbn);
   if (returned?.key !== identifier.key) return null;
 
-  const type = typeof raw.type === "string" && /^[a-z-]{1,48}$/u.test(raw.type) ? raw.type : identifier.kind === "isbn" ? "book" : "document";
+  const type = toolkitReferenceSourceType(raw.type, identifier.kind === "isbn" ? "book" : "document");
   const csl = {type, title, URL: toolkitReferenceVerifyUrl(raw.URL)?.url.href || toolkitReferenceVerifyRegistryUrl(identifier)};
   if (doi) csl.DOI = doi;
   if (isbn) csl.ISBN = isbn;
@@ -170,6 +283,8 @@ function toolkitReferenceVerifyCsl(raw, identifier) {
     const value = toolkitReferenceVerifyText(raw[field]);
     if (value) csl[field] = value;
   }
+  const page = toolkitReferencePageTypes.has(type) && toolkitReferencePublicationPage(raw.page);
+  if (page) csl.page = page;
   for (const role of ["author", "editor", "translator"]) {
     const names = toolkitReferenceVerifyNames(raw[role]);
     if (names.length) csl[role] = names;
@@ -228,15 +343,15 @@ async function toolkitReferenceVerifyDataCite(entry, signal) {
     return [{family: name.familyName, given: name.givenName}];
   }) : [];
   const year = Number(fields.publicationYear);
-  const type = fields.types?.citeproc || {
-    Book: "book", BookChapter: "chapter", ConferencePaper: "paper-conference", Dataset: "dataset",
-    Dissertation: "thesis", JournalArticle: "article-journal", Report: "report",
-  }[fields.types?.resourceTypeGeneral] || "document";
+  const type = toolkitReferenceDataCiteTypes.get(fields.types?.resourceTypeGeneral) ||
+    toolkitReferenceSourceType(fields.types?.citeproc);
+  const container = fields.container;
   return {
     DOI: entry.identifier, URL: toolkitReferenceVerifyRegistryUrl(entry), type, title, author,
     ...(Number.isInteger(year) && {issued: {"date-parts": [[year]]}}),
-    publisher: fields.publisher?.name ?? fields.publisher, "container-title": fields.container?.title,
-    volume: fields.container?.volume, issue: fields.container?.issue, language: fields.language,
+    publisher: fields.publisher?.name ?? fields.publisher, "container-title": container?.title,
+    volume: container?.volume, issue: container?.issue, language: fields.language,
+    page: toolkitReferencePageRange(container?.firstPage, container?.lastPage),
   };
 }
 
@@ -336,7 +451,7 @@ function toolkitReferenceVerifyPageDate(value, excerpt, language) {
 function toolkitReferenceVerifyPageMetadata(metadata, page, evidence) {
   if (!page.opened || !toolkitReferenceVerifyPublicPage(page.url) ||
       toolkitReferenceVerifyUrl(metadata?.sourceUrl)?.url.href !== page.url.href || !Array.isArray(metadata.fields)) return null;
-  const names = {title: "title", author: "author", published: "issued", site: "container-title",
+  const names = {type: "type", title: "title", author: "author", published: "issued", site: "container-title",
     publisher: "publisher", edition: "edition", language: "language", canonical: "URL"};
   const observed = new Map();
   for (const item of metadata.fields.slice(0, 24)) {
@@ -355,6 +470,7 @@ function toolkitReferenceVerifyPageMetadata(metadata, page, evidence) {
     if (!corroborated) continue;
     if (field === "publisher" && !/\b(?:publisher|verlag|editeur|edizione|editore|editorial|editora|uitgever)\b/u
       .test(excerptWords.replace(phrase, " "))) continue;
+    if (field === "type" && !/(?:["']@type["']\s*:|itemtype\s*=)/iu.test(excerpt)) continue;
     if (!observed.has(field)) observed.set(field, new Map());
     observed.get(field).set(value, excerpt);
   }
@@ -373,7 +489,10 @@ function toolkitReferenceVerifyPageMetadata(metadata, page, evidence) {
     }
     if (values.size !== 1) continue;
     const [[value, excerpt]] = values;
-    if (field === "issued") {
+    if (field === "type") {
+      const type = toolkitReferencePageType(value);
+      if (type) csl.type = type;
+    } else if (field === "issued") {
       const date = toolkitReferenceVerifyPageDate(value, excerpt, csl.language);
       if (date) csl.issued = date;
     } else if (field === "URL") {
@@ -471,7 +590,7 @@ async function toolkitVerifyReferenceCandidates({context = {}, results, signal, 
       const webpage = !video && metadata;
       const csl = authoritative ?? {type: "webpage", URL: url, ...(title && {title}), ...(video && {genre: "Video"}), ...webpage};
       return {url: csl.URL, csl, canReview, rank: authoritative ? toolkitReferenceVerifyYoutubeIdentity(draft, csl, video, explicitVideo) : 0,
-        ...evidence, ...(webpage && {metadataSource: url})};
+        ...evidence, ...(webpage && {metadataSource: url}), ...(authoritative && {authoritative: true})};
     }
 
     const registry = toolkitReferenceVerifyRegistryUrl(entry);
@@ -481,7 +600,8 @@ async function toolkitVerifyReferenceCandidates({context = {}, results, signal, 
     if (!csl && entry.kind === "doi" && (explicit.some(item => item.key === entry.key) || dataCite++ < toolkitReferenceVerifyLimits.dataCite)) {
       csl = toolkitReferenceVerifyCsl(await lookup(() => toolkitReferenceVerifyDataCite(entry, signal)), entry);
     }
-    if (csl) return {url: registry, csl, canReview: true, rank: toolkitReferenceVerifyIdentity(draft, csl, entry, explicit), ...evidence};
+    if (csl) return {url: registry, csl, canReview: true, authoritative: true,
+      rank: toolkitReferenceVerifyIdentity(draft, csl, entry, explicit), ...evidence};
     return {url: registry, csl: {type: entry.kind === "isbn" ? "book" : "document", URL: registry, ...(title && {title}),
       [entry.kind === "isbn" ? "ISBN" : "DOI"]: entry.identifier}, rank: 0, canReview, ...evidence};
   }));

@@ -920,7 +920,7 @@
  					num = 0;
  				}
 -				bool browse = (byte)((uint)num & (flag ? 1u : 0u)) != 0;
-+				bool overview = Field("view") == "overview";
++				string view = Field("view"); bool overview = view == "overview";
 +				bool split = message.TryGetValue("split", out var splitValue) && splitValue is true;
 +				bool returnToDocuments = area != "home" && area != "references" && !overview &&
 +					message.TryGetValue("returnToDocuments", out var returnValue) && returnValue is true;
@@ -932,7 +932,7 @@
  					workspace = area,
  					instance = result.ToString("D"),
  					browse = browse,
-+					view = overview ? "overview" : "",
++					view = overview || view == "new" ? view : "",
  					template = Field("template"),
  					archive = Field("archive"),
  					handoff = Field("handoff"),
@@ -956,7 +956,7 @@
  				else
  				{
 -					await OpenModule(area, command, flag3);
-+					await OpenModule(area, command, flag3, split ? result.ToString("D") : null, Field("placement"), this);
++					await OpenModule(area, command, flag3, split || view == "new" ? result.ToString("D") : null, Field("placement"), this);
  				}
  				break;
  			}

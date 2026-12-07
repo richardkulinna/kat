@@ -94,7 +94,7 @@ function installToolkitEditorControls(apps, goTo, current, ready) {
   document.addEventListener("click", event => {
     const tab = event.target.closest?.('[role="tab"][aria-controls]');
     const ribbon = tab?.closest(ribbonSelector);
-    if (!ribbon) return;
+    if (!ribbon || tab.classList.contains("toolkit-advanced-trigger")) return;
     if (event.isTrusted && tab.getAttribute("aria-selected") === "true" && !ribbon.hasAttribute("data-toolkit-collapsed")) {
       ribbon.setAttribute("data-toolkit-collapsed", "");
       tab.setAttribute("aria-expanded", "false");

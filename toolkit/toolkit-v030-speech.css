@@ -1,25 +1,19 @@
-.toolkit-advanced-ribbon {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  min-width: 0;
-  background: var(--chrome);
-  flex: 0 0 auto;
-}
-.slides-ribbon-heading > .toolkit-advanced-ribbon { flex: 1 1 0% }
-.toolkit-advanced-ribbon > [role="tablist"] { min-width: 0; flex: 1 1 auto }
-.toolkit-advanced-trigger { flex: 0 0 auto; align-self: center; min-height: 34px; white-space: nowrap }
-.toolkit-advanced-ribbon .toolkit-advanced-trigger { margin-inline-end: 8px }
 .toolkit-advanced-trigger > svg { width: 14px; height: 14px }
-.toolkit-speech-dialog { width: min(540px, calc(100vw - 32px)); max-height: calc(100dvh - 32px) }
-.toolkit-speech-heading, .toolkit-speech-actions { display: flex; align-items: center; gap: 8px }
-.toolkit-speech-heading { justify-content: space-between }
-.toolkit-speech-heading h2, #toolkit-advanced-dialog h3, .toolkit-speech-document { margin: 0 }
-#toolkit-advanced-workspace-options:not([hidden]) { margin-block: 12px 16px; padding-block-end: 16px; border-bottom: 1px solid var(--studio-rule) }
+.toolkit-advanced-panel:not([hidden]) {
+  flex: 0 0 auto;
+  max-block-size: min(45vh, 410px);
+  overflow: auto;
+  padding: 12px clamp(12px, 2vw, 24px);
+  background: var(--chrome);
+  border-block-end: 1px solid var(--studio-rule);
+}
+.toolkit-speech-actions { display: flex; align-items: center; gap: 8px }
+.toolkit-advanced-panel h3, .toolkit-speech-document { margin: 0 }
+#toolkit-advanced-workspace-options > section + section { margin-block-start: 16px }
 #toolkit-advanced-workspace-options h3 { margin-block-end: 8px }
-#toolkit-advanced-speech { margin-block-start: 10px }
+#toolkit-advanced-workspace-options:not([hidden]) + #toolkit-advanced-speech { margin-block-start: 16px }
 .toolkit-speech-document { color: var(--muted); margin: 5px 0 16px; overflow-wrap: anywhere }
-#toolkit-speech-language { width: 100%; margin: 4px 0 12px }
+#toolkit-speech-language { width: min(180px, 100%); margin: 4px 0 12px }
 .toolkit-speech-actions { flex-wrap: wrap }
 #toolkit-speech-cancel-export[hidden], #toolkit-speech-progress[hidden] { display: none !important }
 #toolkit-speech-status { margin-block: 8px; overflow-wrap: anywhere }

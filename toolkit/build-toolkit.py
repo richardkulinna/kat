@@ -15,7 +15,7 @@ else:
 if hashlib.sha256(original_bytes).hexdigest() != expected_hash:
     raise ValueError("The Toolkit 0.21.1 baseline does not match its published SHA-256.")
 original = original_bytes.decode("utf-8")
-version = "0.36.0"
+version = "0.37.0"
 start = original.index("<script>") + len("<script>")
 end = original.index("</script>", start)
 header = original[:start]
@@ -107,6 +107,7 @@ patch('function AL(t){Object.hasOwn(Ls,t)&&(us(t,{focus:!1}),t==="pdf"?va("pdf-n
   us(t, {focus: false});
   try {
     if (t === "pdf") await Qke.createBlank();
+    else if (t === "references") va("refs-new").click();
     else await app.create();
     for (const document of app.documents()) if (!existing.has(document.id)) {
       toolkitNewDocuments.set(toolkitDocumentKey(t, document.id), {title: document.title, revision: document.revision});

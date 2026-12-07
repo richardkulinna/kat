@@ -91,7 +91,7 @@ def apply(header, bundle):
           'await n.closeDocument(e.id,{transferred:!0}),await hk(),P1("Dokument im Zielfenster ge\\xF6ffnet.")')
 
     patch('if(toolkitGuardWorkspaceChange(()=>AL(t)))return;',
-          'if(toolkitGuardWorkspaceChange(()=>AL(t))||toolkitRouteAppWindow(t))return;')
+          'if(toolkitGuardWorkspaceChange(()=>AL(t))||toolkitRouteAppWindow(t,{view:"new"}))return;')
     for before, after in (
         ('try{await tye(e)}catch(n){uo(', 'try{await Ls.writer.openFile(e)}catch(n){uo('),
         ('try{await Nfe(e)}catch(n){Yr(', 'try{await Ls.slides.openFile(e)}catch(n){Yr('),
@@ -168,7 +168,7 @@ def apply(header, bundle):
     patch('let e=await Br("decks",t);return e?t===Aet(vh,e.workspace,e.originalId)',
           'let e=await Br("decks",t);if(e&&await toolkitSendWorkspaceData(e.workspace,{sessionId:t}))return true;return e?t===Aet(vh,e.workspace,e.originalId)')
     patch('root.querySelector("#invoice-new").onclick = () => create();',
-          'root.querySelector("#invoice-new").onclick = () => { if (!toolkitRouteAppWindow("invoice")) create(); };')
+          'root.querySelector("#invoice-new").onclick = () => { if (!toolkitRouteAppWindow("invoice", {view:"new"})) create(); };')
     patch('const open = action("", () => openDocument(record.id), "home-document-open");',
           '''const open = action("", async () => {
         if (!await toolkitSendWorkspaceData("invoice", {invoiceId: record.id})) openDocument(record.id);

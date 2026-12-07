@@ -632,7 +632,11 @@ async function toolkitArchivedDocumentFile(record) {
 function toolkitHomePopulateFile(row, main, record, {archive, actions, status}) {
   row.classList.add("toolkit-home-file-row");
   main.setAttribute("aria-label", "Öffnen · " + toolkitHomeName(record, archive));
-  const path = Po("span", archive ? "Lokale Ablage" : "–", "toolkit-home-path");
+  const organiser = archive && record.blob instanceof Blob && typeof toolkitDocumentsExplorer !== "undefined" && toolkitDocumentsExplorer;
+  const virtualPath = organiser && organiser.pathName(record.folder);
+  const path = Po("span", virtualPath || (archive ? "Lokale Ablage" : "–"), "toolkit-home-path");
+  if (virtualPath) path.title = virtualPath;
+  if (organiser) organiser.makeDraggable(main, record);
   row.append(path);
   const items = actions.map(item => ({
     icon: item.querySelector("svg")?.classList[1]?.replace("lucide-", "") ?? "chevron-right",
@@ -641,17 +645,25 @@ function toolkitHomePopulateFile(row, main, record, {archive, actions, status}) 
   }));
   function showMenu(event) {
     event.preventDefault();
-    const box = main.getBoundingClientRect();
+    const trigger = event.currentTarget instanceof HTMLButtonElement ? event.currentTarget : main;
+    const box = trigger.getBoundingClientRect();
     const keyboard = event.type === "keydown" || event.clientX === 0 && event.clientY === 0;
-    sd({x: keyboard ? box.left : event.clientX, y: keyboard ? box.bottom : event.clientY, anchor: main,
+    sd({x: keyboard ? box.left : event.clientX, y: keyboard ? box.bottom : event.clientY, anchor: trigger,
       items: [{icon: "folder-open", label: "Öffnen", action: () => main.click()}, ...items]});
   }
-  if (actions.length) {
+  if (items.length) {
     main.setAttribute("aria-haspopup", "menu");
     row.addEventListener("contextmenu", showMenu);
     main.addEventListener("keydown", event => {
       if (event.key === "ContextMenu" || event.shiftKey && event.key === "F10") showMenu(event);
     });
+    if (archive && typeof toolkitDocumentsControl === "function") {
+      const menu = toolkitDocumentsControl("Optionen · " + toolkitHomeName(record, archive), "ellipsis", showMenu, true);
+      menu.setAttribute("aria-haspopup", "menu");
+      menu.classList.add("toolkit-documents-file-menu");
+      row.dataset.documentsActions = "true";
+      row.append(menu);
+    }
   }
   toolkitHomeFileLocation(record).then(location => {
     if (!location || !row.isConnected) return;
@@ -664,11 +676,11 @@ function toolkitHomePopulateFile(row, main, record, {archive, actions, status}) 
     if (filename) toolkitUpdateRowFilename(main, filename);
     const fullPath = location.path;
     if (!fullPath) return;
-    path.textContent = fullPath;
-    path.title = fullPath;
+    if (!virtualPath) path.textContent = fullPath;
+    path.title = virtualPath ? virtualPath + "\n" + fullPath : fullPath;
     const fileId = location.nativeFileId ?? (record.exists ? location.id : null);
     if (!gy() || !fileId || record.exists === false) return;
-    if (actions.length && !items.some(item => item.label.startsWith("Im Explorer zeigen"))) {
+    if (items.length && !items.some(item => item.label.startsWith("Im Explorer zeigen"))) {
       items.push({icon:"map-pin", label:"Im Explorer zeigen", action:() => khe(fileId).catch(error => status(error.message))});
     }
   });

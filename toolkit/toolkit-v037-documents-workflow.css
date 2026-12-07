@@ -214,7 +214,6 @@
 }
 #home-workspace .toolkit-documents-folder-list .toolkit-documents-control-label { overflow: hidden; text-overflow: ellipsis; }
 #home-workspace [role="tab"]#toolkit-export-history { white-space: nowrap; }
-#home-workspace .home-library:has(#toolkit-export-history[aria-selected="true"]) > .home-list-filter { display: none; }
 #home-workspace .toolkit-documents-export-row { display: flex; gap: .5rem; justify-content: space-between; align-items: center; }
 #home-workspace .toolkit-documents-export-row > span { display: grid; min-inline-size: 0; gap: .2rem; overflow-wrap: anywhere; }
 #home-workspace .toolkit-documents-export-row small { color: var(--studio-muted); }

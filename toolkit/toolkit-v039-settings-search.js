@@ -4,7 +4,7 @@ function toolkitInstallSettingsSearch(settings) {
   const list = results.querySelector("ul");
   const status = results.querySelector("[role=status]");
   const tabs = settings.querySelector("#toolkit-pref-tabs");
-  const normalize = value => value.toLocaleLowerCase("de").normalize("NFD").replace(/\p{M}/gu, "").trim();
+  const normalize = value => value.toLocaleLowerCase("de").normalize("NFD").replace(/\p{M}/gu, "").replace(/ß/gu, "ss").trim();
   const controlSelector = "input:not([type=hidden]), select, textarea, button, summary";
 
   function clear({focus = false} = {}) {

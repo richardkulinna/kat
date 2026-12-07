@@ -182,9 +182,13 @@ function toolkitXRechnungTotals(form) {
     const description = toolkitXRechnungRequiredText(item?.description, "Bezeichnung von Position " + (index + 1), 300);
     const unit = toolkitXRechnungUnitCodes.get(toolkitXRechnungText(item.unit, "Einheit", 30).toLowerCase());
     const quantity = toolkitXRechnungHundredths(item.quantity), price = toolkitXRechnungHundredths(item.price);
-    const rate = form.smallBusiness ? 0 : Number(item.rate);
-    toolkitXRechnungRequire(unit && quantity !== null && quantity > 0n && price !== null && (form.smallBusiness || rate === 7 || rate === 19),
-      "Prüfe Menge, Nettopreis, Einheit und Umsatzsteuersatz von Position " + (index + 1) + ". Verwende z. B. Stk., Std., Tag oder Pauschale.");
+    const rateValue = toolkitXRechnungHundredths(item.rate);
+    const rate = form.smallBusiness ? 0 : rateValue === null ? NaN : Number(rateValue) / 100;
+    const validVat = form.smallBusiness || rate === 7 || rate === 19 || rate === 0 && item.taxMode === "solar";
+    toolkitXRechnungRequire(validVat,
+      "Dieser Umsatzsteuersatz ist für XRechnung nicht unterstützt. Wähle 7 %, 19 %, die Kleinunternehmerregelung oder den Nullsteuersatz nach § 12 Abs. 3 UStG.");
+    toolkitXRechnungRequire(unit && quantity !== null && quantity > 0n && price !== null,
+      "Prüfe Menge, Nettopreis und Einheit von Position " + (index + 1) + ". Verwende z. B. Stk., Std., Tag oder Pauschale.");
     const net = (quantity * price + 50n) / 100n;
     netByRate.set(rate, (netByRate.get(rate) ?? 0n) + net);
     return {description, unit, quantity, price, net, rate};
@@ -272,9 +276,20 @@ function toolkitXRechnungCreate(form, issue, total) {
   toolkitXRechnungRequire(matches, "Die Beträge im Rechnungsregister stimmen nicht mit der XRechnung überein.");
   const node = toolkitXRechnungNode;
   const amount = (name, value) => node("cbc:" + name, toolkitXRechnungAmount(value), {currencyID:"EUR"});
-  const exempt = form.smallBusiness ? toolkitXRechnungExemption : "";
+  const hasCustomExemption = form.smallBusinessText?.trim() ||
+    typeof toolkitInvoiceDraftLayout === "function" && toolkitInvoiceDraftLayout(form).smallBusinessText?.trim();
+  const exempt = form.smallBusiness ? (hasCustomExemption && typeof toolkitInvoiceSmallBusinessNotice === "function" ?
+    toolkitInvoiceSmallBusinessNotice(form) : toolkitXRechnungExemption) : "";
+  const notes = toolkitXRechnungText(form.notes ??
+    (typeof toolkitInvoiceDraftLayout === "function" ? toolkitInvoiceDraftLayout(form).defaultNotes : ""), "Weitere Rechnungshinweise", 500);
+  const usesSolarRate = !form.smallBusiness && totals.groups.some(group => group.rate === 0);
+  const invoiceNote = [
+    correction && "Diese Rechnung ersetzt Rechnung " + prior + " vom " + priorDate + " vollständig.",
+    usesSolarRate && "Positionen mit 0 % Umsatzsteuer unterliegen dem Nullsteuersatz gemäß § 12 Abs. 3 UStG.",
+    notes,
+  ].filter(Boolean).join("\n");
   const taxCategory = (name, rate, subtotal) => node("cac:" + name, [
-    node("cbc:ID", exempt ? "E" : "S"), node("cbc:Percent", rate), subtotal && exempt && node("cbc:TaxExemptionReason", exempt),
+    node("cbc:ID", exempt ? "E" : rate === 0 ? "Z" : "S"), node("cbc:Percent", rate), subtotal && exempt && node("cbc:TaxExemptionReason", exempt),
     node("cac:TaxScheme", [node("cbc:ID", "VAT")]),
   ]);
   const sellerLegal = [seller.registry, seller.owner, exempt].filter(Boolean).join("\n");
@@ -283,7 +298,7 @@ function toolkitXRechnungCreate(form, issue, total) {
     node("cbc:CustomizationID", toolkitXRechnungCustomization), node("cbc:ProfileID", toolkitXRechnungProfile),
     node("cbc:ID", number), node("cbc:IssueDate", issue.date), node("cbc:DueDate", payment.due),
     node("cbc:InvoiceTypeCode", correction ? "384" : "380"),
-    correction && node("cbc:Note", "Diese Rechnung ersetzt Rechnung " + prior + " vom " + priorDate + " vollständig."),
+    invoiceNote && node("cbc:Note", invoiceNote),
     node("cbc:DocumentCurrencyCode", "EUR"), node("cbc:BuyerReference", buyerReference),
     period && node("cac:InvoicePeriod", [node("cbc:StartDate", service.start), node("cbc:EndDate", service.end)]),
     purchaseOrder && node("cac:OrderReference", [node("cbc:ID", purchaseOrder)]),

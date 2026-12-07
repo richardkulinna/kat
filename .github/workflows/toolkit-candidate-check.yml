@@ -77,7 +77,7 @@ jobs:
           $packageResult = $LASTEXITCODE
           Write-Host $packageScan
           if ($packageResult -ne 0 -or $packageScan -notmatch 'found no threats' -or $packageScan -match 'was skipped') { throw 'Microsoft Defender flagged or did not complete the extracted package scan.' }
-          $detections = @(Get-MpThreatDetection | Where-Object { $_.Resources -match 'Kulinna-Toolkit-0\.34\.0|candidate-unpacked' })
+          $detections = @(Get-MpThreatDetection | Where-Object { $_.Resources -match 'Kulinna-Toolkit-0\.37\.0|candidate-unpacked' })
           if ($detections.Count -ne 0) {
             $detections | Select-Object ThreatID,InitialDetectionTime,ActionSuccess,Resources | Format-List
             Get-MpThreat | Select-Object ThreatID,ThreatName,DidThreatExecute,IsActive | Format-List

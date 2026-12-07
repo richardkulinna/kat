@@ -39,10 +39,6 @@ def apply(header, bundle):
                 <p class="refs-research-caution">KI kann Fehler machen. Prüfe die Fundstelle und die Angaben vor dem Zitieren.</p>
                 <button type="button" id="refs-research-options" data-ui-icon="settings" aria-haspopup="dialog" aria-label="KI-Suche einstellen" title="KI-Suche einstellen"></button>
               </div>
-              <div id="refs-research-progress-wrap" hidden>
-                <progress id="refs-research-progress" aria-label="Geschätzter Suchfortschritt" value="0" max="100"></progress>
-                <span id="refs-research-progress-label">Fortschritt geschätzt · 0 %</span>
-              </div>
               <p id="refs-research-status" role="status" aria-live="polite"></p>
               <div class="refs-research-actions" id="refs-research-result" hidden>
                 <a id="refs-research-original" data-ui-icon="external-link" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Fundstelle öffnen</a>
@@ -58,6 +54,10 @@ def apply(header, bundle):
                   ''' + image + '''
                 </div>
                 <ul id="refs-research-links" aria-label="Links zum Weitersuchen"></ul>
+              </div>
+              <div id="refs-research-progress-wrap" hidden>
+                <progress id="refs-research-progress" aria-label="Geschätzter Suchfortschritt" value="0" max="100"></progress>
+                <span id="refs-research-progress-label">Fortschritt geschätzt · 0 %</span>
               </div>
             </div>
           </div>''')

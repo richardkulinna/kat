@@ -32,6 +32,14 @@ function toolkitReferenceSearchStatus(message, tone = "neutral") {
   const status = Ne("refs-research-status");
   status.textContent = message;
   status.dataset.tone = tone;
+  const progress = Ne("refs-research-progress-wrap");
+  const complete = tone === "success" || tone === "negative";
+  progress.dataset.tone = tone;
+  progress.hidden = !complete && tone !== "working";
+  if (complete) {
+    Ne("refs-research-progress").value = 100;
+    Ne("refs-research-progress-label").textContent = "Suche abgeschlossen · 100 %";
+  }
 }
 
 function toolkitReferenceSearchResultsClear() {
@@ -87,7 +95,6 @@ function toolkitReferenceSearchControls() {
   }
   Ne("refs-image-review").disabled = working;
   Ne("refs-research-options").disabled = working;
-  Ne("refs-research-progress-wrap").hidden = !working;
   const form = Ne("refs-form");
   for (const link of form.querySelectorAll("[data-refs-open-link]")) {
     const field = link.dataset.refsOpenLink;

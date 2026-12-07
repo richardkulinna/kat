@@ -22,7 +22,10 @@ const toolkitSpellLocales = new Set(["de-DE", "en-US"]);
 const toolkitSpellBuiltinWords = new Set(["Kulinna", "Toolkit", "Markdown", "LaTeX", "WebView"]);
 let toolkitSpellOptions = {enabled: false, language: "document"};
 let toolkitSpellWorker;
-let toolkitSpellWorkerLanguage;
+const toolkitSpellWorkerLanguages = new Set();
+const toolkitSpellSuggestionRequests = new Map();
+let toolkitSpellSuggestionSequence = 0;
+let toolkitSpellMarks;
 let toolkitSpellPending;
 let toolkitSpellSequence = 0;
 let toolkitSpellTimer = 0;
@@ -42,12 +45,8 @@ function toolkitSpellConfigure(enabled, language) {
   toolkitSpellRestoreNativeWriter();
   if (!toolkitSpellOptions.enabled) {
     ++toolkitSpellSequence;
-    toolkitSpellPending = undefined;
-    toolkitSpellWorker?.terminate();
-    toolkitSpellWorker = undefined;
-    toolkitSpellWorkerLanguage = undefined;
     clearTimeout(toolkitSpellTimer);
-    toolkitSpellClear();
+    toolkitSpellWorkerError();
   } else toolkitSpellSchedule();
 }
 
@@ -60,7 +59,7 @@ function toolkitSpellSchedule() {
 function toolkitSpellWriterNative(pref) {
   toolkitSpellSchedule();
   return toolkitSpellOptions.enabled && pref.spellcheck !== false &&
-    toolkitSpellOptions.language === "document" && !toolkitSpellLocales.has(pref.language);
+    toolkitSpellOptions.language === "document" && Boolean(pref.language) && !toolkitSpellLocales.has(pref.language);
 }
 
 function toolkitSpellRestoreNativeWriter() {
@@ -72,10 +71,9 @@ function toolkitSpellRestoreNativeWriter() {
   }
 }
 
-function toolkitSpellActiveLanguage(area) {
-  if (toolkitSpellOptions.language !== "document") return toolkitSpellOptions.language;
-  if (area === "writer") return document.getElementById("writer-language")?.value || "de-DE";
-  return "de-DE";
+function toolkitSpellLanguageHint(area) {
+  const preferred = area === "writer" ? document.getElementById("writer-language")?.value : navigator.language;
+  return preferred?.toLowerCase().startsWith("en") ? "en-US" : "de-DE";
 }
 
 function toolkitSpellField(target) {
@@ -161,6 +159,7 @@ function toolkitSpellCodeRuns() {
   const lines = toolkitSpellRuns(zn.contentDOM, parent => parent.closest(".cm-line"));
   for (const line of lines) {
     const start = zn.posAtDOM(line.block);
+    line.offset = start;
     line.filter = ({from, to}) => !excluded.some(([a, b]) => from + start < b && to + start > a);
   }
   return lines;
@@ -174,19 +173,20 @@ function toolkitSpellPoint(nodes, offset, end) {
   return null;
 }
 
-function toolkitSpellDrawRuns(runs, misspelled) {
+function toolkitSpellDrawRuns(runs) {
   if (typeof Highlight !== "function" || !CSS.highlights) return;
   const ranges = [];
   for (const run of runs) {
     if (run.nodes.some(part => !part.node.isConnected || part.node.data !== part.source)) continue;
     for (const token of run.tokens) {
-      if (!misspelled.has(token.word)) continue;
+      if (!token.language) continue;
       const start = toolkitSpellPoint(run.nodes, token.from, false);
       const end = toolkitSpellPoint(run.nodes, token.to, true);
       if (!start || !end) continue;
       const range = document.createRange();
       range.setStart(...start);
       range.setEnd(...end);
+      token.range = range;
       ranges.push(range);
     }
   }
@@ -194,6 +194,7 @@ function toolkitSpellDrawRuns(runs, misspelled) {
 }
 
 function toolkitSpellClear() {
+  toolkitSpellMarks = undefined;
   CSS.highlights?.delete(toolkitSpellHighlight);
   toolkitSpellHideField();
 }
@@ -241,10 +242,10 @@ function toolkitSpellPlaceField() {
   return true;
 }
 
-function toolkitSpellDrawField(source, misspelled) {
+function toolkitSpellDrawField(source) {
   const {field, text, tokens} = source;
   if (!field || field !== toolkitSpellField(document.activeElement) || field.value !== text) { toolkitSpellHideField(); return; }
-  const errors = tokens.filter(token => misspelled.has(token.word));
+  const errors = tokens.filter(token => token.language);
   if (!errors.length || typeof HTMLElement.prototype.showPopover !== "function") { toolkitSpellHideField(); return; }
   if (!toolkitSpellLayer) {
     toolkitSpellLayer = document.createElement("div");
@@ -262,6 +263,7 @@ function toolkitSpellDrawField(source, misspelled) {
     contents.append(text.slice(from, error.from));
     const mark = document.createElement("span");
     mark.textContent = text.slice(error.from, error.to);
+    error.box = mark;
     contents.append(mark);
     from = error.to;
   }
@@ -275,65 +277,107 @@ function toolkitSpellWorkerError() {
   toolkitSpellPending = undefined;
   toolkitSpellWorker?.terminate();
   toolkitSpellWorker = undefined;
-  toolkitSpellWorkerLanguage = undefined;
+  toolkitSpellWorkerLanguages.clear();
+  for (const complete of toolkitSpellSuggestionRequests.values()) complete([]);
   toolkitSpellClear();
 }
 
-function toolkitSpellStartWorker(language) {
-  if (toolkitSpellWorker && toolkitSpellWorkerLanguage === language) return toolkitSpellWorker;
-  toolkitSpellWorker?.terminate();
-  toolkitSpellWorker = undefined;
-  const data = toolkitSpellPack[language];
-  if (!data) return;
-  try {
-    const url = URL.createObjectURL(new Blob([toolkitSpellWorkerSource], {type: "text/javascript"}));
-    try { toolkitSpellWorker = new Worker(url, {name: "Kulinna Rechtschreibprüfung"}); }
-    finally { URL.revokeObjectURL(url); }
-    toolkitSpellWorkerLanguage = language;
-    const worker = toolkitSpellWorker;
-    worker.onmessage = ({data}) => {
-      if (worker !== toolkitSpellWorker) return;
-      const current = toolkitSpellPending;
-      if (data.kind === "error") { toolkitSpellWorkerError(); return; }
-      if (!current || data.id !== current.id || current.id !== toolkitSpellSequence ||
-        current.language !== data.language || current.area !== document.body.dataset.activeWorkspace) return;
-      const misspelled = new Set(data.misspelled);
-      toolkitSpellDrawRuns(current.runs, misspelled);
-      if (current.field) toolkitSpellDrawField(current.field, misspelled);
-      else toolkitSpellHideField();
-    };
-    worker.onerror = () => { if (worker === toolkitSpellWorker) toolkitSpellWorkerError(); };
-    worker.postMessage({kind: "load", language, ...data});
-  } catch {
-    toolkitSpellWorkerError();
+function toolkitSpellWorkerMessage({data}) {
+  if (data.kind === "suggestions" || data.kind === "error" && toolkitSpellSuggestionRequests.has(data.id)) {
+    toolkitSpellSuggestionRequests.get(data.id)?.(data.choices ?? []);
+    return;
   }
+  if (data.kind === "error") { toolkitSpellWorkerError(); return; }
+  const current = toolkitSpellPending;
+  if (data.kind !== "result" || !current || data.id !== current.id || current.id !== toolkitSpellSequence ||
+    current.language !== data.language || current.area !== document.body.dataset.activeWorkspace) return;
+  data.errors.forEach((errors, group) => {
+    for (const {index, language} of errors) current.groups[group][index].language = language;
+  });
+  toolkitSpellMarks = current;
+  toolkitSpellDrawRuns(current.runs);
+  if (current.field) toolkitSpellDrawField(current.field);
+  else toolkitSpellHideField();
+}
+
+function toolkitSpellStartWorker(language) {
+  try {
+    if (!toolkitSpellWorker) {
+      const url = URL.createObjectURL(new Blob([toolkitSpellWorkerSource], {type: "text/javascript"}));
+      try { toolkitSpellWorker = new Worker(url, {name: "Kulinna Rechtschreibprüfung"}); }
+      finally { URL.revokeObjectURL(url); }
+      const worker = toolkitSpellWorker;
+      worker.onmessage = event => { if (worker === toolkitSpellWorker) toolkitSpellWorkerMessage(event); };
+      worker.onerror = () => { if (worker === toolkitSpellWorker) toolkitSpellWorkerError(); };
+    }
+    for (const locale of language === "document" ? toolkitSpellLocales : [language]) {
+      if (toolkitSpellWorkerLanguages.has(locale)) continue;
+      toolkitSpellWorker.postMessage({kind: "load", language: locale, ...toolkitSpellPack[locale]});
+      toolkitSpellWorkerLanguages.add(locale);
+    }
+  } catch { toolkitSpellWorkerError(); }
   return toolkitSpellWorker;
+}
+
+function toolkitSpellRequestSuggestions(word, language, preferred) {
+  const worker = toolkitSpellStartWorker(language);
+  if (!worker) return Promise.resolve([]);
+  return new Promise(resolve => {
+    const id = `suggest-${++toolkitSpellSuggestionSequence}`;
+    const complete = choices => {
+      clearTimeout(timeout);
+      toolkitSpellSuggestionRequests.delete(id);
+      resolve(choices);
+    };
+    const timeout = setTimeout(() => complete([]), 6000);
+    toolkitSpellSuggestionRequests.set(id, complete);
+    try { worker.postMessage({kind: "suggest", id, language, preferred, word}); }
+    catch { complete([]); }
+  });
+}
+
+function toolkitSpellGroupTokens(source, groups) {
+  let tokens = [];
+  let end = 0;
+  for (const token of source.tokens) {
+    if (tokens.length && /[.!?…\n]/u.test(source.text.slice(end, token.from))) {
+      groups.push(tokens);
+      tokens = [];
+    }
+    tokens.push(token);
+    end = token.to;
+  }
+  if (tokens.length) groups.push(tokens);
 }
 
 function toolkitSpellRefresh() {
   const id = ++toolkitSpellSequence;
   const area = document.body.dataset.activeWorkspace;
-  const language = toolkitSpellActiveLanguage(area);
+  const language = toolkitSpellOptions.language;
+  const writerLanguage = area === "writer" && document.getElementById("writer-language")?.value;
   const active = toolkitSpellField(document.activeElement);
-  if (!toolkitSpellOptions.enabled || !toolkitSpellLocales.has(language)) { toolkitSpellClear(); return; }
+  if (!toolkitSpellOptions.enabled) { toolkitSpellClear(); return; }
+  const nativeWriter = language === "document" && writerLanguage && !toolkitSpellLocales.has(writerLanguage);
   const runs = area === "text" ? toolkitSpellCodeRuns() :
-    area === "writer" && document.getElementById("writer-spellcheck")?.checked ? toolkitSpellProse(area) : [];
+    area === "writer" && !nativeWriter && document.getElementById("writer-spellcheck")?.checked ? toolkitSpellProse(area) : [];
   const field = active ? {field: active, text: active.value, tokens: toolkitSpellScan(active.value)} : undefined;
-  const words = new Set();
+  const groups = [];
   for (const run of runs) {
     run.tokens = toolkitSpellScan(run.text).filter(run.filter ?? (() => true));
-    for (const {word} of run.tokens) words.add(word);
+    toolkitSpellGroupTokens(run, groups);
   }
-  for (const {word} of field?.tokens ?? []) words.add(word);
-  if (!words.size) { toolkitSpellClear(); return; }
+  if (field) toolkitSpellGroupTokens(field, groups);
+  if (!groups.length) { toolkitSpellClear(); return; }
   const worker = toolkitSpellStartWorker(language);
   if (!worker) return;
-  toolkitSpellPending = {id, area, language, runs, field};
-  worker.postMessage({kind: "check", id, language, words: [...words]});
+  toolkitSpellPending = {id, area, language, runs, field, groups};
+  worker.postMessage({kind: "check", id, language, hint: toolkitSpellLanguageHint(area),
+    groups: groups.map(group => group.map(token => token.word))});
 }
 
 function toolkitSpellInstall() {
   toolkitSpellInstalling = true;
+  document.addEventListener("contextmenu", toolkitSpellContextMenu, true);
   document.addEventListener("focusin", event => {
     const field = toolkitSpellField(event.target);
     if (field) field.spellcheck = false;

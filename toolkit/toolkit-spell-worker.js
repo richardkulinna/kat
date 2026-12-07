@@ -1,9 +1,59 @@
 import nspell from "nspell";
 
-let activeLanguage;
-let dictionary;
-let start;
-const cache = new Map();
+const languages = ["de-DE", "en-US"];
+const dictionaries = new Map();
+const verdicts = new Map();
+const suggestions = new Map();
+const contextWords = {
+  "de-DE": new Set("aber als auch auf aus bei bis das dass dem den der des die doch durch ein eine einer eines für gegen haben hat ich ihr ihre im ist kann kein mit muss nach nicht noch nur oder ohne sein sich sind über um und uns vom von vor war was welche wenn werden wie wir wird wurde zu zum zur".split(" ")),
+  "en-US": new Set("about after also any are because before been both but can could does each every for from had has have how into just more most must only other our shall should some than that the their them then there these they this those through too under until upon was were what when where which while will with would you your".split(" ")),
+};
+
+
+// Closed-class cues recognize a switch of language, without pretending to have
+// a dictionary for that language. A single foreign word or cue is insufficient.
+const otherLanguageCues = [
+  ["bonjour bonsoir merci beaucoup allez vous nous voudrais avec chez sommes cette comme donc quoi toujours pourquoi quand c'est j'ai français française après enfin bien", "le la les du au des un une qui que où pour pas par ce ces mes ses sont est très"],
+  ["hola gracias buenos buenas estamos quiero necesito eres cómo dónde ahora cuando mañana hasta muchas pueden nosotros ustedes español española también después", "el los las un una unos unas que de del al en para por no si con muy está este esta eso"],
+  ["buongiorno buonasera grazie ciao siamo vorrei questo questa anche allora adesso nella nello dove come perché possono delle molto oggi domani italiano italiana", "il lo la gli le un una dei con che per tra fra non più così qui sono"],
+  ["olá obrigado obrigada você vocês são não também então pode fazer hoje amanhã nosso nossa português portuguesa até muito depois", "os as uma uns umas que do da dos das pelo pela para por com são seu sua"],
+  ["bedankt goedemorgen goedendag jullie alstublieft graag moeten kunnen deze zullen zijn geweest wordt heeft omdat terwijl nederlands vandaag morgen", "de het een en naar met ook niet voor hoe wat zij dat van dit als"],
+].map(([strong, weak]) => [new Set(strong.split(" ")), new Set(weak.split(" "))]);
+
+function foreignSpans(batch) {
+  const skip = new Set();
+  let first = 0;
+  for (let index = 0; index <= batch.length; index++) {
+    if (batch[index]?.nonLatin) continue;
+    if (index - first >= 2) for (let p = first; p < index; p++) skip.add(p);
+    first = index + 1;
+  }
+  for (const [strong, weak] of otherLanguageCues) {
+    let cues = [];
+    const finish = () => {
+      if (cues.length < 2 || new Set(cues.map(index => batch[index].lower)).size < 2 ||
+          !cues.some(index => strong.has(batch[index].lower) && !batch[index].correct)) return;
+      const firstCue = cues[0];
+      const lastCue = cues.at(-1);
+      // A word immediately before or after a recognized phrase may be its noun/verb.
+      // Known German/English words and explicit language cues form hard boundaries.
+      const first = firstCue > 0 && !batch[firstCue - 1].correct && !batch[firstCue - 1].evidence ? firstCue - 1 : firstCue;
+      const last = lastCue + 1 < batch.length && !batch[lastCue + 1].correct && !batch[lastCue + 1].evidence ? lastCue + 1 : lastCue;
+      if (last - first < 2) return;
+      for (let index = first; index <= last; index++) skip.add(index);
+    };
+    for (const [index, item] of batch.entries()) {
+      const cue = strong.has(item.lower) || weak.has(item.lower);
+      if (cues.length && (index - cues.at(-1) > 3 || Math.abs(item.evidence) >= 3 && !cue)) {
+        finish();
+        cues = [];
+      }
+      if (cue) cues.push(index);
+    }
+    finish();
+  }
+  return skip;
+}
 
 async function decode(base64) {
   const block = Uint8Array.from(atob(base64), char => char.charCodeAt(0));
@@ -12,57 +62,160 @@ async function decode(base64) {
   return new Response(stream).text();
 }
 
-function hasGermanCompound(text) {
+function dictionaryWithHomographs(aff, dic) {
+  const flags = Object.fromEntries([...aff.matchAll(/^(FORBIDDENWORD|ONLYINCOMPOUND|NEEDAFFIX)\s+(\S+)/gmu)]
+    .map(([, directive, flag]) => [directive, flag]));
+  const spellings = new Map();
+  for (const line of dic.split("\n")) {
+    const entry = /^([^/\t]+?)(?:\/([^\s]+))?(?:\t|$)/u.exec(line);
+    if (!entry || !/\p{L}/u.test(entry[1])) continue;
+    const [, word, wordFlags = ""] = entry;
+    const flag = name => flags[name] && wordFlags.includes(flags[name]);
+    const allowed = !(flag("FORBIDDENWORD") || flag("ONLYINCOMPOUND") || flag("NEEDAFFIX"));
+    const previous = spellings.get(word) ?? 0;
+    spellings.set(word, previous | 1 | (previous ? 2 : 0) | (allowed ? 4 : 0) | (flag("FORBIDDENWORD") ? 8 : 0));
+  }
+  // Some Hunspell stems have multiple entries and only one allows the bare form.
+  // Keep the allowed homograph when nspell has kept the compound-only variant.
+  const literals = new Set();
+  for (const [word, type] of spellings) if ((type & 14) === 6) literals.add(word);
+  return {engine: nspell({aff, dic}), literals};
+}
+
+function remember(cache, key, value, limit) {
+  if (cache.size >= limit) cache.delete(cache.keys().next().value);
+  cache.set(key, value);
+  return value;
+}
+
+function normalize(word) {
+  return word.normalize("NFC").replaceAll("’", "'");
+}
+
+function hasGermanCompound(text, dictionary) {
   const noun = /^[A-ZÄÖÜ][a-zäöüß]{6,}$/u;
   if (!noun.test(text) || text.length > 45) return false;
   const memo = new Map();
+  const asNoun = part => part[0].toUpperCase() + part.slice(1);
   function compound(start, remaining) {
-    if (memo.has(start * 10 + remaining)) return memo.get(start * 10 + remaining);
-    if (start > 0) {
-      const ending = text.slice(start);
-      if (ending.length >= 3 && dictionary.correct(ending[0].toUpperCase() + ending.slice(1))) return true;
-    }
+    const key = start * 10 + remaining;
+    if (memo.has(key)) return false;
+    const ending = text.slice(start);
+    if (start > 0 && ending.length >= 3 && dictionary.correct(asNoun(ending))) return true;
     if (!remaining) return false;
     for (let split = start + 3; split <= text.length - 3; split++) {
-      const part = text.slice(start, split);
-      if (!dictionary.correct(part[0].toUpperCase() + part.slice(1))) continue;
+      if (!dictionary.correct(asNoun(text.slice(start, split)))) continue;
       for (const join of ["", "s", "es", "n", "en", "er"]) {
         if (text.startsWith(join, split) && compound(split + join.length, remaining - 1)) return true;
       }
     }
-    memo.set(start * 10 + remaining, false);
+    memo.set(key, false);
     return false;
   }
   return compound(0, 3);
 }
 
+function dictionaryResult(word, language, loaded) {
+  const key = language + ":" + word;
+  if (verdicts.has(key)) return verdicts.get(key);
+  const {engine, literals} = loaded[language];
+  const lower = word.toLowerCase();
+  const allowedLiteral = literals.has(word) || word === lower[0]?.toUpperCase() + lower.slice(1) && literals.has(lower);
+  return remember(verdicts, key, engine.correct(word) || allowedLiteral || language === "de-DE" && hasGermanCompound(word, engine), 12000);
+}
+
+function evidence(word, german, english) {
+  const lower = word.toLowerCase();
+  if (/[äöüß]/iu.test(word) && german) return 4;
+  if (contextWords["de-DE"].has(lower)) return 3;
+  if (contextWords["en-US"].has(lower)) return -3;
+  if (german === english) return 0;
+  return german ? 1 : -1;
+}
+
+function languageNear(group, index, hint) {
+  let score = hint === "en-US" ? -1 : 1;
+  for (let position = Math.max(0, index - 6); position <= Math.min(group.length - 1, index + 6); position++) {
+    const weight = Math.abs(position - index) <= 2 ? 3 : 1;
+    score += group[position].evidence * weight;
+  }
+  return score >= 0 ? "de-DE" : "en-US";
+}
+
+function checkGroup(group, mode, hint, loaded) {
+  const batch = group.map(original => {
+    const word = normalize(original);
+    const german = Boolean(loaded["de-DE"] && dictionaryResult(word, "de-DE", loaded));
+    const english = Boolean(loaded["en-US"] && dictionaryResult(word, "en-US", loaded));
+    return {correct: german || english, evidence: evidence(word, german, english), lower: word.toLowerCase(),
+      nonLatin: /[^\p{Script_Extensions=Latin}\p{M}']/u.test(word)};
+  });
+  const foreign = mode === "document" ? foreignSpans(batch) : new Set();
+  return batch.flatMap((entry, index) => entry.correct || foreign.has(index) ? [] :
+    [{index, language: mode === "document" ? languageNear(batch, index, hint) : mode}]);
+}
+
+function editDistance(left, right) {
+  const a = Array.from(left.toLowerCase());
+  const b = Array.from(right.toLowerCase());
+  let prior;
+  let row = b.map((_, index) => index + 1);
+  row.unshift(0);
+  for (let i = 0; i < a.length; i++) {
+    const next = [i + 1];
+    for (let j = 0; j < b.length; j++) {
+      const swapped = i > 0 && j > 0 && a[i] === b[j - 1] && a[i - 1] === b[j];
+      next.push(Math.min(next[j] + 1, row[j + 1] + 1, row[j] + (a[i] === b[j] ? 0 : 1),
+        swapped ? prior[j - 1] + 1 : Infinity));
+    }
+    prior = row;
+    row = next;
+  }
+  return row.at(-1);
+}
+
+function suggest(word, mode, preferred, loaded) {
+  const normalized = normalize(word);
+  const key = `${mode}:${preferred}:${word}`;
+  if (suggestions.has(key)) return suggestions.get(key);
+  const options = new Map();
+  for (const [language, dictionary] of Object.entries(loaded)) {
+    for (const [index, raw] of dictionary.engine.suggest(normalized).slice(0, 20).entries()) {
+      if (raw === normalized || raw.length > 54 || /[\r\n]/u.test(raw)) continue;
+      const replacement = word.includes("’") ? raw.replaceAll("'", "’") : raw;
+      const score = editDistance(normalized, raw) * 10 + index * 0.3 + (language === preferred ? 0 : 4);
+      if (!options.has(replacement) || options.get(replacement) > score) options.set(replacement, score);
+    }
+  }
+  const closest = [...options].sort((a, b) => a[1] - b[1]).slice(0, 5).map(([replacement]) => replacement);
+  return remember(suggestions, key, closest, 250);
+}
+
 self.onmessage = async ({data}) => {
   const {kind, language, id} = data;
   if (kind === "load") {
-    activeLanguage = language;
-    cache.clear();
-    start = Promise.all([decode(data.aff), decode(data.dic)]).then(([aff, dic]) => nspell({aff, dic}));
-    try { dictionary = await start; }
-    catch {
-      self.postMessage({kind: "error", language});
-    }
+    if (!languages.includes(language) || dictionaries.has(language)) return;
+    const ready = Promise.all([decode(data.aff), decode(data.dic)]).then(([aff, dic]) => dictionaryWithHomographs(aff, dic));
+    dictionaries.set(language, ready);
+    try { await ready; }
+    catch { self.postMessage({kind: "error", language}); }
     return;
   }
-  if (kind !== "check" || language !== activeLanguage || !start) return;
+  if (!(kind === "check" || kind === "suggest")) return;
+  const relevant = language === "document" ? languages : [language];
+  if (!relevant.every(locale => dictionaries.has(locale))) return;
   try {
-    await start;
-    const misspelled = [];
-    for (const original of data.words) {
-      const word = original.normalize("NFC").replaceAll("’", "'");
-      if (!cache.has(word)) {
-        const correct = dictionary.correct(word) || language === "de-DE" && hasGermanCompound(word);
-        if (cache.size >= 10000) cache.clear();
-        cache.set(word, correct);
-      }
-      if (!cache.get(word)) misspelled.push(original);
+    const loaded = Object.fromEntries(await Promise.all(relevant.map(async locale => [locale, await dictionaries.get(locale)])));
+    if (kind === "suggest") {
+      const choices = typeof data.word === "string" && data.word.length <= 48
+        ? suggest(data.word, language, data.preferred, loaded) : [];
+      self.postMessage({kind: "suggestions", id, choices});
+    } else {
+      const groups = data.groups ?? [data.words];
+      const errors = groups.map(group => checkGroup(group, language, data.hint, loaded));
+      // A single word list is also used by the standalone dictionary regression tests.
+      const misspelled = data.words && errors[0].map(({index}) => data.words[index]);
+      self.postMessage({kind: "result", id, language, errors, misspelled});
     }
-    self.postMessage({kind: "result", id, language, misspelled});
-  } catch {
-    self.postMessage({kind: "error", language});
-  }
+  } catch { self.postMessage({kind: "error", id, language}); }
 };

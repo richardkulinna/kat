@@ -1,6 +1,6 @@
 # Toolkit Offline-Wörterbücher
 
-Diese unmodifizierten Hunspell-Daten werden separat vom Rechtschreibcode gepflegt. Der Toolkit-Build bettet die Dateien verlustfrei gzip-komprimiert ein und lädt zur Laufzeit jeweils ein Wörterbuch in einen lokalen Worker.
+Diese unmodifizierten Hunspell-Daten werden separat vom Rechtschreibcode gepflegt. Der Toolkit-Build bettet die Dateien verlustfrei gzip-komprimiert ein und lädt die gewählten Wörterbücher zur Laufzeit in einen lokalen Worker. Die automatische Prüfung akzeptiert Wörter aus beiden Wörterbüchern und gewichtet Vorschläge nach dem sprachlichen Kontext. Bei erkennbaren Passagen in anderen Sprachen unterdrückt sie Markierungen. Korrekturvorschläge stützen sich auf Deutsch und US-Englisch.
 
 | Datei | Version und Ursprung | Lizenz |
 | --- | --- | --- |

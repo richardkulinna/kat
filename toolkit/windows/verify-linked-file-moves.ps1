@@ -4,8 +4,10 @@ $ErrorActionPreference = 'Stop'
 $assembly = [Reflection.Assembly]::LoadFrom((Resolve-Path $HostAssembly).Path)
 $type = $assembly.GetType('Kulinna.Toolkit.Host.LinkedFileMoves', $true)
 $flags = [Reflection.BindingFlags]'Static, NonPublic'
-$capture = $type.GetMethod('Capture', $flags)
-$find = $type.GetMethod('Find', $flags)
+$captureSignature = [System.Func[string,string]]
+$findSignature = [System.Func[string,string,System.Collections.Generic.IEnumerable[string],string]]
+$capture = $type.GetMethod('Capture', $flags).CreateDelegate($captureSignature)
+$find = $type.GetMethod('Find', $flags).CreateDelegate($findSignature)
 $root = Join-Path ([IO.Path]::GetTempPath()) ('KulinnaFileMoves-' + [Guid]::NewGuid().ToString('N'))
 try {
     $origin = Join-Path $root 'Origin'
@@ -20,14 +22,14 @@ try {
     $moved = Join-Path $nested 'InSelectedFolder.txt'
     $notSelected = Join-Path $outside 'Outside.txt'
     [IO.File]::WriteAllText($original, 'Only this physical file is linked.')
-    $identity = $capture.Invoke($null, @($original))
+    $identity = $capture.Invoke($original)
     if (-not $identity) { throw 'Fixture requires an accessible local NTFS or ReFS directory.' }
     function Find-Linked([string[]]$Folders) {
-        return $find.Invoke($null, [object[]]@($identity, $origin, $Folders))
+        return $find.Invoke($identity, $origin, $Folders)
     }
     Move-Item -LiteralPath $original -Destination $renamed
     [IO.File]::WriteAllText($original, 'A different file with the same original name.')
-    if ($capture.Invoke($null, @($original)) -eq $identity) { throw 'The substitute file reused the linked identity.' }
+    if ($capture.Invoke($original) -eq $identity) { throw 'The substitute file reused the linked identity.' }
     if ((Find-Linked @()) -ne $renamed) { throw 'The original identity was not found after its same-folder rename.' }
     Move-Item -LiteralPath $renamed -Destination $moved
     if (Find-Linked @()) { throw 'The identity was followed into a folder before that folder was selected.' }

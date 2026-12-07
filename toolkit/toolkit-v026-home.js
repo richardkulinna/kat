@@ -643,6 +643,7 @@ function toolkitHomePopulateFile(row, main, record, {archive, actions, status}) 
     label: item.title || item.getAttribute("aria-label") || item.textContent.trim(),
     action: () => item.click(),
   }));
+  if (organiser) items.push(...organiser.fileItems(record, main));
   function showMenu(event) {
     event.preventDefault();
     const trigger = event.currentTarget instanceof HTMLButtonElement ? event.currentTarget : main;

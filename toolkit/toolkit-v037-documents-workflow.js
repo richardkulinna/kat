@@ -133,7 +133,10 @@ function toolkitInstallDocumentsExplorer(host, {render, status, clearSearch, ope
     Cr("archive.folder.home", folder);
     clearSearch();
     render();
-    if (focus) breadcrumb.querySelector('[aria-current="location"]')?.focus({preventScroll: true});
+    if (focus) {
+      breadcrumb.scrollLeft = breadcrumb.scrollWidth;
+      breadcrumb.querySelector('[aria-current="location"]')?.focus({preventScroll: true});
+    }
   }
   function tree(trigger) {
     const dialog = toolkitDocumentsDialog("Ordner", trigger);
@@ -263,6 +266,62 @@ function toolkitInstallDocumentsExplorer(host, {render, status, clearSearch, ope
     });
     if (folder === id) select(entry.parent, true);
   }
+  async function setRelation(source, target, connected) {
+    await toolkitDocumentsMutate(entries => {
+      const pair = [source, target].map(id => entries.find(entry => entry.id === id && entry.blob instanceof Blob));
+      if (source === target || pair.some(entry => !entry)) throw new Error("Eine der Dateien fehlt inzwischen in der Ablage.");
+      return pair.map((entry, index) => {
+        const related = new Set(Array.isArray(entry.related) ? entry.related : []);
+        const peer = pair[1 - index].id;
+        if (connected) related.add(peer);
+        else related.delete(peer);
+        return [entry.id, {...entry, related: [...related]}];
+      });
+    });
+  }
+  async function relations(record, trigger) {
+    const dialog = toolkitDocumentsDialog("Verknüpfte Dateien", trigger);
+    const list = Po("ul", "", "toolkit-documents-relations");
+    const controls = Po("div", "", "toolkit-documents-relation-controls");
+    const select = Po("select");
+    select.setAttribute("aria-label", "Datei zum Verknüpfen auswählen");
+    const feedback = Po("p");
+    feedback.setAttribute("role", "status");
+    async function refresh() {
+      const entries = await Br("documents");
+      const source = entries.find(entry => entry.id === record.id);
+      if (!source) throw new Error("Die Datei ist inzwischen nicht mehr in der Ablage.");
+      const candidates = toolkitHomeArchiveRecords(entries, Ls).filter(entry => entry.id !== source.id);
+      const related = new Set(Array.isArray(source.related) ? source.related : []);
+      const linked = candidates.filter(entry => related.has(entry.id));
+      select.replaceChildren(new Option("Datei auswählen", ""), ...candidates.filter(entry => !related.has(entry.id)).map(entry =>
+        new Option([pathName(entry.folder), toolkitHomeName(entry, true)].filter(Boolean).join(" / "), entry.id)));
+      add.disabled = true;
+      list.replaceChildren(...linked.map(entry => {
+        const row = Po("li");
+        const name = toolkitHomeName(entry, true);
+        row.append(toolkitDocumentsControl(name, "file", () => {
+          dialog.close("selected");
+          void run(() => openFile(entry))();
+        }), toolkitDocumentsControl("Verknüpfung lösen · " + name, "unlink", () => change(entry.id, false), true));
+        return row;
+      }));
+      if (!list.children.length) list.append(Po("li", "Keine Dateien verknüpft."));
+    }
+    async function change(id, linked) {
+      try {
+        await setRelation(record.id, id, linked);
+        await refresh();
+        feedback.textContent = linked ? "Dateien verknüpft." : "Verknüpfung gelöst.";
+      } catch (error) { feedback.textContent = error.message; }
+    }
+    const add = toolkitDocumentsControl("Verknüpfen", "link", () => change(select.value, true));
+    select.onchange = () => { add.disabled = !select.value; };
+    controls.append(select, add);
+    dialog.append(list, controls, feedback);
+    dialog.showModal();
+    try { await refresh(); } catch (error) { feedback.textContent = error.message; }
+  }
   function dropTarget(node, id) {
     node.addEventListener("dragover", event => {
       if (!event.dataTransfer.types.includes("application/x-kulinna-archive-entry")) return;
@@ -341,7 +400,8 @@ function toolkitInstallDocumentsExplorer(host, {render, status, clearSearch, ope
   const more = toolkitDocumentsControl("Ablageoptionen", "ellipsis", () => menu(more, ""), true);
   more.setAttribute("aria-haspopup", "menu");
   actions.append(browse, createFolder, more, sort);
-  host.replaceChildren(breadcrumb, actions, listing);
+  host.replaceChildren(breadcrumb, actions);
+  host.after(listing);
   host.classList.add("toolkit-documents-folders");
   toolkitDocumentsExplorer = {
     update(entries, records) {
@@ -359,8 +419,12 @@ function toolkitInstallDocumentsExplorer(host, {render, status, clearSearch, ope
     get files() { return files; },
     get folders() { return folders; },
     pathName,
-    openFile,
     move: moveFile,
+    fileItems(record, trigger) {
+      const count = Array.isArray(record.related) ? files.filter(entry => record.related.includes(entry.id)).length : 0;
+      return [{icon: "link", label: count ? `Verknüpfte Dateien (${count})` : "Dateien verknüpfen",
+        action: run(() => relations(record, trigger))}];
+    },
     makeDraggable(main, record) {
       main.draggable = true;
       main.addEventListener("dragstart", event => {

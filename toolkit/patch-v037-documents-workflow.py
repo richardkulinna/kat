@@ -16,11 +16,18 @@ def apply(header, bundle):
     styles = (ROOT / "toolkit-v037-documents-workflow.css").read_text(encoding="utf-8")
     header = header.replace("</style>", "\n" + styles + "\n</style>", 1)
     code = (ROOT / "toolkit-v037-documents-workflow.js").read_text(encoding="utf-8")
+    code += "\n" + (ROOT / "toolkit-v037-documents-publish.js").read_text(encoding="utf-8")
     anchor = 'function ict({go:t,'
     bundle = replace(bundle, anchor, code + "\n" + anchor)
     bundle = replace(bundle, 'm=EG(cs("home-folder-controls"),"home",W,z)', '''m=toolkitInstallDocumentsExplorer(cs("home-folder-controls"),{
       render:H,status:z,clearSearch:()=>{l.value=""},openFile:async record=>A(record.workspace,await y(record),record)
     })''')
+    bundle = replace(bundle, 'd.removeAttribute("accept");let b=', '''const publish=toolkitDocumentsControl("Publish als ZIP","package",()=>toolkitOpenDocumentsPublish(m,publish).catch(error=>z(error.message)));
+    publish.id="home-publish-zip";
+    publish.title="Publish als ZIP";
+    publish.setAttribute("aria-haspopup","dialog");
+    cs("home-export-directory").parentElement.insertBefore(publish,cs("home-import-file"));
+    d.removeAttribute("accept");let b=''')
     bundle = replace(bundle, 'm.update(_),p=toolkitHomeArchiveRecords(_,r)', 'p=toolkitHomeArchiveRecords(_,r),m.update(_,p)')
     bundle = replace(bundle, 'N(MG(p,m.folder,m.sort))', 'N(m.records(p,l.value))')
     bundle = replace(bundle, 'p.length?"Keine passenden Dateikopien":"Deine lokale Ablage ist leer"',

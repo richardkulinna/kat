@@ -54,3 +54,8 @@ body:not([data-clipboard-buttons="show"]) .object-clipboard-actions:not(:has(> :
     block-size: var(--toolkit-interface-height);
   }
 }
+@media screen and (max-width: 440px) {
+  #toolkit-preferences-title {
+    font-size: clamp(.8rem, calc(var(--toolkit-interface-width) / 17), 1.25rem);
+  }
+}

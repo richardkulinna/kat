@@ -12,7 +12,7 @@ def apply(header, bundle):
         return source.replace(old, new, 1)
 
     styles = ("toolkit-v026-overview.css", "toolkit-v027-template-previews.css")
-    scripts = ("toolkit-v026-overview.js", "toolkit-v027-template-previews.js")
+    scripts = ("toolkit-v026-overview.js", "toolkit-v027-template-previews.js", "toolkit-v040-template-content.js")
     header = replace_one(header, '</style>', '\n'.join((root / file).read_text() for file in styles) + '</style>')
     bundle = replace_one(bundle, 'var va=t=>document.getElementById(t),yct=',
         '\n'.join((root / file).read_text() for file in scripts) + '\nvar va=t=>document.getElementById(t),yct=')
@@ -220,8 +220,62 @@ if(templateStyles){Mz(e,n.standard);e.dataset.templateSheetColors="";}''')
     bundle = replace_one(bundle, 'case"writer":{let{content:i}=await SG(r);',
         'case"writer":{if(templatePreview){const sheet=await toolkitWriterTemplatePage(r);if(!n.aborted)e.append(sheet);break;}let{content:i}=await SG(r);')
     bundle = replace_one(bundle, 'let N=B&&I.preview?await I.preview(B):await toolkitTemplateImage(P,I);',
-        '''if(P==="writer"){const sheet=await toolkitWriterTemplatePage(await I.create(B));if(M===g)d.replaceChildren(sheet);return;}
+        '''if(P==="writer"){const sheet=await toolkitWriterTemplateContent(I,B);if(M===g)d.replaceChildren(sheet);return;}
 let N=B&&I.preview?await I.preview(B):await toolkitTemplateImage(P,I);''')
+    bundle = replace_one(bundle, 'content:{type:"doc",content:i}};return new File([JSON.stringify(l)],r+".kwrite"',
+        'content:{type:"doc",content:toolkitExpandWriterTemplate(t,i)}};return new File([JSON.stringify(l)],r+".kwrite"')
+    bundle = replace_one(bundle, 'function AOe(t){let e=F2t[t.id];if(!e)return t;',
+        'function AOe(t){const appendix=toolkitPresentTemplateAppendix(t.id);let e=appendix?[...F2t[t.id]??[],appendix]:F2t[t.id];if(!e)return t;')
+    bundle = replace_one(bundle, 'async function FCt(t,e,n,r){', 'async function FCt(t,e,n,r,followUp){')
+    bundle = replace_one(bundle, 'let o=(a=null)=>FCt(e,r,i,a);', 'let o=(a=null)=>FCt(e,r,i,a,toolkitPdfTemplateFollowUp(t));')
+    bundle = replace_one(bundle,
+        'return A.enableMultiline(),x(A,g,y-30,w,y-95),d.updateFieldAppearances(h),new File([await o.save()],t+".pdf",',
+        '''A.enableMultiline();x(A,g,y-30,w,y-95);
+if(followUp){
+  u=o.addPage([595.28,841.89]);
+  u.drawRectangle({x:0,y:0,width:u.getWidth(),height:u.getHeight(),color:a});
+  if(r){b(g,790,w,66,k?l:a,i.shapeStyle==="solid"?void 0:l,m);v(followUp.title,g+18,745,Math.min(40,p*i.headingScale),f,k?QP(i.surfaceInk):c,w-36);}
+  else v(followUp.title,g,764,25,f,c);
+  v(followUp.intro,g,703,p);
+  let line=647;
+  for(const field of followUp.fields){v(field,g,line,p);x(d.createTextField("Folgeblatt "+field),g,line-8,w,r?28:25);line-=67;}
+  for(const item of followUp.checks){x(d.createCheckBox("Folgeblatt "+item),g,line+11,15,15);v(item,g+26,line,p,h,s,w-26);line-=29;}
+  v(followUp.notes,g,line-18,Math.min(22,p*i.subtitleScale),f,c);
+  const notes=d.createTextField("Folgeblatt "+followUp.notes);notes.enableMultiline();x(notes,g,line-30,w,line-95);
+  v("2 / 2",g,40,9,h,s);
+}
+d.updateFieldAppearances(h);return new File([await o.save()],t+".pdf",''')
+    bundle = replace_one(bundle, 'let V=vqe(I.id,B,L,w);h.hidden=V<=1,',
+        'const deck=B?nje(I.id,B):await toolkitTemplateDeck(I);if(M!==g)return;let V=wqe(deck,L,w,false);h.hidden=V<=1,')
+    bundle = replace_one(bundle, 'if(P==="references"){const list=await toolkitTemplateSourceList(I);',
+        '''if(P==="pdf"){
+  const page=await toolkitPdfTemplateCover(I,B,w);if(M!==g)return;
+  d.replaceChildren(toolkitPreviewImage(page.source));
+  h.hidden=page.count<=1;h.querySelector("span").textContent=w+1+" / "+page.count;
+  h.firstElementChild.disabled=w===0;h.lastElementChild.disabled=w+1>=page.count;return;
+}
+if(P==="references"){const list=await toolkitTemplateSourceList(I);''')
+    bundle = replace_one(bundle, 'u.addEventListener("change",S);', 'u.addEventListener("change",()=>{w=0;S()});')
+    bundle = replace_one(bundle, 'O(),T(),n.showModal();', 'O(),n.showModal(),T();')
+    bundle = replace_one(bundle, 'n.addEventListener("close",()=>{g++,v?.abort(),k?.abort(),x.clear()})',
+        'n.addEventListener("close",()=>{if(!n.open){g++,v?.abort(),k?.abort(),x.clear()}})')
+    bundle = replace_one(bundle,
+        'o.replaceChildren();let P=0;for(let[I,B]of Object.entries(DV)){if(r.value&&r.value!==I)continue;',
+        '''o.replaceChildren();o.scrollTop=0;a.textContent="";
+const signal=k.signal,areas=toolkitOrderedTemplateAreas(Object.keys(DV)).filter(area=>!r.value||r.value===area);
+let P=0;
+function appendArea(I){let B=DV[I];''')
+    bundle = replace_one(bundle,
+        r'H.childElementCount&&(z.append(N,H),o.append(z))}a.textContent=P?"":"Keine passende Vorlage. \xC4ndere den Suchbegriff oder den Arbeitsbereich.",o.scrollTop=0}',
+        r'''H.childElementCount&&(z.append(N,H),o.append(z))}
+function appendAreas(){
+  if(signal.aborted)return;
+  if(areas.length)appendArea(areas.shift());
+  if(areas.length&&!r.value&&!M.length){requestAnimationFrame(appendAreas);return;}
+  for(const area of areas)appendArea(area);
+  a.textContent=P?"":"Keine passende Vorlage. \xC4ndere den Suchbegriff oder den Arbeitsbereich.";
+}
+appendAreas();}''')
     start = bundle.index('PV={') + len('PV=')
     end = bundle.index(';var DV=', start)
     posters = json.loads(bundle[start:end])

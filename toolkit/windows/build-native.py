@@ -83,7 +83,7 @@ def build(dotnet, compiler, sources, references, output, version, host=False):
     assembly = sources / "Properties" / "AssemblyInfo.cs"
     assembly.write_text(assembly.read_text(encoding="utf-8").replace("0.21.1", version), encoding="utf-8", newline="\n")
     resources = ["Kulinna.Toolkit.latex-sandbox.sh"] if host else ["Kulinna.Portable.zip", "Kulinna.ico"]
-    names = REFERENCES + (WEBVIEW if host else ())
+    names = REFERENCES + (("System.Windows.Forms",) + WEBVIEW if host else ())
     options = ["-nologo", "-t:winexe", "-platform:x64", "-optimize+", "-unsafe", "-deterministic",
                "-langversion:12", "-nullable:enable", "-warn:0", f"-pathmap:{sources}=/_/",
                f"-out:{output}", f"-win32icon:{sources / 'app.ico'}", f"-win32manifest:{sources / 'app.manifest'}"]
@@ -206,7 +206,8 @@ def main():
         patch = (HERE / "host-v8.patch").read_text(encoding="utf-8").encode("utf-8")
         subprocess.run(["git", "-c", "core.autocrlf=false", "apply", "--unsafe-paths", "-"],
                        input=patch, cwd=working, check=True)
-        shutil.copyfile(HERE / "TaskbarDocuments.cs", host_source / "TaskbarDocuments.cs")
+        for source in ("TaskbarDocuments.cs", "LinkedFileMoves.cs"):
+            shutil.copyfile(HERE / source, host_source / source)
         icon_handler = build_explorer_icon_handler(args.zig, working, formats,
                                                    setup_source / "Kulinna.Toolkit.Explorer" / "FileKinds.cs")
         include_file_types(host_source, formats)

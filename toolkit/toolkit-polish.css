@@ -17,6 +17,10 @@
 :root[data-theme="dark"] body :is(input, select, textarea) {
   color-scheme: dark;
 }
+:root[data-theme="dark"] #slides-notes {
+  background-color: var(--toolkit-control-bg);
+  color: var(--toolkit-control-ink);
+}
 :root[data-theme="dark"] body :is(input, textarea)::placeholder {
   color: var(--studio-muted);
   opacity: 1;

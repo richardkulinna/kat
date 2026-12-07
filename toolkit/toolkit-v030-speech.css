@@ -1,4 +1,5 @@
-:root[data-theme] body .toolkit-advanced-trigger[role="tab"] { flex: 0 0 auto; font-weight: 600 }
+:root[data-theme] body .toolkit-advanced-trigger[role="tab"] { flex: 0 0 auto }
+.toolkit-advanced-trigger > span { font-weight: 600 }
 .toolkit-advanced-trigger > svg { width: 14px; height: 14px }
 body {
   --toolkit-advanced-width: clamp(272px, calc(var(--toolkit-interface-width, 100vw) * .28), 384px);

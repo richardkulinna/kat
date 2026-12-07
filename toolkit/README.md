@@ -38,6 +38,12 @@ Der letzte Reiter „Erweitert“ öffnet eine Seitenleiste mit Kommentaren, Vor
 
 Documents organisiert Dateien in virtuellen Unterordnern und Projekten. Dokumente lassen sich miteinander verknüpfen. „ZIP-Export“ verwendet denselben Explorer-Baum. Du kannst Ordner und Dateien auswählen, Ausgabenamen ändern und die Zusammenstellung als Profil aufbewahren. „Ablage sichern (.kdoc)“ im Explorer-Menü exportiert eine portable Sicherung der Bibliothek. In Windows kann Documents die Identität einer Datei nach einem Umbenennen oder Verschieben auf demselben lokalen Datenträger im bisherigen oder ausgewählten Ordner erkennen. Im Browser hängt das Wiederfinden von den verfügbaren Dateizugriffsrechten ab.
 
+## Formeln und Diagramme in Data
+
+„Formel anwenden“ füllt einen Bereich, ausgewählte Zeilen oder Spalten. Relative Zellbezüge folgen der jeweiligen Zielzelle. Absolute Bezüge bleiben fest. Der Formelkatalog enthält mathematische, statistische, Such- und Textfunktionen mit deutschen und englischen Namen. Data unterstützt davon die im Katalog aufgeführten Excel-Formeln.
+
+Zu den vorhandenen Diagrammen kommen horizontale Balken, gestapelte und prozentual gestapelte Säulen, Kreis, XY-Streuung und Radar. Diese Diagramme können auch über XLSX ausgetauscht werden. Data importiert pro Tabelle ein unterstütztes Diagramm.
+
 ## Rechnungen in Deutschland
 
 Rechnungen, Kundenübersicht, Projektübersicht, Unternehmensdaten, Bankverbindungen und Rechnungsvorlagen sind eigene Tabs. Kunden und Projekte liefern Angaben und Zahlungsziele für neue Entwürfe. Unternehmens- und Kontodaten sowie die gewählte Vorlage werden beim Ausstellen als Teil der Rechnung festgehalten. Filter und Fälligkeitssortierung zeigen offene Posten. Für überfällige Rechnungen kannst du eine Zahlungserinnerung als PDF exportieren.

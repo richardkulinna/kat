@@ -35,6 +35,71 @@ function toolkitDataTemplateStandard(profile) {
     bodyFont: "Inter", headingFont: "Inter", subtitleFont: "Inter", bodySize: 10});
 }
 
+function toolkitWriterTemplatePresentation(options, profile) {
+  const selected = Xr(profile);
+  const saved = Xr(options.standard);
+  if (!selected && (saved || options.useDocumentStyle || options.profile && options.profile !== "standard")) {
+    return {...options, standard: saved};
+  }
+  const standard = selected ?? N4("kulinna");
+  return {...options, standard, useDocumentStyle: false,
+    ...standard.writerMargins && {margins: standard.writerMargins}};
+}
+
+const toolkitNativeWriterTemplate = /\.(?:kwrite|kulinna)$/iu;
+
+async function toolkitWriterTemplateFile(file) {
+  if (!toolkitNativeWriterTemplate.test(file.name)) return file;
+  const document = JSON.parse((await oh(file)).text);
+  if (document?.format !== "kulinna-writer" || document.version !== 1) return file;
+  const options = document.presentation ?? {};
+  const presentation = toolkitWriterTemplatePresentation(options);
+  if (options.standard || !presentation.standard) return file;
+  return new File([JSON.stringify({...document, presentation})], file.name,
+    {type: file.type || "application/json", lastModified: file.lastModified});
+}
+
+async function toolkitWriterTemplatePage(file) {
+  const {content, settings: saved} = await SG(file);
+  const settings = toolkitNativeWriterTemplate.test(file.name) ? toolkitWriterTemplatePresentation(saved) : saved;
+  const sheet = toolkitPreviewElement("div", "toolkit-writer-template-paper");
+  const [width] = wf(settings);
+  const {top, right, bottom, left} = h1(settings);
+  const unit = mm => mm * 100 / width + "cqi";
+  Object.assign(sheet.style, {padding: [top, right, bottom, left].map(unit).join(" ")});
+  for (const [property, value] of Object.entries(z7(settings))) sheet.style.setProperty(property, value);
+  sheet.style.setProperty("--writer-preview-point", unit(25.4 / 72));
+  sheet.style.setProperty("--writer-preview-size", unit(ig(settings).size * 25.4 / 72));
+  if (typeof content === "string") {
+    const template = document.createElement("template");
+    template.innerHTML = content;
+    for (const link of template.content.querySelectorAll("a[href]")) link.removeAttribute("href");
+    sheet.append(template.content);
+  } else sheet.append(fet(content, true));
+  return sheet;
+}
+
+function toolkitWriterPreviewMark(mark) {
+  if (mark.type === "highlight") {
+    const node = toolkitPreviewElement("mark");
+    node.style.backgroundColor = Au(mark.attrs?.color) || "#fff1c1";
+    return node;
+  }
+  if (mark.type === "link") return toolkitPreviewElement("span", "toolkit-preview-writer-link");
+  if (["subscript", "superscript", "code"].includes(mark.type)) {
+    return toolkitPreviewElement({subscript: "sub", superscript: "sup", code: "code"}[mark.type]);
+  }
+  if (mark.type !== "textStyle") return null;
+  const node = toolkitPreviewElement("span");
+  const ink = Au(mark.attrs?.color);
+  const family = a5(mark.attrs?.fontFamily);
+  const size = s5(mark.attrs?.fontSize);
+  if (ink) node.style.color = ink;
+  if (family) node.style.fontFamily = JSON.stringify(family);
+  if (size) node.style.fontSize = `calc(var(--writer-preview-point) * ${parseFloat(size)})`;
+  return node;
+}
+
 function toolkitTemplateImage(area, record) {
   if (!record.preview) return Promise.resolve(["slides", "design", "motion", "invoice"].includes(area)
     ? null : PV[area + "/" + record.id] ?? null);
@@ -156,7 +221,7 @@ async function toolkitTemplateSourceList(record) {
 
 function toolkitMountTemplatePoster(mount, area, record, signal, lazy = true) {
   toolkitSetTemplateWorkspace(mount, area);
-  const dynamic = ["slides", "design", "motion", "data", "references", "invoice", "pdf"].includes(area);
+  const dynamic = area !== "text";
   if (!dynamic) {
     const source = PV[area + "/" + record.id];
     if (source) {
@@ -175,9 +240,12 @@ function toolkitMountTemplatePoster(mount, area, record, signal, lazy = true) {
       if (area === "slides") {
         poster.classList.add("toolkit-preview-slide");
         wqe(nje(record.id, null), poster, 0, false);
+      } else if (area === "writer") {
+        const sheet = await toolkitWriterTemplatePage(await record.create(null));
+        if (!signal.aborted) poster.append(sheet);
       } else if (area === "data") {
         const grid = toolkitPreviewElement("div", "toolkit-preview-grid");
-        await zGt(await record.create(null), grid);
+        await zGt(await record.create(null), grid, true);
         if (!signal.aborted) poster.append(grid);
       } else if (area === "references") {
         const list = await toolkitTemplateSourceList(record);
@@ -262,10 +330,10 @@ async function toolkitMountTemplatePreview(mount, area, record, signal) {
     return;
   }
 
-  if (record.custom && ["writer", "text", "design", "pdf"].includes(area)) {
+  if (record.custom && ["text", "design", "pdf"].includes(area)) {
     const file = await record.create(null);
     signal.throwIfAborted();
-    const sheet = toolkitPreviewElement("div", area === "writer" ? "toolkit-writer-template-paper" : "");
+    const sheet = toolkitPreviewElement("div");
     toolkitScrollTemplatePreview(mount, sheet, signal);
     await HGt({workspace: area, blob: file, filename: file.name}, sheet, signal, true);
     return;
@@ -284,11 +352,8 @@ async function toolkitMountTemplatePreview(mount, area, record, signal) {
   }
 
   if (area === "writer") {
-    const file = await record.create(null);
-    const data = await file.text().then(JSON.parse);
+    const sheet = await toolkitWriterTemplatePage(await record.create(null));
     signal.throwIfAborted();
-    const sheet = toolkitPreviewElement("div", "toolkit-writer-template-paper");
-    if (data.content) sheet.append(fet(data.content));
     toolkitScrollTemplatePreview(mount, sheet, signal);
     return;
   }
@@ -299,7 +364,7 @@ async function toolkitMountTemplatePreview(mount, area, record, signal) {
     const chart = toolkitPreviewElement("div", "toolkit-preview-art toolkit-preview-chart");
     if (image) chart.append(toolkitPreviewImage(image));
     const grid = toolkitPreviewElement("div", "toolkit-preview-grid");
-    await zGt(file, grid);
+    await zGt(file, grid, true);
     signal.throwIfAborted();
     const table = toolkitPreviewElement("div");
     toolkitCycleTemplateFrames(mount, image ? [chart, table] : [table], signal);

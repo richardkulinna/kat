@@ -167,6 +167,16 @@ body #home-workspace .home-content[hidden] { display: none; }
 }
 .toolkit-menu-trigger-caption > span { grid-area: 1 / 1; }
 .toolkit-menu-trigger-caption > [aria-hidden] { visibility: hidden; }
+#home-workspace #home-create-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+}
+#home-workspace #home-create-toggle > svg {
+  flex: none;
+  margin: 0;
+}
 #home-workspace #home-title {
   display: flex;
   align-items: center;

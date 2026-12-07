@@ -376,7 +376,9 @@ function toolkitTextPairMount(scope, container) {
       }
       toolkitTextPairRefreshControls();
     });
-    label.append(toggle, Po("span", pair.title), Po("code", pair.sample ?? pair.open + " " + pair.close));
+    const example = Po("code", pair.sample ?? pair.open + " " + pair.close);
+    example.setAttribute("aria-hidden", "true");
+    label.append(toggle, example, Po("span", pair.title));
     grid.append(label);
   }
   container.replaceChildren(grid);

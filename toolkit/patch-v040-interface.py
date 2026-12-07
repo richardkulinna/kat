@@ -37,7 +37,6 @@ def apply(header, bundle):
     start = header.index('<form id="toolkit-preferences-form">')
     end = header.index('</form>', start)
     form = header[start:end]
-    form = replace(form, '<legend>Zoom</legend>', '<legend>Größe der Oberfläche</legend>')
     form = replace(form, '<legend>Dokumente</legend>', '<legend>Startansicht</legend>')
     form = replace(form, 'value="library">Lokal abgelegt', 'value="library">Lokal')
     form = replace(form, 'Zwischenablage-Schaltflächen in den Editoren anzeigen</label>', 'Zwischenablage-Schaltflächen in den Editoren anzeigen</label></fieldset>\n      <fieldset><legend>Tastatur</legend>')

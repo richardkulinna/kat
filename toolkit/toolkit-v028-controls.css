@@ -1,6 +1,8 @@
 :root[data-theme] body [data-toolkit-ribbon-panel]:not([hidden],[inert]) {
   box-sizing: border-box;
   min-block-size: var(--toolkit-ribbon-height, auto) !important;
+  max-block-size: var(--toolkit-ribbon-limit, none);
+  overflow-y: auto;
 }
 :root[data-theme] body .toolkit-ribbon-probe {
   position: absolute !important;

@@ -1,0 +1,18 @@
+.toolkit-text-pair-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  column-gap: 1rem;
+}
+
+.toolkit-text-pair-controls label {
+  margin: 0;
+  padding-block: .1rem;
+}
+
+.toolkit-text-pair-controls code {
+  margin-inline-start: auto;
+  min-inline-size: 3ch;
+  color: inherit;
+  font-variant-ligatures: none;
+  white-space: nowrap;
+}

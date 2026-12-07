@@ -132,6 +132,7 @@ function installToolkitRibbonSizing() {
   let frame;
   const sizes = new WeakMap();
   function measure() {
+    const scale = toolkitInterfaceScale();
     for (const {workspace, stack, panels} of groups) {
       const visible = panels.find(panel => !panel.hidden && !panel.inert);
       const width = stack.clientWidth || visible?.clientWidth;
@@ -149,9 +150,12 @@ function installToolkitRibbonSizing() {
         return probe;
       });
       stack.append(...probes);
-      const height = Math.ceil(Math.max(visible.getBoundingClientRect().height,
-        ...probes.map(probe => probe.getBoundingClientRect().height)));
+      const preferred = Math.ceil(Math.max(visible.getBoundingClientRect().height,
+        ...probes.map(probe => probe.getBoundingClientRect().height)) / scale);
       for (const probe of probes) probe.remove();
+      const limit = Math.max(70, Math.floor(workspace.clientHeight * .35));
+      const height = Math.min(preferred, limit);
+      stack.style.setProperty("--toolkit-ribbon-limit", limit + "px");
       if (height && (previous?.width !== width || previous?.height !== height)) {
         sizes.set(stack, {width, height});
         stack.style.setProperty("--toolkit-ribbon-height", height + "px");
@@ -163,7 +167,7 @@ function installToolkitRibbonSizing() {
     frame = requestAnimationFrame(measure);
   }
   const observer = new ResizeObserver(entries => {
-    if (entries.some(({target}) => target.getBoundingClientRect().height >
+    if (entries.some(({target}) => target.getBoundingClientRect().height / toolkitInterfaceScale() >
       (sizes.get(target.parentElement)?.height ?? 0) + 1)) schedule();
   });
   for (const {panels} of groups) for (const panel of panels) observer.observe(panel);

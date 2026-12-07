@@ -64,12 +64,12 @@ async function toolkitPublishZip(plan, report, signal) {
   return new Blob([ap(files, {level: 0})], {type: "application/zip"});
 }
 
-async function toolkitOpenDocumentsPublish(explorer, trigger, selectedIds) {
+async function toolkitOpenDocumentsZip(explorer, trigger, selectedIds) {
   const [entries, saved] = await Promise.all([Br("documents"), xwe(toolkitPublishProfilePrefix)]);
   const folders = toolkitDocumentsFolders(entries);
   const records = toolkitHomeArchiveRecords(entries, Ls);
   const profiles = new Map(saved.filter(item => item?.id && Array.isArray(item.files)).map(item => [item.id, item]));
-  const draft = toolkitDocumentsDialog("Publish als ZIP", trigger);
+  const draft = toolkitDocumentsDialog("ZIP-Export", trigger);
   const form = Po("form", "", "toolkit-publish-form");
   const toolbar = Po("div", "", "toolkit-publish-toolbar");
   const filename = Po("input");
@@ -81,11 +81,11 @@ async function toolkitOpenDocumentsPublish(explorer, trigger, selectedIds) {
   nameLabel.append(Po("span", "ZIP-Dateiname"), filename);
   const profile = Po("select");
   const profileLabel = Po("label");
-  profileLabel.append(Po("span", "Gespeicherte Projekte"), profile);
+  profileLabel.append(Po("span", "Gespeicherte Zusammenstellungen"), profile);
   const search = Po("input");
   search.type = "search";
-  search.placeholder = "Archivdateien finden";
-  search.setAttribute("aria-label", "Archivdateien finden");
+  search.placeholder = "Dateien und Ordner finden";
+  search.setAttribute("aria-label", "Dateien und Ordner finden");
   const hierarchy = Po("input");
   hierarchy.type = "checkbox";
   hierarchy.checked = true;
@@ -94,8 +94,28 @@ async function toolkitOpenDocumentsPublish(explorer, trigger, selectedIds) {
   const include = new Set(selectedIds ?? (explorer.folder ? records.filter(record =>
     toolkitDocumentsFolderPath(folders, record.folder).some(entry => entry.id === explorer.folder)).map(record => record.id) : []));
   const names = new Map();
-  const list = Po("ul", "", "toolkit-publish-files");
-  list.setAttribute("aria-label", "Dateien für das ZIP");
+  const treePane = Po("div", "", "toolkit-publish-tree");
+  const tree = toolkitDocumentsTree(treePane, {label: "Projekte, Ordner und Dateien für das ZIP", selection: {
+    includes: id => include.has(id), busy: () => busy, name: id => names.get(id) ?? "",
+    rename: (id, value) => names.set(id, value),
+    change(ids, selected) {
+      if (busy) return;
+      for (const id of ids) {
+        if (selected) include.add(id);
+        else include.delete(id);
+      }
+      draw();
+    },
+  }});
+  function revealSelection() {
+    const nodes = records.filter(record => include.has(record.id)).flatMap(record =>
+      toolkitDocumentsFolderPath(folders, record.folder).map(folder => folder.id));
+    tree.reveal(["", ...toolkitDocumentsFolderPath(folders, explorer.folder).map(folder => folder.id), ...nodes]);
+  }
+  revealSelection();
+  const empty = Po("p", "", "home-list-empty");
+  empty.hidden = true;
+  treePane.append(empty);
   const status = Po("p", "", "toolkit-publish-status");
   status.setAttribute("role", "status");
   const count = Po("output");
@@ -118,45 +138,19 @@ async function toolkitOpenDocumentsPublish(explorer, trigger, selectedIds) {
     all.disabled = busy || !visible.some(record => !include.has(record.id));
     none.disabled = busy || !visible.some(record => include.has(record.id));
     remove.disabled = busy || !profile.value;
+    for (const control of [profile, filename, hierarchy, search]) control.disabled = busy;
   }
   function draw() {
     const query = search.value.trim().toLocaleLowerCase("de");
     const paths = new Map();
     function path(record) {
-      if (!paths.has(record.folder)) paths.set(record.folder, explorer.pathName(record.folder));
+      if (!paths.has(record.folder)) paths.set(record.folder, toolkitDocumentsFolderPath(folders, record.folder).map(folder => folder.name).join(" / "));
       return paths.get(record.folder);
     }
     visible = records.filter(record => [toolkitHomeName(record, true), path(record)].some(value => value.toLocaleLowerCase("de").includes(query)));
-    list.replaceChildren(...visible.map(record => {
-      const item = Po("li");
-      const label = Po("label", "", "toolkit-publish-file");
-      const box = Po("input");
-      box.type = "checkbox";
-      box.checked = include.has(record.id);
-      const archivedName = toolkitHomeName(record, true);
-      const caption = Po("span");
-      const name = Po("strong", archivedName);
-      caption.append(name);
-      if (path(record)) caption.append(Po("small", path(record)));
-      const rename = Po("input");
-      rename.type = "text";
-      rename.maxLength = 170;
-      rename.value = names.get(record.id) ?? "";
-      rename.placeholder = archivedName;
-      rename.setAttribute("aria-label", "Dateiname im ZIP · " + archivedName);
-      rename.disabled = !box.checked;
-      box.onchange = () => {
-        if (box.checked) include.add(record.id);
-        else include.delete(record.id);
-        rename.disabled = !box.checked;
-        recount();
-      };
-      rename.oninput = () => names.set(record.id, rename.value);
-      label.append(box, caption);
-      item.append(label, rename);
-      return item;
-    }));
-    if (!visible.length) list.append(Po("li", records.length ? "Keine passenden Dateien." : "Die lokale Ablage enthält keine Dateien."));
+    tree.draw({folders, files: visible, current: explorer.folder, filter: Boolean(query)});
+    empty.hidden = visible.length > 0;
+    empty.textContent = records.length ? "Keine passenden Dateien." : "Die lokale Ablage enthält keine Dateien.";
     recount();
   }
   const all = toolkitDocumentsControl("Treffer auswählen", "list-checks", () => {
@@ -211,6 +205,7 @@ async function toolkitOpenDocumentsPublish(explorer, trigger, selectedIds) {
       else missing++;
     }
     tell(missing ? `${missing} ${missing === 1 ? "Datei fehlt" : "Dateien fehlen"} in der lokalen Ablage.` : "");
+    revealSelection();
     draw();
   };
   search.oninput = draw;
@@ -218,7 +213,7 @@ async function toolkitOpenDocumentsPublish(explorer, trigger, selectedIds) {
     event.preventDefault();
     if (busy || !include.size) return;
     busy = true;
-    recount();
+    draw();
     const selected = new Set(include);
     const overrides = new Map(names);
     const useFolders = hierarchy.checked;
@@ -240,14 +235,14 @@ async function toolkitOpenDocumentsPublish(explorer, trigger, selectedIds) {
       }
     } catch (error) {
       if (!controller.signal.aborted) tell(error.message || "Das ZIP konnte nicht exportiert werden.");
-    } finally { busy = false; recount(); }
+    } finally { busy = false; draw(); }
   };
   const selection = Po("div", "", "toolkit-publish-selection");
   selection.append(search, all, none, count);
   const footer = Po("footer");
   footer.append(save, submit);
   toolbar.append(nameLabel, profileLabel, remove, hierarchyLabel);
-  form.append(toolbar, selection, list, status, footer);
+  form.append(toolbar, selection, treePane, status, footer);
   draft.append(form);
   fillProfiles();
   draw();

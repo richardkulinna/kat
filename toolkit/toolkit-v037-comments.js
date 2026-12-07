@@ -5,6 +5,71 @@ let toolkitCommentMenuContext;
 let toolkitCommentChannel;
 let toolkitCommentSelection;
 let toolkitCommentFocus;
+const toolkitPresentTextSelector = ".slide-inline-edit, .slide-table-cell-edit, #slides-notes";
+const toolkitPresentTextCommits = new WeakMap();
+const toolkitPresentHeldSelections = new WeakMap();
+const toolkitPresentPointerSelections = new WeakMap();
+
+function toolkitBindPresentTextCommit(field, commit) {
+  const finish = () => {
+    field.removeEventListener("blur", blur);
+    toolkitPresentTextCommits.delete(field);
+    commit();
+  };
+  const blur = () => {
+    if (!toolkitPresentHeldSelections.has(field)) finish();
+  };
+  toolkitPresentTextCommits.set(field, finish);
+  field.addEventListener("blur", blur);
+}
+
+function toolkitPresentContextSelection() {
+  return toolkitCommentMenuContext?.presentSelection;
+}
+
+function toolkitHoldPresentContextSelection(selection) {
+  if (!selection?.field.isConnected) return;
+  const {field, start, end, direction} = selection;
+  toolkitPresentHeldSelections.set(field, selection);
+  return () => {
+    if (toolkitPresentHeldSelections.get(field) !== selection) return;
+    toolkitPresentHeldSelections.delete(field);
+    if (!field.isConnected) return;
+    field.setSelectionRange(start, end, direction);
+    // Mouse dismissal can leave focus elsewhere. Publish the original editor's draft then.
+    queueMicrotask(() => {
+      if (field.isConnected && document.activeElement !== field && !toolkitPresentHeldSelections.has(field)) {
+        toolkitPresentTextCommits.get(field)?.();
+      }
+    });
+  };
+}
+
+function toolkitKeepPresentContextFocus(menu, actions, selection, closeMenu, options) {
+  const field = selection?.field;
+  if (!field || selection.keyboard || field !== document.activeElement) return false;
+  // Preserve the browser's visible highlight until the mouse selects an action.
+  // Keyboard navigation still hands normal focus to the actual menu items.
+  menu.addEventListener("mousedown", event => {
+    if (event.button === 0 && event.target.closest("[role=menuitem]")) event.preventDefault();
+  }, options);
+  field.addEventListener("keydown", event => {
+    if (event.key === "Escape" || event.key === "Tab") {
+      event.stopImmediatePropagation();
+      if (event.key === "Escape") event.preventDefault();
+      closeMenu();
+    } else if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      (event.key === "ArrowUp" || event.key === "End" ? actions.at(-1) : actions[0]).focus();
+    } else closeMenu();
+  }, {...options, capture: true});
+  return true;
+}
+
+function toolkitSnapshotPresentSelection(field) {
+  return {field, start: field.selectionStart, end: field.selectionEnd, direction: field.selectionDirection};
+}
 
 function toolkitCommentScope(area, target) {
   const prefix = toolkitIsolationPrefix() || "shared";
@@ -109,8 +174,10 @@ function toolkitCommentCapture(area, target, event) {
   const scope = toolkitCommentScope(area, target);
   if (!scope) return null;
   if (area === "home" && !target?.closest(".toolkit-home-file-row")) return toolkitCommentSelection;
-  const anchor = toolkitCommentAnchor(scope, target, event);
-  return anchor ? {scope, anchor} : null;
+  const result = toolkitCommentAnchor(scope, target, event);
+  if (!result) return null;
+  const {nativeSelection, ...anchor} = result;
+  return {scope, anchor, nativeSelection};
 }
 
 function toolkitCommentAnchor(scope, target, event) {
@@ -135,7 +202,22 @@ function toolkitCommentAnchor(scope, target, event) {
   if (area === "slides") {
     const slide = yt();
     const node = target?.closest("#slides-stage .slide-object[data-id]");
+    const field = target?.closest(toolkitPresentTextSelector);
     const object = node ? slide?.objects.find(item => item.id === node.dataset.id) : !event && Ho().at(-1);
+    if (field instanceof HTMLTextAreaElement) {
+      const previous = event && toolkitPresentPointerSelections.get(field);
+      if (previous) toolkitPresentPointerSelections.delete(field);
+      const {start, end, direction} = previous ?? toolkitSnapshotPresentSelection(field);
+      const text = toolkitCommentTextTarget(field.value, start, end, "slide-text");
+      if (text) {
+        const cell = field.closest("[data-table-cell]");
+        const notes = field.id === "slides-notes";
+        return {...text, slideId: slide.id, objectId: notes ? null : object?.id, notes,
+          row: cell ? Number(cell.dataset.row) : null, column: cell ? Number(cell.dataset.column) : null,
+          label: `Folie ${Jr + 1} · ${text.label}`,
+          nativeSelection: {field, start, end, direction, keyboard: event?.clientX === 0 && event.clientY === 0}};
+      }
+    }
     return object ? {kind: "slide", slideId: slide.id, objectId: object.id,
       label: `Folie ${Jr + 1} · ${object.text?.trim().slice(0, 60) || object.alt || object.type || "Objekt"}`} : null;
   }
@@ -278,6 +360,45 @@ async function toolkitCommentJump(scope, anchor) {
       return textarea === document.activeElement;
     }
     return false;
+  }
+  if (anchor.kind === "slide-text") {
+    const index = ze?.slides.findIndex(slide => slide.id === anchor.slideId) ?? -1;
+    if (index < 0) return false;
+    const slide = ze.slides[index];
+    const object = slide.objects.find(item => item.id === anchor.objectId);
+    const inCell = Number.isInteger(anchor.row) && Number.isInteger(anchor.column);
+    const content = anchor.notes ? slide.notes : inCell ? object?.rows?.[anchor.row]?.[anchor.column] : object?.text;
+    if (typeof content !== "string") return false;
+    const offset = toolkitCommentMatchText(content, anchor);
+    if (offset < 0) return false;
+    if (Jr !== index) Cy(index);
+    let field;
+    if (anchor.notes) {
+      wD(true);
+      field = je("slides-notes");
+    } else {
+      if (!object || object.locked || object.dataLink) return false;
+      if (La !== object.id || na.size) {
+        na.clear();
+        La = object.id;
+        u0();
+      }
+      const node = find("data-id", object.id, document.getElementById("slides-stage"));
+      if (!node) return false;
+      if (inCell) {
+        const cell = N3(object.id, anchor);
+        if (!cell) return false;
+        zfe(object, cell);
+        field = cell.querySelector(".slide-table-cell-edit");
+      } else {
+        Dfe(node, object);
+        field = node.querySelector(".slide-inline-edit");
+      }
+    }
+    if (!field) return false;
+    toolkitCommentHighlight(field);
+    field.setSelectionRange(offset, offset + anchor.quote.length);
+    return true;
   }
   if (anchor.kind === "slide") {
     const index = ze?.slides.findIndex(slide => slide.id === anchor.slideId) ?? -1;
@@ -646,6 +767,14 @@ function toolkitInstallComments() {
   document.addEventListener("focusin", event => {
     if (event.target.matches?.(".toolkit-home-file-row button, [data-invoice-field], [data-toolkit-comment-invoice-column], #refs-form [name], #refs-notes-text")) updateSelection(event);
   });
+  document.addEventListener("pointerdown", event => {
+    const field = event.target;
+    if (event.button !== 2 || event.shiftKey || field !== document.activeElement ||
+      !(field instanceof HTMLTextAreaElement) || !field.matches(toolkitPresentTextSelector)) return;
+    const snapshot = toolkitSnapshotPresentSelection(field);
+    toolkitPresentPointerSelections.set(field, snapshot);
+    if (snapshot.start !== snapshot.end) event.preventDefault();
+  }, true);
   document.addEventListener("pointerup", event => { if (event.button === 0) updateSelection(event); });
   document.addEventListener("keyup", event => {
     if (event.shiftKey || ["Tab", "Enter", " "].includes(event.key)) updateSelection(event);
@@ -659,7 +788,7 @@ function toolkitInstallComments() {
     if (selection && toolkitOpenComments(area, selection)) event.preventDefault();
   });
   document.addEventListener("contextmenu", event => {
-    if (event.shiftKey || document.querySelector("dialog:modal") || !(event.target instanceof Element)) return;
+    if (event.shiftKey && event.button === 2 || document.querySelector("dialog:modal") || !(event.target instanceof Element)) return;
     const area = document.body.dataset.activeWorkspace;
     const selection = toolkitCommentCapture(area, event.target, event);
     if (!selection) return;
@@ -668,7 +797,10 @@ function toolkitInstallComments() {
       const active = toolkitCommentScope(area, event.target);
       if (scope.key === active?.key) toolkitOpenComments(area, selection);
     };
-    const current = {used: false, item: {label: "Kommentieren", icon: "message-square-plus", action: open}};
+    const field = event.target.closest(toolkitPresentTextSelector);
+    const presentSelection = selection.nativeSelection ?? (field ? {...toolkitSnapshotPresentSelection(field),
+      keyboard: event.clientX === 0 && event.clientY === 0} : null);
+    const current = {used: false, presentSelection, item: {label: "Kommentieren", icon: "message-square-plus", action: open}};
     toolkitCommentMenuContext = current;
     event.preventDefault();
     // Give each app first chance to provide its usual editing context menu.
@@ -678,12 +810,14 @@ function toolkitInstallComments() {
       if (current.used || scope.key !== toolkitCommentScope(area, event.target)?.key) return;
       const focus = event.target.closest("button, textarea, input, [tabindex]") ?? document.activeElement;
       const rect = focus?.getBoundingClientRect();
-      const copy = anchor.quote && {label: "Kopieren", icon: "copy", action: async () => {
-        try { await navigator.clipboard.writeText(anchor.quote); }
+      const copyText = presentSelection ? presentSelection.field.value.slice(presentSelection.start, presentSelection.end)
+        : toolkitSpeechSelection(event.target)?.text || anchor.quote;
+      const copy = copyText && {label: "Kopieren", icon: "copy", action: async () => {
+        try { await navigator.clipboard.writeText(copyText); }
         catch { document.execCommand("copy"); }
       }};
       sd({x: event.clientX || rect?.left || 0, y: event.clientY || rect?.bottom || 0, anchor: focus,
-        items: [copy, current.item].filter(Boolean)});
+        items: [copy, current.item].filter(Boolean), presentSelection});
     }, 0);
   }, true);
 }

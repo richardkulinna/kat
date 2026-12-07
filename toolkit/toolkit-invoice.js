@@ -2041,6 +2041,7 @@ function createToolkitInvoiceApp() {
 
     async function renderPreview() {
       const revision = ++paintRevision;
+      const watermarked = Boolean(options.preview) && toolkitInvoiceHasWatermark();
       const editable = Boolean(layout.editorial);
       scroll.hidden = !editable;
       legacy.hidden = editable;
@@ -2068,7 +2069,7 @@ function createToolkitInvoiceApp() {
         const watermark = Po("img");
         watermark.src = IOe("invoice");
         watermark.alt = "";
-        if (toolkitInvoiceHasWatermark()) footer.append(watermark, Po("span", toolkitInvoicePublisher));
+        if (watermarked) footer.append(watermark, Po("span", toolkitInvoicePublisher));
         footer.append(Po("span", "1 / 1"));
         legacy.replaceChildren(header, ...groups, footer);
         status.textContent = "";
@@ -2082,7 +2083,7 @@ function createToolkitInvoiceApp() {
         const logo = effective.logoMode === "none" ? "" : effective.logo;
         const logoSize = await logoDimensions(logo);
         if (revision !== paintRevision) return;
-        const plan = toolkitInvoiceRenderPlan(title, sections, effective, faces, logoSize);
+        const plan = toolkitInvoiceRenderPlan(title, sections, effective, faces, logoSize, watermarked);
         paint(artwork, plan.pages[0], logo);
         nextPages.replaceChildren(...plan.pages.slice(1).map((operations, index) => {
           const page = yr("svg", {viewBox: "0 0 595.28 841.89", class: "invoice-editorial-paper", role: "img", "aria-label": "Seite " + (index + 2)});

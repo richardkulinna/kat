@@ -60,7 +60,7 @@ def apply(header, bundle):
     header = header.replace(controls('text'), original_zoom, 1)
     header = header.replace('      <span class="kit-control-divider" aria-hidden="true"></span>\n      \n    </div>', '\n    </div>', 1)
 
-    for area, before in [('home', 'home-import'), ('invoice', 'invoice-new')]:
+    for area, before in [('invoice', 'invoice-new')]:
         view = f'toolkit-view-{area}'
         markup = f'''<button type="button" data-ui-icon="eye" data-view-trigger="{area}" popovertarget="{view}" aria-controls="{view}" aria-expanded="false">Ansicht</button>
       <div id="{view}" class="toolkit-view-popover" popover>{controls(area)}</div>

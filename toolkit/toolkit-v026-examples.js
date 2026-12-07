@@ -13,14 +13,14 @@ function toolkitRefreshTemplateAreas(select, catalog) {
 }
 
 function toolkitRegisterInvoiceTemplates() {
-  const create = (kind, title) => () => toolkitInvoiceDraftFile(title, toolkitInvoiceTemplateForm(kind));
+  const create = (kind, title) => () => toolkitInvoiceDraftFile(title, toolkitInvoiceTemplateFormWithLayout(kind));
+  const preview = kind => () => toolkitInvoiceTemplateDocumentImage(toolkitInvoiceTemplateSample(kind));
   DV.invoice = [
     {id: "invoice-service", title: "Dienstleistungsrechnung", description: "Leistungspositionen mit Stunden und Pauschale übernehmen.", supportsStandard: false,
-      create: create("service", "Dienstleistungsrechnung"), preview: () => IOe("invoice")},
+      create: create("service", "Dienstleistungsrechnung"), preview: preview("service")},
     {id: "invoice-customer", title: "Musterkunde", description: "Einen Entwurf mit vorbereiteten Kundendaten öffnen.", supportsStandard: false,
-      create: create("customer", "Musterkunde"), preview: () => IOe("invoice")},
+      create: create("customer", "Musterkunde"), preview: preview("customer")},
   ];
-  for (const record of DV.invoice) PV["invoice/" + record.id] = IOe("invoice");
 }
 
 function toolkitInvoiceOpenControl() {

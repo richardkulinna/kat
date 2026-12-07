@@ -20,3 +20,42 @@
 #toolkit-preferences [role="tabpanel"] fieldset + fieldset { margin-top: .9rem; }
 body:not([data-clipboard-buttons="show"]) [data-object-clipboard] { display: none; }
 body:not([data-clipboard-buttons="show"]) .object-clipboard-actions:not(:has(> :not([hidden],[data-object-clipboard]))) { display: none; }
+
+.toolkit-ui-zoom-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+#toolkit-ui-zoom {
+  inline-size: auto;
+  min-inline-size: 5rem;
+}
+@media screen {
+  :root {
+    --toolkit-interface-width: calc(100vw / var(--toolkit-interface-scale, 1));
+    --toolkit-interface-height: calc(100dvh / var(--toolkit-interface-scale, 1));
+  }
+  body {
+    zoom: var(--toolkit-interface-scale, 1);
+    block-size: var(--toolkit-interface-height);
+  }
+  dialog:not(#slides-presentation) {
+    max-block-size: calc(var(--toolkit-interface-height) - 1.5rem);
+    max-inline-size: calc(var(--toolkit-interface-width) - 1.5rem);
+  }
+  .toolkit-context-menu {
+    max-inline-size: calc(var(--toolkit-interface-width) - 16px);
+    max-block-size: calc(var(--toolkit-interface-height) - 16px);
+    overflow: auto;
+  }
+  #slides-presentation {
+    inline-size: var(--toolkit-interface-width);
+    block-size: var(--toolkit-interface-height);
+  }
+}
+@media screen and (max-width: 440px) {
+  #toolkit-preferences-title {
+    font-size: clamp(.8rem, calc(var(--toolkit-interface-width) / 17), 1.25rem);
+  }
+}

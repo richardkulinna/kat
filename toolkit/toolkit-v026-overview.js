@@ -92,17 +92,17 @@ function installToolkitWorkspaceOverview(openTemplate) {
     button.dataset.previewing = "";
     previewTitle.textContent = record.title;
     preview.hidden = false;
-    const poster = PV[workspace + "/" + record.id];
-    if (poster) previewMedia.append(toolkitPreviewImage(poster));
+    toolkitSetTemplateWorkspace(preview, workspace);
     position();
     previewRun = new AbortController();
     const {signal} = previewRun;
+    toolkitMountTemplatePoster(previewMedia, workspace, record, signal, false);
     const layer = toolkitPreviewElement("div", "toolkit-preview-active");
     previewMedia.append(layer);
     toolkitMountTemplatePreview(layer, workspace, record, signal).then(() => {
       if (!signal.aborted) layer.dataset.previewReady = "true";
     }).catch(() => {
-      if (!signal.aborted) stopPreview();
+      if (!signal.aborted) layer.remove();
     });
   }
 
@@ -119,27 +119,29 @@ function installToolkitWorkspaceOverview(openTemplate) {
 
   function position() {
     if (!trigger) return;
-    const rect = trigger.getBoundingClientRect();
-    const viewport = document.documentElement;
+    const rect = toolkitInterfaceRect(trigger);
+    const scale = toolkitInterfaceScale();
+    const widthAvailable = innerWidth / scale;
+    const heightAvailable = innerHeight / scale;
     const padding = 10;
     const offset = 7;
-    const below = viewport.clientHeight - rect.bottom - padding - offset;
+    const below = heightAvailable - rect.bottom - padding - offset;
     const above = rect.top - padding - offset;
     const up = below < 190 && above > below;
-    const width = Math.min(350, viewport.clientWidth - 2 * padding);
-    const left = Math.max(padding, Math.min(rect.right - width, viewport.clientWidth - width - padding));
+    const width = Math.min(350, widthAvailable - 2 * padding);
+    const left = Math.max(padding, Math.min(rect.right - width, widthAvailable - width - padding));
     const roomOnLeft = left - padding - offset;
-    const sideBySide = roomOnLeft >= 275 && viewport.clientHeight >= 430;
+    const sideBySide = roomOnLeft >= 275 && heightAvailable >= 430;
     const previewWidth = Math.min(roomOnLeft, 460);
     const previewHeight = Math.round(previewWidth * 9 / 16) + 52;
-    const previewTop = Math.max(padding, Math.min(viewport.clientHeight - previewHeight - padding,
-      (previewAnchor ?? trigger).getBoundingClientRect().top));
+    const previewTop = Math.max(padding, Math.min(heightAvailable - previewHeight - padding,
+      toolkitInterfaceRect(previewAnchor ?? trigger).top));
     popover.dataset.above = String(up);
     popover.dataset.previewSide = sideBySide ? "left" : "inline";
     popover.style.setProperty("--template-width", width + "px");
     popover.style.setProperty("--template-left", left + "px");
     popover.style.setProperty("--template-top", (up ? rect.top - offset : rect.bottom + offset) + "px");
-    popover.style.setProperty("--template-bottom", (viewport.clientHeight - rect.top + offset) + "px");
+    popover.style.setProperty("--template-bottom", (heightAvailable - rect.top + offset) + "px");
     popover.style.setProperty("--template-limit", Math.min(sideBySide ? 350 : 490, Math.max(88, up ? above : below)) + "px");
     if (sideBySide) {
       popover.style.setProperty("--template-preview-width", previewWidth + "px");

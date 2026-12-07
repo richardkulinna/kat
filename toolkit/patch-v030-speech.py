@@ -20,11 +20,7 @@ ASSET_HASHES = {
 }
 
 
-MARKUP = '''<dialog id="toolkit-advanced-dialog" class="toolkit-dialog toolkit-speech-dialog" aria-labelledby="toolkit-advanced-title">
-  <header class="toolkit-speech-heading">
-    <h2 id="toolkit-advanced-title" tabindex="-1">Erweitert</h2>
-    <button id="toolkit-speech-close" type="button" class="toolkit-icon-only" data-ui-icon="x" aria-label="Erweitert schließen" title="Erweitert schließen"></button>
-  </header>
+MARKUP = '''<div id="toolkit-advanced-parking" hidden>
   <section id="toolkit-advanced-workspace-options" hidden></section>
   <section id="toolkit-advanced-speech" aria-labelledby="toolkit-speech-title">
   <h3 id="toolkit-speech-title">Vorlesen</h3>
@@ -47,7 +43,7 @@ MARKUP = '''<dialog id="toolkit-advanced-dialog" class="toolkit-dialog toolkit-s
     __LICENSES__
   </details>
   </section>
-</dialog>
+</div>
 <section id="toolkit-speech-player" class="toolkit-speech-player" aria-label="Vorlesen" hidden>
   <div class="toolkit-speech-player-text">
     <strong id="toolkit-speech-player-title"></strong>

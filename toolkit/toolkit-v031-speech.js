@@ -2,14 +2,16 @@ const toolkitAdvancedPanels = new Map();
 const toolkitAdvancedRibbons = {
   writer: ".writer-sections", slides: ".slides-ribbon-tabs", data: "#data-ribbon",
   design: "#design-ribbon", motion: "#motion-ribbon", pdf: "#pdf-ribbon",
-  text: "#text-ribbon", references: "#refs-ribbon", invoice: "#invoice-workspace .toolkit-inline-actions",
+  text: "#text-ribbon", references: "#refs-ribbon", invoice: ".invoice-workspace-tabs",
+  home: "#home-library-tabs",
 };
 let toolkitAdvancedOpen;
 let toolkitSpeechMenuContext;
 let toolkitSpeechStart;
 
 function registerToolkitAdvancedPanel(area, panel) {
-  toolkitAdvancedPanels.set(area, panel);
+  if (!toolkitAdvancedPanels.has(area)) toolkitAdvancedPanels.set(area, new Map());
+  toolkitAdvancedPanels.get(area).set(panel.key ?? panel.title, panel);
 }
 
 function toolkitOpenAdvanced(area = document.body.dataset.activeWorkspace, options = {}) {
@@ -116,7 +118,9 @@ async function toolkitSpeechRead(scope, signal, bookmark, limit = Infinity) {
 }
 
 function installToolkitSpeech() {
-  const dialog = va("toolkit-advanced-dialog");
+  const parking = va("toolkit-advanced-parking");
+  const options = va("toolkit-advanced-workspace-options");
+  const speech = va("toolkit-advanced-speech");
   const play = va("toolkit-speech-play");
   const player = va("toolkit-speech-player");
   const playerStatus = va("toolkit-speech-player-status");
@@ -242,31 +246,63 @@ function installToolkitSpeech() {
     }
   }
 
-  toolkitAdvancedOpen = (nextArea, {focus} = {}) => {
-    if (!routes.has(nextArea)) return false;
-    if (document.querySelector("dialog:modal") && !dialog.open) return false;
-    const next = toolkitSpeechScope();
-    if (route) route.setAttribute("aria-expanded", "false");
-    area = nextArea;
-    scope = next?.area === area ? next : null;
-    route = routes.get(area);
-    returnFocus = focus || route;
-    va("toolkit-speech-document").textContent = scope?.title ?? "Öffne ein Dokument zum Vorlesen.";
-    const panel = toolkitAdvancedPanels.get(area);
-    const options = va("toolkit-advanced-workspace-options");
-    options.hidden = !panel;
-    options.replaceChildren();
-    if (panel) {
-      const heading = Po("h3", panel.title);
-      const container = Po("div");
-      options.append(heading, container);
-      panel.mount(container);
+  function closeAdvanced(restoreFocus = false) {
+    if (!route) return;
+    const {button, panel, selected} = route;
+    panel.hidden = true;
+    parking.append(options, speech);
+    button.setAttribute("aria-selected", "false");
+    button.tabIndex = selected ? -1 : 0;
+    if (selected) {
+      selected.setAttribute("aria-selected", "true");
+      selected.tabIndex = 0;
     }
-    if (!exportTask) setStatus(status, "");
-    updateExportButtons();
-    if (!dialog.open) dialog.showModal();
-    route.setAttribute("aria-expanded", "true");
-    (!panel && !play.disabled ? play : va("toolkit-advanced-title")).focus();
+    const anchor = returnFocus?.isConnected ? returnFocus : button;
+    area = scope = returnFocus = route = null;
+    stopExport();
+    if (restoreFocus && anchor.getClientRects().length) anchor.focus({preventScroll: true});
+  }
+
+  toolkitAdvancedOpen = (nextArea, {focus, panel: focusPanel} = {}) => {
+    const nextRoute = routes.get(nextArea);
+    if (!nextRoute?.button.getClientRects().length || document.querySelector("dialog:modal")) return false;
+    if (nextRoute !== route) {
+      closeAdvanced();
+      area = nextArea;
+      route = nextRoute;
+      const next = toolkitSpeechScope();
+      scope = next?.area === area ? next : null;
+      returnFocus = focus || route.button;
+      const {ribbon, button, panel} = route;
+      route.selected = ribbon.querySelector(':scope > [role="tab"][aria-selected="true"]');
+      if (route.selected) {
+        route.selected.setAttribute("aria-selected", "false");
+        route.selected.tabIndex = -1;
+      }
+      button.setAttribute("aria-selected", "true");
+      button.tabIndex = 0;
+      options.replaceChildren();
+      for (const [key, config] of toolkitAdvancedPanels.get(area) ?? []) {
+        const container = Po("section");
+        container.dataset.toolkitAdvancedOption = key;
+        container.append(Po("h3", config.title));
+        const body = Po("div");
+        container.append(body);
+        options.append(container);
+        config.mount(body);
+      }
+      options.hidden = !options.childElementCount;
+      speech.hidden = area === "home";
+      panel.append(options, speech);
+      panel.hidden = false;
+      va("toolkit-speech-document").textContent = scope?.title ?? "Öffne ein Dokument zum Vorlesen.";
+      if (!exportTask) setStatus(status, "");
+      updateExportButtons();
+    }
+    if (focusPanel) {
+      const target = [...options.children].find(child => child.dataset.toolkitAdvancedOption === focusPanel);
+      (target?.querySelector("textarea, input, button") ?? route.panel).focus({preventScroll: true});
+    }
     return true;
   };
 
@@ -277,34 +313,52 @@ function installToolkitSpeech() {
     button.id = `toolkit-advanced-${workspace}-open`;
     button.type = "button";
     button.dataset.icon = "sliders-horizontal";
-    button.setAttribute("aria-haspopup", "dialog");
-    button.setAttribute("aria-controls", dialog.id);
-    button.setAttribute("aria-expanded", "false");
+    button.setAttribute("role", "tab");
+    button.setAttribute("aria-selected", "false");
+    button.tabIndex = -1;
     button.innerHTML = _t("sliders-horizontal");
     button.firstElementChild?.setAttribute("aria-hidden", "true");
-    button.append("Erweitert");
-    button.addEventListener("click", () => toolkitOpenAdvanced(workspace, {focus: button}));
-    if (workspace === "invoice") ribbon.append(button);
-    else {
-      const row = Po("div", "", "toolkit-advanced-ribbon");
-      ribbon.before(row);
-      row.append(ribbon, button);
-    }
-    routes.set(workspace, button);
+    button.append(Po("span", "Erweitert"));
+    const panel = Po("section", "", "toolkit-advanced-panel");
+    panel.id = `toolkit-advanced-${workspace}-panel`;
+    panel.setAttribute("role", "tabpanel");
+    panel.setAttribute("aria-labelledby", button.id);
+    panel.tabIndex = -1;
+    panel.hidden = true;
+    button.setAttribute("aria-controls", panel.id);
+
+    button.addEventListener("click", () => {
+      if (route?.button === button) closeAdvanced();
+      else toolkitOpenAdvanced(workspace, {focus: button});
+    });
+    ribbon.addEventListener("click", event => {
+      if (route?.button === button && event.target.closest('[role="tab"]') !== button) closeAdvanced();
+    }, {capture: true});
+    ribbon.addEventListener("keydown", event => {
+      if (event.defaultPrevented || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+      const tabs = [...ribbon.querySelectorAll(':scope > [role="tab"]:not([hidden]):not(:disabled)')];
+      const index = tabs.indexOf(event.target);
+      if (index < 0) return;
+      const next = {ArrowLeft: (index + tabs.length - 1) % tabs.length, ArrowRight: (index + 1) % tabs.length, Home: 0, End: tabs.length - 1};
+      event.preventDefault();
+      event.stopPropagation();
+      tabs[next[event.key]].focus();
+    }, {capture: true});
+    panel.addEventListener("keydown", event => {
+      if (event.key === "Escape" && !event.defaultPrevented) {
+        event.preventDefault();
+        closeAdvanced(true);
+      }
+    });
+    ribbon.append(button);
+    (ribbon.closest(".slides-ribbon-heading") ?? ribbon).after(panel);
+    routes.set(workspace, {ribbon, button, panel});
   }
 
-  va("toolkit-speech-close").addEventListener("click", () => dialog.close());
-  dialog.addEventListener("close", () => {
-    stopExport();
-    route?.setAttribute("aria-expanded", "false");
-    const anchor = returnFocus?.isConnected ? returnFocus : route;
-    if (anchor?.getClientRects().length) anchor.focus({preventScroll: true});
-    area = scope = returnFocus = route = null;
-  });
   play.addEventListener("click", () => {
     if (!scope) return;
     void toolkitSpeechStart(scope, null, returnFocus);
-    dialog.close();
+    closeAdvanced(true);
   });
   download.addEventListener("click", () => void exportMp3());
   cancelExport.addEventListener("click", () => {
@@ -325,9 +379,10 @@ function installToolkitSpeech() {
     setStatus(playerStatus, nowPaused ? "Wiedergabe pausiert." : "Wiedergabe läuft.");
   });
   const refresh = () => {
-    if (!dialog.open) return;
+    if (!route) return;
     const current = toolkitSpeechScope();
-    if (document.body.dataset.activeWorkspace !== area || current?.key !== scope?.key) dialog.close();
+    if (document.body.dataset.activeWorkspace !== area ||
+      (current?.area === area ? current.key : undefined) !== scope?.key) closeAdvanced();
   };
   for (const event of ["kulinna:workspace-changed", "kulinna:documents", "kulinna:overview"]) {
     document.addEventListener(event, () => queueMicrotask(refresh));

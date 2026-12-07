@@ -432,6 +432,12 @@ function toolkitUpdateTrash() {
       }
       action("eye", "Vorschau", () => toolkitPreview(record));
       action("rotate-ccw", "Wiederherstellen", async () => {
+        if (record.workspace === "invoice" && record.invoiceDraftTrash === true) {
+          await Ls.invoice.restoreDraftFromTrash(record.id);
+          document.dispatchEvent(new Event("kulinna:archive-changed"));
+          await toolkitUpdateTrash();
+          return;
+        }
         const key = toolkitTrashPrefix + record.id;
         const db = await Kv();
         await new Promise((resolve, reject) => {

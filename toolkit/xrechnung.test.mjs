@@ -6,7 +6,7 @@ import vm from "node:vm";
 
 const source = await readFile(new URL("./toolkit-v033-xrechnung.js", import.meta.url), "utf8");
 const invoice = await readFile(new URL("./toolkit-invoice.js", import.meta.url), "utf8");
-const calculation = invoice.slice(invoice.indexOf("function toolkitInvoiceUnits("), invoice.indexOf("function toolkitValidateInvoice("));
+const calculation = invoice.slice(invoice.indexOf("const toolkitInvoiceSmallBusinessText"), invoice.indexOf("function toolkitValidateInvoice("));
 const {ready, exportXml, totals} = vm.runInNewContext(calculation + "\n" + source +
   "\n({ready:toolkitXRechnungIssueMessage, exportXml:toolkitXRechnungCreate, totals:toolkitInvoiceTotals})", {Blob});
 const today = "2026-12-06";
@@ -150,4 +150,36 @@ test("readiness rejects printed/XML mismatches, unsupported scope, missing statu
   assert.throws(() => exportXml(draft, issue, {...expected, tax:expected.tax+1}), /Rechnungsregister/u);
   expected.lines[0].description = "Unterschiedlicher PDF-Text";
   assert.throws(() => exportXml(draft, issue, expected), /Rechnungsregister/u);
+});
+
+
+test("explicit German solar zero rate uses category Z and combines legal and free notes", async () => {
+  const draft = form();
+  draft.notes = "Freitext mit & Zeichen";
+  draft.items[0].rate = "0,00";
+  draft.items[0].taxMode = "solar";
+  const xml = await serialize(draft, "solar-zero-rate");
+  assert.match(xml, /<cbc:Note>Positionen mit 0 % Umsatzsteuer unterliegen dem Nullsteuersatz gemäß § 12 Abs\. 3 UStG\.\nFreitext mit &amp; Zeichen<\/cbc:Note>/u);
+  assert.match(xml, /<cac:ClassifiedTaxCategory><cbc:ID>Z<\/cbc:ID><cbc:Percent>0<\/cbc:Percent>/u);
+  assert.match(xml, /<cbc:PayableAmount currencyID="EUR">204\.25<\/cbc:PayableAmount>/u);
+  delete draft.items[0].taxMode;
+  draft.items[0].taxReason = "Eigene juristische Einordnung";
+  assert.match(ready(draft, today), /Umsatzsteuersatz/u);
+});
+
+test("PDF calculation rounds custom rates in integer minor units and requires a reason for zero", () => {
+  const draft = form();
+  draft.items = [
+    {description: "Handarbeit", quantity: "1,17", unit: "Std.", price: "80,15", rate: "12,35"},
+    {description: "Nullsatz", quantity: "1", unit: "Stk.", price: "5,01", rate: "0", taxReason: "Konkreter Steuergrund"},
+  ];
+  const calculated = totals(draft);
+  assert.equal(calculated.lines[0].net, 9378);
+  assert.equal(calculated.tax, 1158);
+  assert.equal(calculated.gross, 11037);
+  assert.match(ready(draft, today), /Umsatzsteuersatz/u);
+  draft.items[1].taxReason = "";
+  assert.throws(() => totals(draft), /Steuergrund/u);
+  draft.items[1].rate = "101";
+  assert.throws(() => totals(draft), /100 Prozent/u);
 });

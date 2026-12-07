@@ -1,13 +1,79 @@
 let toolkitExportInFlight = false;
 let toolkitPrintInFlight = false;
 
-async function toolkitExportDocument({title, formats, defaultFormat, fields = [], fileId}) {
+function toolkitExportPreferenceKey(workspace) {
+  return `export.preferences.${workspace}`;
+}
+
+function toolkitExportPreference(workspace) {
+  const saved = vr(toolkitExportPreferenceKey(workspace), {});
+  return saved && typeof saved === "object" ? saved : {};
+}
+
+const toolkitExportHistoryKey = () => "kulinna.toolkit.export-history.v1" + toolkitIsolationChannel();
+
+function toolkitExportHistory() {
+  try {
+    const records = JSON.parse(localStorage.getItem(toolkitExportHistoryKey()));
+    if (Array.isArray(records)) return records.filter(item => item && typeof item.filename === "string" && Number.isFinite(item.at));
+  } catch {}
+  return [];
+}
+
+function toolkitRecordExport(workspace, result, format) {
+  if (!result?.filename) return;
+  const record = {workspace, filename: String(result.filename).slice(0, 260), format, at: Date.now()};
+  if (typeof result.id === "string" && /^[a-f0-9-]{36}$/iu.test(result.id)) record.fileId = result.id;
+  try { localStorage.setItem(toolkitExportHistoryKey(), JSON.stringify([record, ...toolkitExportHistory()].slice(0, 60))); } catch {}
+}
+
+function toolkitInstallExportHistory() {
+  const trigger = document.getElementById("toolkit-export-history");
+  const dialog = document.getElementById("toolkit-export-history-dialog");
+  if (!trigger || !dialog) return;
+  const list = dialog.querySelector("ul");
+  const empty = dialog.querySelector("p");
+  const close = dialog.querySelector("button");
+  const formatter = new Intl.DateTimeFormat("de-DE", {dateStyle: "medium", timeStyle: "short"});
+  trigger.addEventListener("click", () => {
+    const records = toolkitExportHistory();
+    empty.hidden = records.length > 0;
+    list.replaceChildren(...records.map(entry => {
+      const row = Po("li");
+      const info = Po("span");
+      info.append(Po("strong", entry.filename), Po("small", [$k[entry.workspace]?.name || "Toolkit", formatter.format(entry.at)].join(" · ")));
+      row.append(info);
+      if (eh && entry.fileId) {
+        const reveal = Po("button");
+        reveal.type = "button";
+        reveal.title = "Im Explorer anzeigen";
+        reveal.setAttribute("aria-label", `„${entry.filename}“ im Explorer anzeigen`);
+        reveal.append(kv("folder-open"));
+        reveal.onclick = () => khe(entry.fileId).catch(error => vhe(error.message));
+        row.append(reveal);
+      }
+      return row;
+    }));
+    dialog.showModal();
+    close.focus();
+  });
+  close.addEventListener("click", () => dialog.close());
+  dialog.addEventListener("close", () => trigger.focus({preventScroll: true}));
+}
+
+async function toolkitExportDocument({workspace = document.body.dataset.activeWorkspace, title, formats, defaultFormat, fields = [], fileId}) {
   if (toolkitExportInFlight) return null;
   toolkitExportInFlight = true;
   try {
     const formatOptions = Object.entries(formats).map(([format, spec]) => ({
       value: format, label: spec.label + " (." + format + ")",
     }));
+    const saved = toolkitExportPreference(workspace);
+    const preferred = [saved.format, defaultFormat, formatOptions[0]?.value].find(format => Object.hasOwn(formats, format));
+    const choices = fields.map(field => {
+      const last = saved.options?.[field.name];
+      return field.options?.some(option => option.value === last) ? {...field, value: last} : field;
+    });
     const choice = await Kt("Exportieren", [
       {name: "title", label: "Dateiname", value: title, required: true, maxLength: 180,
         prepare(input) {
@@ -16,8 +82,8 @@ async function toolkitExportDocument({title, formats, defaultFormat, fields = []
           dialog.querySelector("[type=submit]").dataset.uiIcon = "download";
           dialog.querySelector("[data-toolkit-form-cancel]").dataset.uiIcon = "x";
         }},
-      {name: "format", label: "Format", value: defaultFormat ?? formatOptions[0].value, options: formatOptions},
-      ...fields,
+      {name: "format", label: "Format", value: preferred, options: formatOptions},
+      ...choices,
     ], "Exportieren");
     if (!choice || !Object.hasOwn(formats, choice.format)) return null;
     const spec = formats[choice.format];
@@ -27,8 +93,15 @@ async function toolkitExportDocument({title, formats, defaultFormat, fields = []
     const downloadTitle = choice.title.trim();
     const filename = P8(downloadTitle.toLowerCase().endsWith(suffix.toLowerCase())
       ? downloadTitle.slice(0, -suffix.length) : downloadTitle, choice.format);
-    const result = await xhe(blob, filename, eh ? "file" : "browser", fileId);
-    if (result) vhe("„" + result.filename + (eh ? "“ exportiert." : "“ an Downloads übergeben."));
+    const previousDestination = typeof saved.fileId === "string" && /^[a-f0-9-]{36}$/iu.test(saved.fileId) ? saved.fileId : undefined;
+    const result = await xhe(blob, filename, eh ? "file" : "browser", previousDestination || fileId);
+    if (result) {
+      const options = Object.fromEntries(choices.filter(field => field.options?.some(option => option.value === choice[field.name]))
+        .map(field => [field.name, choice[field.name]]));
+      try { Cr(toolkitExportPreferenceKey(workspace), {format: choice.format, options, fileId: result.id}); } catch {}
+      toolkitRecordExport(workspace, result, choice.format);
+      vhe("„" + result.filename + (eh ? "“ exportiert." : "“ an Downloads übergeben."));
+    }
     return result && {...result, format: choice.format, options: choice};
   } catch (error) {
     vhe("Export fehlgeschlagen. " + error.message);
@@ -72,7 +145,7 @@ async function toolkitExportReferences() {
   }).map(([format, label]) => [format, {label, type: format === "json" || format === "kref" ? "application/json" : "text/plain;charset=utf-8",
     write: options => hEe(format, scope[options.scope]),
   }]));
-  const result = await toolkitExportDocument({title: "Kulinna-Quellen", formats,
+  const result = await toolkitExportDocument({workspace: "references", title: "Kulinna-Quellen", formats,
     defaultFormat: Object.hasOwn(formats, previous) ? previous : "kref",
     fields: [{name: "scope", label: "Umfang", options: [
       {value: "all", label: "Alle Quellen"},
@@ -200,6 +273,7 @@ function toolkitPrintReferences() {
 }
 
 function toolkitInitExportPrint() {
+  toolkitInstallExportHistory();
   const independentPrintActions = {
     "motion-print": toolkitPrintMotion,
     "pdf-print": toolkitPrintPdfProject,

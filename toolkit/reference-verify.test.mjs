@@ -27,7 +27,12 @@ function fixture({network} = {}) {
     return network ? network(url, options) : new Response(null, {status: 404});
   }});
   vm.runInContext(source, sandbox);
-  return {verify: async input => JSON.parse(JSON.stringify(await sandbox.toolkitVerifyReferenceCandidates(input))), calls};
+  return {
+    verify: async input => JSON.parse(JSON.stringify(await sandbox.toolkitVerifyReferenceCandidates(input))),
+    merge: (...args) => JSON.parse(JSON.stringify(sandbox.toolkitReferenceMergeCsl(...args))),
+    crossref: (...args) => JSON.parse(JSON.stringify(sandbox.toolkitReferenceCrossrefCsl(...args))),
+    calls,
+  };
 }
 
 test("A DOI from the draft matches the exact registry record without relying on search copy", async () => {
@@ -298,4 +303,79 @@ test("Partial and stated human dates keep their precision", async () => {
       candidates: [pageCandidate(page, [field("published", value, excerpt), field("language", language)])]}});
     assert.deepEqual(found.csl.issued?.["date-parts"]?.[0], expected, excerpt);
   }
+});
+
+test("A website proposal needs explicit structured type evidence and never invents publication pages", async () => {
+  const {verify} = fixture();
+  for (const [excerpt, type] of [
+    ['"@type":"NewsArticle"', "article-newspaper"],
+    ['<article itemtype="https://schema.org/NewsArticle">', "article-newspaper"],
+    ['"type":"NewsArticle"', "webpage"],
+    ["Writes NewsArticle", "webpage"],
+  ]) {
+    const [found] = await verify({results: {evidence: [observedPage(page)], candidates: [pageCandidate(page,
+      [field("type", "NewsArticle", excerpt), field("page", "10–15"), field("DOI", first)])]}});
+    assert.equal(found.csl.type, type);
+    assert.equal(found.csl.page, undefined);
+    assert.equal(found.authoritative, undefined);
+    assert.equal(found.certainty, "review");
+  }
+});
+
+test("Crossref types and explicit pagination stay separate from article numbers or book page counts", async () => {
+  const {verify, crossref} = fixture();
+  for (const [type, fields, expectedType, expectedPage] of [
+    ["journal-article", {page: "137-141", "article-number": "e231"}, "article-journal", "137–141"],
+    ["journal-article", {"article-number": "e231"}, "article-journal"],
+    ["book-section", {page: "xii–xxv"}, "chapter", "xii–xxv"],
+    ["edited-book", {page: "478"}, "book"],
+    ["posted-content", {page: "12"}, "manuscript"],
+    ["proceedings-article", {page: "https://example.org/article/456"}, "paper-conference"],
+  ]) {
+    const parsed = crossref({type, title: [title], DOI: first, "container-title": ["Published Container"], ...fields}, first);
+    const [found] = await verify({context: {csl: {DOI: first}}, lookupIdentifier: () => parsed});
+    assert.equal(found.csl.type, expectedType);
+    assert.equal(found.csl.page, expectedPage);
+    assert.equal(found.authoritative, true);
+  }
+});
+
+test("DataCite prefers its specific resource type and accepts published start/end pages", async () => {
+  const {verify} = fixture({network: () => Response.json({data: {type: "dois", attributes: {
+    doi: first, titles: [{title}], types: {resourceTypeGeneral: "JournalArticle", citeproc: "article"},
+    container: {title: "Journal", firstPage: "S9", lastPage: "S13", volume: "4", issue: "2"},
+  }}})});
+  const [found] = await verify({context: {csl: {DOI: first}}, lookupIdentifier: () => null});
+  assert.equal(found.csl.type, "article-journal");
+  assert.equal(found.csl.page, "S9–S13");
+  assert.equal(found.csl["container-title"], "Journal");
+  assert.equal(found.authoritative, true);
+});
+
+test("Applying a reviewed webpage or book replaces stale CSL metadata and preserves the source identity", () => {
+  const {merge} = fixture();
+  const current = {id: "local-key", type: "article-journal", title, DOI: first, URL: doiUrl(first),
+    "container-title": "Journal", publisher: "Old publisher", volume: "12", issue: "5", page: "15–19",
+    ISSN: "2049-3630", author, issued, keyword: "own tag"};
+  const webpage = merge(current, {csl: {id: "remote", URL: page, type: "webpage", title: "Website",
+    "container-title": "Website name", volume: "42", page: "99", edition: "7"}});
+  assert.deepEqual(webpage, {id: "local-key", type: "webpage", title: "Website", URL: page,
+    "container-title": "Website name", keyword: "own tag"});
+  const book = merge(current, {authoritative: true, csl: {type: "book", title: "Book", URL: "https://public.example.org/book",
+    publisher: "Book press", ISBN: "9780451524935", edition: "2", page: "184"}});
+  assert.deepEqual(book, {id: "local-key", type: "book", title: "Book", URL: "https://public.example.org/book",
+    publisher: "Book press", ISBN: "9780451524935", edition: "2", keyword: "own tag"});
+  assert.equal(current.page, "15–19");
+});
+
+test("Applying same-work proposals preserves local fields and only authoritative proposals can replace pages", () => {
+  const {merge} = fixture();
+  const current = {id: "local-key", type: "article-journal", title, DOI: first, URL: doiUrl(first), issue: "2", page: "15–19", author};
+  const item = {type: "article-journal", title, DOI: first, URL: doiUrl(first)};
+  assert.equal(merge(current, {origin: "pdf", csl: {...item, page: "1–4"}}).page, "15–19");
+  assert.equal(merge(current, {authoritative: true, csl: {...item, page: "S12-S19"}}).page, "S12–S19");
+  assert.equal(merge(current, {authoritative: true, csl: item}).page, undefined);
+  const newSite = merge({type: "webpage", URL: page, author}, {metadataSource: page, csl: {type: "webpage", URL: canonical, title}});
+  assert.deepEqual(newSite.author, author);
+  assert.equal(newSite.URL, canonical);
 });

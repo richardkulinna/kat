@@ -871,3 +871,33 @@ html[data-theme] :is(#invoice-workspace .toolkit-overview-feature,
   width: min(100%, 84rem);
 }
 #invoice-workspace[data-invoice-section="invoices"]:has(.invoice-draft-layout) #invoice-title::before { display: none; }
+
+.invoice-draft-notices {
+  display: grid;
+  gap: .6rem;
+  margin-block-start: .7rem;
+}
+.invoice-draft-notices textarea { resize: vertical; }
+.invoice-line-tax-custom,
+.invoice-line-tax-reason {
+  grid-column: 1 / -1;
+}
+.invoice-line-tax-reason {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  align-items: end;
+  gap: .55rem;
+}
+.invoice-line-tax-reason p {
+  margin: 0;
+  color: var(--studio-muted);
+  font-size: .79rem;
+  line-height: 1.35;
+}
+#invoice-workspace .invoice-archive-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  font-size: .86rem;
+  color: var(--studio-muted);
+}

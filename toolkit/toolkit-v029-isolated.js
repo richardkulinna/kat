@@ -64,11 +64,14 @@ function installToolkitIsolationUI() {
     const items = [open
       ? {label: "Schließen", icon: "x", action: () => toolkitCloseWorkspace(workspace)}
       : {label: "Öffnen", icon: "folder-open", action: () => toolkitOpenWorkspaceOverview(workspace)}];
+    items.push({label: "Neues Dokument", icon: "file-plus", action: () => AL(workspace)});
     if (!isolated) items.push({
       label: $k[workspace].name + " eigenständig öffnen", icon: "external-link",
       action: () => toolkitLaunchIsolated(workspace),
     });
-    sd({x: event.clientX, y: event.clientY, anchor, items});
+    const bounds = anchor.getBoundingClientRect();
+    const point = event.type === "keydown" ? {x: bounds.left, y: bounds.bottom} : {x: event.clientX, y: event.clientY};
+    sd({...point, anchor, items});
   }
   const area = toolkitIsolationArea();
   if (area) {
@@ -81,12 +84,20 @@ function installToolkitIsolationUI() {
     brand.title = $k[area].name + " öffnen";
     brand.setAttribute("aria-label", "Kulinna " + $k[area].name);
     brand.addEventListener("contextmenu", event => showMenu(event, brand, area, true));
+    brand.addEventListener("keydown", event => {
+      if (event.key === "ContextMenu" || event.shiftKey && event.key === "F10") showMenu(event, brand, area, true);
+    });
     return;
   }
-  document.querySelector(".workspace-switch").addEventListener("contextmenu", event => {
+  function appMenu(event) {
     const anchor = event.target.closest("button[data-workspace]");
     const workspace = anchor?.dataset.workspace;
     if (!toolkitIsEditorArea(workspace)) return;
     showMenu(event, anchor, workspace);
+  }
+  const workspaces = document.querySelector(".workspace-switch");
+  workspaces.addEventListener("contextmenu", appMenu);
+  workspaces.addEventListener("keydown", event => {
+    if (event.key === "ContextMenu" || event.shiftKey && event.key === "F10") appMenu(event);
   });
 }

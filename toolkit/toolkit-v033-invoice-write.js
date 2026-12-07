@@ -220,7 +220,7 @@ async function toolkitInvoiceWriteExport(form, issue, total, draftSections) {
   const margin = layout.margin === "wide" ? 24 : 18;
   const margins = standard.writerMargins ?? {top: 17, right: margin, bottom: 17, left: margin};
   const presentation = Gp({paper: "A4", language: "de-DE", standard, margins,
-    footer: "Rechnungen · kulinna.art", footerAlignment: "right"});
+    footer: toolkitInvoiceHasWatermark() ? "Rechnungen · kulinna.art" : "", footerAlignment: "right"});
   // Keep the table's outer borders inside Write's rounded page and ruler dimensions.
   const width = Math.floor((210 - presentation.margins.left - presentation.margins.right) * 96 / 25.4) - 5;
   const subtitle = snapshot.number ? "Bearbeitungskopie · ausgestellte Rechnung im Rechnungsarchiv" : "Bearbeitungskopie · Rechnungsentwurf";

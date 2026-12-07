@@ -454,7 +454,7 @@ function toolkitMountComments(container, area) {
   composer.addEventListener("submit", async event => {
     event.preventDefault();
     const text = input.value.trim();
-    if (!scope || !anchor || !text || create.disabled) return;
+    if (!scope || toolkitCommentScope(area)?.key !== scope.key || !anchor || !text || create.disabled) return;
     const current = scope;
     const bookmark = anchor;
     create.disabled = true;
@@ -480,7 +480,7 @@ function toolkitMountComments(container, area) {
     item.dataset.resolved = String(comment.resolved);
     const meta = Po("div", "", "toolkit-comment-meta");
     const jump = toolkitCommentButton(comment.anchor.label, "map-pin", async () => {
-      if (scope?.key !== current.key) return;
+      if (toolkitCommentScope(area)?.key !== current.key) return;
       try {
         status.textContent = await toolkitCommentJump(current, comment.anchor) ? "" : "Die verankerte Stelle ist nicht mehr verfügbar.";
       } catch { status.textContent = "Die verankerte Stelle ist nicht mehr verfügbar."; }
@@ -493,6 +493,7 @@ function toolkitMountComments(container, area) {
     const actions = Po("div", "", "toolkit-comment-actions");
     const body = Po("p", comment.text, "toolkit-comment-text");
     function change(next, message, focusClass) {
+      if (toolkitCommentScope(area)?.key !== current.key) return Promise.resolve();
       return toolkitCommentUpdate(current, comments => comments.flatMap(value => {
         if (value.id !== comment.id) return [value];
         return next ? [{...value, ...next, modified: Date.now()}] : [];
@@ -593,7 +594,7 @@ function toolkitMountComments(container, area) {
   document.addEventListener("kulinna:comments", event => {
     if (!detached() && event.detail === scope?.key) void refresh();
   }, options);
-  for (const type of ["kulinna:documents", "kulinna:source-opened", "kulinna:source-saved", "kulinna:workspace", "kulinna:archive-changed"]) {
+  for (const type of ["kulinna:documents", "kulinna:reference-view", "kulinna:source-saved", "kulinna:workspace-changed", "kulinna:archive-changed"]) {
     document.addEventListener(type, () => { if (!detached() && toolkitCommentScope(area)?.key !== scope?.key) void refresh(); }, options);
   }
   panel.addEventListener("kulinna:comments:focus", () => { void refresh({focus: true}); }, options);

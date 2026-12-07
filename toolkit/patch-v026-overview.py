@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 
@@ -165,4 +166,49 @@ L!==f||V!==d||(locations=new Map(stored.value??[]),p=Q.value??[],''')
     bundle = replace_one(bundle, 's.hidden=!1,document.body.dataset.overview=L;',
         's.hidden=!1,locations=new Map(),Vo("overview-document-search").value="",document.body.dataset.overview=L;')
     bundle = replace_one(bundle, 'installToolkitOverviewScenes();', 'installToolkitOverviewScenes();installToolkitWorkspaceOverview((area,id)=>VY(area,id));')
+    bundle = replace_one(bundle, 'o=ze.aspect,a,s=ze){let[l,c]=Xh[o];', 'o=ze.aspect,a,s=ze,watermarked=true){let[l,c]=Xh[o];')
+    bundle = replace_one(bundle, 'jb(t,"slides",{live:!0}),e.footer', 'watermarked&&jb(t,"slides",{live:!0}),e.footer')
+    bundle = replace_one(bundle,
+        'function gqe(t,e,n,r){let i=e.objects.some(o=>["citation","bibliography"].includes(o.type));ih(t,e,i?z6(r):null,!1,!1,n,void 0,r)}',
+        'function gqe(t,e,n,r,watermarked=true){let i=e.objects.some(o=>["citation","bibliography"].includes(o.type));ih(t,e,i?z6(r):null,!1,!1,n,void 0,r,watermarked)}')
+    bundle = replace_one(bundle, 'function wqe(t,e,n){', 'function wqe(t,e,n,watermarked=true){')
+    bundle = replace_one(bundle, 'return gqe(r,t.slides[i],t.aspect,t),t.slides.length',
+        'return gqe(r,t.slides[i],t.aspect,t,watermarked),t.slides.length')
+    bundle = replace_one(bundle, 'return wqe(nje(t,e),n,r)', 'return wqe(nje(t,e),n,r,false)')
+    bundle = replace_one(bundle, 'function bqe(t,e,n=0){', 'function bqe(t,e,n=0,watermarked=true){')
+    bundle = replace_one(bundle, 'return wqe(i,e,n)}async function jV(){let t=await oje(Gn(),gqe);',
+        'return wqe(i,e,n,watermarked)}async function jV(){let t=await oje(Gn(),(surface,slide,aspect,deck)=>gqe(surface,slide,aspect,deck,false));')
+    bundle = replace_one(bundle, 'function HGt(t,e,n){', 'function HGt(t,e,n,templatePreview=false){')
+    bundle = replace_one(bundle,
+        'try{let s=i.project.pages[0];if(s.rotation||s.marks.length){let c=await H3({...i,project:{...i.project,pages:[s]}},{collectNotes:!0,appendSources:!1});n.throwIfAborted(),await o.open(new Blob([c],{type:"application/pdf"}))}',
+        '''try{let s=i.project.pages[0];let file=i.file;
+if(s.rotation||s.marks.length){file=new Blob([await H3({...i,project:{...i.project,pages:[s]}},{collectNotes:!0,appendSources:!1})],{type:"application/pdf"});}
+if(templatePreview)file=await toolkitCleanTemplatePdf(file);
+n.throwIfAborted();if(file!==i.file)await o.open(file);''')
+    bundle = replace_one(bundle, 'let a=bqe(i,o);e.append(Oo("p",', 'let a=bqe(i,o,0,!templatePreview);e.append(Oo("p",')
+    bundle = replace_one(bundle, 'case"references":{let i=JSON.parse(await r.text()),o=Array.isArray(i)?i:i.sources.map(({item:s})=>s.csl)',
+        '''case"invoice":{const data=JSON.parse(await r.text());const image=await toolkitInvoiceTemplateDocumentImage(data.form,n);
+if(!n.aborted)e.append(toolkitPreviewImage(image));break;}
+case"references":{let i=JSON.parse(await r.text()),o=Array.isArray(i)?i:i.sources.map(({item:s})=>s.csl)''')
+    bundle = replace_one(bundle, 'await HGt(t,a,u.signal),s.remove()', 'await HGt(t,a,u.signal,true),s.remove()')
+    bundle = replace_one(bundle, 'l=r?QP(i.accent):In(.4,.46,.52),c=r?QP(i.heading):s,u=o.addPage([595.28,841.89])',
+        'l=r?QP(i.accent):QP("#b02932"),c=r?QP(i.heading):l,u=o.addPage([595.28,841.89])')
+    bundle = replace_one(bundle, 'v(t,g,764,25,f);function x(', 'v(t,g,764,25,f,c);function x(')
+    bundle = replace_one(bundle, 'if(z.replaceChildren(),B){', 'if(toolkitSetTemplateWorkspace(n,P),z.replaceChildren(),B){')
+    bundle = replace_one(bundle, 'let N=I.preview?await I.preview(B):PV[P+"/"+I.id];',
+        '''if(P==="references"){const list=await toolkitTemplateSourceList(I);if(M===g)d.replaceChildren(list);return;}
+let N=B&&I.preview?await I.preview(B):await toolkitTemplateImage(P,I);''')
+    bundle = replace_one(bundle, 'function O(){v?.abort(),g++,p=null,l.hidden=!0,',
+        'function O(){v?.abort(),g++,toolkitSetTemplateWorkspace(n,r.value),p=null,l.hidden=!0,')
+    bundle = replace_one(bundle, 'function T(){k?.abort(),x.clear(),k=new AbortController;',
+        'function T(){k?.abort(),x.clear(),k=new AbortController;toolkitSetTemplateWorkspace(n,r.value);')
+    bundle = replace_one(bundle, 'q.append(Q,_),H.append(q),P++', 'toolkitSetTemplateWorkspace(q,I),q.append(Q,_),H.append(q),P++')
+    bundle = replace_one(bundle, ':P.standardNote||(B?"":', ':M==="invoice"?"":P.standardNote||(B?"":')
+    bundle = replace_one(bundle, 'preview(a=null){return aje(i,o,Xr(a))},create(a=null){let s=Xr(a),l=[];',
+        'preview(a=null){return aje(i,o,toolkitDataTemplateStandard(a))},create(a=null){let s=toolkitDataTemplateStandard(a),l=[];')
+    start = bundle.index('PV={') + len('PV=')
+    end = bundle.index(';var DV=', start)
+    posters = json.loads(bundle[start:end])
+    retained = {name: image for name, image in posters.items() if name.split('/')[0] in ('writer', 'text')}
+    bundle = bundle[:start] + json.dumps(retained, separators=(',', ':')) + bundle[end:]
     return header, bundle

@@ -92,17 +92,17 @@ function installToolkitWorkspaceOverview(openTemplate) {
     button.dataset.previewing = "";
     previewTitle.textContent = record.title;
     preview.hidden = false;
-    const poster = PV[workspace + "/" + record.id];
-    if (poster) previewMedia.append(toolkitPreviewImage(poster));
+    toolkitSetTemplateWorkspace(preview, workspace);
     position();
     previewRun = new AbortController();
     const {signal} = previewRun;
+    toolkitMountTemplatePoster(previewMedia, workspace, record, signal, false);
     const layer = toolkitPreviewElement("div", "toolkit-preview-active");
     previewMedia.append(layer);
     toolkitMountTemplatePreview(layer, workspace, record, signal).then(() => {
       if (!signal.aborted) layer.dataset.previewReady = "true";
     }).catch(() => {
-      if (!signal.aborted) stopPreview();
+      if (!signal.aborted) layer.remove();
     });
   }
 

@@ -15,9 +15,29 @@ function toolkitPreviewImage(source) {
 
 const toolkitPreviewReducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const toolkitPreviewImageCache = new WeakMap();
+const toolkitTemplatePosterJobs = new WeakMap();
+const toolkitTemplatePosterObserver = new IntersectionObserver(entries => {
+  for (const {target, isIntersecting} of entries) if (isIntersecting) {
+    toolkitTemplatePosterObserver.unobserve(target);
+    toolkitTemplatePosterJobs.get(target)?.();
+    toolkitTemplatePosterJobs.delete(target);
+  }
+}, {rootMargin: "100px"});
+const toolkitTemplateScrollSpeed = 1.15;
+
+function toolkitSetTemplateWorkspace(node, area) {
+  if (area) node.dataset.previewWorkspace = area;
+  else delete node.dataset.previewWorkspace;
+}
+
+function toolkitDataTemplateStandard(profile) {
+  return Xr(profile) ?? Xr({name: "Data", basis: "neutral", colors: ["#04dea6", "#0c7ffb", "#00705a", "#a7f2dd", "#7d67fc", "#e5f7f1", "#0f1728", "#f8fafb"],
+    bodyFont: "Inter", headingFont: "Inter", subtitleFont: "Inter", bodySize: 10});
+}
 
 function toolkitTemplateImage(area, record) {
-  if (!record.preview) return Promise.resolve(PV[area + "/" + record.id] ?? null);
+  if (!record.preview) return Promise.resolve(["slides", "design", "motion", "invoice"].includes(area)
+    ? null : PV[area + "/" + record.id] ?? null);
   if (!toolkitPreviewImageCache.has(record)) {
     const preview = Promise.resolve().then(() => record.preview(null)).catch(error => {
       toolkitPreviewImageCache.delete(record);
@@ -62,7 +82,9 @@ function toolkitScrollTemplatePreview(frame, sheet, signal) {
   function measure() {
     const travel = Math.max(0, sheet.scrollHeight - frame.clientHeight);
     sheet.style.setProperty("--preview-travel", travel + "px");
-    sheet.style.setProperty("--preview-duration", Math.max(6, Math.min(20, 6 + travel * .05)) + "s");
+    const duration = Math.max(6, Math.min(20, 6 + travel * .05)) / toolkitTemplateScrollSpeed;
+    sheet.style.setProperty("--preview-duration", duration + "s");
+    sheet.style.setProperty("--preview-start-offset", -.09 * duration + "s");
     sheet.dataset.previewScrollable = String(travel > 3);
   }
   const resize = new ResizeObserver(measure);
@@ -72,29 +94,108 @@ function toolkitScrollTemplatePreview(frame, sheet, signal) {
   measure();
 }
 
-function toolkitInvoicePreview(fileData) {
-  const form = fileData.form;
-  let total;
-  try { total = toolkitInvoiceTotals(form); } catch {}
-  const sections = total ? toolkitInvoiceSections(form, {}, total) : [];
-  const paper = toolkitPreviewElement("div", "toolkit-invoice-template-paper");
-  paper.append(toolkitPreviewElement("h4", "", "Rechnung"), toolkitPreviewElement("p", "toolkit-invoice-template-state", "Entwurf"));
-  const summary = toolkitPreviewElement("div", "toolkit-invoice-template-summary");
-  function addSection(parent, label, entries) {
-    const section = toolkitPreviewElement("section");
-    section.append(toolkitPreviewElement("h5", "", label));
-    for (const entry of entries.filter(Boolean)) section.append(toolkitPreviewElement("p", "", entry));
-    parent.append(section);
+function toolkitInvoiceTemplateFormWithLayout(kind) {
+  const form = toolkitInvoiceTemplateForm(kind);
+  const layout = toolkitInvoiceDefaultEditorialLayout({accent: "#ffcf46", density: kind === "customer" ? "compact" : "normal"});
+  const rule = {id: "template-header-rule", type: "rule", x: 38, y: 87, width: 519, height: 3, color: "#ffcf46"};
+  form.invoiceLayout = toolkitInvoiceLayout({...layout, editorial: {...layout.editorial, decorations: [rule]}});
+  return form;
+}
+
+function toolkitInvoiceTemplateSample(kind) {
+  const form = toolkitInvoiceTemplateFormWithLayout(kind);
+  return {
+    ...form, issuerName: "Atelier Westkai GmbH", issuerAddress: "Hafenweg 12\n39104 Magdeburg",
+    taxNumber: "DE123456789", recipientName: form.recipientName || "Kulturforum Lindenau",
+    recipientAddress: form.recipientAddress || "Marktstraße 7\n04177 Leipzig",
+    service: "2.–15. Dezember 2026", due: toolkitInvoiceDueAfter(14),
+    items: kind === "customer" ? [{description: "Satz und Korrektur", quantity: "4", unit: "Std.", price: "70,00", rate: "19"}] : form.items,
+  };
+}
+
+async function toolkitInvoiceTemplateDocumentImage(form, signal) {
+  signal?.throwIfAborted();
+  const {title, sections} = toolkitInvoicePreviewInput(form);
+  const pdf = await toolkitInvoicePdf(title, sections, {watermarked: false});
+  signal?.throwIfAborted();
+  const reader = new Tc();
+  const onAbort = () => reader.close();
+  signal?.addEventListener("abort", onAbort, {once: true});
+  try {
+    await reader.open(pdf);
+    signal?.throwIfAborted();
+    const canvas = await reader.renderRegion(1, {x: 0, y: 0, w: 1, h: 1}, 720);
+    const image = canvas.toDataURL("image/png");
+    canvas.width = canvas.height = 0;
+    return image;
+  } finally {
+    signal?.removeEventListener("abort", onAbort);
+    reader.close();
   }
-  addSection(summary, "Aussteller", [form.issuerName || "—", form.issuerAddress]);
-  addSection(summary, "Rechnungsempfänger", [form.recipientName || "—", form.recipientAddress]);
-  paper.append(summary);
-  addSection(paper, "Rechnungsdaten", ["Nummer: —", "Leistungszeitraum: " + (form.service || "—"), "Zahlbar bis: —"]);
-  addSection(paper, "Leistungen", sections.find(([label]) => label === "Leistungen")?.slice(1) ?? ["—"]);
-  addSection(paper, "Rechnungsbetrag", sections.find(([label]) => label === "Rechnungsbetrag")?.slice(1) ?? ["Gesamt: —"]);
-  const payment = sections.find(([label]) => label === "Überweisung");
-  if (payment) addSection(paper, payment[0], payment.slice(1));
-  return paper;
+}
+
+async function toolkitCleanTemplatePdf(blob) {
+  const pdf = await $o.load(await blob.arrayBuffer(), {updateMetadata: false});
+  const removed = pdf.getPages().map(page => ATt(page).length).some(Boolean);
+  return removed ? new Blob([await pdf.save()], {type: "application/pdf"}) : blob;
+}
+
+async function toolkitTemplateSourceList(record) {
+  const file = await record.create(null);
+  const entries = JSON.parse(await file.text());
+  const list = toolkitPreviewElement("ul", "toolkit-preview-sources");
+  for (const entry of entries) {
+    const row = toolkitPreviewElement("li");
+    row.append(toolkitPreviewElement("strong", "", entry.title));
+    const author = entry.author?.map(person => person.literal || person.family).filter(Boolean).join(", ");
+    if (author) row.append(toolkitPreviewElement("span", "", author));
+    list.append(row);
+  }
+  return list;
+}
+
+function toolkitMountTemplatePoster(mount, area, record, signal, lazy = true) {
+  toolkitSetTemplateWorkspace(mount, area);
+  const dynamic = ["slides", "design", "motion", "data", "references", "invoice", "pdf"].includes(area);
+  if (!dynamic) {
+    const source = PV[area + "/" + record.id];
+    if (source) {
+      const poster = toolkitPreviewImage(source);
+      if (lazy) poster.loading = "lazy";
+      mount.append(poster);
+    }
+    return;
+  }
+  if (record.custom || signal.aborted) return;
+  const poster = toolkitPreviewElement("div", "toolkit-preview-poster");
+  mount.append(poster);
+  async function render() {
+    if (signal.aborted) return;
+    try {
+      if (area === "slides") {
+        poster.classList.add("toolkit-preview-slide");
+        wqe(nje(record.id, null), poster, 0, false);
+      } else if (area === "data") {
+        const grid = toolkitPreviewElement("div", "toolkit-preview-grid");
+        await zGt(await record.create(null), grid);
+        if (!signal.aborted) poster.append(grid);
+      } else if (area === "references") {
+        const list = await toolkitTemplateSourceList(record);
+        if (!signal.aborted) poster.append(list);
+      } else {
+        const source = await toolkitTemplateImage(area, record);
+        if (source && !signal.aborted) poster.append(toolkitPreviewImage(source));
+      }
+    } catch { /* The template can still be opened when its thumbnail cannot render. */ }
+  }
+  if (lazy) {
+    toolkitTemplatePosterJobs.set(poster, render);
+    toolkitTemplatePosterObserver.observe(poster);
+    signal.addEventListener("abort", () => {
+      toolkitTemplatePosterObserver.unobserve(poster);
+      toolkitTemplatePosterJobs.delete(poster);
+    }, {once: true});
+  } else void render();
 }
 
 function toolkitLatexTemplateOutput(source) {
@@ -113,7 +214,7 @@ function toolkitLatexTemplateOutput(source) {
 }
 
 async function toolkitMountTemplatePreview(mount, area, record, signal) {
-  mount.dataset.previewWorkspace = area;
+  toolkitSetTemplateWorkspace(mount, area);
   mount.dataset.previewId = record.id;
   mount.dataset.previewVisibility = String(document.hidden);
   document.addEventListener("visibilitychange", () => { mount.dataset.previewVisibility = String(document.hidden); }, {signal});
@@ -154,7 +255,7 @@ async function toolkitMountTemplatePreview(mount, area, record, signal) {
     signal.throwIfAborted();
     const frames = Array.from({length: Math.min(deck?.slides.length ?? 0, record.custom ? 12 : Infinity)}, (_, index) => {
       const slide = toolkitPreviewElement("div", "toolkit-preview-slide");
-      wqe(deck, slide, index);
+      wqe(deck, slide, index, false);
       return slide;
     });
     toolkitCycleTemplateFrames(mount, frames, signal);
@@ -166,31 +267,29 @@ async function toolkitMountTemplatePreview(mount, area, record, signal) {
     signal.throwIfAborted();
     const sheet = toolkitPreviewElement("div", area === "writer" ? "toolkit-writer-template-paper" : "");
     toolkitScrollTemplatePreview(mount, sheet, signal);
-    await HGt({workspace: area, blob: file, filename: file.name}, sheet, signal);
+    await HGt({workspace: area, blob: file, filename: file.name}, sheet, signal, true);
     return;
   }
 
-  if (area === "writer" || area === "invoice") {
+  if (area === "invoice") {
+    const source = record.custom ? await toolkitInvoiceTemplateDocumentImage(JSON.parse(await (await record.create(null)).text()).form, signal)
+      : await toolkitTemplateImage(area, record);
+    signal.throwIfAborted();
+    if (source) {
+      const paper = toolkitPreviewElement("div", "toolkit-invoice-template-paper");
+      paper.append(toolkitPreviewImage(source));
+      toolkitScrollTemplatePreview(mount, paper, signal);
+    }
+    return;
+  }
+
+  if (area === "writer") {
     const file = await record.create(null);
     const data = await file.text().then(JSON.parse);
     signal.throwIfAborted();
-    const sheet = area === "invoice" ? toolkitInvoicePreview(data) : toolkitPreviewElement("div", "toolkit-writer-template-paper");
-    if (area === "writer") {
-      if (data.content) sheet.append(fet(data.content));
-      toolkitScrollTemplatePreview(mount, sheet, signal);
-    } else {
-      const entireInvoice = toolkitPreviewElement("div");
-      const detail = toolkitPreviewElement("div");
-      const detailSheet = toolkitPreviewElement("div", "toolkit-invoice-template-paper");
-      const isCustomer = Boolean(data.form.recipientName);
-      detailSheet.append(toolkitPreviewElement("h4", "", isCustomer ? "Rechnungsempfänger" : "Leistungen und Gesamtbetrag"));
-      const correspondingSections = isCustomer ? [sheet.querySelector(".toolkit-invoice-template-summary section:last-child")] :
-        [...sheet.querySelectorAll(":scope > section")].filter(section => ["Leistungen", "Rechnungsbetrag"].includes(section.querySelector("h5")?.textContent));
-      for (const section of correspondingSections) if (section) detailSheet.append(section.cloneNode(true));
-      toolkitCycleTemplateFrames(mount, [entireInvoice, detail], signal, 6200);
-      toolkitScrollTemplatePreview(entireInvoice, sheet, signal);
-      toolkitScrollTemplatePreview(detail, detailSheet, signal);
-    }
+    const sheet = toolkitPreviewElement("div", "toolkit-writer-template-paper");
+    if (data.content) sheet.append(fet(data.content));
+    toolkitScrollTemplatePreview(mount, sheet, signal);
     return;
   }
 
@@ -242,19 +341,12 @@ async function toolkitMountTemplatePreview(mount, area, record, signal) {
 }
 
 function toolkitGalleryPreview(button, area, record, signal) {
-  const source = PV[area + "/" + record.id];
+  toolkitSetTemplateWorkspace(button, area);
   const media = toolkitPreviewElement("div", "toolkit-preview-media");
   media.setAttribute("aria-hidden", "true");
-  if (source) {
-    const poster = toolkitPreviewImage(source);
-    poster.loading = "lazy";
-    media.append(poster);
-  }
-  if (area === "references") {
-    if (source) button.append(media);
-    return () => {};
-  }
   button.append(media);
+  toolkitMountTemplatePoster(media, area, record, signal);
+  if (area === "references") return () => {};
   let hover = false;
   let focus = false;
   let run;

@@ -24,7 +24,7 @@ async function toolkitSelectTrackingFolder() {
       if (folders.length >= 12) throw new Error("Es können bis zu 12 Ordner verknüpft werden.");
       await dr([{table:"decks", key:toolkitTrackedFoldersKey, value:[...folders, {id:$e(), path:handle.name, handle}]}]);
     }
-    toolkitRefreshTrackedFiles();
+    toolkitRefreshTrackedFiles(true);
     P1("Ordner für die Dateiverfolgung hinzugefügt.");
   } catch (error) {
     if (error.name !== "AbortError") e4(error.message);
@@ -41,7 +41,7 @@ async function toolkitManageTrackingFolders() {
     if (!choice) return;
     if (gy()) await qU("tracking-folder-remove", {fileId:choice.folder});
     else await dr([{table:"decks", key:toolkitTrackedFoldersKey, value:folders.filter(folder => folder.id !== choice.folder)}]);
-    toolkitRefreshTrackedFiles();
+    toolkitRefreshTrackedFiles(true);
     P1("Ordnerverknüpfung entfernt.");
   } catch (error) { e4(error.message); }
 }
@@ -73,10 +73,10 @@ function toolkitResolveNativeLink(id, refresh = false) {
 }
 
 let toolkitTrackingCursor = 0;
-function toolkitRefreshTrackedFiles() {
+function toolkitRefreshTrackedFiles(explicit = false) {
   if (document.getElementById("home-workspace")?.hidden) return;
   if (!gy()) {
-    document.dispatchEvent(new Event("kulinna:archive-changed"));
+    if (explicit === true) document.dispatchEvent(new Event("kulinna:archive-changed"));
     return;
   }
   if (!toolkitLinkedNativeSupported) return;
@@ -93,7 +93,7 @@ function toolkitRefreshTrackedFiles() {
 }
 
 function toolkitInstallFileTracking() {
-  window.addEventListener("focus", toolkitRefreshTrackedFiles);
+  window.addEventListener("focus", () => toolkitRefreshTrackedFiles());
   if (go) setInterval(toolkitRefreshTrackedFiles, 15000);
 }
 

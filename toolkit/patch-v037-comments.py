@@ -14,7 +14,8 @@ def apply(header, bundle):
         bundle = bundle.replace(old, new, 1)
 
     anchor = "var va=t=>document.getElementById(t),yct="
-    source = (ROOT / "toolkit-v037-comments.js").read_text(encoding="utf-8")
+    files = ("toolkit-v040-comment-inline.js", "toolkit-v037-comments.js")
+    source = "\n".join((ROOT / name).read_text(encoding="utf-8") for name in files)
     patch(anchor, source + "\n" + anchor)
     patch('r=toolkitSpeechMenuItems(r);', 'r=toolkitCommentMenuItems(toolkitSpeechMenuItems(r));')
     home = '  row.classList.add("toolkit-home-file-row");'

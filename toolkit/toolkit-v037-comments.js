@@ -129,6 +129,7 @@ function toolkitCommentTextTarget(text, start, end, kind = "text") {
 
 function toolkitCommentMatchText(text, anchor) {
   const {quote, prefix, suffix, offset} = anchor;
+  if (!quote || typeof text !== "string") return -1;
   let best = -1;
   let highest = -1;
   let ties = 0;
@@ -143,11 +144,25 @@ function toolkitCommentMatchText(text, anchor) {
     if (score > highest) { highest = score; best = found; ties = 1; }
     else if (score === highest) ties++;
   }
-  if (count === 1 && !anchor.repeated || ties === 1 && highest > 0) return best;
+  if (count === 1 && !anchor.repeated || ties === 1 && highest >= Math.min(5, prefix.length + suffix.length) && highest > 0) return best;
   if (!anchor.repeated && highest === prefix.length + suffix.length && text.startsWith(quote, offset) &&
       text.slice(Math.max(0, offset - prefix.length), offset) === prefix &&
       text.startsWith(suffix, offset + quote.length)) return offset;
   return -1;
+}
+
+function toolkitCommentInvoiceRow(rows, anchor) {
+  const matches = rows.filter(row => row.querySelector('[data-toolkit-comment-invoice-column="description"]')?.value.trim() === anchor.description);
+  if (matches.length > 1 && anchor.fingerprint) {
+    const exact = matches.filter(row => toolkitCommentInvoiceFingerprint(row) === anchor.fingerprint);
+    if (exact.length === 1) return exact[0];
+  }
+  return matches.length === 1 ? matches[0] : null;
+}
+
+function toolkitCommentInvoiceFingerprint(row) {
+  return JSON.stringify(["description", "quantity", "unit", "price"].map(field =>
+    row.querySelector(`[data-toolkit-comment-invoice-column="${field}"]`)?.value.trim() ?? ""));
 }
 
 function toolkitCommentWriterText(doc, to = doc.content.size) {
@@ -271,6 +286,7 @@ function toolkitCommentAnchor(scope, target, event) {
     const row = input.closest(".toolkit-invoice-line");
     return {kind: "invoice-line", line: Number(row.dataset.invoiceDraftLine), field: input.dataset.toolkitCommentInvoiceColumn,
       description: row.querySelector('[data-toolkit-comment-invoice-column="description"]').value.trim(),
+      fingerprint: toolkitCommentInvoiceFingerprint(row),
       label: `${row.querySelector("legend").textContent} · ${toolkitCommentFieldLabel(input)}`};
   }
   return null;
@@ -285,7 +301,7 @@ function toolkitCommentPdfPage(anchor) {
   const pages = Be?.project.pages ?? [];
   if (!anchor.pageId) return anchor.page;
   const index = pages.findIndex(page => page.id === anchor.pageId);
-  return index < 0 && anchor.kind === "pdf-text" ? anchor.page : index;
+  return index;
 }
 
 async function toolkitCommentPdfLayer(workspace, page) {
@@ -457,13 +473,6 @@ async function toolkitCommentJump(scope, anchor) {
     document.getSelection()?.addRange(range);
     const start = range.startContainer.parentElement;
     start?.scrollIntoView({block: "nearest"});
-    if (CSS.highlights && typeof Highlight === "function") {
-      const highlight = new Highlight(range);
-      CSS.highlights.set("toolkit-comment-text", highlight);
-      setTimeout(() => {
-        if (CSS.highlights.get("toolkit-comment-text") === highlight) CSS.highlights.delete("toolkit-comment-text");
-      }, 1800);
-    }
     return true;
   }
   if (anchor.kind === "reference-note") {
@@ -485,9 +494,7 @@ async function toolkitCommentJump(scope, anchor) {
     else if (anchor.kind === "invoice-issued") input = find("data-toolkit-comment-invoice-issued", anchor.field);
     else {
       const rows = [...workspace.querySelectorAll(".toolkit-invoice-line")];
-      const candidates = rows.filter(row => row.querySelector('[data-toolkit-comment-invoice-column="description"]').value.trim() === anchor.description);
-      const exact = candidates.find(row => Number(row.dataset.invoiceDraftLine) === anchor.line);
-      const row = candidates.length === 1 ? candidates[0] : exact;
+      const row = toolkitCommentInvoiceRow(rows, anchor);
       if (row) input = find("data-toolkit-comment-invoice-column", anchor.field, row);
     }
     for (let details = input?.closest("details"); details; details = details.parentElement.closest("details")) details.open = true;
@@ -544,10 +551,13 @@ function toolkitMountComments(container, area) {
   input.maxLength = 2000;
   input.rows = 2;
   const create = toolkitCommentButton("Kommentar speichern", "send", () => composer.requestSubmit(), {primary: true});
+  const newColor = toolkitCommentColorPicker("auto", () => storeDraft());
   const status = Po("p", "", "toolkit-comment-status");
   status.setAttribute("role", "status");
   const list = Po("ul", "", "toolkit-comments-list");
-  composer.append(input, create);
+  const composeActions = Po("div", "", "toolkit-comment-actions");
+  composeActions.append(newColor, create);
+  composer.append(input, composeActions);
   panel.append(heading, target, composer, status, list);
   container.append(panel);
   let scope;
@@ -562,27 +572,30 @@ function toolkitMountComments(container, area) {
     composer.hidden = !anchor;
     const draft = scope && toolkitCommentDrafts.get(scope.key);
     input.value = draft?.text ?? "";
+    newColor.value = toolkitCommentColorChoice(draft?.color);
     create.disabled = !input.value.trim();
     target.textContent = anchor?.label || (scope ? "Markiere eine Stelle und wähle im Kontextmenü „Kommentieren“." : "Öffne ein Dokument, um seine Kommentare zu sehen.");
   }
 
-  input.addEventListener("input", () => {
+  function storeDraft() {
     if (!scope) return;
-    if (input.value) toolkitCommentDrafts.set(scope.key, {text: input.value, anchor});
+    if (input.value || newColor.value !== "auto") toolkitCommentDrafts.set(scope.key, {text: input.value, anchor, color: newColor.value});
     else toolkitCommentDrafts.delete(scope.key);
     create.disabled = !input.value.trim();
-  });
+  }
+  input.addEventListener("input", storeDraft);
   composer.addEventListener("submit", async event => {
     event.preventDefault();
     const text = input.value.trim();
     if (!scope || toolkitCommentScope(area)?.key !== scope.key || !anchor || !text || create.disabled) return;
     const current = scope;
     const bookmark = anchor;
+    const color = toolkitCommentColorChoice(newColor.value);
     create.disabled = true;
     try {
       const time = Date.now();
       await toolkitCommentUpdate(current, comments => [...comments,
-        {id: $e(), text, anchor: bookmark, created: time, modified: time, resolved: false}]);
+        {id: $e(), text, color, anchor: bookmark, created: time, modified: time, resolved: false}]);
       toolkitCommentDrafts.delete(current.key);
       if (scope?.key === current.key) {
         anchor = null;
@@ -599,6 +612,7 @@ function toolkitMountComments(container, area) {
     const item = Po("li", "", "toolkit-comment-item");
     item.dataset.commentId = comment.id;
     item.dataset.resolved = String(comment.resolved);
+    item.style.setProperty("--comment-marker", `var(--comment-${toolkitCommentColor(current, comment.color)})`);
     const meta = Po("div", "", "toolkit-comment-meta");
     const jump = toolkitCommentButton(comment.anchor.label, "map-pin", async () => {
       if (toolkitCommentScope(area)?.key !== current.key) return;
@@ -615,10 +629,7 @@ function toolkitMountComments(container, area) {
     const body = Po("p", comment.text, "toolkit-comment-text");
     function change(next, message, focusClass) {
       if (toolkitCommentScope(area)?.key !== current.key) return Promise.resolve();
-      return toolkitCommentUpdate(current, comments => comments.flatMap(value => {
-        if (value.id !== comment.id) return [value];
-        return next ? [{...value, ...next, modified: Date.now()}] : [];
-      })).then(async () => {
+      return toolkitCommentChange(current, comment.id, next).then(async () => {
         if (scope?.key !== current.key) return;
         await refresh();
         status.textContent = message;
@@ -655,6 +666,15 @@ function toolkitMountComments(container, area) {
       void change({resolved: !comment.resolved}, comment.resolved ? "Kommentar wieder geöffnet." : "Kommentar erledigt.", ".toolkit-comment-resolve");
     });
     resolve.classList.add("toolkit-comment-resolve");
+    const color = toolkitCommentColorPicker(comment.color, color => {
+      void change({color}, "Markierungsfarbe gespeichert.", ".toolkit-comment-color");
+    });
+    const retarget = toolkitCommentButton("Auswahl als neue Verankerung verwenden", "map-pin-plus", () => {
+      const selection = toolkitCommentSelection;
+      if (selection?.scope.key === current.key) void change({anchor: selection.anchor}, "Kommentar neu verankert.", ".toolkit-comment-retarget");
+    });
+    retarget.classList.add("toolkit-comment-retarget");
+    retarget.disabled = toolkitCommentSelection?.scope.key !== current.key;
     const remove = toolkitCommentButton("Kommentar löschen", "trash-2", () => {
       editing = comment.id;
       const confirmation = Po("span", "Kommentar löschen?", "toolkit-comment-confirmation");
@@ -664,13 +684,13 @@ function toolkitMountComments(container, area) {
       }, {primary: true});
       const no = toolkitCommentButton("Löschen abbrechen", "x", () => {
         editing = null;
-        actions.replaceChildren(edit, resolve, remove);
+        actions.replaceChildren(color, edit, retarget, resolve, remove);
         remove.focus();
       });
       actions.replaceChildren(confirmation, yes, no);
       no.focus();
     });
-    actions.append(edit, resolve, remove);
+    actions.append(color, edit, retarget, resolve, remove);
     item.append(meta, body, actions);
     return item;
   }
@@ -722,6 +742,7 @@ function toolkitMountComments(container, area) {
   panel.addEventListener("kulinna:comments:selection", () => {
     if (toolkitCommentScope(area)?.key !== scope?.key) { void refresh(); return; }
     capture.disabled = !scope || toolkitCommentSelection?.scope.key !== scope.key;
+    for (const retarget of list.querySelectorAll(".toolkit-comment-retarget")) retarget.disabled = capture.disabled;
   }, options);
   void refresh();
 }
@@ -753,8 +774,9 @@ function toolkitInstallComments() {
   }
   for (const area of toolkitCommentAreas) registerToolkitAdvancedPanel(area, {key: "comments", title: "Kommentare",
     mount: container => toolkitMountComments(container, area)});
+  toolkitInstallInlineComments();
   function updateSelection(event) {
-    if (!(event.target instanceof Element) || event.target.closest(".toolkit-comments-panel, .toolkit-context-menu")) return;
+    if (!(event.target instanceof Element) || event.target.closest(".toolkit-comments-panel, .toolkit-context-menu, .toolkit-comment-inline")) return;
     const area = document.body.dataset.activeWorkspace;
     const target = event.target;
     const capture = toolkitCommentCapture(area, target);
@@ -777,7 +799,8 @@ function toolkitInstallComments() {
   }, true);
   document.addEventListener("pointerup", event => { if (event.button === 0) updateSelection(event); });
   document.addEventListener("keyup", event => {
-    if (event.shiftKey || ["Tab", "Enter", " "].includes(event.key)) updateSelection(event);
+    if (event.shiftKey || ["Tab", "Enter", " "].includes(event.key) ||
+        (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a") updateSelection(event);
   });
   document.addEventListener("keydown", event => {
     if (event.defaultPrevented || event.repeat || !event.altKey || !(event.ctrlKey || event.metaKey) ||

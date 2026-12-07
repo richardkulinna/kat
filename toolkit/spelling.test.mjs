@@ -75,8 +75,10 @@ test("automatic mode handles language changes, foreign phrases and Anglicisms", 
   assert.deepEqual(errors, [
     [["Rechung", "de-DE"]], [["recieves", "en-US"]], [["Feler", "de-DE"]], [], [], [], [], [], [], [["fragn", "de-DE"]],
   ]);
-  assert.deepEqual(await spell.check("de-DE", ["smiling", "invoice"]), ["smiling", "invoice"]);
-  assert.deepEqual(await spell.check("en-US", ["Rechnung", "schöne"]), ["Rechnung", "schöne"]);
+  assert.deepEqual(await spell.check("document", ["InvoiceEntwurf", "EntwurfInvoice", "meetingAgenda", "InvoceEntwurf", "InvoiceEntwuf", "invoiceentwurf"]),
+    ["InvoceEntwurf", "InvoiceEntwuf", "invoiceentwurf"]);
+  assert.deepEqual(await spell.check("de-DE", ["smiling", "invoice", "InvoiceEntwurf"]), ["smiling", "invoice", "InvoiceEntwurf"]);
+  assert.deepEqual(await spell.check("en-US", ["Rechnung", "schöne", "InvoiceEntwurf"]), ["Rechnung", "schöne", "InvoiceEntwurf"]);
 });
 
 test("offline corrections are ranked by contextual language and preserve typographic apostrophes", async () => {

@@ -152,12 +152,19 @@ function languageNear(group, index, hint) {
   return score >= 0 ? "de-DE" : "en-US";
 }
 
+function mixedCaseWord(word, loaded) {
+  const parts = word.split(/(?<=\p{Ll})(?=\p{Lu})|(?<=\p{Lu})(?=\p{Lu}\p{Ll})/u);
+  return parts.length > 1 && parts.every(part => part.length >= 2 &&
+    languages.some(language => dictionaryResult(part, language, loaded)));
+}
+
 function checkGroup(group, mode, hint, loaded) {
   const batch = group.map(original => {
     const word = normalize(original);
     const german = Boolean(loaded["de-DE"] && dictionaryResult(word, "de-DE", loaded));
     const english = Boolean(loaded["en-US"] && dictionaryResult(word, "en-US", loaded));
-    return {correct: german || english, evidence: evidence(word, german, english), lower: word.toLowerCase(),
+    const correct = german || english || (mode === "document" && mixedCaseWord(word, loaded));
+    return {correct, evidence: evidence(word, german, english), lower: word.toLowerCase(),
       nonLatin: /[^\p{Script_Extensions=Latin}\p{M}']/u.test(word)};
   });
   const foreign = mode === "document" ? foreignSpans(batch) : new Set();

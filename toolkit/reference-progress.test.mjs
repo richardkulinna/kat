@@ -83,7 +83,7 @@ test("starts at zero and changes ceilings without jumping between real stages", 
   assert.equal(clock.pending(), 0);
 });
 
-test("independently sampled thresholds use the exact endpoints and slow the increment cadence", () => {
+test("sampled thresholds use the exact endpoints and slow the increment cadence", () => {
   for (const [random, threshold] of [[0, 70], [.49, 77], [.999999, 85]]) {
     const {api, clock} = fixture(random);
     const seen = [];
@@ -102,6 +102,18 @@ test("independently sampled thresholds use the exact endpoints and slow the incr
     clock.advance(110000);
     assert.equal(seen.at(-1)[1], 99);
     assert.equal(clock.pending(), 0);
+  }
+});
+
+test("consecutive searches use different slowdown thresholds even with the same random draw", () => {
+  const {api, clock} = fixture();
+  for (const threshold of [70, 71, 70]) {
+    const seen = [];
+    const meter = api.progress(value => seen.push(value), new AbortController().signal);
+    meter.stage("ai");
+    clock.advance(Math.ceil(threshold / 4) * 125);
+    assert.equal(seen.at(-1), threshold);
+    meter.stop();
   }
 });
 

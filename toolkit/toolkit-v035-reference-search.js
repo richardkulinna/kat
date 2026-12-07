@@ -41,9 +41,14 @@ function toolkitReferenceSearchStatus(message, tone = "neutral", searchComplete 
   }
 }
 
+let toolkitReferencePreviousSlowdown = 0;
+
 function toolkitReferenceSearchProgress(update, signal) {
   const ceilings = {prepare: 14, registry: 39, pdf: 50, pdfRegistry: 59, commons: 68, ai: 94, verify: 99};
-  const slowdown = 70 + Math.floor(Math.random() * 16);
+  const previous = toolkitReferencePreviousSlowdown;
+  const sampled = 70 + Math.floor(Math.random() * (previous ? 15 : 16));
+  const slowdown = previous && sampled >= previous ? sampled + 1 : sampled;
+  toolkitReferencePreviousSlowdown = slowdown;
   let phase = "prepare";
   let value = 0;
   let timer = null;

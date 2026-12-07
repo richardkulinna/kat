@@ -1,0 +1,3 @@
+# Keep upstream dictionaries and notices byte-identical.
+de-DE/LICENSE whitespace=-blank-at-eof
+de-DE/hunspell.aff whitespace=-blank-at-eof

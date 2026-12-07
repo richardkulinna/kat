@@ -132,6 +132,19 @@ function installToolkitSpeech() {
   const progress = va("toolkit-speech-progress");
   const status = va("toolkit-speech-status");
   const routes = new Map();
+  const drawer = Po("aside", "", "toolkit-advanced-drawer");
+  drawer.id = "toolkit-advanced-drawer";
+  drawer.setAttribute("aria-labelledby", "toolkit-advanced-drawer-title");
+  drawer.hidden = true;
+  const drawerHeader = Po("header", "", "toolkit-advanced-drawer-heading");
+  const drawerTitle = Po("h2", "Erweitert");
+  drawerTitle.id = "toolkit-advanced-drawer-title";
+  const drawerClose = Po("button", "", "toolkit-icon-only");
+  drawerClose.type = "button";
+  const drawerBody = Po("div", "", "toolkit-advanced-drawer-body");
+  drawerHeader.append(drawerTitle, drawerClose);
+  drawer.append(drawerHeader, drawerBody);
+  parking.before(drawer);
   let area = null;
   let scope = null;
   let returnFocus = null;
@@ -246,12 +259,35 @@ function installToolkitSpeech() {
     }
   }
 
+  function syncDrawerTop() {
+    if (!route) return;
+    drawer.style.setProperty("--toolkit-advanced-top", `${Math.max(0, route.workspace.getBoundingClientRect().top)}px`);
+  }
+
+  function setTrigger(button, expanded) {
+    button.dataset.icon = expanded ? "x" : "sliders-horizontal";
+    setIcon(button, button.dataset.icon, expanded ? "Erweitert schließen" : "Erweitert öffnen");
+    button.append(Po("span", "Erweitert"));
+    button.setAttribute("aria-expanded", String(expanded));
+    button.setAttribute("aria-selected", String(expanded));
+  }
+
+  setIcon(drawerClose, "x", "Erweitert schließen");
+  drawerClose.addEventListener("click", () => closeAdvanced(true));
+  const drawerLayout = new ResizeObserver(syncDrawerTop);
+  const topBar = document.querySelector(".workspace-header");
+  if (topBar) drawerLayout.observe(topBar);
+  window.addEventListener("resize", syncDrawerTop);
+
   function closeAdvanced(restoreFocus = false) {
     if (!route) return;
-    const {button, panel, selected} = route;
+    const {button, panel, selected, workspace} = route;
     panel.hidden = true;
+    drawer.hidden = true;
+    workspace.removeAttribute("data-toolkit-advanced-viewport");
+    drawerLayout.unobserve(workspace);
     parking.append(options, speech);
-    button.setAttribute("aria-selected", "false");
+    setTrigger(button, false);
     button.tabIndex = selected ? -1 : 0;
     if (selected) {
       selected.setAttribute("aria-selected", "true");
@@ -260,7 +296,7 @@ function installToolkitSpeech() {
     const anchor = returnFocus?.isConnected ? returnFocus : button;
     area = scope = returnFocus = route = null;
     stopExport();
-    if (restoreFocus && anchor.getClientRects().length) anchor.focus({preventScroll: true});
+    if (restoreFocus) (anchor.getClientRects().length ? anchor : button).focus({preventScroll: true});
   }
 
   toolkitAdvancedOpen = (nextArea, {focus, panel: focusPanel} = {}) => {
@@ -273,19 +309,21 @@ function installToolkitSpeech() {
       const next = toolkitSpeechScope();
       scope = next?.area === area ? next : null;
       returnFocus = focus || route.button;
-      const {ribbon, button, panel} = route;
+      const {ribbon, button, panel, workspace} = route;
       route.selected = ribbon.querySelector(':scope > [role="tab"][aria-selected="true"]');
       if (route.selected) {
         route.selected.setAttribute("aria-selected", "false");
         route.selected.tabIndex = -1;
       }
-      button.setAttribute("aria-selected", "true");
+      setTrigger(button, true);
       button.tabIndex = 0;
       options.replaceChildren();
       for (const [key, config] of toolkitAdvancedPanels.get(area) ?? []) {
         const container = Po("section");
         container.dataset.toolkitAdvancedOption = key;
-        container.append(Po("h3", config.title));
+        const title = Po("h3", config.title);
+        title.tabIndex = -1;
+        container.append(title);
         const body = Po("div");
         container.append(body);
         options.append(container);
@@ -295,30 +333,32 @@ function installToolkitSpeech() {
       speech.hidden = area === "home";
       panel.append(options, speech);
       panel.hidden = false;
+      drawer.hidden = false;
+      workspace.setAttribute("data-toolkit-advanced-viewport", "");
+      drawerLayout.observe(workspace);
+      syncDrawerTop();
       va("toolkit-speech-document").textContent = scope?.title ?? "Öffne ein Dokument zum Vorlesen.";
       if (!exportTask) setStatus(status, "");
       updateExportButtons();
     }
     if (focusPanel) {
       const target = [...options.children].find(child => child.dataset.toolkitAdvancedOption === focusPanel);
-      (target?.querySelector("textarea, input, button") ?? route.panel).focus({preventScroll: true});
+      const firstField = target?.querySelector("textarea:not([disabled]), input:not([disabled]), button:not([disabled])");
+      (firstField?.getClientRects().length ? firstField : target?.querySelector("h3") ?? route.panel).focus({preventScroll: true});
     }
     return true;
   };
 
   for (const [workspace, selector] of Object.entries(toolkitAdvancedRibbons)) {
     const ribbon = document.querySelector(selector);
-    if (!ribbon) continue;
+    const viewport = va(`${workspace}-workspace`);
+    if (!ribbon || !viewport) continue;
     const button = Po("button", "", "toolkit-advanced-trigger");
     button.id = `toolkit-advanced-${workspace}-open`;
     button.type = "button";
-    button.dataset.icon = "sliders-horizontal";
     button.setAttribute("role", "tab");
-    button.setAttribute("aria-selected", "false");
     button.tabIndex = -1;
-    button.innerHTML = _t("sliders-horizontal");
-    button.firstElementChild?.setAttribute("aria-hidden", "true");
-    button.append(Po("span", "Erweitert"));
+    setTrigger(button, false);
     const panel = Po("section", "", "toolkit-advanced-panel");
     panel.id = `toolkit-advanced-${workspace}-panel`;
     panel.setAttribute("role", "tabpanel");
@@ -328,11 +368,12 @@ function installToolkitSpeech() {
     button.setAttribute("aria-controls", panel.id);
 
     button.addEventListener("click", () => {
-      if (route?.button === button) closeAdvanced();
+      if (route?.button === button) closeAdvanced(true);
       else toolkitOpenAdvanced(workspace, {focus: button});
     });
     ribbon.addEventListener("click", event => {
-      if (route?.button === button && event.target.closest('[role="tab"]') !== button) closeAdvanced();
+      const tab = event.target.closest('[role="tab"]');
+      if (route?.button === button && tab && tab !== button) closeAdvanced();
     }, {capture: true});
     ribbon.addEventListener("keydown", event => {
       if (event.defaultPrevented || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
@@ -344,15 +385,9 @@ function installToolkitSpeech() {
       event.stopPropagation();
       tabs[next[event.key]].focus();
     }, {capture: true});
-    panel.addEventListener("keydown", event => {
-      if (event.key === "Escape" && !event.defaultPrevented) {
-        event.preventDefault();
-        closeAdvanced(true);
-      }
-    });
     ribbon.append(button);
-    (ribbon.closest(".slides-ribbon-heading") ?? ribbon).after(panel);
-    routes.set(workspace, {ribbon, button, panel});
+    drawerBody.append(panel);
+    routes.set(workspace, {ribbon, button, panel, workspace: viewport});
   }
 
   play.addEventListener("click", () => {
@@ -378,13 +413,27 @@ function installToolkitSpeech() {
     setIcon(pause, nowPaused ? "play" : "pause", nowPaused ? "Wiedergabe fortsetzen" : "Wiedergabe pausieren");
     setStatus(playerStatus, nowPaused ? "Wiedergabe pausiert." : "Wiedergabe läuft.");
   });
+  document.addEventListener("keydown", event => {
+    if (!route || event.key !== "Escape" || event.defaultPrevented || document.querySelector("dialog:modal") || JU) return;
+    event.preventDefault();
+    closeAdvanced(drawer.contains(document.activeElement) || document.activeElement === route.button);
+  });
   const refresh = () => {
     if (!route) return;
+    if (document.body.dataset.activeWorkspace !== area || !route.button.getClientRects().length) {
+      closeAdvanced();
+      return;
+    }
+    syncDrawerTop();
     const current = toolkitSpeechScope();
-    if (document.body.dataset.activeWorkspace !== area ||
-      (current?.area === area ? current.key : undefined) !== scope?.key) closeAdvanced();
+    const next = current?.area === area ? current : null;
+    if (next?.key === scope?.key) return;
+    scope = next;
+    stopExport();
+    va("toolkit-speech-document").textContent = scope?.title ?? "Öffne ein Dokument zum Vorlesen.";
+    setStatus(status, "");
   };
-  for (const event of ["kulinna:workspace-changed", "kulinna:documents", "kulinna:overview"]) {
+  for (const event of ["kulinna:workspace-changed", "kulinna:documents", "kulinna:overview", "kulinna:reference-view"]) {
     document.addEventListener(event, () => queueMicrotask(refresh));
   }
   window.addEventListener("pagehide", () => {

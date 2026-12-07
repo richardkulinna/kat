@@ -1,25 +1,88 @@
 .toolkit-advanced-trigger > svg { width: 14px; height: 14px }
-.toolkit-advanced-panel:not([hidden]) {
-  flex: 0 0 auto;
-  max-block-size: min(45vh, 410px);
-  overflow: auto;
-  padding: 12px clamp(12px, 2vw, 24px);
-  background: var(--chrome);
+body {
+  --toolkit-advanced-width: clamp(272px, 28vw, 384px);
+  --toolkit-advanced-compact-height: min(48dvh, 360px);
+}
+[data-toolkit-advanced-viewport] {
+  max-inline-size: calc(100% - var(--toolkit-advanced-width));
+}
+.toolkit-advanced-drawer:not([hidden]) {
+  position: fixed;
+  z-index: 18;
+  inset-block: var(--toolkit-advanced-top, 0) 0;
+  inset-inline-end: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  inline-size: var(--toolkit-advanced-width);
+  overflow: hidden;
+  border-inline-start: 1px solid var(--studio-rule);
+  background: var(--studio-sheet);
+  color: var(--studio-ink);
+  animation: toolkit-advanced-enter 170ms ease-out;
+}
+.toolkit-advanced-drawer-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
   border-block-end: 1px solid var(--studio-rule);
+}
+.toolkit-advanced-drawer-heading h2 {
+  margin: 0;
+  font-size: .95rem;
+}
+.toolkit-advanced-drawer-heading button {
+  display: grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  min-block-size: 32px;
+  padding: 0;
+}
+.toolkit-advanced-drawer-heading button svg { width: 15px; height: 15px }
+.toolkit-advanced-drawer-body {
+  min-inline-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 12px;
+}
+.toolkit-advanced-panel { min-inline-size: 0 }
+@keyframes toolkit-advanced-enter {
+  from { opacity: 0; translate: 8px 0 }
+  to { opacity: 1; translate: 0 0 }
+}
+@media (max-width: 720px) {
+  [data-toolkit-advanced-viewport] {
+    max-inline-size: none;
+    margin-block-end: var(--toolkit-advanced-compact-height);
+  }
+  .toolkit-advanced-drawer:not([hidden]) {
+    inset: auto 0 0;
+    inline-size: 100%;
+    block-size: var(--toolkit-advanced-compact-height);
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--studio-rule);
+    border-start-start-radius: 12px;
+    border-start-end-radius: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toolkit-advanced-drawer:not([hidden]) { animation: none }
 }
 .toolkit-speech-actions { display: flex; align-items: center; gap: 8px }
 .toolkit-advanced-panel h3, .toolkit-speech-document { margin: 0 }
 #toolkit-advanced-workspace-options > section + section { margin-block-start: 16px }
 #toolkit-advanced-workspace-options h3 { margin-block-end: 8px }
 #toolkit-advanced-workspace-options:not([hidden]) + #toolkit-advanced-speech { margin-block-start: 16px }
-.toolkit-speech-document { color: var(--muted); margin: 5px 0 16px; overflow-wrap: anywhere }
+.toolkit-speech-document { color: var(--studio-muted); margin: 5px 0 16px; overflow-wrap: anywhere }
 #toolkit-speech-language { width: min(180px, 100%); margin: 4px 0 12px }
 .toolkit-speech-actions { flex-wrap: wrap }
 #toolkit-speech-cancel-export[hidden], #toolkit-speech-progress[hidden] { display: none !important }
 #toolkit-speech-status { margin-block: 8px; overflow-wrap: anywhere }
 #toolkit-speech-status:empty { margin: 0 }
 #toolkit-speech-status[data-error="true"], #toolkit-speech-player-status[data-error="true"] { font-weight: 600 }
-.toolkit-speech-credits { color: var(--muted); margin-top: 12px; font-size: .85rem }
+.toolkit-speech-credits { color: var(--studio-muted); margin-top: 12px; font-size: .85rem }
 .toolkit-speech-credits p { margin: .4em 0; overflow-wrap: anywhere }
 .toolkit-speech-credits pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 12rem; overflow: auto }
 .toolkit-speech-player:not([hidden]) {

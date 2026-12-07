@@ -36,7 +36,7 @@ Die KI-Suche nutzt Publikationsangaben sowie bei PDFs den Dateinamen und einen k
 
 Der letzte Reiter „Erweitert“ bündelt die Kommentare und die Werkzeuge zum Vorlesen. Über „Kommentieren“ im Kontextmenü kannst du Hinweise an Dokumente und unterstützte Elemente wie Textstellen, Folienobjekte, Tabellenzellen oder PDF-Seiten hängen. Kommentare bleiben im lokalen Toolkit-Profil.
 
-Documents organisiert Dateien in virtuellen Unterordnern und Projekten. Dokumente lassen sich miteinander verknüpfen. Unter „Als ZIP zusammenstellen“ kannst du Dateien und Ausgabenamen wählen und die Zusammenstellung als Profil aufbewahren. In Windows kann Documents die Identität einer Datei nach einem Umbenennen oder Verschieben auf demselben lokalen Datenträger im bisherigen oder ausgewählten Ordner erkennen. Im Browser hängt das Wiederfinden von den verfügbaren Dateizugriffsrechten ab.
+Documents organisiert Dateien in virtuellen Unterordnern und Projekten. Dokumente lassen sich miteinander verknüpfen. Unter „Publish als ZIP“ kannst du Dateien und Ausgabenamen wählen und die Zusammenstellung als Profil aufbewahren. In Windows kann Documents die Identität einer Datei nach einem Umbenennen oder Verschieben auf demselben lokalen Datenträger im bisherigen oder ausgewählten Ordner erkennen. Im Browser hängt das Wiederfinden von den verfügbaren Dateizugriffsrechten ab.
 
 ## Rechnungen in Deutschland
 

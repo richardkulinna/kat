@@ -33,7 +33,7 @@
 #refs-research-status[data-tone="negative"] { color: #a33a44; }
 html[data-theme="dark"] #refs-research-status[data-tone="success"] { color: #88dfaa; }
 html[data-theme="dark"] #refs-research-status[data-tone="negative"] { color: #ffabb1; }
-#refs-research-next, #refs-research-commons, #refs-research-key-confirm {
+#refs-research-next, #refs-research-key-confirm {
   display: grid;
   min-inline-size: 0;
   gap: .4rem;

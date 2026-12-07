@@ -44,13 +44,6 @@ def apply(header, bundle):
                 <span id="refs-research-progress-label">Fortschritt geschätzt · 0 %</span>
               </div>
               <p id="refs-research-status" role="status" aria-live="polite"></p>
-              <div id="refs-research-commons" hidden>
-                <p>Wikimedia Commons kann exakt gleiche Dateien prüfen. Dazu sendet References die SHA-1-Prüfsumme der Originaldatei. Das Bild bleibt auf diesem Gerät.</p>
-                <div class="refs-research-actions">
-                  <button type="button" id="refs-research-commons-yes" data-ui-icon="check">Prüfsumme senden</button>
-                  <button type="button" id="refs-research-commons-no" data-ui-icon="arrow-right">Überspringen</button>
-                </div>
-              </div>
               <div class="refs-research-actions" id="refs-research-result" hidden>
                 <a id="refs-research-original" data-ui-icon="external-link" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Fundstelle öffnen</a>
                 <button type="button" id="refs-research-undo" data-ui-icon="undo-2">Rückgängig</button>

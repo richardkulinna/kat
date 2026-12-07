@@ -352,29 +352,6 @@ async function toolkitReferenceFinderPdf(source, signal, stage) {
   return {...extracted, csl: incoming, identifiers: found.filter(entry => !existing.some(known => known.key === entry.key)), proposal};
 }
 
-function toolkitReferenceFinderCommonsConsent(signal) {
-  const consent = Ne("refs-research-commons");
-  const yes = Ne("refs-research-commons-yes");
-  const no = Ne("refs-research-commons-no");
-  return new Promise(resolve => {
-    function finish(accepted) {
-      const focused = consent.contains(document.activeElement);
-      consent.hidden = true;
-      yes.onclick = null;
-      no.onclick = null;
-      signal.removeEventListener("abort", cancel);
-      if (focused && !Ne("refs-source-finder-panel").hidden) Ne("refs-source-finder").focus({preventScroll: true});
-      resolve(accepted);
-    }
-    const cancel = () => finish(false);
-    if (signal.aborted) return cancel();
-    signal.addEventListener("abort", cancel, {once: true});
-    consent.hidden = false;
-    yes.onclick = () => finish(true);
-    no.onclick = cancel;
-  });
-}
-
 async function toolkitReferenceFind(source, config, clues, signal, stage) {
   const entries = toolkitReferenceFinderIdentifiers(source.csl, clues);
   const identifiers = await toolkitReferenceFinderRegistry(entries, signal, stage, 8, 39);
@@ -393,19 +370,17 @@ async function toolkitReferenceFind(source, config, clues, signal, stage) {
 
   let commonsMessage = "";
   if (source.thumbnail && source.imageIdentity) {
-    stage("Für den Bildabgleich ist deine Zustimmung nötig.", 54, 54, 1);
-    if (await toolkitReferenceFinderCommonsConsent(signal)) {
-      stage("Wikimedia Commons prüft die Dateikennung …", 58, 68, 1050);
-      try {
-        const {state, credit} = await Jq(source.imageIdentity.sha1, source.imageIdentity.size, signal);
-        signal.throwIfAborted();
-        if (state === "matched" && credit?.sourceUrl) {
-          if (source.credit?.author && credit.author && p6(source.credit.author) !== p6(credit.author)) commonsMessage = cx.conflict;
-          else return {matches: [{...UB(credit, source.csl.title), url: credit.sourceUrl, origin: "image", certainty: "verified"}],
-            message: "Identische Bilddatei gefunden. Prüfe den Bildnachweis vor der Übernahme."};
-        } else commonsMessage = cx[state] || "Commons hat keine verwendbare Fundstelle geliefert.";
-      } catch { signal.throwIfAborted(); commonsMessage = cx.error; }
-    }
+    stage("Wikimedia Commons prüft die Dateikennung …", 58, 68, 1050);
+    try {
+      const limit = AbortSignal.any([signal, AbortSignal.timeout(8000)]);
+      const {state, credit} = await Jq(source.imageIdentity.sha1, source.imageIdentity.size, limit);
+      signal.throwIfAborted();
+      if (state === "matched" && credit?.sourceUrl) {
+        if (source.credit?.author && credit.author && p6(source.credit.author) !== p6(credit.author)) commonsMessage = cx.conflict;
+        else return {matches: [{...UB(credit, source.csl.title), url: credit.sourceUrl, origin: "image", certainty: "verified"}],
+          message: "Identische Bilddatei gefunden. Prüfe den Bildnachweis vor der Übernahme."};
+      } else commonsMessage = cx[state] || "Commons hat keine verwendbare Fundstelle geliefert.";
+    } catch { signal.throwIfAborted(); commonsMessage = cx.error; }
   }
   signal.throwIfAborted();
   const context = toolkitReferenceFinderContext(source, config, clues, pdf?.conflict ? null : pdf);

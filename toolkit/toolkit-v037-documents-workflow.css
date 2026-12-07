@@ -116,6 +116,29 @@
 }
 #home-workspace .toolkit-home-workspace-heading { justify-content: flex-start; }
 .toolkit-documents-explorer-actions { display: flex; align-items: center; gap: .3rem; margin-inline-start: auto; }
+#home-workspace #home-documents-view-cycle {
+  inline-size: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  padding-inline: .5rem;
+  white-space: nowrap;
+}
+.toolkit-documents-level-path {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  padding-block-end: .3rem;
+  margin-block-end: .25rem;
+  border-block-end: 1px solid var(--studio-rule);
+}
+.toolkit-documents-level-path[hidden] { display: none; }
+.toolkit-documents-level-path > span, .toolkit-documents-mode-parent { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.toolkit-documents-level-path > span { min-inline-size: 0; color: var(--studio-muted); font-size: .82rem; }
+.toolkit-documents-mode-parent { display: block; color: var(--studio-muted); font-size: .72rem; }
+.toolkit-documents-view-group { margin: .45rem .35rem .2rem; color: var(--studio-muted); font-size: .78rem; font-weight: 600; }
+.toolkit-documents-view-group:first-child { margin-block-start: .1rem; }
 #home-workspace #home-settings-open[hidden] { display: none; }
 .toolkit-documents-tree-empty { margin: .15rem 0 .45rem; color: var(--studio-muted); font-size: .85rem; }
 .toolkit-documents-tree-row {

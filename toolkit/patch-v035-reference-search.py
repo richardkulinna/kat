@@ -86,11 +86,11 @@ def apply(header, bundle):
         <button type="submit" class="primary" data-ui-icon="save">Speichern</button>
       </div>
       <div id="refs-research-key-confirm" hidden>
-        <p>Wie lange soll der neue API-Schlüssel gespeichert werden? Standardmäßig gilt er für dieses Fenster.</p>
+        <p>Der Schlüssel kann in diesem Toolkit-Profil gespeichert werden. Ohne Häkchen gilt er bis zum Schließen dieses Fensters.</p>
+        <label class="refs-research-checkbox"><input type="checkbox" name="rememberNew" checked> API-Schlüssel speichern</label>
         <div class="dialog-actions">
           <button type="button" id="refs-research-key-back" data-ui-icon="arrow-left">Zurück</button>
-          <button type="button" id="refs-research-key-remember" data-ui-icon="save">Im Toolkit-Profil speichern</button>
-          <button type="button" id="refs-research-key-session" data-ui-icon="check" class="primary">Nur für dieses Fenster</button>
+          <button type="button" id="refs-research-key-remember" data-ui-icon="save" class="primary">Bestätigen</button>
         </div>
       </div>
     </form>

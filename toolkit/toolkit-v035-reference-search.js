@@ -495,6 +495,7 @@ function toolkitReferenceSearchOpenOptions(trigger) {
   key.required = !config.apiKey;
   form.elements.model.value = config.model;
   form.elements.remember.checked = config.remember;
+  form.elements.remember.closest("label").hidden = !config.apiKey;
   form.elements.notes.checked = config.notes;
   Ne("refs-research-key-confirm").hidden = true;
   Ne("refs-research-key-actions").hidden = false;
@@ -541,6 +542,7 @@ function toolkitReferenceSearchSetup() {
   Ne("refs-research-cancel").onclick = () => dialog.close();
   const confirmation = Ne("refs-research-key-confirm");
   const keyActions = Ne("refs-research-key-actions");
+  const rememberNew = form.elements.rememberNew;
   let pending;
   function showKeyConfirmation(open) {
     confirmation.hidden = !open;
@@ -563,8 +565,9 @@ function toolkitReferenceSearchSetup() {
     showKeyConfirmation(false);
     key.focus();
   };
-  Ne("refs-research-key-session").onclick = () => { if (pending) saveSettings({...pending, remember: false}); };
-  Ne("refs-research-key-remember").onclick = () => { if (pending) saveSettings({...pending, remember: true}); };
+  Ne("refs-research-key-remember").onclick = () => {
+    if (pending) saveSettings({...pending, remember: rememberNew.checked});
+  };
   Ne("refs-research-remove-key").onclick = () => {
     const saved = toolkitReferenceSearchPersist({...toolkitReferenceSearchConfig(), apiKey: "", remember: false});
     key.value = "";
@@ -572,6 +575,7 @@ function toolkitReferenceSearchSetup() {
     key.placeholder = "sk-…";
     key.required = true;
     form.elements.remember.checked = false;
+    form.elements.remember.closest("label").hidden = true;
     Ne("refs-research-remove-key").hidden = true;
     Ne("refs-research-options-status").textContent = saved ? "API-Schlüssel entfernt." : "Der aktive Schlüssel wurde entfernt. Der Gerätespeicher ist gerade nicht verfügbar.";
     key.focus();
@@ -595,8 +599,9 @@ function toolkitReferenceSearchSetup() {
     const config = {apiKey, model: model.value.trim(), notes: form.elements.notes.checked, remember: form.elements.remember.checked};
     if (apiKey !== existing.apiKey) {
       pending = config;
+      rememberNew.checked = true;
       showKeyConfirmation(true);
-      Ne("refs-research-key-session").focus();
+      rememberNew.focus();
       return;
     }
     saveSettings(config);

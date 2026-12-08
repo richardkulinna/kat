@@ -67,10 +67,16 @@
 :root[data-toolkit-boot-area="design"] #toolkit-boot { --boot-tint: #7d67fc; --boot-left: min(24vw, 15rem); }
 :root[data-toolkit-boot-area="motion"] #toolkit-boot { --boot-tint: #ea9a30; --boot-left: min(22vw, 13rem); }
 :root[data-toolkit-boot-area="pdf"] #toolkit-boot { --boot-tint: #fc4d4d; --boot-left: min(17vw, 10rem); }
-:root[data-toolkit-boot-area="text"] #toolkit-boot { --boot-tint: #0c7ffb; --boot-left: 2.2rem; }
+:root[data-toolkit-boot-area="text"] #toolkit-boot { --boot-tint: #0c7ffb; --boot-left: 3rem; }
 :root[data-toolkit-boot-area="references"] #toolkit-boot { --boot-tint: #7d67fc; --boot-left: 15vw; --boot-right: 24vw; }
 :root[data-toolkit-boot-area="invoice"] #toolkit-boot { --boot-tint: #ffcf46; --boot-right: 24vw; }
 :root:is([data-toolkit-boot-area="writer"],[data-toolkit-boot-area="pdf"]) .toolkit-boot-page { width: min(100%, 42rem); }
+:root[data-toolkit-boot-area="writer"] .toolkit-boot-page { padding: clamp(2rem, 7vw, 4rem); }
+:root[data-toolkit-boot-area="writer"] .toolkit-boot-page span:first-child { width: 52%; margin-bottom: 1.8rem; }
+:root[data-toolkit-boot-area="writer"] .toolkit-boot-page span:nth-child(2) { width: 90%; }
+:root[data-toolkit-boot-area="writer"] .toolkit-boot-page span:nth-child(3) { width: 87%; }
+:root[data-toolkit-boot-area="writer"] .toolkit-boot-page span:nth-child(4) { width: 66%; }
+:root[data-toolkit-boot-area="writer"] .toolkit-boot-page span:last-child { width: 80%; margin-top: 1.6rem; }
 :root[data-toolkit-boot-area="slides"] .toolkit-boot-page { min-height: 0; aspect-ratio: 16 / 9; width: min(100%, 55rem); }
 :root:is([data-toolkit-boot-area="slides"],[data-toolkit-boot-area="pdf"]) .toolkit-boot-rail span { height: min(10vh, 3.5rem); }
 :root[data-toolkit-boot-area="data"] .toolkit-boot-page {
@@ -78,8 +84,23 @@
   background-size: 4rem 1.45rem;
 }
 :root[data-toolkit-boot-area="data"] .toolkit-boot-page span { display: none; }
-:root[data-toolkit-boot-area="text"] :is(.toolkit-boot-page span,.toolkit-boot-rail span) { height: .55rem; margin-block: .9rem; }
-:root[data-toolkit-boot-area="text"] .toolkit-boot-page { max-width: none; padding: .5rem 1rem; }
+:root[data-toolkit-boot-area="text"] .toolkit-boot-canvas { padding: 0; }
+:root[data-toolkit-boot-area="text"] .toolkit-boot-rail { border-inline-end: 1px solid var(--boot-rule); }
+:root[data-toolkit-boot-area="text"] .toolkit-boot-rail span { width: .65rem; height: .5rem; margin: .95rem auto; }
+:root[data-toolkit-boot-area="text"] .toolkit-boot-page { max-width: none; padding: .05rem 1.2rem; border: 0; }
+:root[data-toolkit-boot-area="text"] .toolkit-boot-page span {
+  width: min(76%, var(--boot-code-width, 13rem));
+  height: .5rem;
+  margin: .95rem 0;
+  margin-inline-start: var(--boot-code-indent, 0rem);
+  border-radius: .15rem;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--boot-tint) 34%, var(--boot-block)) 0 23%,
+    transparent 23% 29%, var(--boot-block) 29% 56%, transparent 56% 61%, var(--boot-block) 61%);
+}
+:root[data-toolkit-boot-area="text"] .toolkit-boot-page span:nth-child(2) { --boot-code-width: 20rem; --boot-code-indent: 1.15rem; }
+:root[data-toolkit-boot-area="text"] .toolkit-boot-page span:nth-child(3) { --boot-code-width: 15rem; --boot-code-indent: 2.3rem; }
+:root[data-toolkit-boot-area="text"] .toolkit-boot-page span:nth-child(4) { --boot-code-width: 11rem; --boot-code-indent: 1.15rem; }
+:root[data-toolkit-boot-area="text"] .toolkit-boot-page span:last-child { --boot-code-width: 4.5rem; }
 :root[data-toolkit-boot-area="motion"] .toolkit-boot-footer { height: 1.8rem; justify-content: flex-start; }
 :root[data-toolkit-boot-area="home"] .toolkit-boot-page { border: 0; background: transparent; }
 :root[data-toolkit-boot-area="home"] .toolkit-boot-workspace { padding-inline: 1rem; }

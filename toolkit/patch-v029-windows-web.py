@@ -31,14 +31,26 @@ def apply(header, bundle):
     patch(definitions, (ROOT / 'toolkit-v029-windows-web.js').read_text() + '\n' + definitions)
     install = 'installToolkitRibbonSizing();'
     patch(install, install + 'installToolkitWindowDocuments(Ls,us,()=>_u);')
-    patch('new Map(sp(t).filter(m=>!m.nativeWindow).map(m=>[m.documentKey,{...m,app:t[m.workspace]}]))',
-          'new Map(toolkitStripDocuments(t).map(m=>[m.documentKey,{...m,app:t[m.workspace]}]))')
-    patch('let v=!g.nativeWindow&&g.workspace===n()&&g.active;',
-          'w.node.toggleAttribute("data-toolkit-compact",g.workspace!==(document.body.dataset.overview||n())),w.node.toggleAttribute("data-toolkit-remote",!!g.nativeWindow);let v=!document.body.dataset.overview&&!g.nativeWindow&&g.workspace===n()&&g.active;')
+    patch('let h=new Map(sp(t).filter(m=>!m.nativeWindow).map(m=>[m.documentKey,{...m,app:t[m.workspace]}])),f;',
+          '''const records=toolkitStripDocuments(t);
+const h=new Map(records.map(record=>[record.documentKey,{...record,app:t[record.workspace]}]));
+const overview=document.body.dataset.overview,area=overview||n();
+const f=overview?undefined:records.findLast(record=>!record.nativeWindow&&record.workspace===area&&record.active)?.documentKey;
+const tabStop=f??records[0]?.documentKey;''')
+    repaint_start = bundle.index('w.record=g;let v=!g.nativeWindow&&g.workspace===n()&&g.active;')
+    repaint_end = bundle.index('}if(f&&f!==l)', repaint_start)
+    bundle = bundle[:repaint_start] + 'toolkitPaintDocumentTab(w,g,{area,selected:f===m,tabStop:tabStop===m})' + bundle[repaint_end:]
+    patch('if(l=f,![...o.values()].some(({button:m})=>m.tabIndex===0)){let m=[...o.values()].find(({node:g})=>g===i.firstElementChild);m&&(m.button.tabIndex=0)}',
+          'l=f;')
+    patch(r'for(let[m,g]of a)g.disabled=![...h.values()].some(w=>w.workspace===m&&!w.nativeWindow&&w.active),g.title=g.disabled?"\xD6ffne zuerst ein Dokument.":"Titel des aktiven Dokuments \xE4ndern"',
+          r'''for(const [workspace,button] of a){
+  const disabled=!records.some(record=>record.workspace===workspace&&!record.nativeWindow&&record.active);
+  const title=disabled?"\xD6ffne zuerst ein Dokument.":"Titel des aktiven Dokuments \xE4ndern";
+  if(button.disabled!==disabled)button.disabled=disabled;
+  if(button.title!==title)button.title=title;
+}''')
     patch('m.innerHTML=_t(h.app.icon),m.firstElementChild?.setAttribute("aria-hidden","true");',
           'm.innerHTML=toolkitTabLogo(h.workspace,h.app.icon),m.firstElementChild?.setAttribute("aria-hidden","true");')
-    patch('w.button.title=g.title+" \\xB7 "+g.app.name+" \\xB7 Doppelklick zum Umbenennen"',
-          'w.button.title=g.title+" \\xB7 "+g.app.name+(g.nativeWindow?"":" \\xB7 Doppelklick zum Umbenennen")')
     patch('m.addEventListener("dblclick",()=>d(w))', 'm.addEventListener("dblclick",()=>{if(!w.record.nativeWindow)d(w)})')
     patch('||(Fm(w.record,t,e),c())', '||(Fm(w.record,t,e),!w.record.nativeWindow&&toolkitPulseWindow(w.record.workspace),c())')
     patch('?.record;O&&(yE(t,w.record.workspace,w.record.id,{workspace:O.workspace,id:O.id,after:j})',

@@ -2,6 +2,9 @@ const toolkitQuoteGermanWords = new Set("aber alle als also auch auf aus beim bi
 const toolkitQuoteEnglishWords = new Set("about after again almost already although always and anybody anyone anything around because before being between both but can could does down during either enough even everything first from getting going had has have hello here however into just later might more most much must need never nothing once only other otherwise ought outside over own people please rather really should some something still such than that the their them then there therefore these they thing this those though through time together too toward under until upon used want was way were what whatever when where whether which while will within without would wrote yes you your".split(" "));
 const toolkitQuoteMarkdownSyntax = /^(?:InlineCode|FencedCode|CodeBlock|HTMLBlock|HTMLTag|CommentBlock|URL|LinkTitle|LinkLabel|Autolink|Image|Frontmatter)$/u;
 const toolkitQuoteDocumentLanguages = new WeakMap();
+const toolkitQuotePdfProse = new WeakMap();
+const toolkitQuotePdfSamples = new WeakMap();
+let toolkitQuotePdfJob;
 
 function toolkitQuoteLanguage(parts, fallback = "de-DE") {
   let german = 0;
@@ -72,6 +75,45 @@ function toolkitQuoteCachedLanguage(model, key, samples, fallback) {
   return language;
 }
 
+function toolkitQuotePdfPageNumbers(entry) {
+  const pages = entry.project.pages;
+  const size = pages.length;
+  const first = pages[0]?.source;
+  const last = pages.at(-1)?.source;
+  const prior = toolkitQuotePdfSamples.get(pages);
+  if (prior?.size === size && prior.first === first && prior.last === last) return prior.sample;
+  const numbers = [...new Set(pages.map(page => page.source + 1))];
+  const sample = numbers.length <= 9 ? numbers : Array.from({length: 9}, (_, index) => numbers[Math.round(index * (numbers.length - 1) / 8)]);
+  toolkitQuotePdfSamples.set(pages, {size, first, last, sample});
+  return sample;
+}
+
+function toolkitQuoteSchedulePdfEvidence() {
+  const entry = Be;
+  if (!entry?.file || document.body.dataset.activeWorkspace !== "pdf" || !toolkitTextPairSettings("pdf").has(toolkitTextPairAuto.key)) return;
+  const file = entry.file;
+  if (!toolkitQuotePdfProse.has(file)) toolkitQuotePdfProse.set(file, new Map());
+  const prose = toolkitQuotePdfProse.get(file);
+  const pages = toolkitQuotePdfPageNumbers(entry).filter(page => !prose.has(page));
+  if (!pages.length || toolkitQuotePdfJob?.reader === wv) return;
+  const job = {reader: wv};
+  const ready = vL;
+  toolkitQuotePdfJob = job;
+  const active = () => Be === entry && entry.file === file && wv === job.reader && document.body.dataset.activeWorkspace === "pdf" &&
+    toolkitTextPairSettings("pdf").has(toolkitTextPairAuto.key);
+  setTimeout(async () => {
+    try {
+      if (!await ready.catch(() => false)) return;
+      for (const page of pages) {
+        if (!active()) return;
+        let text = "";
+        try { text = await job.reader.toolkitSpeechPageText(page, null, false); } catch { /* Continue with available pages. */ }
+        if (active()) prose.set(page, toolkitQuoteSamples(text.length, (from, to) => text.slice(from, to)).join("\n"));
+      }
+    } finally { if (toolkitQuotePdfJob === job) toolkitQuotePdfJob = null; }
+  }, 0);
+}
+
 function* toolkitQuoteWorkspaceProse(area) {
   if (area === "slides") {
     for (const slide of ze?.slides ?? []) {
@@ -90,8 +132,10 @@ function* toolkitQuoteWorkspaceProse(area) {
     }
   } else if (area === "motion") {
     for (const layer of Ue?.project.layers ?? []) if (layer.type === "text" || layer.kind === "text") yield layer.text;
-  } else if (area === "pdf") {
-    for (const page of Be?.project.pages ?? []) for (const mark of page.marks) yield mark.text;
+  } else if (area === "pdf" && Be) {
+    const prose = toolkitQuotePdfProse.get(Be.file);
+    for (const page of toolkitQuotePdfPageNumbers(Be)) yield prose?.get(page);
+    for (const page of Be.project.pages) for (const mark of page.marks) yield mark.text;
   } else if (area === "references") {
     const record = Ah();
     const form = document.getElementById("refs-form");
@@ -120,5 +164,6 @@ function toolkitQuoteDocumentLanguage(area, editorState) {
       return mode === "markdown" ? samples.map(toolkitQuoteMarkdownText) : samples;
     }, fallback);
   }
+  if (area === "pdf") toolkitQuoteSchedulePdfEvidence();
   return toolkitQuoteLanguage(toolkitQuoteWorkspaceProse(area), fallback);
 }

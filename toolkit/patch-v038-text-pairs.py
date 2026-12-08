@@ -42,4 +42,8 @@ def apply(header, bundle):
                      'function hot(){return[toolkitWriterTextPairs(),_it.configure')
     bundle = replace(bundle, 'r.length===1&&(n.preventDefault(),KZ(r))',
                      'r.length===1&&(n.preventDefault(),toolkitDataSeedTextPair(e,r,KZ))')
+    bundle = replace(bundle, 'async toolkitSpeechPageText(number, bookmark) {',
+                     'async toolkitSpeechPageText(number, bookmark, cleanup = true) {')
+    bundle = replace(bundle, '      } finally { page.cleanup(); }\n    }\n    async pageInfo',
+                     '      } finally { if (cleanup) page.cleanup(); }\n    }\n    async pageInfo')
     return header, bundle

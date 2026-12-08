@@ -423,6 +423,7 @@ function toolkitTextPairMount(scope, container) {
       if (select.value === "auto") current.add(toolkitTextPairAuto.key);
       toolkitTextPairSave(area, current);
     }
+    toolkitQuoteSchedulePdfEvidence();
     toolkitTextPairRefreshControls();
   });
   label.append(Po("span", "Doppelte Anführungszeichen"), select);
@@ -451,6 +452,9 @@ queueMicrotask(() => {
     });
   }
   toolkitTextPairMountSettings();
+  for (const name of ["kulinna:documents", "kulinna:workspace-changed"]) document.addEventListener(name, () => {
+    if (document.body.dataset.activeWorkspace === "pdf") toolkitQuoteSchedulePdfEvidence();
+  });
   document.addEventListener("beforeinput", toolkitTextPairNativeInput);
   document.addEventListener("focusout", event => toolkitTextPairNativeMarkers.delete(event.target));
   document.addEventListener("compositionstart", event => toolkitTextPairComposing.add(event.target), true);
@@ -459,6 +463,7 @@ queueMicrotask(() => {
     if (event.key?.startsWith(toolkitTextPairStorage)) toolkitTextPairCache.delete(event.key.slice(toolkitTextPairStorage.length));
     else if (event.key === null) toolkitTextPairCache.clear();
     else return;
+    if (document.body.dataset.activeWorkspace === "pdf") toolkitQuoteSchedulePdfEvidence();
     toolkitTextPairRefreshControls();
   });
 });

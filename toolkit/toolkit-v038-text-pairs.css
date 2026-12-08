@@ -30,3 +30,11 @@
   font-size: .85rem;
   color: var(--studio-muted, inherit);
 }
+
+.toolkit-quote-style,
+#toolkit-preferences .toolkit-quote-style {
+  display: grid;
+  gap: .35rem;
+  margin-block-end: .65rem;
+}
+.toolkit-quote-style select { inline-size: min(100%, 22rem) }

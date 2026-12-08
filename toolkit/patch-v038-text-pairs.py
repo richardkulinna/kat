@@ -26,7 +26,8 @@ def apply(header, bundle):
       </fieldset>''')
     styles = (ROOT / 'toolkit-v038-text-pairs.css').read_text(encoding='utf-8')
     header = replace(header, '</head>', '<style>\n' + styles + '\n</style>\n</head>')
-    helpers = (ROOT / 'toolkit-v038-text-pairs.js').read_text(encoding='utf-8')
+    helpers = "\n".join((ROOT / path).read_text(encoding="utf-8") for path in
+                        ("toolkit-v042-quote-language.js", "toolkit-v038-text-pairs.js"))
     start = 'const toolkitCodePairs = new Map('
     end = 'function toolkitCodeConvenience(stored)'
     if bundle.count(start) != 1 or bundle.count(end) != 1:

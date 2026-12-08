@@ -26,7 +26,7 @@ function toolkitLatestLinkedChart(link) {
     source.chartSnapshot = stored && toolkitChartRegistrySnapshot(stored.sheet, stored.calculate);
   }
   const chart = source.chartSnapshot;
-  if (!chart || link.chartId && link.chartId !== chart.id) return {state: "removed"};
+  if (!chart || (link.chartId || toolkitLegacyChartId) !== chart.id) return {state: "removed"};
   if (chart.error) return {state: "invalid", error: chart.error};
   return {state: "available", chart};
 }
@@ -142,7 +142,7 @@ function toolkitPreviewLinkedChart(anchor, target, read, apply) {
   }, {once: true});
   source.addEventListener("click", () => {
     dialog.close();
-    A2(link.id, link.chartId || true);
+    A2(link.id, link.chartId || toolkitLegacyChartId);
   });
   accept.addEventListener("click", async () => {
     if (busy) return;

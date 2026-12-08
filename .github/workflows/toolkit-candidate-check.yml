@@ -100,8 +100,6 @@ jobs:
           if ($LASTEXITCODE) { $failed += 'Windows startup order' }
           & $powershell -NoProfile -File toolkit/windows/verify-startup.ps1 -HostExe candidate-unpacked/Kulinna.Toolkit.exe -Isolation -ExistingFile
           if ($LASTEXITCODE) { $failed += 'Standalone and integrated session isolation and same-file routing' }
-          & $powershell -NoProfile -File toolkit/windows/verify-startup.ps1 -HostExe candidate-unpacked/Kulinna.Toolkit.exe -SuiteQuit
-          if ($LASTEXITCODE) { $failed += 'In-window app overview and integrated-only Toolkit quit' }
           $linkedFileHost = (Resolve-Path candidate-unpacked/Kulinna.Toolkit.exe).Path
           & $powershell -NoProfile -File toolkit/windows/verify-linked-file-moves.ps1 -HostAssembly $linkedFileHost
           if ($LASTEXITCODE) { $failed += 'Linked file identity after rename and move' }
@@ -126,3 +124,9 @@ jobs:
           path: candidate/kulinna-toolkit.html
           if-no-files-found: error
           compression-level: 0
+      - name: Verify the in-window overview and integrated-only shortcut
+        shell: powershell
+        run: |
+          $powershell = Join-Path $PSHOME 'powershell.exe'
+          & $powershell -NoProfile -File toolkit/windows/verify-startup.ps1 -HostExe candidate-unpacked/Kulinna.Toolkit.exe -SuiteQuit
+          if ($LASTEXITCODE) { throw 'The Windows suite-specific check failed.' }

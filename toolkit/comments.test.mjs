@@ -3,13 +3,14 @@ import {readFile} from "node:fs/promises";
 import {test} from "node:test";
 import vm from "node:vm";
 
-const scripts = await Promise.all(["toolkit-v040-comment-inline.js", "toolkit-v037-comments.js"]
+const scripts = await Promise.all(["toolkit-v042-comment-history.js", "toolkit-v040-comment-inline.js", "toolkit-v037-comments.js"]
   .map(name => readFile(new URL(name, import.meta.url), "utf8")));
 const styles = await readFile(new URL("./toolkit-v037-comments.css", import.meta.url), "utf8");
-const {color, match, target, invoiceRow, clip, spans, boxes, mix} = vm.runInNewContext(scripts.join("\n") + `
+const {color, match, target, invoiceRow, clip, spans, boxes, mix, snapshot, same, reverse} = vm.runInNewContext(scripts.join("\n") + `
   ;({color: toolkitCommentColor, match: toolkitCommentMatchText, target: toolkitCommentTextTarget,
     invoiceRow: toolkitCommentInvoiceRow, clip: toolkitCommentBoxIntersection,
-    spans: toolkitCommentColorSpans, boxes: toolkitCommentMixedBoxes, mix: toolkitCommentMixColor});`, {queueMicrotask: () => {}});
+    spans: toolkitCommentColorSpans, boxes: toolkitCommentMixedBoxes, mix: toolkitCommentMixColor,
+    snapshot: toolkitCommentApplySnapshot, same: toolkitCommentSameContents, reverse: toolkitCommentReverseStep});`, {queueMicrotask: () => {}});
 
 test("Legacy comments derive color from the underlying app, including in Documents", () => {
   const colors = {home: "mint", writer: "yellow", slides: "cyan", data: "rose", design: "lime",
@@ -71,6 +72,25 @@ test("Textarea overlays blend their shared line segment without affecting the ne
     {left:55, right:75, top:20, bottom:40, colors:["yellow"]},
     {left:10, right:55, top:40, bottom:60, colors:["violet"]},
   ]);
+});
+
+test("Unchanged edits preserve legacy defaults instead of adding an undo event", () => {
+  const saved = {id:"comment", text:"Beleg", anchor:{kind:"text", quote:"Hallo"}};
+  assert.ok(same(saved, {...saved, color:"auto", resolved:false, modified:123}));
+  assert.equal(same(saved, {...saved, color:"mint"}), false);
+  assert.equal(same(saved, {...saved, anchor:{kind:"text", quote:"Neue Stelle"}}), false);
+});
+
+test("Comment history restores a precise record and its order among unrelated notes", () => {
+  const notes = [{id:"a"}, {id:"b", text:"Alt", created:1}, {id:"c", text:"In anderem Fenster"}];
+  const updated = {...notes[1], text:"Neu", modified:2};
+  const applied = snapshot(notes, 1, "b", updated);
+  assert.deepEqual([...applied], [notes[0], updated, notes[2]]);
+  const removed = snapshot(applied, 1, "b", null);
+  assert.deepEqual([...snapshot(removed, 1, "b", notes[1])], notes);
+  const undo = reverse({toolkitCommentHistory:"id", initial:true, forward:true});
+  assert.deepEqual({...undo}, {toolkitCommentHistory:"id", forward:false});
+  assert.deepEqual({...reverse(undo)}, {toolkitCommentHistory:"id", forward:true});
 });
 
 test("Highlight fills retain readable ink in the light and dark brand palettes", () => {

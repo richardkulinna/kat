@@ -355,6 +355,7 @@ function toolkitInstallComments() {
     toolkitCommentChannel.onmessage = event => document.dispatchEvent(new CustomEvent("kulinna:comments", {detail: event.data}));
   }
   toolkitInstallInlineComments();
+  toolkitInstallCommentHistory();
   function updateSelection(event) {
     if (!(event.target instanceof Element) || event.target.closest(".toolkit-context-menu, .toolkit-comment-inline")) return;
     const area = document.body.dataset.activeWorkspace;

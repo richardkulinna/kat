@@ -14,9 +14,16 @@ def apply(header, bundle):
         bundle = bundle.replace(old, new, 1)
 
     anchor = "var va=t=>document.getElementById(t),yct="
-    files = ("toolkit-v040-comment-inline.js", "toolkit-v037-comments.js")
+    files = ("toolkit-v042-comment-history.js", "toolkit-v040-comment-inline.js", "toolkit-v037-comments.js")
     source = "\n".join((ROOT / name).read_text(encoding="utf-8") for name in files)
     patch(anchor, source + "\n" + anchor)
+    patch('Dt.contentAttributes.of({"aria-label":"Dokument', 'toolkitCommentCodeHistory(),Dt.contentAttributes.of({"aria-label":"Dokument')
+    patch('extensions:hot(),content:t.content', 'extensions:[...hot(),toolkitCommentWriterHistory()],content:t.content')
+    patch('function xV(t,e){let n=t.pop();n&&(',
+          'function xV(t,e){let n=t.pop();if(toolkitCommentTakeHistoryStep(n,e,MV)){D3=null;return}n&&(')
+    patch('Re[t].pop();n&&(Re[e].push(', 'Re[t].pop();if(toolkitCommentTakeHistoryStep(n,Re[e],()=>ynn(Re.document)))return;n&&(Re[e].push(')
+    patch('r=e.pop();r&&(n.push(r),Ast(ve,r,t)', 'r=e.pop();if(toolkitCommentTakeHistoryStep(r,n,SC))return;r&&(n.push(r),Ast(ve,r,t)')
+    patch('r=e.pop();if(!r)return;n.push(Glt(Be))', 'r=e.pop();if(!r||toolkitCommentTakeHistoryStep(r,n,Bs))return;n.push(Glt(Be))')
     patch('r=toolkitSpeechMenuItems(r);', 'r=toolkitCommentMenuItems(toolkitSpeechMenuItems(r));')
     home = '  row.classList.add("toolkit-home-file-row");'
     patch(home, home + '\n  toolkitCommentsBindDocumentRow(row, main, record, archive);')

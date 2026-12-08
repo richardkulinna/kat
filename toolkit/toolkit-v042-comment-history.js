@@ -85,6 +85,7 @@ function toolkitCommentEngineHistory(scope) {
     case "slides": return {undo:d0, redo:h0, limit:45, refresh:MV};
     case "data": return ve && {undo:ve.undo, redo:ve.redo, limit:80, refresh:SC};
     case "design": return Re && {undo:Re.undo, redo:Re.redo, limit:32, refresh:() => ynn(Re.document)};
+    case "motion": return Ue && {undo:Ue.history, redo:Ue.future, limit:30, refresh:kA};
     case "pdf": return Be && {undo:Be.past, redo:Be.future, limit:50, refresh:Bs};
     default: return null;
   }

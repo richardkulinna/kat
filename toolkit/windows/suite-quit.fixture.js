@@ -23,7 +23,7 @@ window.addEventListener('DOMContentLoaded', () => {
         await pause(1600);
         document.getElementById('overview-new').click();
         if (!await waitFor(() => active() === 'text' && !document.body.dataset.overview && codeTab() && writeTab())) return;
-        await pause(1800);
+        await pause(6500);
         document.dispatchEvent(new KeyboardEvent('keydown', {
             key: 'Q', code: 'KeyQ', ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true,
         }));

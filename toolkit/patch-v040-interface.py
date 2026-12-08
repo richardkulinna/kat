@@ -51,6 +51,31 @@ def slider(form, control_id, caption, stops, default, *, named=False, legacy=Fal
     return replace(form, anchor, markup)
 
 
+def settings_layout(form):
+    search = re.search(r'<div class="toolkit-settings-search".*?</div>', form, flags=re.DOTALL)[0]
+    clear = '''<button type="button" class="toolkit-icon-only" id="toolkit-settings-clear" data-ui-icon="x" aria-label="Suche löschen" title="Suche löschen" hidden></button>'''
+    form = replace(form, search, '')
+    form = replace(form, '<button id="toolkit-settings-close"', search.replace('</div>', clear + '</div>') + '\n        <button id="toolkit-settings-close"')
+    form = replace(form, '<section id="toolkit-settings-results" aria-label="Suchergebnisse" hidden>',
+                   '<section id="toolkit-settings-results" aria-labelledby="toolkit-settings-result-title" hidden>\n      <h2 class="toolkit-settings-section-title" id="toolkit-settings-result-title">Suchergebnisse</h2>')
+    form = replace(form, '<div class="dialog-actions">',
+                   '<div class="dialog-actions">\n        <p id="toolkit-settings-save-status" role="status" aria-atomic="true"></p>')
+
+    sections = {'surface': 'monitor', 'edit': 'keyboard', 'files': 'folder-open', 'standards': 'palette', 'account': 'user-round'}
+    for key, icon in sections.items():
+        tab = re.search(r'<button[^>]*id="toolkit-pref-tab-' + key + r'"[^>]*>([^<]+)</button>', form)
+        text = tab[1]
+        form = replace(form, tab[0], tab[0].replace('>' + text, f'><span class="toolkit-settings-nav-icon" data-ui-icon="{icon}" aria-hidden="true"></span><span>{text}</span>'))
+        panel = re.search(r'<section id="toolkit-pref-panel-' + key + r'"[^>]*>', form)[0]
+        form = replace(form, panel, panel + f'<h2 class="toolkit-settings-section-title">{text}</h2>')
+
+    form = re.sub(r'(<label for="[^"]+">[^<]+</label>\s*<select[^>]*>.*?</select>)',
+                  r'<div class="toolkit-settings-select-row">\1</div>', form, flags=re.DOTALL)
+    form = re.sub(r'(<fieldset[^>]*>\s*<legend>[^<]+</legend>)(.*?)(</fieldset>)',
+                  r'\1<div class="toolkit-settings-group-rows">\2</div>\3', form, flags=re.DOTALL)
+    return form
+
+
 def apply(header, bundle):
     start = header.index('<section id="toolkit-pref-panel-surface"')
     end = header.index('</section>', start)
@@ -91,12 +116,17 @@ def apply(header, bundle):
     form = slider(form, 'toolkit-ui-zoom', 'Größe der Bedienoberfläche', ('90 %', '100 %', '110 %', '125 %', '150 %'), '100', named=True)
     form = slider(form, 'toolkit-backup-interval', 'Sicherungsintervall', ('5 Min.', '15 Min.', '1 Std.', '6 Std.', '1 Tag'), '60', legacy=True)
     form = slider(form, 'toolkit-backup-retention', 'Versionen aufbewahren', ('1 Tag', '7 Tage', '30 Tage'), '7')
-    header = header[:start] + form + header[end:]
+    header = header[:start] + settings_layout(form) + header[end:]
     css = (ROOT / 'toolkit-v040-interface.css').read_text(encoding='utf-8')
+    css += '\n' + (ROOT / 'toolkit-v043-settings.css').read_text(encoding='utf-8')
     header = replace(header, '</head>', '<style>\n' + css + '</style>\n</head>')
 
     code = (ROOT / 'toolkit-v040-interface.js').read_text(encoding='utf-8')
+    code += '\n' + (ROOT / 'toolkit-v043-settings.js').read_text(encoding='utf-8')
     bundle = replace(bundle, 'function installToolkitSpeech() {', code + '\nfunction installToolkitSpeech() {')
+    bundle = replace(bundle, ',yd(e("toolkit-pref-tabs"))', '')
+    bundle = replace(bundle, 'const requestExit = toolkitMenuExit({dirty:dirtySettings,save:saveSettings,name:()=>"Einstellungen"});',
+                     'toolkitInstallSettingsLayout(n, dirtySettings);\nconst requestExit = toolkitMenuExit({dirty:dirtySettings,save:saveSettings,name:()=>"Einstellungen"});')
     bundle = replace(bundle, '''  const interval = va("toolkit-backup-interval");
   const retention = va("toolkit-backup-retention");''', '''  const interval = toolkitDiscreteSetting(va("toolkit-backup-interval"));
   const retention = toolkitDiscreteSetting(va("toolkit-backup-retention"));''')

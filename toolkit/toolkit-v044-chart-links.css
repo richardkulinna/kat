@@ -1,0 +1,34 @@
+:root[data-theme] :is(.writer-image-object, .slide-object) button.toolkit-linked-chart-control {
+  position: absolute;
+  inset: .38rem .38rem auto auto;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  min-inline-size: 32px;
+  min-block-size: 32px;
+  padding: 0;
+  border-color: var(--studio-line);
+  border-radius: var(--toolkit-control-radius);
+  background: var(--studio-surface);
+  color: var(--studio-ink);
+  opacity: 0;
+}
+:root[data-theme] :is(.writer-image-object, .slide-object) button.toolkit-linked-chart-control[hidden] { display: none; }
+:root[data-theme] :is(.writer-image-object, .slide-object):is(:hover, :focus-within, .selected, .ProseMirror-selectednode)
+  button.toolkit-linked-chart-control,
+:root[data-theme] :is(.writer-image-object, .slide-object) button.toolkit-linked-chart-control:is([data-chart-state=newer], [data-chart-state=invalid], [data-chart-state=removed], [data-chart-state=missing]) { opacity: 1; }
+:root[data-theme] :is(.writer-image-object, .slide-object) button.toolkit-linked-chart-control[data-chart-state=newer] { background: var(--studio-selected); color: var(--studio-action); }
+.toolkit-linked-chart-control svg { inline-size: 16px; block-size: 16px; }
+.toolkit-linked-chart-dialog { inline-size: min(58rem, calc(100vw - 2rem)); }
+.toolkit-linked-chart-dialog .toolkit-linked-chart-status { color: var(--studio-muted); }
+.toolkit-linked-chart-previews { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .75rem; }
+.toolkit-linked-chart-previews figure { margin: 0; min-inline-size: 0; }
+.toolkit-linked-chart-previews img { display: block; inline-size: 100%; aspect-ratio: 25 / 14; object-fit: contain; border-radius: var(--toolkit-control-radius); }
+.toolkit-linked-chart-previews figcaption { margin-top: .38rem; color: var(--studio-muted); }
+.toolkit-linked-chart-dialog .dialog-actions { flex-wrap: wrap; }
+.toolkit-linked-chart-dialog .dialog-actions button { display: inline-flex; align-items: center; gap: .45rem; }
+.toolkit-linked-chart-dialog .dialog-actions button[hidden] { display: none; }
+.toolkit-linked-chart-dialog .dialog-actions svg { display: block; inline-size: 16px; block-size: 16px; }
+@media print { .toolkit-linked-chart-control { display: none !important; } }

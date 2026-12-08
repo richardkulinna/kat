@@ -337,7 +337,7 @@ e("toolkit-preferences-tour").addEventListener("click",()=>requestSettingsClose(
   tour.dispatchEvent(new Event("kulinna:surface-tour"));
 }));'''+prefs[original_submit_end+1:]
 bundle = before + prefs + after
-patches = os.environ.get("KULINNA_BUILD_PATCHES", "editor overview examples home windows settings update actions view controls duplicate taskbar formats windows-web isolated native latex speech code update-card export receivables license invoice-fonts invoice-write invoice-xrechnung invoice-history reference-search formats-data document-versions history-ui comments present-comments text-pairs documents-workflow file-tracking data status-bar settings-search spelling interface clipboard document-switcher documents-layout editor-ribbon business chart-links comment-review payments preflight fulltext").split()
+patches = os.environ.get("KULINNA_BUILD_PATCHES", "editor overview examples home windows settings update actions view controls duplicate taskbar formats windows-web isolated native latex speech code update-card export receivables license invoice-fonts invoice-write invoice-xrechnung invoice-history reference-search formats-data document-versions history-ui comments present-comments text-pairs documents-workflow file-tracking data status-bar settings-search spelling interface clipboard document-switcher documents-layout editor-ribbon business chart-links comment-review payments preflight fulltext delivery").split()
 patch_generations = {
     "settings": "027", "update": "027", "actions": "027", "gallery": "027", "view": "027",
     "controls": "028", "duplicate": "028", "taskbar": "028",
@@ -345,7 +345,7 @@ patch_generations = {
     "code": "031", "native": "031", "update-card": "031", "export": "031", "receivables": "032", "license": "032",
     "invoice-fonts": "033", "invoice-write": "033", "invoice-xrechnung": "033", "invoice-history": "034", "reference-search": "035", "history-ui": "036", "document-versions": "036",
     "formats-data": "037", "comments": "037", "present-comments": "038", "text-pairs": "038", "documents-workflow": "037", "file-tracking": "037", "data": "038", "settings-search": "039", "status-bar": "039", "spelling": "039",
-    "interface": "040", "clipboard": "041", "document-switcher": "042", "documents-layout": "043", "editor-ribbon": "043", "business": "043", "chart-links": "044", "comment-review": "044", "payments": "044", "preflight": "044", "fulltext": "044",
+    "interface": "040", "clipboard": "041", "document-switcher": "042", "documents-layout": "043", "editor-ribbon": "043", "business": "043", "chart-links": "044", "comment-review": "044", "payments": "044", "preflight": "044", "fulltext": "044", "delivery": "044",
 }
 for module_name in patches:
     generation = patch_generations.get(module_name, "026")

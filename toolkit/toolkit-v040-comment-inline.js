@@ -17,18 +17,83 @@ function toolkitCommentColor(scope, value) {
   return choice !== "auto" ? choice : Object.hasOwn(toolkitCommentDefaultColors, area) ? toolkitCommentDefaultColors[area] : "yellow";
 }
 
-function toolkitCommentColorPicker(value, change) {
-  const field = Po("select", "", "toolkit-comment-color");
-  field.setAttribute("aria-label", "Markierungsfarbe");
-  field.title = "Markierungsfarbe";
-  for (const [key, title] of [["auto", "App-Standard"], ...Object.entries(toolkitCommentColors)]) {
-    const option = Po("option", title);
-    option.value = key;
-    field.append(option);
+function toolkitCommentColorPicker(scope, initial, change) {
+  const component = Po("div", "", "toolkit-comment-palette");
+  const button = toolkitCommentButton("Markierungsfarbe", "palette", () => menu.hidden ? open() : close(true));
+  button.classList.add("toolkit-comment-color-dot");
+  button.setAttribute("aria-haspopup", "menu");
+  button.setAttribute("aria-expanded", "false");
+  const menu = Po("div", "", "toolkit-comment-color-menu");
+  menu.hidden = true;
+  menu.setAttribute("role", "menu");
+  menu.setAttribute("aria-label", "Markierungsfarbe");
+  component.append(button, menu);
+  let value = toolkitCommentColorChoice(initial);
+  const items = [];
+  function setColor(color) {
+    value = toolkitCommentColorChoice(color);
+    button.style.setProperty("--comment-dot", `var(--comment-${toolkitCommentColor(scope, value)})`);
+    for (const [key, option] of items) option.setAttribute("aria-checked", String(value === key));
   }
-  field.value = toolkitCommentColorChoice(value);
-  if (change) field.addEventListener("change", () => change(toolkitCommentColorChoice(field.value)));
-  return field;
+  function open() {
+    menu.hidden = false;
+    const box = button.getBoundingClientRect();
+    const below = innerHeight - box.bottom;
+    const opensBelow = box.top < 240 && below > box.top;
+    menu.dataset.below = String(opensBelow);
+    const room = opensBelow ? below : box.top;
+    menu.style.maxHeight = Math.max(50, Math.min(272, (room - 12) / toolkitInterfaceScale())) + "px";
+    button.setAttribute("aria-expanded", "true");
+    (items.find(([key]) => key === value) ?? items[0])[1].focus({preventScroll: true});
+  }
+  function close(focus = false) {
+    menu.hidden = true;
+    button.setAttribute("aria-expanded", "false");
+    if (focus) button.focus({preventScroll: true});
+  }
+  for (const [key, label] of [["auto", "App-Standard"], ...Object.entries(toolkitCommentColors)]) {
+    const option = Po("button");
+    option.type = "button";
+    option.tabIndex = -1;
+    option.setAttribute("role", "menuitemradio");
+    const swatch = Po("span", "", "toolkit-comment-swatch");
+    swatch.style.setProperty("--comment-dot", `var(--comment-${toolkitCommentColor(scope, key)})`);
+    option.append(swatch, Po("span", label));
+    option.addEventListener("click", () => {
+      setColor(key);
+      change(key);
+      close(true);
+    });
+    items.push([key, option]);
+    menu.append(option);
+  }
+  menu.addEventListener("keydown", event => {
+    const position = items.findIndex(([, option]) => event.target === option);
+    let next;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      close(true);
+      return;
+    }
+    if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = items.length - 1;
+    else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      next = (position + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+    } else return;
+    event.preventDefault();
+    event.stopPropagation();
+    items[next][1].focus({preventScroll: true});
+  });
+  button.addEventListener("keydown", event => {
+    if (event.key === "ArrowDown" && menu.hidden) {
+      event.preventDefault();
+      open();
+    }
+  });
+  component.addEventListener("focusout", event => { if (!component.contains(event.relatedTarget)) close(); });
+  setColor(initial);
+  return component;
 }
 
 function toolkitCommentChange(scope, id, patch) {
@@ -198,22 +263,121 @@ function toolkitCommentInlineProjection(scope, comment, workspace, context, port
     color: toolkitCommentColor(scope, comment.color), id: scope.key + "/" + comment.id} : null;
 }
 
+function toolkitCommentDetached(scope, anchor, context, workspace) {
+  switch (anchor.kind) {
+    case "text":
+      return typeof context.text === "string" && toolkitCommentMatchText(context.text, anchor) < 0;
+    case "latex": {
+      const field = workspace.querySelector("#writer-tex-source");
+      return field?.getClientRects().length && toolkitCommentMatchText(field.value, anchor) < 0;
+    }
+    case "slide":
+    case "slide-text": {
+      const slide = ze?.slides.find(item => item.id === anchor.slideId);
+      if (!slide) return true;
+      if (anchor.kind === "slide") return !slide.objects.some(object => object.id === anchor.objectId);
+      const object = slide.objects.find(item => item.id === anchor.objectId);
+      const text = anchor.notes ? slide.notes : Number.isInteger(anchor.row) ? object?.rows?.[anchor.row]?.[anchor.column] : object?.text;
+      const editing = slide.id === yt()?.id && workspace.querySelector(".slide-inline-edit,.slide-table-cell-edit,#slides-notes:focus");
+      return !editing && (typeof text !== "string" || toolkitCommentMatchText(text, anchor) < 0);
+    }
+    case "artboard":
+      return !!Re && !Ax(Re.document).some(board => board.artboardId === anchor.artboardId &&
+        board.layers.some(layer => layer.id === anchor.layerId));
+    case "motion":
+      return !!Ue && !qt().layers.some(layer => layer.id === anchor.layerId);
+    case "pdf-mark":
+    case "pdf-text":
+      return !!Be && toolkitCommentPdfPage(anchor) < 0;
+    case "reference-note":
+      return !Ah()?.annotations.some(note => note.id === anchor.noteId);
+    case "invoice-line": {
+      const rows = [...workspace.querySelectorAll(".toolkit-invoice-line")];
+      return rows.length > 0 && !toolkitCommentInvoiceRow(rows, anchor);
+    }
+    default:
+      return false;
+  }
+}
+
+// Partition each interval at its endpoints so an overlap is painted once.
+function toolkitCommentColorSpans(events, compare) {
+  events.sort((left, right) => compare(left.point, right.point));
+  const spans = [], active = new Map();
+  let last;
+  for (const {point, color, change} of events) {
+    if (active.size && compare(last, point) < 0) {
+      spans.push({from: last, to: point, colors: [...active.keys()].sort()});
+    }
+    const count = (active.get(color) ?? 0) + change;
+    if (count) active.set(color, count);
+    else active.delete(color);
+    last = point;
+  }
+  return spans;
+}
+
+function toolkitCommentMixedRanges(entries) {
+  const events = [];
+  for (const {color, ranges, comment} of entries) {
+    if (comment.resolved) continue;
+    for (const range of ranges) {
+      const start = range.cloneRange(), end = range.cloneRange();
+      start.collapse(true);
+      end.collapse(false);
+      events.push({point: start, color, change: 1}, {point: end, color, change: -1});
+    }
+  }
+  const result = new Map();
+  for (const {from, to, colors} of toolkitCommentColorSpans(events, (left, right) =>
+    left.compareBoundaryPoints(Range.START_TO_START, right))) {
+    const key = colors.join("-");
+    const range = from.cloneRange();
+    range.setEnd(to.startContainer, to.startOffset);
+    if (!result.has(key)) result.set(key, []);
+    result.get(key).push(range);
+  }
+  return result;
+}
+
+function toolkitCommentMixedBoxes(entries) {
+  const lines = new Map();
+  for (const {color, rects, scope} of entries) for (const rect of rects) {
+    const key = [scope.key, Math.round(rect.top * 4), Math.round(rect.bottom * 4)].join(":");
+    if (!lines.has(key)) lines.set(key, {top: rect.top, bottom: rect.bottom, events: []});
+    lines.get(key).events.push({point: rect.left, color, change: 1}, {point: rect.right, color, change: -1});
+  }
+  return [...lines.values()].flatMap(({top, bottom, events}) => toolkitCommentColorSpans(events, (left, right) => left - right)
+    .map(({from:left, to:right, colors}) => ({left, right, top, bottom, colors})));
+}
+
+function toolkitCommentMixColor(colors) {
+  return colors.map(color => `var(--comment-${color})`).reduce((mix, next, index) =>
+    `color-mix(in srgb,${mix} ${100 * index / (index + 1)}%,${next})`);
+}
+
 function toolkitInstallInlineComments() {
   const portal = Po("div", "", "toolkit-comment-inline");
   const paint = Po("div");
   paint.setAttribute("aria-hidden", "true");
+  const mixStyle = Po("style");
   const markers = Po("div", "", "toolkit-comment-markers");
   markers.setAttribute("aria-label", "Kommentare an sichtbaren Stellen");
   markers.setAttribute("role", "region");
-  const card = Po("section", "", "toolkit-comment-card");
+  const previews = Po("section", "", "toolkit-comment-previews");
+  previews.id = "toolkit-inline-previews";
+  previews.setAttribute("aria-label", "Kommentare an dieser Stelle");
+  previews.hidden = true;
+  const card = Po("section", "", "toolkit-comment-card toolkit-comment-editing");
   card.id = "toolkit-inline-comment";
+  card.setAttribute("role", "dialog");
   card.hidden = true;
-  portal.append(paint, markers, card);
+  portal.append(mixStyle, paint, markers, previews, card);
   document.body.append(portal);
   const cache = new Map(), buttons = new Map(), textCache = new WeakMap();
   const canHighlight = Boolean(globalThis.CSS?.highlights && typeof Highlight === "function");
-  let frame = 0, hideTimer = 0, observerTarget, entries = [], current, editing = false, restoringFocus = false;
-  let lastPointer;
+  let frame = 0, hideTimer = 0, observerTarget, entries = [], reading, editor, restored = false, pointer;
+  let previousHighlights = new Set();
 
   function schedule() {
     if (!frame) frame = requestAnimationFrame(render);
@@ -226,7 +390,7 @@ function toolkitInstallInlineComments() {
     cache.set(key, entry);
     void Br("decks", key).then(result => {
       if (cache.get(key) !== entry) return;
-      entry.comments = Array.isArray(result) ? result.filter(item => item && !item.resolved && item.anchor && item.id) : [];
+      entry.comments = Array.isArray(result) ? result.filter(item => item && item.anchor && item.id) : [];
       schedule();
     }).catch(() => {});
   }
@@ -234,6 +398,15 @@ function toolkitInstallInlineComments() {
   function stored(scope) {
     if (!cache.has(scope.key)) load(scope.key);
     return cache.get(scope.key)?.comments ?? [];
+  }
+
+  function contextFor(scope, comments, context) {
+    if ((scope.area === "text" || scope.area === "writer") && comments.some(comment => comment.anchor.kind === "text")) {
+      const doc = scope.area === "text" ? zn.state.doc : De?.editor?.state.doc;
+      if (doc && !textCache.has(doc)) textCache.set(doc, scope.area === "text" ? doc.toString() : toolkitCommentWriterText(doc));
+      context.text = textCache.get(doc);
+    }
+    return context;
   }
 
   function place(node, box, {width, height} = {}) {
@@ -244,29 +417,23 @@ function toolkitInstallInlineComments() {
     if (height != null) node.style.height = height / scale + "px";
   }
 
-  function placeCard(entry) {
-    const anchor = buttons.get(entry.id)?.getBoundingClientRect() ?? entry.rects.at(-1);
-    const bounds = card.getBoundingClientRect();
+  function placeCard(node, anchor) {
+    if (!anchor) return;
+    const bounds = node.getBoundingClientRect();
     const left = Math.max(8, Math.min(innerWidth - bounds.width - 8, anchor.right + 6));
     const top = anchor.bottom + bounds.height + 8 < innerHeight ? anchor.bottom + 5 :
       Math.max(8, anchor.top - bounds.height - 5);
-    place(card, {left, top});
+    place(node, {left, top});
   }
 
-  function hide({focus = false} = {}) {
-    stopHiding();
-    const former = buttons.get(current?.id);
-    former?.setAttribute("aria-expanded", "false");
-    former?.removeAttribute("aria-describedby");
-    card.hidden = true;
-    card.replaceChildren();
-    current = null;
-    editing = false;
-    if (focus && former?.isConnected) {
-      restoringFocus = true;
-      try { former.focus({preventScroll: true}); }
-      finally { restoringFocus = false; }
-    }
+  function fallbackBox(workspace, trigger) {
+    const target = toolkitCommentVisibleBox(trigger) ?? toolkitCommentVisibleBox(workspace);
+    if (!target) return {left:16, right:32, top:24, bottom:40};
+    return {left:target.left + 10, right:target.left + 26, top:target.top + 10, bottom:target.top + 26};
+  }
+
+  function anchorBox(entry) {
+    return buttons.get(entry.id)?.getBoundingClientRect() ?? entry.rects.at(-1);
   }
 
   function stopHiding() {
@@ -274,64 +441,200 @@ function toolkitInstallInlineComments() {
     hideTimer = 0;
   }
 
-  function preview(entry) {
-    stopHiding();
-    if (!entry || editing) return;
-    if (current === entry) return;
-    if (current?.id !== entry.id) hide();
-    current = entry;
-    card.setAttribute("role", "tooltip");
-    card.removeAttribute("aria-label");
-    card.style.setProperty("--comment-marker", `var(--comment-${entry.color})`);
-    card.replaceChildren(Po("p", entry.comment.text));
-    card.hidden = false;
-    buttons.get(entry.id)?.setAttribute("aria-describedby", card.id);
-    placeCard(entry);
+  function setBubbleState(entry, expanded) {
+    buttons.get(entry.id)?.setAttribute("aria-expanded", String(expanded));
   }
 
-  function edit(entry) {
+  function closeReader() {
     stopHiding();
-    if (editing && current?.id === entry.id) { hide({focus: true}); return; }
-    hide();
-    current = entry;
-    editing = true;
-    buttons.get(entry.id)?.setAttribute("aria-expanded", "true");
-    card.setAttribute("role", "dialog");
-    card.setAttribute("aria-label", "Kommentar bearbeiten");
-    card.style.setProperty("--comment-marker", `var(--comment-${entry.color})`);
-    const caption = Po("strong", entry.comment.anchor.label);
+    reading?.entries.forEach(entry => setBubbleState(entry, false));
+    previews.hidden = true;
+    previews.replaceChildren();
+    reading = null;
+  }
+
+  function startHide() {
+    if (!editor && reading && !reading.pinned && !hideTimer) hideTimer = setTimeout(closeReader, 180);
+  }
+
+  function near(entry) {
+    return [entry, ...entries.filter(other => other !== entry && other.scope.key === entry.scope.key &&
+      !entry.detached && !other.detached && other.rects.some(box => entry.rects.some(rect => toolkitCommentBoxIntersection(box, rect))))];
+  }
+
+  function showReader(matches, anchor, {pinned = false} = {}) {
+    stopHiding();
+    if (editor || !matches.length) return;
+    const same = reading && matches.length === reading.entries.length &&
+      matches.every((entry, index) => entry.comment === reading.entries[index].comment);
+    if (!same) {
+      closeReader();
+      const items = matches.map(entry => {
+        const panel = Po("article", "", "toolkit-comment-card toolkit-comment-preview");
+        panel.style.setProperty("--comment-marker", `var(--comment-${entry.color})`);
+        panel.dataset.resolved = String(!!entry.comment.resolved);
+        const body = Po("p", entry.comment.text);
+        body.title = "Doppelklicken zum Bearbeiten";
+        body.addEventListener("dblclick", () => startEdit(entry, buttons.get(entry.id)));
+        if (entry.detached) panel.append(Po("small", "Verankerung fehlt"));
+        if (entry.comment.resolved) panel.append(Po("small", "Erledigt"));
+        panel.append(body, toolkitCommentButton("Kommentar bearbeiten", "pencil", () => startEdit(entry, buttons.get(entry.id))));
+        return panel;
+      });
+      previews.replaceChildren(...items);
+    }
+    reading = {entries: matches, pinned: pinned || !!reading?.pinned};
+    previews.hidden = false;
+    matches.forEach(entry => setBubbleState(entry, true));
+    placeCard(previews, anchor);
+  }
+
+  function closeEditor({focus = false, discard = false} = {}) {
+    if (!editor) return;
+    const {entry, trigger, draftKey} = editor;
+    if (discard) toolkitCommentDrafts.delete(draftKey);
+    setBubbleState(entry, false);
+    card.hidden = true;
+    card.replaceChildren();
+    editor = null;
+    if (focus && trigger?.isConnected && trigger.getClientRects().length) {
+      restored = true;
+      try { trigger.focus({preventScroll: true}); }
+      finally { restored = false; }
+    }
+  }
+
+  function startEdit(entry, trigger, creating = false) {
+    if (editor) return false;
+    closeReader();
+    const draftKey = entry.id;
+    const draft = toolkitCommentDrafts.get(draftKey);
+    const session = {entry, trigger, creating, draftKey, anchor: draft?.anchor ?? entry.comment.anchor,
+      color: toolkitCommentColorChoice(draft?.color ?? entry.comment.color), resolved: draft?.resolved ?? !!entry.comment.resolved};
+    editor = session;
+    setBubbleState(entry, true);
+    card.setAttribute("aria-label", creating ? "Kommentar schreiben" : "Kommentar bearbeiten");
+    function paintCard() {
+      card.style.setProperty("--comment-marker", `var(--comment-${toolkitCommentColor(entry.scope, session.color)})`);
+    }
+    paintCard();
+    const caption = Po("strong", session.anchor.label);
     const field = Po("textarea");
     field.dataset.toolkitSpellText = "";
-    field.setAttribute("aria-label", "Kommentar bearbeiten");
-    field.value = entry.comment.text;
+    field.setAttribute("aria-label", creating ? "Kommentar schreiben" : "Kommentar bearbeiten");
+    field.placeholder = "Kommentar schreiben";
+    field.value = draft?.text ?? entry.comment.text;
     field.rows = 3;
     field.maxLength = 2000;
-    const select = toolkitCommentColorPicker(entry.comment.color, color => {
-      card.style.setProperty("--comment-marker", `var(--comment-${toolkitCommentColor(entry.scope, color)})`);
-    });
     const status = Po("p", "", "toolkit-comment-status");
     status.setAttribute("role", "status");
-    const footer = Po("div", "", "toolkit-comment-actions");
-    const save = toolkitCommentButton("Änderungen speichern", "check", async () => {
+    const actions = Po("div", "", "toolkit-comment-actions");
+    const remember = () => toolkitCommentDrafts.set(draftKey, {text: field.value, color: session.color,
+      anchor: session.anchor, resolved: session.resolved});
+    const save = toolkitCommentButton(creating ? "Kommentar speichern" : "Änderungen speichern", "check", async () => {
       const text = field.value.trim();
       if (!text || save.disabled) return;
       save.disabled = true;
       status.textContent = "";
       try {
-        await toolkitCommentChange(entry.scope, entry.comment.id, {text, color: toolkitCommentColorChoice(select.value)});
-        if (current?.id === entry.id) hide({focus: true});
+        const next = {text, color: session.color, anchor: session.anchor, resolved: session.resolved};
+        if (creating) {
+          const time = Date.now();
+          await toolkitCommentUpdate(entry.scope, comments => [...comments,
+            {...next, id: $e(), created: time, modified: time}]);
+        } else await toolkitCommentChange(entry.scope, entry.comment.id, next);
+        toolkitCommentDrafts.delete(draftKey);
+        if (editor === session) closeEditor({focus: true});
       } catch {
         status.textContent = "Kommentar konnte nicht gespeichert werden.";
         save.disabled = false;
       }
     }, {primary: true});
-    field.addEventListener("input", () => { save.disabled = !field.value.trim(); });
-    footer.append(select, save, toolkitCommentButton("Bearbeitung abbrechen", "x", () => hide({focus: true})));
-    card.replaceChildren(caption, field, footer, status);
+    save.disabled = !field.value.trim();
+    const cancel = toolkitCommentButton("Bearbeitung abbrechen", "x", () => closeEditor({focus:true, discard:true}));
+    const palette = toolkitCommentColorPicker(entry.scope, session.color, value => {
+      session.color = value;
+      paintCard();
+      remember();
+    });
+    const mainActions = [palette, save, cancel];
+    if (!creating) {
+      const remove = toolkitCommentButton("Kommentar löschen", "trash-2", () => {
+        const no = toolkitCommentButton("Löschen abbrechen", "x", () => {
+          actions.replaceChildren(...mainActions);
+          remove.focus({preventScroll:true});
+        });
+        const yes = toolkitCommentButton("Löschen bestätigen", "trash-2", async () => {
+          yes.disabled = true;
+          try {
+            await toolkitCommentChange(entry.scope, entry.comment.id, null);
+            if (editor === session) {
+              const old = buttons.get(entry.id);
+              const fallback = old?.nextElementSibling ?? old?.previousElementSibling ??
+                document.getElementById("toolkit-advanced-" + entry.scope.area + "-open");
+              closeEditor({discard:true});
+              fallback?.focus({preventScroll:true});
+            }
+          } catch {
+            status.textContent = "Kommentar konnte nicht gelöscht werden.";
+            yes.disabled = false;
+          }
+        }, {primary:true});
+        actions.replaceChildren(Po("span", "Kommentar löschen?"), yes, no);
+        no.focus({preventScroll:true});
+      });
+      const retarget = toolkitCommentButton("Auswahl als neue Verankerung verwenden", "map-pin-plus", () => {
+        const selection = toolkitCommentSelection;
+        if (selection?.scope.key !== entry.scope.key) {
+          status.textContent = "Markiere zuerst die neue Stelle im Dokument.";
+          return;
+        }
+        session.anchor = selection.anchor;
+        caption.textContent = session.anchor.label;
+        remember();
+        status.textContent = "Neue Verankerung ausgewählt.";
+      });
+      const resolve = toolkitCommentButton(session.resolved ? "Wieder öffnen" : "Als erledigt markieren", "circle-check", () => {
+        session.resolved = !session.resolved;
+        const label = session.resolved ? "Wieder öffnen" : "Als erledigt markieren";
+        resolve.title = label;
+        resolve.setAttribute("aria-label", label);
+        resolve.setAttribute("aria-pressed", String(session.resolved));
+        remember();
+      });
+      resolve.setAttribute("aria-pressed", String(session.resolved));
+      mainActions.splice(1, 0, retarget, resolve, remove);
+    }
+    actions.append(...mainActions);
+    field.addEventListener("input", () => { remember(); save.disabled = !field.value.trim(); });
+    field.addEventListener("keydown", event => {
+      if (event.key === "Enter" && !event.shiftKey && !event.isComposing && event.keyCode !== 229 && !event.defaultPrevented) {
+        event.preventDefault();
+        event.stopPropagation();
+        save.click();
+      }
+    });
+    card.replaceChildren(caption, field, actions, status);
     card.hidden = false;
-    placeCard(entry);
-    field.focus({preventScroll: true});
+    placeCard(card, anchorBox(entry));
+    field.focus({preventScroll:true});
+    return true;
   }
+
+  toolkitCommentCreateInline = ({scope, anchor, target}) => {
+    if (editor || document.querySelector("dialog:modal")) return false;
+    const workspace = document.getElementById(scope.area + "-workspace");
+    const comment = {anchor, text: "", id: "draft"};
+    const context = contextFor(scope, [comment], {mirrors: new Map()});
+    const row = scope.area === "home" ? target?.closest(".toolkit-home-file-row") : null;
+    let entry;
+    try { if (workspace) entry = toolkitCommentInlineProjection(scope, comment, workspace, context, portal, row); }
+    catch { /* an editor can redraw while its context menu is being dismissed */ }
+    finally { for (const mirror of context.mirrors.values()) mirror.remove(); }
+    const trigger = target?.closest("button, textarea, input, [tabindex]") ?? document.activeElement;
+    entry ??= {scope, comment, id: scope.key + "/draft", color: toolkitCommentColor(scope), rects: [fallbackBox(workspace, trigger)]};
+    return startEdit(entry, trigger, true);
+  };
 
   function render() {
     frame = 0;
@@ -339,39 +642,38 @@ function toolkitInstallInlineComments() {
     const workspace = document.getElementById(area + "-workspace");
     if (observerTarget !== workspace) {
       observer.disconnect();
-      if (workspace) observer.observe(workspace, {subtree: true, childList: true, characterData: true,
-        attributes: true, attributeFilter: ["hidden", "aria-selected", "aria-current"]});
+      if (workspace) observer.observe(workspace, {subtree:true, childList:true, characterData:true,
+        attributes:true, attributeFilter:["hidden", "aria-selected", "aria-current", "open"]});
       observerTarget = workspace;
     }
     entries = [];
     const scope = toolkitCommentScope(area);
-    const context = {mirrors: new Map()};
+    const context = {mirrors:new Map()};
     if (workspace && !document.querySelector("dialog:modal,#toolkit-preferences:not([hidden])")) {
       const add = (scope, rows) => {
         const comments = stored(scope);
-        if ((area === "text" || area === "writer") && comments.some(comment => comment.anchor.kind === "text")) {
-          const doc = area === "text" ? zn.state.doc : De?.editor?.state.doc;
-          if (doc && !textCache.has(doc)) textCache.set(doc, area === "text" ? doc.toString() : toolkitCommentWriterText(doc));
-          context.text = textCache.get(doc) ?? "";
-        }
+        contextFor(scope, comments, context);
         for (const comment of comments) {
           if (rows && comment.anchor.kind !== "file") continue;
           const row = rows?.find(candidate => candidate.scope.rowId === comment.anchor.rowId)?.row ?? rows?.[0]?.row;
           try {
             const entry = toolkitCommentInlineProjection(scope, comment, workspace, context, portal, row);
             if (entry) entries.push(entry);
+            else if (!rows && toolkitCommentDetached(scope, comment.anchor, context, workspace)) {
+              entries.push({scope, comment, detached:true, rects:[fallbackBox(workspace)], ranges:[],
+                color:toolkitCommentColor(scope, comment.color), id:scope.key + "/" + comment.id});
+            }
           } catch { /* a replaced editor view or an unavailable anchor has no visible marker */ }
         }
       };
       if (area === "home") {
         const byRecord = new Map();
         for (const row of workspace.querySelectorAll(".toolkit-home-file-row")) {
-          if (toolkitCommentVisibleBox(row)) {
-            const record = toolkitCommentScope(area, row);
-            if (!record) continue;
-            if (!byRecord.has(record.key)) byRecord.set(record.key, []);
-            byRecord.get(record.key).push({scope: record, row});
-          }
+          if (!toolkitCommentVisibleBox(row)) continue;
+          const record = toolkitCommentScope(area, row);
+          if (!record) continue;
+          if (!byRecord.has(record.key)) byRecord.set(record.key, []);
+          byRecord.get(record.key).push({scope:record, row});
         }
         for (const rows of byRecord.values()) add(rows[0].scope, rows);
       } else if (scope) add(scope);
@@ -379,35 +681,51 @@ function toolkitInstallInlineComments() {
     for (const mirror of context.mirrors.values()) mirror.remove();
     const liveIds = new Set(entries.map(entry => entry.id));
     for (const [id, button] of buttons) if (!liveIds.has(id)) { button.remove(); buttons.delete(id); }
-    const colors = new Map();
     const bubbleSlots = new Map();
     const newPaint = document.createDocumentFragment();
+    const fallbackText = [];
+    function paintBox(rect, className, ink) {
+      const box = Po("i", "", className);
+      box.style.setProperty("--comment-marker", ink);
+      place(box, rect, {width:rect.right - rect.left, height:rect.bottom - rect.top});
+      newPaint.append(box);
+    }
     for (const entry of entries) {
-      if (canHighlight && entry.ranges.length) {
-        if (!colors.has(entry.color)) colors.set(entry.color, []);
-        colors.get(entry.color).push(...entry.ranges);
-      } else for (const rect of entry.rects) {
-        const box = Po("i", "", entry.object ? "toolkit-comment-object" : "toolkit-comment-range");
-        box.style.setProperty("--comment-marker", `var(--comment-${entry.color})`);
-        place(box, rect, {width: rect.right - rect.left, height: rect.bottom - rect.top});
-        newPaint.append(box);
+      if (!entry.detached && !entry.comment.resolved && (!canHighlight || !entry.ranges.length)) {
+        if (entry.object) {
+          for (const rect of entry.rects) paintBox(rect, "toolkit-comment-object", `var(--comment-${entry.color})`);
+        } else fallbackText.push(entry);
       }
       let button = buttons.get(entry.id);
       if (!button) {
         const find = () => entries.find(candidate => candidate.id === entry.id);
-        button = toolkitCommentButton("Kommentar bearbeiten", "message-square", () => {
-          const candidate = find();
-          if (candidate) edit(candidate);
+        button = toolkitCommentButton("Kommentar anzeigen", "message-square", event => {
+          const selected = find();
+          if (!selected || editor) return;
+          if (event.detail === 0) startEdit(selected, button);
+          else if (reading?.pinned && reading.entries[0]?.id === selected.id) closeReader();
+          else showReader(near(selected), anchorBox(selected), {pinned:true});
         });
         button.classList.add("toolkit-comment-bubble");
-        button.setAttribute("aria-controls", card.id);
+        button.setAttribute("aria-controls", previews.id);
         button.setAttribute("aria-expanded", "false");
-        button.setAttribute("aria-haspopup", "dialog");
-        button.addEventListener("focus", () => { if (!restoringFocus) preview(find()); });
+        button.addEventListener("focus", () => {
+          const selected = find();
+          if (!restored && selected) showReader(near(selected), anchorBox(selected));
+        });
+        button.addEventListener("dblclick", event => {
+          event.preventDefault();
+          const selected = find();
+          if (selected) startEdit(selected, button);
+        });
         markers.append(button);
         buttons.set(entry.id, button);
       }
-      button.setAttribute("aria-label", "Kommentar bearbeiten: " + entry.comment.anchor.label);
+      button.dataset.detached = String(!!entry.detached);
+      button.dataset.resolved = String(!!entry.comment.resolved);
+      const label = entry.detached ? "Kommentar ohne Verankerung: " :
+        entry.comment.resolved ? "Erledigter Kommentar: " : "Kommentar anzeigen: ";
+      button.setAttribute("aria-label", label + entry.comment.anchor.label);
       button.style.setProperty("--comment-marker", `var(--comment-${entry.color})`);
       const anchor = entry.rects.at(-1), size = 25 * toolkitInterfaceScale();
       const bucket = Math.round(anchor.right / size) + ":" + Math.round(anchor.top / size);
@@ -416,56 +734,75 @@ function toolkitInstallInlineComments() {
       const spread = slot * (size + 3);
       const right = anchor.right + 3 + spread;
       const left = right + size < innerWidth ? right : anchor.left - size - 3 - spread;
-      place(button, {left: Math.max(1, Math.min(innerWidth - size - 5, left)),
-        top: Math.max(1, Math.min(innerHeight - size - 5, anchor.top - (size - (anchor.bottom - anchor.top)) / 2))});
+      place(button, {left:Math.max(1, Math.min(innerWidth - size - 5, left)),
+        top:Math.max(1, Math.min(innerHeight - size - 5, anchor.top - (size - (anchor.bottom - anchor.top)) / 2))});
     }
+    for (const box of toolkitCommentMixedBoxes(fallbackText)) paintBox(box, "toolkit-comment-range", toolkitCommentMixColor(box.colors));
     paint.replaceChildren(newPaint);
-    if (canHighlight) for (const color of Object.keys(toolkitCommentColors)) {
-      const name = "toolkit-comment-live-" + color;
-      if (colors.has(color)) CSS.highlights.set(name, new Highlight(...colors.get(color)));
-      else CSS.highlights.delete(name);
+    if (canHighlight && (entries.length || previousHighlights.size)) {
+      const colors = toolkitCommentMixedRanges(entries);
+      let styles = "";
+      for (const [key, ranges] of colors) {
+        CSS.highlights.set("toolkit-comment-live-" + key, new Highlight(...ranges));
+        if (key.includes("-")) {
+          styles += `::highlight(toolkit-comment-live-${key}){background-color:color-mix(in srgb,${toolkitCommentMixColor(key.split("-"))} var(--comment-wash),transparent)}\n`;
+        }
+      }
+      for (const key of previousHighlights) if (!colors.has(key)) CSS.highlights.delete("toolkit-comment-live-" + key);
+      previousHighlights = new Set(colors.keys());
+      if (mixStyle.textContent !== styles) mixStyle.textContent = styles;
     }
-    if (current) {
-      const next = entries.find(entry => entry.id === current.id);
-      if (next) {
-        if (!editing && next.comment !== current.comment) preview(next);
-        else { current = next; placeCard(current); }
-      } else if (!editing || area !== current.scope.area || area !== "home" && scope?.key !== current.scope.key) hide();
-    }
-    if (!current && lastPointer) showHovered(lastPointer);
+    if (editor) {
+      const current = editor.entry;
+      if (area !== current.scope.area || area !== "home" && scope?.key !== current.scope.key) closeEditor();
+      else {
+        const next = entries.find(entry => entry.id === current.id);
+        placeCard(card, anchorBox(next ?? current));
+      }
+    } else if (reading) {
+      const next = reading.entries.map(old => entries.find(entry => entry.id === old.id)).filter(Boolean);
+      if (!next.length) closeReader();
+      else showReader(next, anchorBox(next[0]), {pinned:reading.pinned});
+    } else if (pointer) showHovered(pointer);
   }
 
   function showHovered({clientX, clientY, target, pointerType}) {
-    if (pointerType === "touch" || editing || card.contains(target)) return;
-    const entry = entries.find(candidate => buttons.get(candidate.id)?.contains(target) ||
-      candidate.rects.some(box => clientX >= box.left && clientX <= box.right && clientY >= box.top && clientY <= box.bottom));
-    if (entry) preview(entry);
-    else if (current && !hideTimer) hideTimer = setTimeout(hide, 180);
+    if (pointerType === "touch" || editor || reading?.pinned || previews.contains(target)) return;
+    const hit = entries.find(entry => buttons.get(entry.id)?.contains(target));
+    if (hit) { showReader(near(hit), anchorBox(hit)); return; }
+    const at = entry => entry.rects.find(box => clientX >= box.left && clientX <= box.right && clientY >= box.top && clientY <= box.bottom);
+    const matches = entries.filter(entry => at(entry));
+    if (matches.length) showReader(matches, at(matches[0]));
+    else startHide();
   }
 
   document.addEventListener("pointermove", event => {
-    lastPointer = {clientX: event.clientX, clientY: event.clientY, target: event.target, pointerType: event.pointerType};
-    showHovered(lastPointer);
-  }, {passive: true});
-  card.addEventListener("pointerenter", stopHiding);
-  card.addEventListener("pointerleave", () => { if (!editing) hideTimer = setTimeout(hide, 180); });
+    pointer = {clientX:event.clientX, clientY:event.clientY, target:event.target, pointerType:event.pointerType};
+    showHovered(pointer);
+  }, {passive:true});
+  previews.addEventListener("pointerenter", stopHiding);
+  previews.addEventListener("pointerleave", startHide);
+  document.addEventListener("pointerdown", event => {
+    if (reading?.pinned && !portal.contains(event.target)) closeReader();
+  }, true);
   document.addEventListener("focusout", event => {
-    if (!editing && buttons.get(current?.id) === event.target && !card.contains(event.relatedTarget)) hide();
+    if (reading && portal.contains(event.target) && !portal.contains(event.relatedTarget) && !reading.pinned) startHide();
   });
   document.addEventListener("keydown", event => {
-    if (!current || event.key !== "Escape") return;
-    if (editing || markers.contains(event.target)) {
+    if (event.key !== "Escape" || !reading && !editor || event.target.closest?.(".toolkit-comment-color-menu")) return;
+    if (editor || markers.contains(event.target) || previews.contains(event.target)) {
       event.preventDefault();
       event.stopImmediatePropagation();
     }
-    lastPointer = null;
-    hide({focus: editing});
+    pointer = null;
+    if (editor) closeEditor({focus:true, discard:true});
+    else closeReader();
   }, true);
   document.addEventListener("kulinna:comments", event => { if (typeof event.detail === "string") load(event.detail); });
   for (const event of ["kulinna:documents", "kulinna:workspace-changed", "kulinna:reference-view",
     "kulinna:source-saved", "kulinna:archive-changed", "kulinna:zoom", "kulinna:theme", "input", "scroll"]) {
-    document.addEventListener(event, schedule, {capture: true, passive: true});
+    document.addEventListener(event, schedule, {capture:true, passive:true});
   }
-  window.addEventListener("resize", schedule, {passive: true});
+  window.addEventListener("resize", schedule, {passive:true});
   schedule();
 }

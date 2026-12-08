@@ -2,26 +2,29 @@ param([Parameter(Mandatory = $true)][string]$HostExe)
 
 $ErrorActionPreference = 'Stop'
 $executable = (Resolve-Path -LiteralPath $HostExe).Path
-$fixture = Join-Path ([IO.Path]::GetTempPath()) ('kulinna-suite-quit-' + [Guid]::NewGuid().ToString('N'))
+$fixture = Join-Path (Split-Path -Parent $executable) ('kulinna-suite-quit-' + [Guid]::NewGuid().ToString('N'))
 $null = New-Item -ItemType Directory -Path $fixture
 $oldProfile = $env:WEBVIEW2_USER_DATA_FOLDER
 $oldArguments = $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS
 $integrated = $null
 $standalone = $null
 
-$listener = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0)
-$listener.Start()
-$port = $listener.LocalEndpoint.Port
-$listener.Stop()
+function Set-DebuggingPort {
+    $listener = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0)
+    $listener.Start()
+    try { $port = $listener.LocalEndpoint.Port } finally { $listener.Stop() }
+    $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "$oldArguments --remote-debugging-port=$port --remote-debugging-address=127.0.0.1"
+    return $port
+}
 
-function Get-SuiteTargets {
+function Get-SuiteTargets([int]$Port) {
     try {
         $targets = Invoke-RestMethod -UseBasicParsing -TimeoutSec 2 -Uri "http://127.0.0.1:$port/json/list"
         return $targets | Where-Object { $_.type -eq 'page' -and $_.url.StartsWith('https://toolkit.kulinna.invalid/index.html') }
     } catch { return @() }
 }
 
-function Invoke-Renderer($Target, [string]$Expression) {
+function Invoke-Renderer($Target, [string]$Expression, [int]$Port = $integratedPort) {
     $socket = [Net.WebSockets.ClientWebSocket]::new()
     $timeout = [Threading.CancellationTokenSource]::new(7000)
     try {
@@ -58,7 +61,7 @@ function Wait-Until([string]$Description, [scriptblock]$Condition) {
         if ($result) { return $result }
         Start-Sleep -Milliseconds 125
     } while ((Get-Date) -lt $deadline)
-    throw "Timed out waiting for $Description. WebViews: $((Get-SuiteTargets).url -join ', ')."
+    throw "Timed out waiting for $Description. Integrated WebViews: $((Get-SuiteTargets $integratedPort).url -join ', '). Standalone WebViews: $((Get-SuiteTargets $standalonePort).url -join ', ')."
 }
 
 try {
@@ -67,17 +70,19 @@ try {
     [IO.File]::WriteAllText($file, '# Integrated Code')
     [IO.File]::WriteAllText($standaloneFile, '# Standalone Code')
     $env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $fixture 'Standalone-WebView'
+    $standalonePort = Set-DebuggingPort
     $standalone = Start-Process -PassThru -FilePath $executable -ArgumentList ('--isolated text --open "' + $standaloneFile + '"')
-    $null = Wait-Until 'the standalone Code document' {
-        $standalone.Refresh()
-        !$standalone.HasExited -and $standalone.MainWindowTitle.StartsWith('Suite-Quit-Standalone.md')
+    $standaloneTarget = Wait-Until 'the standalone Code document' {
+        if ($standalone.HasExited) { throw "Standalone Code exited prematurely with code $($standalone.ExitCode)." }
+        $target = @(Get-SuiteTargets $standalonePort) | Where-Object { $_.url -match '[?&#]isolated=text(?:&|$)' } | Select-Object -First 1
+        if ($target -and (Invoke-Renderer $target 'Boolean([...document.querySelectorAll("#global-document-tabs [role=tab]")].some(tab=>tab.getAttribute("aria-label")?.includes("Suite-Quit-Standalone")))' $standalonePort)) { $target }
     }
 
     $env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $fixture 'Integrated-WebView'
-    $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "$oldArguments --remote-debugging-port=$port --remote-debugging-address=127.0.0.1"
+    $integratedPort = Set-DebuggingPort
     $integrated = Start-Process -PassThru -FilePath $executable -ArgumentList ('--open "' + $file + '"')
     $codeTarget = Wait-Until 'the integrated Code document and Documents host' {
-        $targets = @(Get-SuiteTargets)
+        $targets = @(Get-SuiteTargets $integratedPort)
         $code = $targets | Where-Object { $_.url -match '[?&#]neu=text(?:&|$)' } | Select-Object -First 1
         if ($targets.Count -eq 2 -and $code -and (Invoke-Renderer $code 'Boolean([...document.querySelectorAll("#global-document-tabs [role=tab]")].some(tab=>tab.getAttribute("aria-label")?.includes("Suite-Quit-Integrated")))')) { $code }
     }
@@ -85,10 +90,10 @@ try {
     $null = Wait-Until 'Write overview in the Code window' {
         Invoke-Renderer $codeTarget 'document.body.dataset.overview === "writer"'
     }
-    if (@(Get-SuiteTargets).Count -ne 2) { throw 'Opening the Write overview created a new native window before the document action.' }
+    if (@(Get-SuiteTargets $integratedPort).Count -ne 2) { throw 'Opening the Write overview created a new native window before the document action.' }
     $null = Invoke-Renderer $codeTarget 'document.getElementById("overview-new").click()'
     $writerTarget = Wait-Until 'a distinct Write editor with a real document tab' {
-        $write = @(Get-SuiteTargets) | Where-Object { $_.url -match '[?&#]neu=writer(?:&|$)' } | Select-Object -First 1
+        $write = @(Get-SuiteTargets $integratedPort) | Where-Object { $_.url -match '[?&#]neu=writer(?:&|$)' } | Select-Object -First 1
         if ($write -and $write.id -ne $codeTarget.id -and
             (Invoke-Renderer $write 'Boolean(document.querySelector("#global-document-tabs .global-document-tab[data-app-appearance=writer]:not([data-toolkit-remote])"))')) { $write }
     }
@@ -99,8 +104,7 @@ try {
 
     $null = Invoke-Renderer $codeTarget 'setTimeout(()=>document.dispatchEvent(new KeyboardEvent("keydown", {key:"Q",code:"KeyQ",ctrlKey:true,shiftKey:true,bubbles:true,cancelable:true})), 150)'
     if (!$integrated.WaitForExit(35000) -or $integrated.ExitCode -ne 0) { throw 'The integrated Toolkit process did not close normally after Ctrl+Shift+Q.' }
-    $standalone.Refresh()
-    if ($standalone.HasExited -or !$standalone.MainWindowTitle.StartsWith('Suite-Quit-Standalone.md')) {
+    if ($standalone.HasExited -or !(Invoke-Renderer $standaloneTarget 'Boolean([...document.querySelectorAll("#global-document-tabs [role=tab]")].some(tab=>tab.getAttribute("aria-label")?.includes("Suite-Quit-Standalone")))' $standalonePort)) {
         throw 'Integrated quit did not preserve the standalone Code process and document.'
     }
     Write-Host 'Ctrl+Shift+Q quit the integrated Windows process while standalone Code kept its own document.'

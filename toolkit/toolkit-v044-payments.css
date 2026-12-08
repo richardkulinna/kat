@@ -1,0 +1,41 @@
+.toolkit-bank-reconcile {
+  inline-size: min(58rem, calc(100vw - 1.5rem));
+  max-block-size: min(48rem, calc(100dvh - 1.5rem));
+}
+.toolkit-bank-header, .toolkit-bank-toolbar, .toolkit-bank-paging {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+}
+.toolkit-bank-header { justify-content: space-between; }
+.toolkit-bank-toolbar { flex-wrap: wrap; margin-block: .6rem; }
+.toolkit-bank-filename { min-inline-size: 0; overflow-wrap: anywhere; color: var(--studio-muted); }
+.toolkit-bank-reconcile button { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; }
+.toolkit-bank-header button { inline-size: var(--toolkit-control-size, 2.7rem); padding-inline: 0; }
+.toolkit-bank-toolbar input[hidden] { display: none; }
+.toolkit-bank-outcome { min-block-size: 1.2em; margin-block: .65rem; }
+.toolkit-bank-list { list-style: none; padding: 0; margin: 0; }
+.toolkit-bank-row {
+  display: grid;
+  grid-template-columns: 6.75rem minmax(0, 1fr) max-content 8.5rem;
+  align-items: start;
+  column-gap: .85rem;
+  row-gap: .3rem;
+  padding: .65rem 0;
+  border-block-start: 1px solid var(--studio-rule);
+}
+.toolkit-bank-detail { display: grid; gap: .2rem; overflow-wrap: anywhere; min-inline-size: 0; }
+.toolkit-bank-date, .toolkit-bank-detail span, .toolkit-bank-match { color: var(--studio-muted); }
+.toolkit-bank-amount { white-space: nowrap; text-align: end; font-variant-numeric: tabular-nums; }
+.toolkit-bank-match { grid-column: 2 / span 2; grid-row: 2; margin: 0; }
+.toolkit-bank-assign { grid-column: 4; grid-row: 1 / span 2; }
+.toolkit-bank-paging { justify-content: end; margin-block-start: .7rem; }
+.toolkit-bank-paging[hidden] { display: none; }
+@media (max-width: 39rem) {
+  .toolkit-bank-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .toolkit-bank-date { grid-column: 1; grid-row: 1; }
+  .toolkit-bank-amount { grid-column: 2; grid-row: 1; }
+  .toolkit-bank-detail { grid-column: 1 / -1; grid-row: 2; }
+  .toolkit-bank-match { grid-column: 1; grid-row: 3; }
+  .toolkit-bank-assign { grid-column: 2; grid-row: 3; }
+}

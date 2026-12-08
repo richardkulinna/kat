@@ -79,7 +79,7 @@ def apply(header, bundle):
                    '''Commons-Abgleich für neue Bilder</label>
         <p class="toolkit-interface-help" id="toolkit-commons-help">Bei Bildern ohne Quellenlink sendet das Toolkit die Datei-Prüfsumme an Wikimedia Commons. Es übernimmt eindeutige, kommerziell nutzbare Quellen.</p>''')
     form = replace(form, 'name="commonsLookup" type="checkbox"', 'name="commonsLookup" type="checkbox" aria-describedby="toolkit-commons-help"')
-    form = re.sub(r'<input\b(?=[^>]*(?:name="(?:ambientMotion|monochrome|icons|clipboardButtons|commonsLookup|spellEnabled)"|id="toolkit-auto-save"))(?=[^>]*type="checkbox")([^>]*)>',
+    form = re.sub(r'<input\b(?=[^>]*(?:name="(?:ambientMotion|monochrome|icons|clipboardButtons|commonsLookup|spellEnabled|spellDuplicates)"|id="toolkit-auto-save"))(?=[^>]*type="checkbox")([^>]*)>',
                   r'<input role="switch" class="toolkit-setting-switch"\1>', form)
     form = segment(form, 'theme', 'Farbschema', ('System', 'Hell', 'Dunkel'))
     form = segment(form, 'density', 'Platz in Werkzeugleisten', ('Normal', 'Kompakt'))

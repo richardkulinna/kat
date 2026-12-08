@@ -362,7 +362,7 @@ const toolkitDocumentVersions = (() => {
   }
 
   function schedule(entry, snapshot, record, reference = false) {
-    if (entry.suppressed || restored.has(entry.key) || !settings.autosave && !settings.interval) return;
+    if (entry.suppressed || restored.has(entry.key) || !settings.autosave) return;
     clearTimeout(entry.timer);
     entry.pending = {snapshot, record, reference};
     entry.firstPending ||= Date.now();
@@ -397,10 +397,10 @@ const toolkitDocumentVersions = (() => {
 
   function scheduleVersion(entry, record, result) {
     clearTimeout(entry.versionTimer);
-    if (!settings.interval || entry.suppressed || result.versionFingerprint === record.fingerprint || !result.lastVersionAt) return;
+    if (!settings.autosave || !settings.interval || entry.suppressed || result.versionFingerprint === record.fingerprint || !result.lastVersionAt) return;
     const wait = Math.max(0, result.lastVersionAt + settings.interval * toolkitDocumentVersionMinute - Date.now());
     entry.versionTimer = setTimeout(() => enqueue(entry, async () => {
-      if (!settings.interval || entry.suppressed) return;
+      if (!settings.autosave || !settings.interval || entry.suppressed) return;
       const current = entry.backupCandidate;
       if (!current) return;
       const saved = await toolkitDocumentVersionCommit(entry.key, current, {
@@ -417,17 +417,16 @@ const toolkitDocumentVersions = (() => {
   }
 
   async function persist(entry, pending, {force, restore = false} = {}) {
-    if (!pending || entry.suppressed) return false;
+    if (!pending || entry.suppressed || !restore && !settings.autosave) return false;
     const {workspace, id} = entry;
     if (!restore && !supports(workspace, id)) return false;
     const snapshot = pending.snapshot ?? await toolkitDocumentVersionCapture(workspace, id);
     if (!snapshot?.data) return false;
-    const automatic = settings.autosave || restore;
     const record = {updated: snapshot.updated, snapshot, ...await toolkitDocumentVersionFingerprint(snapshot)};
-    if (entry.suppressed) return false;
+    if (entry.suppressed || !restore && !settings.autosave) return false;
     let archive;
     let savedInApp = false;
-    if (automatic && (snapshot.dirty || restore)) {
+    if (snapshot.dirty || restore) {
       if (workspace === "invoice") {
         if (toolkitDocumentVersionLive(workspace, id)?.dirty) await Ls.invoice.saveLocal(id);
         savedInApp = true;
@@ -442,22 +441,23 @@ const toolkitDocumentVersions = (() => {
         }
       }
     }
-    if (entry.suppressed) return false;
-    if (entry.baseline && snapshot.dirty && settings.interval && !force) {
+    if (entry.suppressed || !restore && !settings.autosave) return false;
+    if (entry.baseline && snapshot.dirty && settings.autosave && settings.interval && !force) {
       const baseline = entry.baseline;
       entry.baseline = null;
       const existing = await Br("decks", toolkitDocumentVersionLatest(entry.key));
       if (!existing?.lastVersionAt) {
         const before = {updated: baseline.updated, snapshot: baseline, ...await toolkitDocumentVersionFingerprint(baseline)};
-        if (before.fingerprint !== record.fingerprint) {
+        if (settings.autosave && !entry.suppressed && before.fingerprint !== record.fingerprint) {
           await toolkitDocumentVersionCommit(entry.key, before, {
             saveLatest: false, force: "automatic", interval: settings.interval,
           });
         }
       }
     }
+    if (entry.suppressed || !restore && !settings.autosave) return false;
     const result = await toolkitDocumentVersionCommit(entry.key, record, {
-      saveLatest: automatic, backup: !force, force, interval: settings.interval, archive,
+      saveLatest: true, backup: settings.autosave && !force, force, interval: settings.interval, archive,
     });
     if (!result.accepted) return false;
     entry.error = false;
@@ -468,7 +468,7 @@ const toolkitDocumentVersions = (() => {
       entry.saved = pending.record;
       document.dispatchEvent(new Event("kulinna:documents"));
     }
-    if (automatic || result.version) toolkitDocumentVersionEvent(workspace, id);
+    toolkitDocumentVersionEvent(workspace, id);
     if (result.version) void prune().catch(() => {});
     return result.saved || savedInApp;
   }
@@ -592,17 +592,31 @@ const toolkitDocumentVersions = (() => {
     });
   }
 
-  async function configure(values) {
-    const next = toolkitDocumentVersionSettings({...settings, ...values});
-    localStorage.setItem(toolkitDocumentVersionSettingsKey, JSON.stringify(next));
+  async function applySettings(next) {
     settings = next;
     for (const entry of entries.values()) {
       clearTimeout(entry.versionTimer);
+      if (!next.autosave) {
+        clearTimeout(entry.timer);
+        entry.firstPending = 0;
+        entry.pending = null;
+        entry.backupCandidate = null;
+      }
+    }
+    if (!next.autosave) return;
+    for (const entry of entries.values()) {
       if (entry.backupCandidate) {
         const previous = await Br("decks", toolkitDocumentVersionLatest(entry.key));
+        if (settings !== next) return;
         if (previous) scheduleVersion(entry, entry.backupCandidate, previous);
       }
     }
+  }
+
+  async function configure(values) {
+    const next = toolkitDocumentVersionSettings({...settings, ...values});
+    localStorage.setItem(toolkitDocumentVersionSettingsKey, JSON.stringify(next));
+    await applySettings(next);
     pruneAt = 0;
     document.dispatchEvent(new Event("kulinna:document-version-settings"));
     await prune();
@@ -611,7 +625,7 @@ const toolkitDocumentVersions = (() => {
 
   window.addEventListener("storage", event => {
     if (event.key !== toolkitDocumentVersionSettingsKey) return;
-    settings = toolkitReadDocumentVersionSettings();
+    void applySettings(toolkitReadDocumentVersionSettings()).catch(() => {});
     document.dispatchEvent(new Event("kulinna:document-version-settings"));
   });
   window.addEventListener("pagehide", () => { void flush().catch(() => {}); });

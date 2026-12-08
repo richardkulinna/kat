@@ -524,17 +524,20 @@ function toolkitInstallInlineComments() {
     field.setAttribute("aria-label", creating ? "Kommentar schreiben" : "Kommentar bearbeiten");
     field.placeholder = "Kommentar schreiben";
     field.value = draft?.text ?? entry.comment.text;
-    field.rows = 3;
+    field.rows = 2;
     field.maxLength = 2000;
+    field.enterKeyHint = "done";
+    field.setAttribute("aria-description", "Enter speichert. Umschalt+Enter fügt einen Zeilenumbruch ein.");
     const status = Po("p", "", "toolkit-comment-status");
     status.setAttribute("role", "status");
     const actions = Po("div", "", "toolkit-comment-actions");
     const remember = () => toolkitCommentDrafts.set(draftKey, {text: field.value, color: session.color,
       anchor: session.anchor, resolved: session.resolved});
-    const save = toolkitCommentButton(creating ? "Kommentar speichern" : "Änderungen speichern", "check", async () => {
+    let saving = false;
+    async function save() {
       const text = field.value.trim();
-      if (!text || save.disabled) return;
-      save.disabled = true;
+      if (!text || saving) return;
+      saving = true;
       status.textContent = "";
       try {
         const next = {text, color: session.color, anchor: session.anchor, resolved: session.resolved};
@@ -542,22 +545,21 @@ function toolkitInstallInlineComments() {
           const time = Date.now();
           await toolkitCommentUpdate(entry.scope, comments => [...comments,
             {...next, id: $e(), created: time, modified: time}]);
-        } else await toolkitCommentChange(entry.scope, entry.comment.id, next);
+        } else await toolkitCommentChange(entry.scope, entry.comment.id, {...next, fromClipboard:false});
         toolkitCommentDrafts.delete(draftKey);
         if (editor === session) closeEditor({focus: true});
       } catch {
         status.textContent = "Kommentar konnte nicht gespeichert werden.";
-        save.disabled = false;
+        saving = false;
       }
-    }, {primary: true});
-    save.disabled = !field.value.trim();
+    }
     const cancel = toolkitCommentButton("Bearbeitung abbrechen", "x", () => closeEditor({focus:true, discard:true}));
     const palette = toolkitCommentColorPicker(entry.scope, session.color, value => {
       session.color = value;
       paintCard();
       remember();
     });
-    const mainActions = [palette, save, cancel];
+    const mainActions = [palette, cancel];
     if (!creating) {
       const remove = toolkitCommentButton("Kommentar löschen", "trash-2", () => {
         const no = toolkitCommentButton("Löschen abbrechen", "x", () => {
@@ -594,24 +596,15 @@ function toolkitInstallInlineComments() {
         remember();
         status.textContent = "Neue Verankerung ausgewählt.";
       });
-      const resolve = toolkitCommentButton(session.resolved ? "Wieder öffnen" : "Als erledigt markieren", "circle-check", () => {
-        session.resolved = !session.resolved;
-        const label = session.resolved ? "Wieder öffnen" : "Als erledigt markieren";
-        resolve.title = label;
-        resolve.setAttribute("aria-label", label);
-        resolve.setAttribute("aria-pressed", String(session.resolved));
-        remember();
-      });
-      resolve.setAttribute("aria-pressed", String(session.resolved));
-      mainActions.splice(1, 0, retarget, resolve, remove);
+      mainActions.splice(1, 0, ...(entry.detached ? [retarget] : []), remove);
     }
     actions.append(...mainActions);
-    field.addEventListener("input", () => { remember(); save.disabled = !field.value.trim(); });
+    field.addEventListener("input", remember);
     field.addEventListener("keydown", event => {
       if (event.key === "Enter" && !event.shiftKey && !event.isComposing && event.keyCode !== 229 && !event.defaultPrevented) {
         event.preventDefault();
         event.stopPropagation();
-        save.click();
+        void save();
       }
     });
     card.replaceChildren(caption, field, actions, status);
@@ -659,7 +652,7 @@ function toolkitInstallInlineComments() {
           try {
             const entry = toolkitCommentInlineProjection(scope, comment, workspace, context, portal, row);
             if (entry) entries.push(entry);
-            else if (!rows && toolkitCommentDetached(scope, comment.anchor, context, workspace)) {
+            else if (!rows && !comment.fromClipboard && toolkitCommentDetached(scope, comment.anchor, context, workspace)) {
               entries.push({scope, comment, detached:true, rects:[fallbackBox(workspace)], ranges:[],
                 color:toolkitCommentColor(scope, comment.color), id:scope.key + "/" + comment.id});
             }
@@ -717,6 +710,22 @@ function toolkitInstallInlineComments() {
           event.preventDefault();
           const selected = find();
           if (selected) startEdit(selected, button);
+        });
+        button.addEventListener("contextmenu", event => {
+          const selected = find();
+          if (!selected || editor) return;
+          event.preventDefault();
+          event.stopPropagation();
+          const box = button.getBoundingClientRect();
+          const selection = toolkitCommentSelection;
+          const edit = changes => toolkitCommentChange(selected.scope, selected.comment.id, {...changes, fromClipboard:false});
+          sd({x:event.clientX || box.left, y:event.clientY || box.bottom, anchor:button, restoreFocus:button, items:[
+            {label:"Kommentar bearbeiten", icon:"pencil", action:() => startEdit(selected, button)},
+            {label:selected.comment.resolved ? "Wieder öffnen" : "Als erledigt markieren", icon:"archive",
+              action:() => edit({resolved:!selected.comment.resolved})},
+            {label:"Auswahl als neue Verankerung verwenden", icon:"map-pin-plus", disabled:selection?.scope.key !== selected.scope.key,
+              action:() => edit({anchor:selection.anchor})},
+          ]});
         });
         markers.append(button);
         buttons.set(entry.id, button);

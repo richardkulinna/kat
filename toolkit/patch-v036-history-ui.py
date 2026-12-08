@@ -18,7 +18,8 @@ def apply(header, bundle):
     anchor = '<fieldset id="toolkit-native-file-types" hidden>'
     header = replace(header, anchor, '''<fieldset id="toolkit-version-preferences">
         <legend>Speichern und Versionsverlauf</legend>
-        <label class="kit-setting-inline"><input id="toolkit-auto-save" type="checkbox"> Änderungen automatisch speichern</label>
+        <label class="kit-setting-inline"><input id="toolkit-auto-save" type="checkbox" aria-describedby="toolkit-autosave-help"> Änderungen automatisch speichern</label>
+        <p id="toolkit-autosave-help" class="toolkit-interface-help">Der Schalter steuert auch, ob das Toolkit neue Sicherungen anlegt.</p>
         <label>Sicherungsintervall <select id="toolkit-backup-interval"><option value="5">Alle 5 Minuten</option><option value="15">Alle 15 Minuten</option><option value="60">Jede Stunde</option><option value="360">Alle 6 Stunden</option><option value="1440">Einmal täglich</option><option value="0">Nie</option></select></label>
         <label>Versionen aufbewahren <select id="toolkit-backup-retention"><option value="1">1 Tag</option><option value="7">7 Tage</option><option value="30">30 Tage</option></select></label>
       </fieldset>

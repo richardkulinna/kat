@@ -157,7 +157,8 @@ async function toolkitClipboardRestoreNotes(snapshot, id) {
     if (!bounds) continue;
     const anchor = {...bounds, ...snapshot.anchor};
     if (anchor.kind === "slide-text") anchor.label = `Folie ${Jr + 1} · ${anchor.label}`;
-    copies.push({id: $e(), text: note.text, color: toolkitCommentColorChoice(note.color), anchor, created: now, modified: now, resolved: note.resolved === true});
+    copies.push({id: $e(), text: note.text, color: toolkitCommentColorChoice(note.color), anchor, created: now,
+      modified: now, resolved: note.resolved === true, fromClipboard: true});
   }
   if (!copies.length) return;
   await toolkitCommentUpdate(snapshot.scope, comments => snapshot.current() === after ? [...comments, ...copies] : comments);

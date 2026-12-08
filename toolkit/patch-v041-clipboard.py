@@ -47,6 +47,10 @@ def apply(header, bundle):
           '''const copySnapshot = toolkitClipboardTextSnapshot(area, presentSelection?.field ?? event.target);
       const copy = copyText && {label: "Kopieren", icon: "copy", action: async () => {
         try { await toolkitClipboardMenuCopy(copyText, copySnapshot); }''')
+    patch('const copy = bookmark.copy && {label: "Kopieren", icon: "copy", action: async () => {\n        try { await navigator.clipboard.writeText(bookmark.copy); }',
+          '''const copySnapshot = toolkitClipboardTextSnapshot(scope.area, bookmark.focus ?? event.target);
+      const copy = bookmark.copy && {label: "Kopieren", icon: "copy", action: async () => {
+        try { await toolkitClipboardMenuCopy(bookmark.copy, copySnapshot); }''')
     patch('const copy = {label: "Kopieren", icon: "copy", action: async () => {\n    try { await navigator.clipboard.writeText(selection || target.token.word); }',
           '''const copySnapshot = toolkitClipboardTextSnapshot(bre(), field ?? target.focus);
   const copy = {label: "Kopieren", icon: "copy", action: async () => {

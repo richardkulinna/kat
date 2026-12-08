@@ -63,7 +63,7 @@ function toolkitCommentReviewRows(scope) {
 function toolkitCommentReviewDocument(scope, rowId = scope.rowId) {
   const rows = toolkitCommentReviewRows(scope);
   const row = rows.find(row => toolkitCommentRows.get(row).rowId === rowId) ?? rows[0];
-  return row?.querySelector('button[aria-label^="Öffnen ·"]');
+  return row?.querySelector("button.home-document-open");
 }
 
 function toolkitCommentReviewFocus(target, {position, end} = {}) {

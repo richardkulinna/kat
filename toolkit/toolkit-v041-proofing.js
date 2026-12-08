@@ -216,6 +216,7 @@ function toolkitMountSpellReview(area, container) {
   const navigation = Po("div", "", "toolkit-spell-review-navigation");
   const count = Po("strong");
   count.setAttribute("role", "status");
+  count.tabIndex = -1;
   const back = toolkitSpellReviewButton("Vorherige Stelle", "chevron-up", () => step(-1));
   const next = toolkitSpellReviewButton("Nächste Stelle", "chevron-down", () => step(1));
   navigation.append(count, back, next);
@@ -311,7 +312,14 @@ function toolkitMountSpellReview(area, container) {
     if (snapshot?.scope !== viewedScope) { index = 0; viewedScope = snapshot?.scope; }
     issues = toolkitSpellReviewTargets(snapshot);
     index = Math.min(index, Math.max(0, issues.length - 1));
+    const focused = document.activeElement;
+    const restoreFocus = pane.contains(focused);
     render();
+    if (restoreFocus && (!focused.isConnected || focused.closest("[hidden]"))) {
+      const label = focused.getAttribute("aria-label");
+      const replacement = label && pane.querySelector(`[aria-label="${CSS.escape(label)}"]`);
+      (replacement?.getClientRects().length ? replacement : count).focus({preventScroll: true});
+    }
   }
   toolkitSpellPanels.set(area, {visible, update});
   requestAnimationFrame(update);

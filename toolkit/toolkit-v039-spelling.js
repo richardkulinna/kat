@@ -215,12 +215,12 @@ function toolkitSpellPlaceField() {
   const style = getComputedStyle(field);
   const rect = field.getBoundingClientRect();
   if (rect.width <= 0 || rect.height <= 0) { toolkitSpellHideField(); return false; }
-  const scale = field.offsetWidth ? rect.width / field.offsetWidth : 1;
   // The text mask sits in the top layer so it also works inside native dialogs.
   const transform = style.transform;
   const matrix = transform === "none" ? null : new DOMMatrixReadOnly(transform);
   const localScale = matrix ? Math.hypot(matrix.a, matrix.b) : 1;
-  const zoom = matrix ? field.currentCSSZoom || toolkitInterfaceScale() : scale;
+  const transformedWidth = matrix ? Math.abs(matrix.a) * field.offsetWidth + Math.abs(matrix.c) * field.offsetHeight : field.offsetWidth;
+  const zoom = transformedWidth ? rect.width / transformedWidth : 1;
   const dimensions = {width: field.clientWidth, height: field.clientHeight};
   const angle = matrix ? Math.atan2(matrix.b, matrix.a) : 0;
   const midpoint = {x: (rect.left + rect.right) / 2, y: (rect.top + rect.bottom) / 2};

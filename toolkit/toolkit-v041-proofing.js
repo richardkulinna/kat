@@ -323,6 +323,8 @@ function toolkitSpellUpdateReview() {
 }
 
 function toolkitInstallSpellReview() {
+  const writerReview = document.getElementById("toolkit-writer-proofing-open");
+  writerReview?.addEventListener("click", () => toolkitOpenAdvanced("writer", {panel: "proofing", focus: writerReview}));
   for (const area of ["writer", "slides", "data", "design", "motion", "pdf", "text", "references", "invoice"]) {
     registerToolkitAdvancedPanel(area, {key: "proofing", title: "Rechtschreibprüfung", mount: container => toolkitMountSpellReview(area, container)});
   }

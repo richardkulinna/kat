@@ -62,6 +62,10 @@ def apply(header, bundle):
       </details>
     </fieldset>''')
 
+    writer_toggle = '<label><input type="checkbox" id="writer-spellcheck" checked> Rechtschreibprüfung</label>'
+    header = replace(header, writer_toggle, '''<button type="button" id="toolkit-writer-proofing-open" data-ui-icon="spell-check" title="Korrekturen prüfen (F7)">Korrekturen prüfen</button>
+      ''' + writer_toggle)
+
     dictionary = {locale: {suffix: pack(SPELLING / locale / ("hunspell." + suffix)) for suffix in ("aff", "dic")}
                   for locale in ("de-DE", "en-US")}
     worker = (SPELLING / "worker.min.js").read_text(encoding="utf-8")

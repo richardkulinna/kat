@@ -88,6 +88,35 @@ function toolkitCodeEditing() {
   ];
 }
 
+const toolkitCodeLineEndingNames = {"\r\n": "CRLF", "\r": "CR", "\n": "LF"};
+
+function toolkitCodeStatusText(node, text) {
+  if (node.textContent !== text) node.textContent = text;
+}
+
+function toolkitCodeUpdateStatus(caretOnly) {
+  const visible = Boolean(nt);
+  if (snt.hidden === visible) snt.hidden = !visible;
+  if (!nt) return;
+  const {doc, selection: {main: {head}}} = zn.state;
+  const line = doc.lineAt(head);
+  toolkitCodeStatusText(lnt, `Zeile ${line.number}, Spalte ${head - line.from + 1}`);
+  // In mixed-ending files this comparison can read every line after an equivalent reinsert.
+  // A move changes the caret only. The other callers update file metadata and document content.
+  if (caretOnly) return;
+  const ending = toolkitCodeLineEndingNames[nt.lineEnding];
+  const mixed = nt.mixedEndings && doc.eq(nt.originalText);
+  toolkitCodeStatusText(FZt, vF(zs(nt)));
+  toolkitCodeStatusText(qZt, nt.format.label);
+  toolkitCodeStatusText(ent, mixed ? "Gemischt" : ending);
+  const explanation = mixed ? `Gemischte Zeilenenden. Beim Speichern mit Änderungen gilt ${ending}.` : `Zeilenenden · ${ending}`;
+  if (ent.title !== explanation) ent.title = explanation;
+  const project = nt.project?.title ?? "";
+  if (lK.hidden === Boolean(nt.project)) lK.hidden = !nt.project;
+  toolkitCodeStatusText(lK, project);
+  if (lK.title !== project) lK.title = project;
+}
+
 const toolkitCodeMarkdownSyntax = SAe(w8.define([
   {tag: ae.heading, class: 'toolkit-code-markdown-heading'},
   {tag: ae.quote, class: 'toolkit-code-markdown-quote'},

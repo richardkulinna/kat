@@ -39,4 +39,11 @@ def apply(header, bundle):
 });''')
     bundle = replace(bundle, 'V_(zn.state.doc.toString(),e,i=>Mnt(nt,i,"css"))',
                      'V_(zn.state.doc.toString(),e,i=>Mnt(nt,i,"css"),document.documentElement.dataset.theme)')
+    bundle = replace(bundle, '(t.docChanged||t.selectionSet)&&G5(),am(t.startState)',
+                     '(t.docChanged||t.selectionSet)&&G5(!t.docChanged),am(t.startState)')
+    start = 'function G5(){if(snt.hidden=!nt,'
+    end = 'function QZt(){'
+    if bundle.count(start) != 1 or bundle.count(end) != 1:
+        raise ValueError('Code status anchor differs')
+    bundle = bundle[:bundle.index(start)] + 'function G5(caretOnly=false){toolkitCodeUpdateStatus(caretOnly)}' + bundle[bundle.index(end):]
     return header, bundle

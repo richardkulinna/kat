@@ -28,7 +28,8 @@ def apply(header, bundle):
         bundle = replace(bundle, old, new)
 
     definitions = 'var va=t=>document.getElementById(t),yct='
-    patch(definitions, (ROOT / 'toolkit-v029-windows-web.js').read_text() + '\n' + definitions)
+    patch(definitions, '\n'.join((ROOT / module).read_text() for module in
+        ('toolkit-v029-windows-web.js', 'toolkit-v042-document-tabs.js')) + '\n' + definitions)
     install = 'installToolkitRibbonSizing();'
     patch(install, install + 'installToolkitWindowDocuments(Ls,us,()=>_u);')
     patch('let h=new Map(sp(t).filter(m=>!m.nativeWindow).map(m=>[m.documentKey,{...m,app:t[m.workspace]}])),f;',
@@ -40,6 +41,8 @@ const tabStop=f??records[0]?.documentKey;''')
     repaint_start = bundle.index('w.record=g;let v=!g.nativeWindow&&g.workspace===n()&&g.active;')
     repaint_end = bundle.index('}if(f&&f!==l)', repaint_start)
     bundle = bundle[:repaint_start] + 'toolkitPaintDocumentTab(w,g,{area,selected:f===m,tabStop:tabStop===m})' + bundle[repaint_end:]
+    patch('}if(f&&f!==l){let m=o.get(f).node,g=m.getBoundingClientRect().left-i.getBoundingClientRect().left;g<0?i.scrollLeft+=g:g+m.offsetWidth>i.clientWidth&&(i.scrollLeft+=g+m.offsetWidth-i.clientWidth)}',
+          '}toolkitUpdateDocumentTabSizing(i,records,tabStop);if(f&&f!==l)o.get(f).node.scrollIntoView({block:"nearest",inline:"nearest"});')
     patch('if(l=f,![...o.values()].some(({button:m})=>m.tabIndex===0)){let m=[...o.values()].find(({node:g})=>g===i.firstElementChild);m&&(m.button.tabIndex=0)}',
           'l=f;')
     patch(r'for(let[m,g]of a)g.disabled=![...h.values()].some(w=>w.workspace===m&&!w.nativeWindow&&w.active),g.title=g.disabled?"\xD6ffne zuerst ein Dokument.":"Titel des aktiven Dokuments \xE4ndern"',
@@ -57,7 +60,7 @@ const tabStop=f??records[0]?.documentKey;''')
           '?.record;O&&(toolkitMoveDocumentTab(t,w.record.documentKey,O.documentKey,j)')
     patch('p.dataset.appAppearance=h.workspace,p.dataset.documentId=h.id;',
           'p.dataset.appAppearance=h.workspace,p.dataset.documentId=h.id,p.dataset.documentKey=h.documentKey;')
-    patch('return i.insertBefore(p,f),w}', 'return toolkitBindDocumentTab(p,m,()=>w.record),i.insertBefore(p,f),w}')
+    patch('return i.insertBefore(p,f),w}', 'return toolkitBindDocumentTab(m,()=>w.record),i.insertBefore(p,f),w}')
     patch('if(a.nativeWindow){o.preventDefault();return}n=!0,r={x:o.clientX,y:o.clientY}',
           'if(a.nativeWindow)return;n=!0,r={x:o.clientX,y:o.clientY}')
     patch('let a=o.target.closest(".global-document-tab");if(r(),!a)return{};',
@@ -76,14 +79,14 @@ const tabStop=f??records[0]?.documentKey;''')
     patch('type:"kulinna.window",owner:nb,workspace:f,module:e[f].name',
           'type:"kulinna.window",owner:nb,workspace:f,windowWorkspace,borrowedOverview:toolkitBorrowedDocumentsOverview,module:e[f].name')
     patch('function c(d){if(d?.type==="kulinna.windows"&&Array.isArray(d.items)&&go)o7e=d.items.filter(h=>h.owner!==nb&&Object.hasOwn(t,h.workspace)).map(h=>({...h,nativeWindow:!0})),_F();',
-          'function c(d){if(toolkitHandleAppCloseMessage(d))return;if(d?.type==="kulinna.return-to-documents"&&go)toolkitReturnToDocuments();else if(d?.type==="kulinna.windows"&&Array.isArray(d.items)&&go){toolkitSetPeerWindowAreas(d.workspaces);o7e=d.items.filter(h=>h.owner!==nb&&Object.hasOwn(t,h.workspace)).map(h=>({...h,nativeWindow:!0}));_F();}')
+          'function c(d){if(toolkitHandleAppCloseMessage(d))return;if(d?.type==="kulinna.dismiss-overview"&&go)toolkitDismissWorkspaceOverview(d.workspace);else if(d?.type==="kulinna.return-to-documents"&&go)toolkitReturnToDocuments();else if(d?.type==="kulinna.windows"&&Array.isArray(d.items)&&go){toolkitSetPeerWindowAreas(d.workspaces);o7e=d.items.filter(h=>h.owner!==nb&&Object.hasOwn(t,h.workspace)).map(h=>({...h,nativeWindow:!0}));_F();}')
     patch('UF.set(h.owner,{windowName:h.windowName,documents:h.documents.map',
           'UF.set(h.owner,{windowName:h.windowName,workspace:h.workspace,documents:h.documents.map')
     patch('h.type==="kulinna.bye"?(UF.delete(h.owner),_F())',
           'h.type==="kulinna.bye"?(toolkitClearBrowserAppClosePeer(h.owner),UF.delete(h.owner),_F())')
     patch('Fm(d,t,r),toolkitFlashDocumentWindow()', 'Fm(d,t,r),toolkitFlashDocumentWindow(d.workspace)')
     patch('if(t.nativeWindow)return kE(t,"select");n(t.workspace,{focus:!1})',
-          'if(t.nativeWindow){kE(t,"select");if(toolkitBorrowedDocumentsOverview)toolkitReturnToDocuments();return}n(t.workspace,{focus:!1})')
+          'if(t.nativeWindow){kE(t,"select");toolkitDismissWorkspaceOverview();return}n(t.workspace,{focus:!1})')
 
     patch('background:c=!1,project:u}={}){let d={type:"kulinna.open"',
           'background:c=!1,project:u,view,split=false,placement,returnToDocuments=false}={}){let d={type:"kulinna.open"')

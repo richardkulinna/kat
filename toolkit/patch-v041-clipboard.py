@@ -14,8 +14,13 @@ def apply(header, bundle):
         bundle = bundle.replace(old, new, 1)
 
     module = (ROOT / "toolkit-v041-clipboard.js").read_text(encoding="utf-8")
-    patch('function x7e(t,e){t.setData(A7e,JSON.stringify(e)),', module + '\n' +
-          'function x7e(t,e,event,forced=false){t.setData(A7e,JSON.stringify(toolkitClipboardRichPayload(t,e,event,forced))),')
+    patch('function x7e(t,e){t.setData(A7e,JSON.stringify(e)),t.setData("text/plain",Twt(e)),e.html&&t.setData("text/html",e.html)}',
+          module + '\n' + '''function x7e(t,e,event,forced=false){
+    const {packet,text,html}=toolkitClipboardRichPayload(t,e,event,forced);
+    t.setData(A7e,JSON.stringify(packet));
+    t.setData("text/plain",text);
+    if(html)t.setData("text/html",html);
+}''')
     patch('function E7e(t){CE={time:Date.now(),packet:t}',
           'function E7e(t){CE={time:Date.now(),packet:toolkitClipboardStoredPacket(t)}')
     patch('x7e(t.clipboardData,YF),', 'x7e(t.clipboardData,YF,t,true),')
@@ -38,4 +43,21 @@ def apply(header, bundle):
           'selection:{anchor:s+m.length},userEvent:"input.paste",effects:c.map(g=>_5.of(g))}),e.focus()')
     patch('function paste(event) {\n    if (!active(event) || !event.clipboardData) return;',
           'function paste(event) {\n    if (!active(event) || !event.clipboardData || toolkitClipboardUsePlain(event)) return;')
+    patch('const copy = copyText && {label: "Kopieren", icon: "copy", action: async () => {\n        try { await navigator.clipboard.writeText(copyText); }',
+          '''const copySnapshot = toolkitClipboardTextSnapshot(area, presentSelection?.field ?? event.target);
+      const copy = copyText && {label: "Kopieren", icon: "copy", action: async () => {
+        try { await toolkitClipboardMenuCopy(copyText, copySnapshot); }''')
+    patch('const copy = bookmark.copy && {label: "Kopieren", icon: "copy", action: async () => {\n        try { await navigator.clipboard.writeText(bookmark.copy); }',
+          '''const copySnapshot = toolkitClipboardTextSnapshot(scope.area, bookmark.focus ?? event.target);
+      const copy = bookmark.copy && {label: "Kopieren", icon: "copy", action: async () => {
+        try { await toolkitClipboardMenuCopy(bookmark.copy, copySnapshot); }''')
+    patch('const copy = {label: "Kopieren", icon: "copy", action: async () => {\n    try { await navigator.clipboard.writeText(selection || target.token.word); }',
+          '''const copySnapshot = toolkitClipboardTextSnapshot(bre(), field ?? target.focus);
+  const copy = {label: "Kopieren", icon: "copy", action: async () => {
+    try { await toolkitClipboardMenuCopy(selection || target.token.word, copySnapshot); }''')
+    patch('const text = await navigator.clipboard.readText();\n      if (text && field === document.activeElement && target.valid()) document.execCommand("insertText", false, text);',
+          'await toolkitClipboardMenuPaste(field, () => target.valid());')
+    patch('items.push({label: "Kopieren", icon: "copy", action: () => navigator.clipboard.writeText(selected).catch(() => {})});',
+          '''const copySnapshot = toolkitClipboardTextSnapshot("writer", anchor);
+    items.push({label: "Kopieren", icon: "copy", action: () => toolkitClipboardMenuCopy(selected, copySnapshot).catch(() => {})});''')
     return header, bundle

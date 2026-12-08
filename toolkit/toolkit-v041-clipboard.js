@@ -9,6 +9,7 @@ const toolkitClipboardPacketIds = new WeakMap();
 let toolkitClipboardRecent;
 let toolkitClipboardChannel;
 let toolkitClipboardPlainKey;
+let toolkitClipboardReadPermission;
 
 function toolkitClipboardValidId(value) {
   return typeof value === "string" && /^[\da-f-]{36}$/iu.test(value);
@@ -68,17 +69,19 @@ function toolkitClipboardSameAnchor(first, second) {
 }
 
 function toolkitClipboardSelectedNotes(snapshot, comments) {
-  const {text, from, to, anchor} = snapshot;
+  const {text, from, to, anchor, scope} = snapshot;
   const notes = [];
   for (const comment of Array.isArray(comments) ? comments : []) {
     if (!toolkitClipboardSameAnchor(comment?.anchor, anchor) || typeof comment.anchor.quote !== "string" || typeof comment.text !== "string" ||
       !comment.text.trim() || comment.text.length > 6000) continue;
     const offset = toolkitCommentMatchText(text, comment.anchor);
-    const end = offset + comment.anchor.quote.length;
-    if (offset >= from && end <= to) {
-      notes.push({from: offset - from, to: end - from, text: comment.text, color: comment.color, resolved: !!comment.resolved});
-      if (notes.length === 100) break;
-    }
+    if (offset < 0) continue;
+    const start = Math.max(from, offset);
+    const end = Math.min(to, offset + comment.anchor.quote.length);
+    if (start >= end || !text.slice(start, end).trim()) continue;
+    notes.push({from: start - from, to: end - from, text: comment.text,
+      color: toolkitCommentColor(scope, comment.color), resolved: comment.resolved === true});
+    if (notes.length === 100) break;
   }
   return notes.length ? {text: text.slice(from, to), notes} : null;
 }
@@ -118,7 +121,7 @@ function toolkitClipboardRead(id) {
   if (local || !toolkitClipboardChannel) return local;
   return new Promise(resolve => {
     const request = crypto.randomUUID();
-    const timer = setTimeout(() => finish(null), 420);
+    const timer = setTimeout(() => finish(null), 1200);
     function finish(notes) {
       clearTimeout(timer);
       toolkitClipboardPending.delete(request);
@@ -178,12 +181,44 @@ function toolkitClipboardUntagPacket(packet) {
 function toolkitClipboardRichPayload(data, packet, event, forced = false) {
   const copy = toolkitClipboardUntagPacket(packet);
   toolkitClipboardPacketIds.delete(packet);
-  if (!event?.isTrusted) return copy;
-  const id = toolkitClipboardRecordCopy(toolkitClipboardTextSnapshot(packet.area, event.target, forced));
-  if (!id) return copy;
+  const snapshot = event?.isTrusted ? toolkitClipboardTextSnapshot(bre() ?? packet.area, event.target, forced) : null;
+  const id = snapshot ? toolkitClipboardRecordCopy(snapshot) : null;
+  const text = id ? snapshot.text.slice(snapshot.from, snapshot.to) : Twt(packet);
+  if (!id) return {packet: copy, text, html: packet.html};
   toolkitClipboardPacketIds.set(packet, id);
   data.setData(toolkitClipboardCopyMime, id);
-  return {...copy, [toolkitClipboardCopyKey]: id};
+  return {packet: {...copy, [toolkitClipboardCopyKey]: id}, text, html: toolkitClipboardHtml(packet.html, text, id)};
+}
+
+function toolkitClipboardHtml(html, text, id) {
+  const marker = `<span data-kulinna-copy-id="${id}"></span>`;
+  if (html) return marker + html;
+  const escaped = text.replace(/[<>&]/gu, char => ({"<": "&lt;", ">": "&gt;", "&": "&amp;"})[char]);
+  return marker + `<span style="white-space:pre-wrap">${escaped}</span>`;
+}
+
+function toolkitClipboardHtmlId(html) {
+  return /<span\b[^>]{0,256}\bdata-kulinna-copy-id\s*=\s*["']([\da-f-]{36})["']/iu.exec(html.slice(0, 4096))?.[1];
+}
+
+function toolkitClipboardEventId(data) {
+  const direct = data.getData(toolkitClipboardCopyMime);
+  return toolkitClipboardValidId(direct) ? direct : toolkitClipboardHtmlId(data.getData("text/html"));
+}
+
+async function toolkitClipboardMenuCopy(text, snapshot) {
+  const selection = snapshot?.text.slice(snapshot.from, snapshot.to);
+  const id = toolkitClipboardRecordCopy(text === selection ? snapshot : null);
+  if (id && typeof navigator.clipboard.write === "function" && typeof ClipboardItem === "function") {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({
+        "text/plain": new Blob([text], {type: "text/plain"}),
+        "text/html": new Blob([toolkitClipboardHtml(null, text, id)], {type: "text/html"}),
+      })]);
+      return;
+    } catch {}
+  }
+  await navigator.clipboard.writeText(text);
 }
 
 function toolkitClipboardStoredPacket(packet) {
@@ -216,9 +251,61 @@ function toolkitClipboardCopyNative(event) {
   const capture = toolkitClipboardTextSnapshot(area, event.target);
   const id = toolkitClipboardRecordCopy(capture);
   if (!id) return;
-  event.clipboardData.setData("text/plain", capture.text.slice(capture.from, capture.to));
+  const text = capture.text.slice(capture.from, capture.to);
+  event.clipboardData.setData("text/plain", text);
   event.clipboardData.setData(toolkitClipboardCopyMime, id);
+  event.clipboardData.setData("text/html", toolkitClipboardHtml(null, text, id));
   event.preventDefault();
+}
+
+function toolkitClipboardNormalizeText(text) {
+  return text.replace(/\r\n?/gu, "\n");
+}
+
+async function toolkitClipboardReadPlain(expected) {
+  const original = {text: expected};
+  try {
+    for (const item of await navigator.clipboard.read()) {
+      if (!item.types.includes("text/plain")) continue;
+      const file = await item.getType("text/plain");
+      if (file.size > toolkitClipboardTextLimit * 4) return original;
+      const text = toolkitClipboardNormalizeText(await file.text());
+      if (expected !== undefined && text !== expected) return original;
+      if (!item.types.includes("text/html")) return {text};
+      const html = await item.getType("text/html");
+      const id = toolkitClipboardHtmlId(await html.slice(0, 4096).text());
+      return {text, id};
+    }
+  } catch {}
+  return original;
+}
+
+function toolkitClipboardInsertPlain(area, target, text) {
+  if (!text) return;
+  if (area === "writer" && De?.editor?.view.dom.contains(target)) toolkitClipboardWriterPlain(De.editor.view, text);
+  else if (area === "text" && zn.contentDOM.contains(target)) {
+    zn.dispatch(zn.state.replaceSelection(text), {userEvent: "input.paste", scrollIntoView: true});
+  } else if (target instanceof HTMLTextAreaElement) document.execCommand("insertText", false, text);
+}
+
+async function toolkitClipboardInsertVerifiedPlain(area, target, snapshot, text, id) {
+  const clipped = id ? {text, id} : await toolkitClipboardReadPlain(text);
+  const current = toolkitClipboardTextSnapshot(area, target);
+  if (!current || current.scope.key !== snapshot.scope.key || current.text !== snapshot.text ||
+      current.from !== snapshot.from || current.to !== snapshot.to || !target.contains(document.activeElement) ||
+      !toolkitClipboardSameAnchor(current.anchor, snapshot.anchor)) return;
+  toolkitClipboardInsertPlain(area, target, clipped.text);
+  toolkitClipboardReportNotes(snapshot, clipped.id);
+}
+
+async function toolkitClipboardMenuPaste(field, valid) {
+  const area = bre();
+  const snapshot = toolkitClipboardTextSnapshot(area, field);
+  const item = snapshot && toolkitClipboardReadPermission?.state === "granted" ? await toolkitClipboardReadPlain() : null;
+  const text = item?.text ?? await navigator.clipboard.readText();
+  if (!text || field !== document.activeElement || !valid()) return;
+  document.execCommand("insertText", false, text);
+  toolkitClipboardReportNotes(snapshot, item?.id);
 }
 
 function toolkitClipboardHandlePaste(event) {
@@ -226,15 +313,21 @@ function toolkitClipboardHandlePaste(event) {
   const area = bre();
   if (!data || event.defaultPrevented) return;
   const plain = toolkitClipboardUsePlain(event);
-  const id = data.getData(toolkitClipboardCopyMime);
+  const id = toolkitClipboardEventId(data);
   const adapter = EE.get(area);
   if (!plain && data.types.includes(A7e) && adapter && (!T7e(event) || adapter.editable?.(event)) &&
       !document.querySelector("dialog:modal")) return;
   const target = toolkitClipboardPlainPastes.get(event) ?? event.target;
-  const snapshot = event.isTrusted && toolkitClipboardValidId(id) ? toolkitClipboardTextSnapshot(area, target) : null;
+  const text = plain ? toolkitClipboardNormalizeText(data.getData("text/plain")) : "";
+  const canRead = plain && text && text.length <= toolkitClipboardTextLimit &&
+    toolkitClipboardReadPermission?.state === "granted" && typeof navigator.clipboard?.read === "function";
+  const snapshot = event.isTrusted && (id || canRead) ? toolkitClipboardTextSnapshot(area, target) : null;
   const writer = plain && area === "writer" && De?.editor?.view;
-  if (writer?.editable && writer.dom.contains(target)) {
-    const text = data.getData("text/plain");
+  if (plain && snapshot && (id || canRead)) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    void toolkitClipboardInsertVerifiedPlain(area, target, snapshot, text, id).catch(() => ME("Der Text konnte nicht eingefügt werden."));
+  } else if (writer?.editable && writer.dom.contains(target)) {
     event.preventDefault();
     event.stopImmediatePropagation();
     if (text) toolkitClipboardWriterPlain(writer, text);
@@ -262,6 +355,7 @@ function toolkitClipboardInstall() {
     toolkitClipboardChannel = new BroadcastChannel("kulinna.clipboard-notes.v1" + toolkitDocumentUiScope());
     toolkitClipboardChannel.addEventListener("message", toolkitClipboardReceive);
   } catch {}
+  navigator.permissions?.query({name: "clipboard-read"}).then(permission => { toolkitClipboardReadPermission = permission; }).catch(() => {});
   window.addEventListener("keydown", toolkitClipboardPasteKey, true);
   window.addEventListener("copy", toolkitClipboardCopyNative, true);
   window.addEventListener("paste", toolkitClipboardHandlePaste, true);

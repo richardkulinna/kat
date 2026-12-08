@@ -15,7 +15,7 @@ else:
 if hashlib.sha256(original_bytes).hexdigest() != expected_hash:
     raise ValueError("The Toolkit 0.21.1 baseline does not match its published SHA-256.")
 original = original_bytes.decode("utf-8")
-version = "0.41.0"
+version = "0.42.0"
 start = original.index("<script>") + len("<script>")
 end = original.index("</script>", start)
 header = original[:start]
@@ -337,7 +337,7 @@ e("toolkit-preferences-tour").addEventListener("click",()=>requestSettingsClose(
   tour.dispatchEvent(new Event("kulinna:surface-tour"));
 }));'''+prefs[original_submit_end+1:]
 bundle = before + prefs + after
-patches = os.environ.get("KULINNA_BUILD_PATCHES", "editor overview examples home windows settings update actions view controls duplicate taskbar formats windows-web isolated native latex speech code update-card export receivables license invoice-fonts invoice-write invoice-xrechnung invoice-history reference-search formats-data document-versions history-ui comments present-comments text-pairs documents-workflow file-tracking data status-bar settings-search spelling interface clipboard").split()
+patches = os.environ.get("KULINNA_BUILD_PATCHES", "editor overview examples home windows settings update actions view controls duplicate taskbar formats windows-web isolated native latex speech code update-card export receivables license invoice-fonts invoice-write invoice-xrechnung invoice-history reference-search formats-data document-versions history-ui comments present-comments text-pairs documents-workflow file-tracking data status-bar settings-search spelling interface clipboard document-switcher").split()
 patch_generations = {
     "settings": "027", "update": "027", "actions": "027", "gallery": "027", "view": "027",
     "controls": "028", "duplicate": "028", "taskbar": "028",
@@ -345,7 +345,7 @@ patch_generations = {
     "code": "031", "native": "031", "update-card": "031", "export": "031", "receivables": "032", "license": "032",
     "invoice-fonts": "033", "invoice-write": "033", "invoice-xrechnung": "033", "invoice-history": "034", "reference-search": "035", "history-ui": "036", "document-versions": "036",
     "formats-data": "037", "comments": "037", "present-comments": "038", "text-pairs": "038", "documents-workflow": "037", "file-tracking": "037", "data": "038", "settings-search": "039", "status-bar": "039", "spelling": "039",
-    "interface": "040", "clipboard": "041",
+    "interface": "040", "clipboard": "041", "document-switcher": "042",
 }
 for module_name in patches:
     generation = patch_generations.get(module_name, "026")

@@ -26,7 +26,8 @@ def apply(header, bundle):
       </fieldset>''')
     styles = (ROOT / 'toolkit-v038-text-pairs.css').read_text(encoding='utf-8')
     header = replace(header, '</head>', '<style>\n' + styles + '\n</style>\n</head>')
-    helpers = (ROOT / 'toolkit-v038-text-pairs.js').read_text(encoding='utf-8')
+    helpers = "\n".join((ROOT / path).read_text(encoding="utf-8") for path in
+                        ("toolkit-v042-quote-language.js", "toolkit-v038-text-pairs.js"))
     start = 'const toolkitCodePairs = new Map('
     end = 'function toolkitCodeConvenience(stored)'
     if bundle.count(start) != 1 or bundle.count(end) != 1:
@@ -41,4 +42,8 @@ def apply(header, bundle):
                      'function hot(){return[toolkitWriterTextPairs(),_it.configure')
     bundle = replace(bundle, 'r.length===1&&(n.preventDefault(),KZ(r))',
                      'r.length===1&&(n.preventDefault(),toolkitDataSeedTextPair(e,r,KZ))')
+    bundle = replace(bundle, 'async toolkitSpeechPageText(number, bookmark) {',
+                     'async toolkitSpeechPageText(number, bookmark, cleanup = true) {')
+    bundle = replace(bundle, '      } finally { page.cleanup(); }\n    }\n    async pageInfo',
+                     '      } finally { if (cleanup) page.cleanup(); }\n    }\n    async pageInfo')
     return header, bundle

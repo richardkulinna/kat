@@ -61,12 +61,22 @@ html[data-theme="dark"] { --comment-wash: 37%; }
   border: 1px solid color-mix(in srgb, var(--comment-marker) 65%, #0f1728);
   border-radius: 50%;
   box-shadow: 0 1px 5px #0f17283b;
-  pointer-events: auto;
+  opacity: 0;
+  pointer-events: none;
   cursor: pointer;
 }
-.toolkit-comment-inline .toolkit-comment-bubble[data-resolved="true"] { opacity: .58; }
+.toolkit-comment-inline .toolkit-comment-bubble:is([aria-expanded="true"], :focus-visible),
+.toolkit-comment-touch .toolkit-comment-bubble {
+  opacity: 1;
+  pointer-events: auto;
+}
+.toolkit-comment-inline .toolkit-comment-bubble[data-resolved="true"][aria-expanded="true"] { opacity: .58; }
+.toolkit-comment-inline .toolkit-comment-bubble[data-detached="true"] { opacity: .75; pointer-events: auto; }
 .toolkit-comment-inline .toolkit-comment-bubble[data-detached="true"] { border-style: dashed; }
-.toolkit-comment-inline .toolkit-comment-bubble:is(:hover, :focus-visible) { opacity: 1; }
+.toolkit-comment-inline .toolkit-comment-bubble:is(:hover, :focus-visible) { opacity: 1; pointer-events: auto; }
+@media (hover: none) {
+  .toolkit-comment-inline .toolkit-comment-bubble { opacity: .82; pointer-events: auto; }
+}
 .toolkit-comment-inline .toolkit-comment-bubble svg { inline-size: 14px; block-size: 14px; }
 .toolkit-comment-inline button:focus-visible {
   outline: 2px solid var(--studio-ink);
@@ -163,6 +173,7 @@ html[data-theme="dark"] { --comment-wash: 37%; }
 .toolkit-comment-color-menu button {
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   gap: 6px;
   white-space: nowrap;
   text-align: left;

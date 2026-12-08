@@ -13,7 +13,11 @@ const toolkitTextPairExtended = [...toolkitTextPairBase,
   {key: "angle", open: "<", close: ">", title: "Spitze Klammern"},
 ];
 const toolkitTextPairGerman = toolkitTextPairBase.find(pair => pair.key === "german");
-const toolkitTextPairSmart = {key: "smartDouble", title: "Doppelte Anführungszeichen typografisch setzen", sample: '" → „ “'};
+const toolkitTextPairSmart = {key: "smartDouble"};
+const toolkitTextPairAuto = {key: "autoDouble"};
+const toolkitTextPairQuoteStyles = [
+  ["straight", 'Gerade ("…")'], ["german", "Deutsch („…“)"], ["auto", "Automatisch nach Dokumentsprache"],
+];
 const toolkitTextPairAppNames = {
   home: "Documents", writer: "Write", slides: "Present", data: "Data", design: "Design", motion: "Motion",
   pdf: "PDF", references: "References", text: "Code", invoice: "Rechnungen",
@@ -41,7 +45,7 @@ function toolkitTextPairList(area) {
 }
 
 function toolkitTextPairOptions(area) {
-  return [...toolkitTextPairList(area), toolkitTextPairSmart];
+  return [...toolkitTextPairList(area), toolkitTextPairSmart, toolkitTextPairAuto];
 }
 
 function toolkitTextPairSettings(area) {
@@ -54,13 +58,14 @@ function toolkitTextPairSettings(area) {
   return toolkitTextPairCache.get(area);
 }
 
-function toolkitTextPairAction(area, char, before, selected, next, marker, convertQuotes = true) {
+function toolkitTextPairAction(area, char, before, selected, next, marker, convertQuotes = true, language = () => "de-DE") {
   if ((before.match(/\\+$/u)?.[0].length ?? 0) % 2) return null;
   const enabled = toolkitTextPairSettings(area);
-  const smart = convertQuotes && char === '"' && enabled.has(toolkitTextPairSmart.key);
+  const automatic = enabled.has(toolkitTextPairAuto.key);
+  const smart = convertQuotes && char === '"' && (automatic || enabled.has(toolkitTextPairSmart.key));
   if (!selected && marker && next === marker.close && enabled.has(marker.key) &&
       (char === marker.close || smart && marker.close === toolkitTextPairGerman.close)) return {skip: true};
-  if (smart) {
+  if (smart && (!automatic || language() === "de-DE")) {
     const {open, close} = toolkitTextPairGerman;
     const line = before.slice(before.lastIndexOf("\n") + 1);
     const insideQuote = line.lastIndexOf(open) > line.lastIndexOf(close);
@@ -80,7 +85,7 @@ function toolkitTextPairAction(area, char, before, selected, next, marker, conve
 
 function toolkitTextPairCanHandle(area, char) {
   const enabled = toolkitTextPairSettings(area);
-  return char === '"' && enabled.has(toolkitTextPairSmart.key) ||
+  return char === '"' && (enabled.has(toolkitTextPairSmart.key) || enabled.has(toolkitTextPairAuto.key)) ||
     enabled.size && toolkitTextPairList(area).some(pair => enabled.has(pair.key) && (pair.open === char || pair.close === char));
 }
 
@@ -115,7 +120,9 @@ const toolkitCodeAutoPairInput = Dt.inputHandler.of((view, from, to, char) => {
     const selected = state.sliceDoc(range.from, range.to);
     const next = state.sliceDoc(range.to, range.to + 1);
     const before = state.sliceDoc(Math.max(0, range.from - 64), range.from);
-    const action = toolkitTextPairAction("text", char, before, selected, next, markers.get(range.from));
+    const prose = char !== '"' || toolkitQuoteCodeProse(state, range.from, range.to);
+    const action = toolkitTextPairAction("text", char, before, selected, next, markers.get(range.from), prose,
+      () => toolkitQuoteDocumentLanguage("text", state));
     if (action) paired = true;
     if (action?.skip) return {range: Ze.cursor(range.from + 1)};
     if (action?.pair) return {
@@ -169,7 +176,10 @@ function toolkitWriterTextPairs() {
     const before = selection.$from.parent.textBetween(Math.max(0, selection.$from.parentOffset - 64), selection.$from.parentOffset, "\n", "\ufffc");
     const selected = from === to ? "" : doc.textBetween(from, to, "\n", "\ufffc");
     const next = selection.$to.nodeAfter?.isText ? selection.$to.nodeAfter.text[0] : "";
-    const action = toolkitTextPairAction("writer", char, before, selected, next, key.getState(state).get(from));
+    const hasCode = anchor => anchor.parent.type.spec.code || anchor.marks().some(mark => mark.type.spec.code);
+    const prose = char !== '"' || !hasCode(selection.$from) && !hasCode(selection.$to);
+    const action = toolkitTextPairAction("writer", char, before, selected, next, key.getState(state).get(from), prose,
+      () => toolkitQuoteDocumentLanguage("writer", state));
     if (!action) return false;
     const transaction = state.tr;
     const Selection = selection.constructor;
@@ -312,7 +322,9 @@ function toolkitTextPairNativeInput(event) {
   const selected = value.slice(from, to);
   const before = value.slice(Math.max(0, from - 64), from);
   const formula = area === "data" && field.matches("#data-editor,#data-expression") && /^\s*=/u.test(value);
-  const action = toolkitTextPairAction(area, event.data, before, selected, value[to], marker, !formula);
+  const prose = !formula && !field.matches("#writer-tex-source,#file-name,#text-document-title");
+  const action = toolkitTextPairAction(area, event.data, before, selected, value[to], marker, prose,
+    () => toolkitQuoteDocumentLanguage(area));
   if (!action) return;
   if (action.skip) {
     event.preventDefault();
@@ -330,7 +342,7 @@ function toolkitTextPairNativeInput(event) {
 }
 
 function toolkitDataSeedTextPair(field, char, openEditor) {
-  const action = toolkitTextPairAction("data", char, "", "", "", null);
+  const action = toolkitTextPairAction("data", char, "", "", "", null, true, () => toolkitQuoteDocumentLanguage("data"));
   if (!action) return openEditor(char);
   const {pair, insert} = action;
   openEditor("");
@@ -350,6 +362,15 @@ function toolkitTextPairTargets(scope, key) {
   return areas.filter(area => toolkitTextPairOptions(area).some(option => option.key === key));
 }
 
+function toolkitTextPairSave(area, settings) {
+  try { localStorage.setItem(toolkitTextPairStorage + area, JSON.stringify([...settings])); } catch {}
+}
+
+function toolkitTextPairQuoteStyle(area) {
+  const current = toolkitTextPairSettings(area);
+  return current.has(toolkitTextPairAuto.key) ? "auto" : current.has(toolkitTextPairSmart.key) ? "german" : "straight";
+}
+
 function toolkitTextPairRefreshControls(root = document) {
   for (const toggle of root.querySelectorAll("[data-toolkit-text-pair-scope]")) {
     const areas = toolkitTextPairTargets(toggle.dataset.toolkitTextPairScope, toggle.name);
@@ -357,11 +378,15 @@ function toolkitTextPairRefreshControls(root = document) {
     toggle.checked = count === areas.length;
     toggle.indeterminate = count > 0 && !toggle.checked;
   }
+  for (const select of root.querySelectorAll("[data-toolkit-quote-style]")) {
+    const modes = new Set(toolkitTextPairTargets(select.dataset.toolkitQuoteStyle, toolkitTextPairAuto.key).map(toolkitTextPairQuoteStyle));
+    select.value = modes.size === 1 ? modes.values().next().value : "mixed";
+  }
 }
 
 function toolkitTextPairMount(scope, container) {
   const grid = Po("div", "", "toolkit-text-pair-controls");
-  for (const pair of toolkitTextPairOptions(scope)) {
+  for (const pair of toolkitTextPairList(scope)) {
     const label = Po("label", "", "toolkit-code-editor-help");
     const toggle = Po("input");
     toggle.type = "checkbox";
@@ -372,7 +397,7 @@ function toolkitTextPairMount(scope, container) {
         const current = toolkitTextPairSettings(area);
         if (toggle.checked) current.add(pair.key);
         else current.delete(pair.key);
-        try { localStorage.setItem(toolkitTextPairStorage + area, JSON.stringify([...current])); } catch {}
+        toolkitTextPairSave(area, current);
       }
       toolkitTextPairRefreshControls();
     });
@@ -381,8 +406,29 @@ function toolkitTextPairMount(scope, container) {
     label.append(toggle, example, Po("span", pair.title));
     grid.append(label);
   }
-  container.replaceChildren(grid);
-  toolkitTextPairRefreshControls(grid);
+  const label = Po("label", "", "toolkit-quote-style");
+  const select = Po("select");
+  select.dataset.toolkitQuoteStyle = scope;
+  for (const [value, title] of toolkitTextPairQuoteStyles) select.append(new Option(title, value));
+  const mixed = new Option("Gemischt", "mixed");
+  mixed.disabled = true;
+  mixed.hidden = true;
+  select.append(mixed);
+  select.addEventListener("change", () => {
+    for (const area of toolkitTextPairTargets(scope, toolkitTextPairAuto.key)) {
+      const current = toolkitTextPairSettings(area);
+      current.delete(toolkitTextPairSmart.key);
+      current.delete(toolkitTextPairAuto.key);
+      if (select.value === "german") current.add(toolkitTextPairSmart.key);
+      if (select.value === "auto") current.add(toolkitTextPairAuto.key);
+      toolkitTextPairSave(area, current);
+    }
+    toolkitQuoteSchedulePdfEvidence();
+    toolkitTextPairRefreshControls();
+  });
+  label.append(Po("span", "Doppelte Anführungszeichen"), select);
+  container.replaceChildren(label, grid);
+  toolkitTextPairRefreshControls(container);
 }
 
 function toolkitTextPairMountSettings() {
@@ -406,6 +452,9 @@ queueMicrotask(() => {
     });
   }
   toolkitTextPairMountSettings();
+  for (const name of ["kulinna:documents", "kulinna:workspace-changed"]) document.addEventListener(name, () => {
+    if (document.body.dataset.activeWorkspace === "pdf") toolkitQuoteSchedulePdfEvidence();
+  });
   document.addEventListener("beforeinput", toolkitTextPairNativeInput);
   document.addEventListener("focusout", event => toolkitTextPairNativeMarkers.delete(event.target));
   document.addEventListener("compositionstart", event => toolkitTextPairComposing.add(event.target), true);
@@ -414,6 +463,7 @@ queueMicrotask(() => {
     if (event.key?.startsWith(toolkitTextPairStorage)) toolkitTextPairCache.delete(event.key.slice(toolkitTextPairStorage.length));
     else if (event.key === null) toolkitTextPairCache.clear();
     else return;
+    if (document.body.dataset.activeWorkspace === "pdf") toolkitQuoteSchedulePdfEvidence();
     toolkitTextPairRefreshControls();
   });
 });

@@ -4,7 +4,6 @@ function installToolkitEditorControls(apps, goTo, current, ready) {
   const ribbonSelector = ".app-ribbon-tabs, .writer-sections, .slides-ribbon-tabs";
   let historyPending = false;
   let resizeTimer;
-  let measuredTabs;
 
   function active() {
     if (document.body.dataset.overview || !va("toolkit-preferences").hidden) return;
@@ -68,9 +67,9 @@ function installToolkitEditorControls(apps, goTo, current, ready) {
 
   function unlock() {
     clearTimeout(resizeTimer);
+    if (!tabs.hasAttribute("data-toolkit-fixed-widths")) return;
     tabs.removeAttribute("data-toolkit-fixed-widths");
-    for (const tab of tabs.children) tab.style.removeProperty("--toolkit-locked-tab");
-    measuredTabs = null;
+    toolkitRefreshDocumentTabSizing(tabs);
   }
 
   function scheduleUnlock(event) {
@@ -83,9 +82,8 @@ function installToolkitEditorControls(apps, goTo, current, ready) {
   tabs.addEventListener("pointerenter", () => clearTimeout(resizeTimer));
   tabs.addEventListener("pointerleave", scheduleUnlock);
   tabs.addEventListener("pointerdown", event => {
-    if (event.button !== 0 || !event.target.closest(".global-document-close") || measuredTabs) return;
-    measuredTabs = [...tabs.children].map(tab => [tab, tab.getBoundingClientRect().width / toolkitInterfaceScale()]);
-    for (const [tab, width] of measuredTabs) tab.style.setProperty("--toolkit-locked-tab", width + "px");
+    if (event.button !== 0 || !event.target.closest(".global-document-close") ||
+      tabs.hasAttribute("data-toolkit-fixed-widths")) return;
     tabs.setAttribute("data-toolkit-fixed-widths", "");
   }, {capture: true});
   window.addEventListener("blur", scheduleUnlock);

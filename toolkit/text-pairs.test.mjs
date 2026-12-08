@@ -3,10 +3,12 @@ import {readFile} from "node:fs/promises";
 import {test} from "node:test";
 import vm from "node:vm";
 
-const source = await readFile(new URL("./toolkit-v038-text-pairs.js", import.meta.url), "utf8");
+const source = (await Promise.all(["toolkit-v042-quote-language.js", "toolkit-v038-text-pairs.js"]
+  .map(name => readFile(new URL("./" + name, import.meta.url), "utf8")))).join("\n");
 
 function fixture(stored = {}, legacy = false) {
-  return vm.runInNewContext(source + "\n;({action: toolkitTextPairAction, settings: toolkitTextPairSettings, targets: toolkitTextPairTargets});", {
+  return vm.runInNewContext(`${source}\n;({action: toolkitTextPairAction, settings: toolkitTextPairSettings, targets: toolkitTextPairTargets, quoteStyle: toolkitTextPairQuoteStyle,
+      detect: toolkitQuoteLanguage, samples: toolkitQuoteSamples, markdown: toolkitQuoteMarkdownText});`, {
     localStorage: {getItem: key => JSON.stringify(stored[key.split(".").at(-1)] ?? null)},
     jf: {closeBrackets: legacy},
     or: {define: () => {}},
@@ -73,4 +75,35 @@ test("All-app changes target each app that offers the selected option", () => {
   assert.deepEqual([...targets("all", "angle")], ["writer", "text"]);
   assert.deepEqual([...targets("text", "smartDouble")], ["text"]);
   assert.deepEqual([...targets("slides", "angle")], []);
+});
+
+
+test("Automatic quotes use the document language, while explicit settings remain independent", () => {
+  const {action, quoteStyle} = fixture({writer: ["autoDouble", "double"], slides: ["smartDouble"], text: ["autoDouble"]});
+  assert.equal(quoteStyle("writer"), "auto");
+  assert.equal(quoteStyle("slides"), "german");
+  assert.equal(quoteStyle("references"), "straight");
+  const german = action("writer", '"', "She then said: ", "", "", null, true, () => "de-DE")?.pair;
+  assert.equal(german?.open + german?.close, "„“");
+  const english = action("writer", '"', "Dann sagt sie: ", "", "", null, true, () => "en-US")?.pair;
+  assert.equal(english?.open + english?.close, '""');
+  assert.equal(action("slides", '"', "The project states: ", "", "", null, true, () => "en-US")?.insert, "„");
+  assert.equal(action("text", '"', "const label = ", "", "", null, false, () => "de-DE"), null);
+  assert.equal(action("writer", '"', "„Beleg", "", "“", german, true, () => "en-US")?.skip, true);
+});
+
+test("Document language is aggregate, Markdown code is excluded and long samples span the document", () => {
+  const {detect, samples, markdown} = fixture();
+  const english = "The team works with the customer and they all have their own documents. This is how we make a decision.";
+  const german = "Die Kundin liest die Unterlagen und die Kollegen werden ihre Texte heute noch ergänzen. Das hat sie mit uns besprochen.";
+  assert.equal(detect([german.repeat(6), english]), "de-DE");
+  assert.equal(detect([german, english.repeat(6)], "de-DE"), "en-US");
+  assert.equal(detect(["XYZ 123"], "en-US"), "en-US");
+  assert.equal(detect([markdown(german + "\n\n```text\n" + english.repeat(20) + "\n```\n" + german)]), "de-DE");
+  const large = german.repeat(5) + [english, english.toUpperCase()].join("\n").repeat(300);
+  const excerpts = samples(large.length, (from, to) => large.slice(from, to));
+  assert.equal(excerpts.length, 11);
+  assert.equal(excerpts[0], large.slice(0, 2000));
+  assert.equal(excerpts.at(-1), large.slice(-2000));
+  assert.equal(detect(excerpts), "en-US");
 });

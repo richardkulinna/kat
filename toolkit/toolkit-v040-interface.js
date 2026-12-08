@@ -7,8 +7,26 @@ function toolkitDiscreteSetting(input) {
   const initial = choices.indexOf(stored.defaultValue);
   const legacy = control.querySelector("[data-setting-legacy]");
   const enable = control.querySelector("[data-setting-enable]");
+  const rail = control.querySelector(".toolkit-setting-slider-rail");
+  const track = rail.parentElement;
+  const thumb = rail.querySelector(".toolkit-setting-slider-thumb");
+  const last = choices.length - 1;
+  let drag;
+
+  function paint(progress) {
+    control.style.setProperty("--toolkit-slider-progress", `${progress * 100}%`);
+  }
+
+  function releaseDrag() {
+    if (!drag) return;
+    const pointer = drag.pointer;
+    drag = undefined;
+    control.removeAttribute("data-setting-dragging");
+    if (track.hasPointerCapture(pointer)) track.releasePointerCapture(pointer);
+  }
 
   function set(value) {
+    releaseDrag();
     const index = choices.indexOf(String(value));
     const previousOff = legacy && Number(value) === 0;
     const position = index >= 0 ? index : initial;
@@ -18,7 +36,7 @@ function toolkitDiscreteSetting(input) {
     input.setAttribute("aria-valuetext", previousOff ? `Bisher ausgeschaltet. Startwert ${label}` : label);
     output.textContent = previousOff ? "Bisher ausgeschaltet" : label;
     control.toggleAttribute("data-setting-unselected", Boolean(previousOff));
-    control.style.setProperty("--toolkit-slider-progress", (position / (nodes.length - 1) * 100) + "%");
+    paint(position / last);
     nodes.forEach((tick, tickIndex) => tick.toggleAttribute("data-selected", !previousOff && tickIndex === position));
     if (!legacy) return;
     legacy.hidden = !previousOff;
@@ -27,10 +45,57 @@ function toolkitDiscreteSetting(input) {
     else input.removeAttribute("aria-describedby");
   }
 
-  const choose = () => set(choices[input.valueAsNumber]);
-  input.addEventListener("input", choose);
-  input.addEventListener("click", () => { if (stored.value === "0") choose(); });
+  function available() {
+    return !input.disabled && !input.closest("[hidden], [inert]") && !input.form?.querySelector('[type="submit"]:disabled');
+  }
+
+  function followPointer(event) {
+    const position = (event.clientX - drag.left) / drag.width;
+    const progress = Math.max(0, Math.min(1, drag.rtl ? 1 - position : position));
+    const stop = Math.round(progress * last);
+    paint(progress);
+    output.textContent = nodes[stop].dataset.settingText;
+    return stop;
+  }
+
+  // The range supplies keyboard and accessibility behavior. Its surface owns pointer gestures.
+  track.addEventListener("pointerdown", event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    event.preventDefault();
+    if (drag || !available()) return;
+    const {left, width} = rail.getBoundingClientRect();
+    if (!width) return;
+    drag = {pointer: event.pointerId, left, width, rtl: getComputedStyle(rail).direction === "rtl"};
+    track.setPointerCapture(event.pointerId);
+    input.focus({preventScroll: true});
+    control.setAttribute("data-setting-dragging", "");
+    followPointer(event);
+  });
+  track.addEventListener("pointermove", event => {
+    if (drag?.pointer === event.pointerId) followPointer(event);
+  });
+  track.addEventListener("pointerup", event => {
+    if (drag?.pointer !== event.pointerId) return;
+    const stop = followPointer(event);
+    // Resolve the released position before restoring the animated stop.
+    thumb.getBoundingClientRect();
+    const previous = stored.value;
+    set(available() ? choices[stop] : previous);
+    if (stored.value === previous) return;
+    input.dispatchEvent(new Event("input", {bubbles: true}));
+    input.dispatchEvent(new Event("change", {bubbles: true}));
+  });
+  function cancelPointer(event) {
+    if (drag?.pointer === event.pointerId) set(stored.value);
+  }
+  track.addEventListener("pointercancel", cancelPointer);
+  track.addEventListener("lostpointercapture", cancelPointer);
+  input.addEventListener("input", () => {
+    const choice = choices[input.valueAsNumber];
+    if (choice !== stored.value || drag) set(available() ? choice : stored.value);
+  });
   enable?.addEventListener("click", () => {
+    if (!available()) return;
     set(choices[initial]);
     input.focus();
   });

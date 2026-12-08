@@ -20,6 +20,7 @@
 - Ordne Optionen nach Aufgabe. Zeige den aktuellen Wert an der Stelle, an der er sich ändern lässt. Beschreibe Folgen kurz und dort, wo sie für die Entscheidung wichtig sind.
 - Verwende Schalter für dauerhafte Ein-/Aus-Zustände, segmentierte Auswahl oder Radiogruppen für wenige Alternativen und Schieberegler für geordnete Werte. Nutze Auswahlmarken für mehrere unabhängig auswählbare Einträge. Listen und Suchfelder eignen sich für umfangreiche Kataloge.
 - Zeige bei einem Regler Wert, Einheit und die wesentlichen Haltepunkte. Bei diskreten Abstufungen beschrifte die tatsächlichen Werte und unterstütze Pfeiltasten sowie die Endpunkte. Trenne den Ein-/Aus-Zustand von der Skala.
+- Lass den Griff beim Ziehen stetig folgen und zeige die nächste gültige Stufe als Vorschau. Übernimm sie beim Loslassen mit einem kurzen Einrasten. Bei abgebrochener Geste bleibt der vorherige Wert gewählt. Biete auch einen einzelnen Klick oder Tipp auf die Leiste an.
 - Prüfe verständliche Beschriftungen, sichtbaren Fokus und die Bedienung mit Tastatur, Maus und Touch. Kurze weiche Übergänge erklären einen Zustandswechsel. Reduzierte Bewegung erhält den vollständigen Bedienweg. [UI & UX](https://app.notion.com/p/4252804dbc69811ba4ccecfd07dbdc20)
 
 Der vollständige Designstandard und das Formatmodul werden in Notion gepflegt. [Kulinna-Designstandard](https://app.notion.com/p/3f42804dbc6981c4a8bee4d156b71a46) · [Apps und Web](https://app.notion.com/p/41f2804dbc6981458064c9d32684a228)

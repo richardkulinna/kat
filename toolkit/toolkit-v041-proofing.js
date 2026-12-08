@@ -176,7 +176,7 @@ function toolkitInstallProofing() {
 
 function toolkitSpellReviewField(area) {
   const recent = toolkitSpellRecentField;
-  if (recent?.area !== area || recent.scope !== toolkitSpellScope(area) || !toolkitSpellPanels.get(area)?.visible()) return null;
+  if (!recent || recent.area !== area || recent.scope !== toolkitSpellScope(area) || !toolkitSpellPanels.get(area)?.visible()) return null;
   return toolkitSpellField(recent.field);
 }
 

@@ -27,8 +27,15 @@ function installToolkitGlobalKeys() {
   document.addEventListener("keyup", event => heldDuplicate.delete(event.code), {capture: true});
   window.addEventListener("blur", () => heldDuplicate.clear());
   document.addEventListener("keydown", event => {
-    if (event.defaultPrevented || event.isComposing || (!event.ctrlKey && !event.metaKey) || event.altKey || event.shiftKey) return;
+    if (event.defaultPrevented || event.isComposing || event.altKey) return;
     const key = event.key.toLowerCase();
+    if (event.ctrlKey && event.shiftKey && !event.metaKey && key === "q") {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (!event.repeat && !toolkitIsolationArea()) void toolkitCloseWorkspace(toolkitSuiteClose);
+      return;
+    }
+    if ((!event.ctrlKey && !event.metaKey) || event.shiftKey) return;
     const action = key === "t" ? commands : key === "," || event.code === "Comma" ? settings : null;
     if (action) {
       event.preventDefault();

@@ -96,11 +96,20 @@ function toolkitCommentColorPicker(scope, initial, change) {
   return component;
 }
 
-function toolkitCommentChange(scope, id, patch) {
-  return toolkitCommentUpdate(scope, comments => comments.flatMap(comment => {
-    if (comment.id !== id) return [comment];
-    return patch ? [{...comment, ...patch, modified: Date.now()}] : [];
-  }));
+function toolkitCommentChange(scope, comment, patch, {creating = false, focus} = {}) {
+  if (!creating && patch && toolkitCommentSameContents(comment, {...comment, ...patch})) return Promise.resolve();
+  const action = {scope, commentId: comment.id, anchor: patch?.anchor ?? comment.anchor, focus};
+  const write = toolkitCommentUpdate(scope, comments => {
+    const index = comments.findIndex(item => item.id === comment.id);
+    if (creating ? index >= 0 : index < 0) return comments;
+    action.index = creating ? comments.length : index;
+    action.before = creating ? null : comments[index];
+    action.after = patch ? {...action.before, ...patch, id: comment.id, modified: Date.now()} : null;
+    return toolkitCommentApplySnapshot(comments, action.index, action.commentId, action.after);
+  });
+  action.committed = write.then(() => action.before !== undefined, () => false);
+  toolkitCommentRecordHistory(action);
+  return write;
 }
 
 function toolkitCommentBoxIntersection(a, b) {
@@ -533,26 +542,37 @@ function toolkitInstallInlineComments() {
     const actions = Po("div", "", "toolkit-comment-actions");
     const remember = () => toolkitCommentDrafts.set(draftKey, {text: field.value, color: session.color,
       anchor: session.anchor, resolved: session.resolved});
-    let saving = false;
-    async function save() {
-      const text = field.value.trim();
-      if (!text || saving) return;
-      saving = true;
+    async function save({focus = false} = {}) {
+      if (editor !== session || session.deleting) return;
+      if (session.saving) {
+        if (!focus) session.returnFocus = false;
+        return;
+      }
+      const text = field.value.trim() || (creating ? "" : entry.comment.text);
+      if (!text) {
+        closeEditor({focus, discard: true});
+        return;
+      }
+      session.saving = true;
+      session.returnFocus = focus;
       status.textContent = "";
       try {
         const next = {text, color: session.color, anchor: session.anchor, resolved: session.resolved};
         if (creating) {
           const time = Date.now();
-          await toolkitCommentUpdate(entry.scope, comments => [...comments,
-            {...next, id: $e(), created: time, modified: time}]);
-        } else await toolkitCommentChange(entry.scope, entry.comment.id, {...next, fromClipboard:false});
+          await toolkitCommentChange(entry.scope, {...entry.comment, id:$e()}, {...next, created:time},
+            {creating:true, focus:trigger});
+        } else await toolkitCommentChange(entry.scope, entry.comment, {...next, fromClipboard:false}, {focus:trigger});
         toolkitCommentDrafts.delete(draftKey);
-        if (editor === session) closeEditor({focus: true});
+        if (editor === session) closeEditor({focus:session.returnFocus});
       } catch {
-        status.textContent = "Kommentar konnte nicht gespeichert werden.";
-        saving = false;
+        if (editor === session) {
+          status.textContent = "Kommentar konnte nicht gespeichert werden.";
+          session.saving = false;
+        } else document.dispatchEvent(new CustomEvent("kulinna:status", {detail:"Kommentar konnte nicht gespeichert werden."}));
       }
     }
+    session.save = save;
     const cancel = toolkitCommentButton("Bearbeitung abbrechen", "x", () => closeEditor({focus:true, discard:true}));
     const palette = toolkitCommentColorPicker(entry.scope, session.color, value => {
       session.color = value;
@@ -567,9 +587,11 @@ function toolkitInstallInlineComments() {
           remove.focus({preventScroll:true});
         });
         const yes = toolkitCommentButton("Löschen bestätigen", "trash-2", async () => {
+          if (editor !== session || session.saving || session.deleting) return;
+          session.deleting = true;
           yes.disabled = true;
           try {
-            await toolkitCommentChange(entry.scope, entry.comment.id, null);
+            await toolkitCommentChange(entry.scope, entry.comment, null, {focus:trigger});
             if (editor === session) {
               const old = buttons.get(entry.id);
               const fallback = old?.nextElementSibling ?? old?.previousElementSibling ??
@@ -579,6 +601,7 @@ function toolkitInstallInlineComments() {
             }
           } catch {
             status.textContent = "Kommentar konnte nicht gelöscht werden.";
+            session.deleting = false;
             yes.disabled = false;
           }
         }, {primary:true});
@@ -604,7 +627,7 @@ function toolkitInstallInlineComments() {
       if (event.key === "Enter" && !event.shiftKey && !event.isComposing && event.keyCode !== 229 && !event.defaultPrevented) {
         event.preventDefault();
         event.stopPropagation();
-        void save();
+        void save({focus:true});
       }
     });
     card.replaceChildren(caption, field, actions, status);
@@ -718,7 +741,7 @@ function toolkitInstallInlineComments() {
           event.stopPropagation();
           const box = button.getBoundingClientRect();
           const selection = toolkitCommentSelection;
-          const edit = changes => toolkitCommentChange(selected.scope, selected.comment.id, {...changes, fromClipboard:false});
+          const edit = changes => toolkitCommentChange(selected.scope, selected.comment, {...changes, fromClipboard:false}, {focus:button});
           sd({x:event.clientX || box.left, y:event.clientY || box.bottom, anchor:button, restoreFocus:button, items:[
             {label:"Kommentar bearbeiten", icon:"pencil", action:() => startEdit(selected, button)},
             {label:selected.comment.resolved ? "Wieder öffnen" : "Als erledigt markieren", icon:"archive",
@@ -786,15 +809,23 @@ function toolkitInstallInlineComments() {
   }
 
   document.addEventListener("pointermove", event => {
+    if (event.pointerType === "mouse" && portal.classList.contains("toolkit-comment-touch")) portal.classList.remove("toolkit-comment-touch");
     pointer = {clientX:event.clientX, clientY:event.clientY, target:event.target, pointerType:event.pointerType};
     showHovered(pointer);
   }, {passive:true});
   previews.addEventListener("pointerenter", stopHiding);
   previews.addEventListener("pointerleave", startHide);
   document.addEventListener("pointerdown", event => {
+    if (event.pointerType === "touch") portal.classList.add("toolkit-comment-touch");
+    else if (event.pointerType === "mouse") portal.classList.remove("toolkit-comment-touch");
+    if (editor && !card.contains(event.target)) void editor.save();
     if (reading?.pinned && !portal.contains(event.target)) closeReader();
   }, true);
   document.addEventListener("focusout", event => {
+    if (editor && card.contains(event.target) && !card.contains(event.relatedTarget)) {
+      const session = editor;
+      queueMicrotask(() => { if (editor === session && !card.contains(document.activeElement)) void session.save(); });
+    }
     if (reading && portal.contains(event.target) && !portal.contains(event.relatedTarget) && !reading.pinned) startHide();
   });
   document.addEventListener("keydown", event => {
@@ -804,7 +835,7 @@ function toolkitInstallInlineComments() {
       event.stopImmediatePropagation();
     }
     pointer = null;
-    if (editor) closeEditor({focus:true, discard:true});
+    if (editor && !editor.saving && !editor.deleting) closeEditor({focus:true, discard:true});
     else closeReader();
   }, true);
   document.addEventListener("kulinna:comments", event => { if (typeof event.detail === "string") load(event.detail); });

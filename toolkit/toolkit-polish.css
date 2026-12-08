@@ -1,6 +1,6 @@
 :root {
   --toolkit-control-size: 2.25rem;
-  --toolkit-control-radius: 0.6vmin;
+  --toolkit-control-radius: calc(0.6vmin / var(--toolkit-interface-scale, 1));
   --toolkit-control-bg: var(--studio-sheet);
   --toolkit-control-ink: var(--studio-ink);
   --toolkit-control-border: #767f8c;
@@ -31,6 +31,9 @@
 }
 :root[data-theme] body button[data-toolkit-control] {
   min-height: var(--toolkit-control-size);
+  border-radius: var(--toolkit-control-radius);
+}
+:root[data-theme] :is(dialog.toolkit-dialog, dialog.suite-dialog, .toolkit-context-menu, #overview-template-popover) {
   border-radius: var(--toolkit-control-radius);
 }
 :root[data-theme] body button[data-toolkit-control]:not([role="tab"], [aria-pressed="true"], [aria-selected="true"], .primary, .suite-primary, .overview-primary, #home-create-toggle, .home-area-toggle, .home-document-open, .workspace-switch button, .global-document-close, #workspace-title, #toolkit-options, #toolkit-commands) {

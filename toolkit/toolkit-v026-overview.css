@@ -117,7 +117,7 @@ body[data-overview] #app-overview,
   min-inline-size: 4.4rem;
   min-block-size: max(24px, clamp(1.22rem, 2.44vw, 1.65rem));
   border: 1px solid var(--studio-rule);
-  border-radius: .6vmin;
+  border-radius: var(--toolkit-control-radius);
   padding-inline: .5rem;
   color: var(--studio-ink);
   background: var(--studio-sheet);
@@ -166,7 +166,7 @@ body[data-overview] #app-overview,
   padding: .5rem .7rem;
   background: var(--studio-sheet);
   border: 1px solid var(--studio-rule);
-  border-radius: .4rem;
+  border-radius: var(--toolkit-control-radius);
 }
 
 :is(#overview-features,#invoice-overview-features) {
@@ -198,7 +198,7 @@ body[data-overview] #app-overview,
   padding: 0;
   text-align: start;
   border: 1px solid var(--studio-rule);
-  border-radius: .48rem;
+  border-radius: var(--toolkit-control-radius);
   overflow: clip;
   background: var(--studio-sheet);
 }
@@ -268,7 +268,7 @@ body[data-overview] #app-overview,
   color: var(--studio-ink);
   background: var(--studio-sheet);
   border: 1px solid var(--studio-rule);
-  border-radius: .6vmin;
+  border-radius: var(--toolkit-control-radius);
   scrollbar-color: var(--studio-action) transparent;
 }
 
@@ -278,7 +278,7 @@ body[data-overview] #app-overview,
   padding: .65rem;
   background: var(--studio-sheet);
   border: 1px solid var(--studio-rule);
-  border-radius: .6vmin;
+  border-radius: var(--toolkit-control-radius);
 }
 
 #overview-template-preview h3 {
@@ -287,7 +287,7 @@ body[data-overview] #app-overview,
   font: 675 .9rem/1.26 Inter, sans-serif;
 }
 
-#overview-template-preview .toolkit-preview-media { border-block: 0; border-radius: .6vmin; }
+#overview-template-preview .toolkit-preview-media { border-block: 0; border-radius: var(--toolkit-control-radius); }
 
 #overview-template-popover[data-preview-side="left"] #overview-template-preview {
   position: fixed;
@@ -416,7 +416,7 @@ body[data-overview] #app-overview,
   padding: .52rem;
   border: 1px solid transparent;
   background: transparent;
-  border-radius: .3rem;
+  border-radius: var(--toolkit-control-radius);
   color: var(--studio-ink);
 }
 

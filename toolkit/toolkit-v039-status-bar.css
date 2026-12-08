@@ -52,3 +52,58 @@
   margin: 0;
   color: var(--studio-ink);
 }
+
+.toolkit-custom-status[data-toolkit-status-editing] { flex-wrap: wrap; }
+.toolkit-status-editor {
+  display: grid;
+  flex: 1 0 100%;
+  min-inline-size: 0;
+  gap: .35rem;
+  padding-block: .22rem .45rem;
+  border-block-start: 1px solid var(--studio-rule);
+}
+.toolkit-status-editor-controls,
+.toolkit-status-edit-items,
+.toolkit-status-profiles {
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+}
+.toolkit-status-editor-controls { justify-content: space-between; }
+.toolkit-status-edit-items { flex-wrap: wrap; }
+.toolkit-custom-status .toolkit-status-editor button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .28rem;
+  min-block-size: 26px;
+  padding: .18rem .45rem;
+  border: 1px solid var(--studio-rule);
+  border-radius: var(--toolkit-control-radius);
+  color: var(--studio-ink);
+  background: var(--studio-sheet);
+  line-height: 1.15;
+}
+.toolkit-custom-status .toolkit-status-editor button[aria-pressed="true"] {
+  border-color: var(--studio-action);
+  background: color-mix(in srgb, var(--studio-action) 12%, var(--studio-sheet));
+}
+.toolkit-custom-status .toolkit-status-editor button[data-toolkit-status-drop] { outline: 2px solid var(--studio-action); }
+.toolkit-custom-status .toolkit-status-editor button:focus-visible { outline: 2px solid var(--studio-action); outline-offset: 2px; }
+.toolkit-status-edit-item { cursor: grab; }
+.toolkit-status-edit-item:active { cursor: grabbing; }
+.toolkit-status-announcement {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+.toolkit-status-editor svg { flex: none; inline-size: .9rem; block-size: .9rem; }
+.toolkit-status-editor button.toolkit-status-edit-item > svg { touch-action: none; }
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-motion="full"] .toolkit-status-editor {
+    animation: toolkit-status-enter 140ms cubic-bezier(.2, .75, .3, 1);
+  }
+  @keyframes toolkit-status-enter { from { opacity: 0; translate: 0 3px; } to { opacity: 1; translate: 0 0; } }
+}

@@ -16,7 +16,7 @@
   color: var(--studio-ink);
   background: color-mix(in srgb, var(--studio-sheet) 93%, var(--studio-action));
   border: 1px solid color-mix(in srgb, var(--studio-rule) 45%, var(--studio-action));
-  border-radius: max(.45rem, var(--toolkit-control-radius));
+  border-radius: var(--toolkit-control-radius);
 }
 #home-workspace #desktop-update-banner[hidden] { display: none; }
 #home-workspace #desktop-update-banner h2 {

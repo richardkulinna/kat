@@ -70,12 +70,18 @@ public static class KulinnaStartupProbe
         var windows = new List<Window>();
         EnumWindows(delegate(IntPtr handle, IntPtr unused) {
             int process;
-            GetWindowThreadProcessId(handle, out process);
+            uint thread = GetWindowThreadProcessId(handle, out process);
             if (process != pid || !IsWindowVisible(handle)) return true;
+            string appId;
+            try { appId = ReadAppId(handle); }
+            catch (COMException) {
+                if (GetWindowThreadProcessId(handle, out process) != thread || process != pid || !IsWindowVisible(handle)) return true;
+                throw;
+            }
+            if (!appId.StartsWith("Kulinna.Toolkit", StringComparison.Ordinal)) return true;
             var title = new StringBuilder(240);
             GetWindowText(handle, title, title.Capacity);
-            string appId = ReadAppId(handle);
-            if (appId.StartsWith("Kulinna.Toolkit", StringComparison.Ordinal))
+            if (GetWindowThreadProcessId(handle, out process) == thread && process == pid && IsWindowVisible(handle))
                 windows.Add(new Window {Handle = handle, Title = title.ToString(), AppId = appId});
             return true;
         }, IntPtr.Zero);
@@ -94,11 +100,28 @@ $standalone = $null
 
 function Assert-ColdStartup([Diagnostics.Process]$app, [string]$title, [string]$scenario) {
     $first = $null
+    $previousEmpty = @{}
     $deadline = (Get-Date).AddSeconds(50)
     do {
         if ($app.HasExited) { throw "$scenario exited before showing Documents and the editor." }
         $windows = @([KulinnaStartupProbe]::Current($app.Id))
-        if (!$first -and $windows) {
+        $generic = @($windows | Where-Object { $_.Title -match '(Unbekanntes Fenster|Unknown Window)' })
+        if ($generic.Count) {
+            $reported = $generic | ForEach-Object { "'$($_.Title)' [$($_.AppId)] HWND $($_.Handle)" }
+            throw "$scenario showed a generic window title. Found $($reported -join ', ')."
+        }
+        # GetWindowText reports an empty string when the HWND changes during a single probe.
+        # Require a blank caption on the same live HWND in two observations before failing.
+        $empty = @{}
+        foreach ($window in $windows) {
+            if (![string]::IsNullOrWhiteSpace($window.Title)) { continue }
+            if ($previousEmpty.ContainsKey($window.Handle)) {
+                throw "$scenario showed a blank caption on successive samples. [$($window.AppId)] HWND $($window.Handle)."
+            }
+            $empty[$window.Handle] = $true
+        }
+        $previousEmpty = $empty
+        if (!$first -and ($windows | Where-Object { ![string]::IsNullOrWhiteSpace($_.Title) })) {
             if ($windows.Count -ne 1 -or $windows[0].AppId -ne 'Kulinna.Toolkit' -or
                 !$windows[0].Title.StartsWith('Documents')) {
                 throw "$scenario did not first show a distinct branded Documents HWND. Found $($windows.Title -join ', ')."
@@ -107,10 +130,7 @@ function Assert-ColdStartup([Diagnostics.Process]$app, [string]$title, [string]$
         }
         $documents = $windows | Where-Object { $_.Title -eq 'Documents | Kulinna Toolkit' -and $_.AppId -eq 'Kulinna.Toolkit' }
         $editor = $windows | Where-Object { $_.Title.StartsWith($title) -and $_.Title.EndsWith('Code | Kulinna Toolkit') -and $_.AppId -eq 'Kulinna.Toolkit.text' }
-        if ($windows | Where-Object { !$_.Title -or $_.Title -match '(Unbekanntes Fenster|Unknown Window)' }) {
-            throw "$scenario showed a generic window title."
-        }
-        if ($documents -and $editor) {
+        if ($documents -and $editor -and !$empty.Count) {
             if ($documents.Handle -ne $first -or $documents.Handle -eq $editor.Handle) {
                 throw "$scenario reused the Documents HWND for Code."
             }

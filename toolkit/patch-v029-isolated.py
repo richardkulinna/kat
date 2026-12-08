@@ -48,7 +48,7 @@ html[data-toolkit-isolated] .workspace-switch { display: none !important; }
     P1("Diese Datei gehört zu einem anderen Arbeitsbereich.");
     return true;
   }''')
-    patch('if (!go) return false;\n  const visible = document.body.dataset.overview || _u;', 'if (!go || toolkitIsolationArea()) return false;\n  const visible = document.body.dataset.overview || _u;')
+    patch('if (!go) return false;\n  if (view === "overview") return false;', 'if (!go || toolkitIsolationArea()) return false;\n  if (view === "overview") return false;')
     patch('function toolkitOpenWorkspaceOverview(workspace, details = {}) {', '''function toolkitOpenWorkspaceOverview(workspace, details = {}) {
   const isolated = toolkitIsolationArea();
   if (isolated) {

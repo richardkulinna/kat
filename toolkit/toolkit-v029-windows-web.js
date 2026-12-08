@@ -1,5 +1,6 @@
 let toolkitAssignedWindowWorkspace = "home";
 let toolkitBorrowedDocumentsOverview = "";
+let toolkitBorrowedEditorOverview;
 let toolkitPeerWindowAreas = new Set();
 
 function toolkitSetPeerWindowAreas(workspaces) {
@@ -10,6 +11,9 @@ function toolkitWindowWorkspace(activeWorkspace, documents) {
   if (!go) return activeWorkspace;
   if (toolkitBorrowedDocumentsOverview && !documents.length) return toolkitAssignedWindowWorkspace = "home";
   if (!document.getElementById("toolkit-preferences")?.hidden) return toolkitAssignedWindowWorkspace;
+  if (toolkitBorrowedEditorOverview || document.body.dataset.overview && document.body.dataset.overview !== _u) {
+    return toolkitAssignedWindowWorkspace;
+  }
   const visible = document.body.dataset.overview || toolkitBorrowedDocumentsOverview || activeWorkspace;
   const activeDocumentArea = documents.some(record => record.workspace === visible);
   if (!documents.length || activeDocumentArea) toolkitAssignedWindowWorkspace = visible;
@@ -26,8 +30,21 @@ function toolkitReturnToDocuments() {
   us("home", {focus: false});
 }
 
+function toolkitDismissWorkspaceOverview(workspace) {
+  if (toolkitBorrowedDocumentsOverview && (!workspace || toolkitBorrowedDocumentsOverview === workspace)) {
+    toolkitReturnToDocuments();
+  } else if (toolkitBorrowedEditorOverview && (!workspace || toolkitBorrowedEditorOverview.workspace === workspace)) {
+    const {returnTo} = toolkitBorrowedEditorOverview;
+    toolkitBorrowedEditorOverview = undefined;
+    us(returnTo, {focus: false});
+  } else if (document.body.dataset.overview && (!workspace || document.body.dataset.overview === workspace)) {
+    us(_u, {focus: false});
+  }
+}
+
 const toolkitClosingWorkspaces = new Set();
 const toolkitBrowserAppCloseRequests = new Map();
+const toolkitSuiteClose = "suite";
 
 function toolkitWindowOwnsWorkspace(workspace) {
   return toolkitIsolationArea() === workspace || toolkitBorrowedDocumentsOverview === workspace ||
@@ -65,26 +82,38 @@ async function toolkitCloseReferenceDraft() {
   return new Promise(resolve => ask(() => resolve(true), undefined, () => resolve(false)));
 }
 
-async function toolkitCloseWorkspaceInWindow(workspace) {
+async function toolkitCloseWorkspaceInWindow(workspace, requestAttention = () => {}) {
   await kL;
+  const suite = workspace === toolkitSuiteClose;
   const canLeave = await new Promise(resolve => {
-    if (!toolkitGuardWorkspaceChange(() => resolve(true), () => resolve(false))) resolve(true);
+    if (toolkitGuardWorkspaceChange(() => resolve(true), () => resolve(false))) requestAttention();
+    else resolve(true);
   });
-  if (!canLeave || document.querySelector("dialog:modal")) return {closed: false};
-  if (workspace === "references" && !await toolkitCloseReferenceDraft()) return {closed: false};
-  for (const record of ure(Ls).filter(record => record.workspace === workspace)) {
-    if (Ls[workspace].documents().find(item => item.id === record.id)?.dirty) Fm(record, Ls, us);
+  if (!canLeave) return {closed: false};
+  if (document.querySelector("dialog:modal")) { requestAttention(); return {closed: false}; }
+  if ((suite || workspace === "references") && vC()) {
+    requestAttention();
+    if (!await toolkitCloseReferenceDraft()) return {closed: false};
+  }
+  for (const record of ure(Ls).filter(record => suite || record.workspace === workspace)) {
+    if (Ls[record.workspace].documents().find(item => item.id === record.id)?.dirty) {
+      requestAttention();
+      Fm(record, Ls, us);
+    }
     const anchor = [...document.querySelectorAll(".global-document-tab")]
       .find(tab => tab.dataset.documentKey === record.documentKey)?.querySelector('[role="tab"]');
     if (!await toolkitCloseDocument(record, Ls, anchor, {grouped: true})) return {closed: false};
   }
-  if (toolkitBorrowedDocumentsOverview === workspace) toolkitReturnToDocuments();
-  else if (!go) {
-    if (document.body.dataset.overview === workspace) Q0.close();
-    if (_u === workspace && !toolkitIsolationArea()) us("home", {focus: false});
+  if (suite) {
+    toolkitBorrowedDocumentsOverview = "";
+    toolkitBorrowedEditorOverview = undefined;
+    us("home", {focus: false});
+  } else {
+    toolkitDismissWorkspaceOverview(workspace);
+    if (!go && _u === workspace && !toolkitIsolationArea()) us("home", {focus: false});
   }
   const empty = !ure(Ls).length && !vC();
-  return {closed: !Ls[workspace]?.documents().length, empty};
+  return {closed: suite ? empty : !Ls[workspace]?.documents().length, empty};
 }
 
 function toolkitClearBrowserAppClosePeer(owner) {
@@ -107,7 +136,8 @@ function toolkitHandleAppCloseMessage(message) {
     return true;
   }
   if (type !== "kulinna.app-close-request") return false;
-  if (target !== nb || typeof requestId !== "string" || !toolkitIsEditorArea(workspace) ||
+  const suite = workspace === toolkitSuiteClose;
+  if (target !== nb || typeof requestId !== "string" || (!suite && !toolkitIsEditorArea(workspace)) ||
       (toolkitIsolationArea() && toolkitIsolationArea() !== workspace)) return true;
 
   const reply = (type, result) => {
@@ -115,32 +145,43 @@ function toolkitHandleAppCloseMessage(message) {
     if (go) bE(response);
     else Q8?.postMessage(response);
   };
-  if (!go) {
-    reply("kulinna.app-close-started");
-    if (ure(Ls).some(record => record.workspace === workspace && record.dirty) ||
-        (workspace === "references" && vC())) window.focus();
-  }
-  toolkitCloseWorkspaceInWindow(workspace).catch(error => {
-    e4("Die App konnte nicht geschlossen werden. " + error.message);
+  if (!go) reply("kulinna.app-close-started");
+  const requestAttention = () => {
+    if (go) reply("kulinna.app-close-attention");
+    else window.focus();
+  };
+  toolkitCloseWorkspaceInWindow(workspace, requestAttention).catch(error => {
+    e4((suite ? "Toolkit konnte nicht beendet werden. " : "Die App konnte nicht geschlossen werden. ") + error.message);
     return {closed: false};
   }).then(result => {
     reply("kulinna.app-close-result", result);
-    if (result.closed && result.empty && toolkitIsBrowserAppPopup(workspace)) window.close();
+    if (result.closed && result.empty && (suite ? toolkitIsIntegratedPopup() : toolkitIsBrowserAppPopup(workspace))) window.close();
   });
   return true;
 }
 
+function toolkitIsIntegratedPopup() {
+  return !go && hg && window.opener && !toolkitIsolationArea();
+}
+
 async function toolkitCloseWorkspace(workspace) {
-  if (go) { bE({type: "kulinna.close-app", workspace}); return; }
-  if (toolkitClosingWorkspaces.has(workspace)) return;
+  const suite = workspace === toolkitSuiteClose;
+  if (suite && toolkitIsolationArea()) return;
+  if (go) {
+    if (!suite) toolkitDismissWorkspaceOverview(workspace);
+    bE(suite ? {type: "kulinna.quit-suite"} : {type: "kulinna.close-app", workspace});
+    return;
+  }
+  if (toolkitClosingWorkspaces.has(workspace) || toolkitClosingWorkspaces.has(toolkitSuiteClose) ||
+      suite && toolkitClosingWorkspaces.size) return;
   toolkitClosingWorkspaces.add(workspace);
   try {
-    if (toolkitWindowOwnsWorkspace(workspace)) {
+    if (suite || toolkitWindowOwnsWorkspace(workspace)) {
       const result = await toolkitCloseWorkspaceInWindow(workspace);
       if (!result.closed) return;
     }
     for (const [owner, peer] of UF) {
-      if (peer.workspace !== workspace && !peer.documents.some(record => record.workspace === workspace)) continue;
+      if (!suite && peer.workspace !== workspace && !peer.documents.some(record => record.workspace === workspace)) continue;
       const requestId = $e();
       const closed = await new Promise(resolve => {
         const request = {owner, workspace, finish(value) {
@@ -154,29 +195,25 @@ async function toolkitCloseWorkspace(workspace) {
       });
       if (!closed) return;
     }
-    if (toolkitIsBrowserAppPopup(workspace) && !ure(Ls).length && !vC()) window.close();
+    if ((suite ? toolkitIsIntegratedPopup() : toolkitIsBrowserAppPopup(workspace)) && !ure(Ls).length && !vC()) window.close();
   } catch (error) {
-    e4("Die App konnte nicht geschlossen werden. " + error.message);
+    e4((suite ? "Toolkit konnte nicht beendet werden. " : "Die App konnte nicht geschlossen werden. ") + error.message);
   } finally { toolkitClosingWorkspaces.delete(workspace); }
 }
 
-function toolkitWorkspaceNeedsWindow(workspace, {browse = false, view} = {}) {
+function toolkitWorkspaceNeedsWindow(workspace, {view} = {}) {
   if (!go) return false;
-  const visible = document.body.dataset.overview || _u;
+  if (view === "overview") return false;
   const local = ure(Ls);
-  if (toolkitIsDocumentsOrigin(local)) return workspace !== "home" && view !== "overview";
-  if (workspace === "references") return visible !== workspace;
-  if (visible === workspace) return false;
+  if (toolkitIsDocumentsOrigin(local)) return workspace !== "home";
   if (local.some(record => record.workspace === workspace)) return false;
-  if (browse && Cwt().some(record => record.workspace === workspace)) return true;
-  const owned = toolkitAssignedWindowWorkspace;
-  return owned !== "home" && owned !== workspace && (workspace !== "home" || !!local.length);
+  return toolkitAssignedWindowWorkspace !== workspace;
 }
 
 function toolkitSendAppLaunch(workspace, options) {
   const returnToDocuments = toolkitIsDocumentsOrigin() && workspace !== "home" && options.view !== "overview";
   u7e(workspace, {...options, returnToDocuments});
-  if (returnToDocuments) toolkitReturnToDocuments();
+  if (options.view !== "overview") toolkitDismissWorkspaceOverview(workspace);
 }
 
 function toolkitRouteAppWindow(workspace, options = {}) {
@@ -191,30 +228,32 @@ function toolkitOpenWorkspaceOverview(workspace, details = {}) {
   const overview = !["home", "invoice", "references"].includes(workspace);
   const forceOverview = details.view === "overview";
   if (workspace === "references" && !details.sourceId) details = {...details, focus: false};
-  if (go && !Ls[workspace]?.documents().length) {
+  if (go && !forceOverview && !details.sourceId && !Ls[workspace]?.documents().length) {
     const remote = Cwt().filter(record => record.workspace === workspace);
     const active = remote.find(record => record.active) ?? remote[0];
     if (active) {
-      if (forceOverview) u7e(workspace, {browse: true, view: "overview"});
-      else Fm(active, Ls, us);
-      return;
-    }
-    if (toolkitPeerWindowAreas.has(workspace)) {
-      if (toolkitBorrowedDocumentsOverview) toolkitReturnToDocuments();
-      u7e(workspace, {...details, browse: true, view: overview || forceOverview ? "overview" : undefined});
+      toolkitDismissWorkspaceOverview();
+      Fm(active, Ls, us);
       return;
     }
   }
+  if ((workspace === "home" || details.sourceId) &&
+      toolkitRouteAppWindow(workspace, {...details, browse: true, view: undefined})) {
+    toolkitDismissWorkspaceOverview();
+    return;
+  }
   if (workspace === "home" && toolkitIsDocumentsOrigin()) { toolkitReturnToDocuments(); return; }
+  if (toolkitBorrowedEditorOverview && toolkitBorrowedEditorOverview.workspace !== workspace) toolkitDismissWorkspaceOverview();
   if (workspace !== "home" && !details.sourceId && toolkitIsDocumentsOrigin()) {
     toolkitBorrowedDocumentsOverview = workspace;
     if (overview) Q0.show(workspace);
     else us(workspace, details);
     return;
   }
-  if (toolkitRouteAppWindow(workspace, {...details, browse: true, view: overview || forceOverview ? "overview" : undefined})) return;
   if (overview && (forceOverview || !Ls[workspace]?.documents().length)) Q0.show(workspace);
   else {
+    if (go && !overview && toolkitIsEditorArea(workspace) && toolkitAssignedWindowWorkspace !== workspace &&
+        !toolkitBorrowedEditorOverview) toolkitBorrowedEditorOverview = {workspace, returnTo: _u};
     us(workspace, details);
     if (forceOverview && workspace === "invoice") va("invoice-home").click();
     if (Ls[workspace]?.documents().length) toolkitPulseWindow(workspace);
@@ -233,10 +272,8 @@ function toolkitOpenWorkspaceFromBar(event) {
   }
   if (event.detail > 1) return;
   // Raising another HWND on the first click would intercept the second click.
-  if (event.detail === 1 && workspace !== "home" && workspace !== "references" &&
-      go && !Ls[workspace]?.documents().length &&
-      (toolkitPeerWindowAreas.has(workspace) || Cwt().some(record => record.workspace === workspace) ||
-       toolkitWorkspaceNeedsWindow(workspace, {browse: true, view: "overview"}))) {
+  if (event.detail === 1 && go && !Ls[workspace]?.documents().length &&
+      Cwt().some(record => record.workspace === workspace)) {
     toolkitWorkspaceClickTimers.set(button, setTimeout(() => toolkitOpenWorkspaceOverview(workspace), 420));
   } else toolkitOpenWorkspaceOverview(workspace);
 }
@@ -530,9 +567,9 @@ function installToolkitWindowDocuments(apps, goTo, current) {
   toolkitInstallBrowserFileReuse(apps, goTo);
   if (go) bE({type: "kulinna.app-close-ready"});
   va("refs-new").addEventListener("click", event => {
-    if (toolkitBorrowedDocumentsOverview !== "references") return;
+    if (toolkitBorrowedDocumentsOverview !== "references" && toolkitBorrowedEditorOverview?.workspace !== "references") return;
     event.stopImmediatePropagation();
-    toolkitRouteAppWindow("references");
+    toolkitRouteAppWindow("references", {view:"new"});
   }, true);
   const trigger = va("toolkit-open-documents");
   const panel = va("toolkit-open-documents-panel");

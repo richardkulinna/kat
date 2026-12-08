@@ -12,7 +12,8 @@ def apply(header, bundle):
         return source.replace(old, new, 1)
 
     styles = ("toolkit-v026-overview.css", "toolkit-v027-template-previews.css")
-    scripts = ("toolkit-v026-overview.js", "toolkit-v027-template-previews.js", "toolkit-v040-template-content.js")
+    scripts = ("toolkit-v026-overview.js", "toolkit-v027-template-previews.js",
+               "toolkit-v040-template-content.js", "toolkit-v041-present-templates.js")
     header = replace_one(header, '</style>', '\n'.join((root / file).read_text() for file in styles) + '</style>')
     bundle = replace_one(bundle, 'var va=t=>document.getElementById(t),yct=',
         '\n'.join((root / file).read_text() for file in scripts) + '\nvar va=t=>document.getElementById(t),yct=')
@@ -226,6 +227,7 @@ let N=B&&I.preview?await I.preview(B):await toolkitTemplateImage(P,I);''')
         'content:{type:"doc",content:toolkitExpandWriterTemplate(t,i)}};return new File([JSON.stringify(l)],r+".kwrite"')
     bundle = replace_one(bundle, 'function AOe(t){let e=F2t[t.id];if(!e)return t;',
         'function AOe(t){const appendix=toolkitPresentTemplateAppendix(t.id);let e=appendix?[...F2t[t.id]??[],appendix]:F2t[t.id];if(!e)return t;')
+    bundle = replace_one(bundle, '].map(AOe);function oae', '].map(AOe).map(toolkitPresentTemplateLayout);function oae')
     bundle = replace_one(bundle, 'async function FCt(t,e,n,r){', 'async function FCt(t,e,n,r,followUp){')
     bundle = replace_one(bundle, 'let o=(a=null)=>FCt(e,r,i,a);', 'let o=(a=null)=>FCt(e,r,i,a,toolkitPdfTemplateFollowUp(t));')
     bundle = replace_one(bundle,
@@ -278,7 +280,6 @@ function appendAreas(){
 appendAreas();}''')
     start = bundle.index('PV={') + len('PV=')
     end = bundle.index(';var DV=', start)
-    posters = json.loads(bundle[start:end])
-    retained = {name: image for name, image in posters.items() if name.startswith('text/')}
-    bundle = bundle[:start] + json.dumps(retained, separators=(',', ':')) + bundle[end:]
+    posters = json.loads((root / "template-posters.json").read_text())
+    bundle = bundle[:start] + json.dumps(posters, separators=(',', ':')) + bundle[end:]
     return header, bundle

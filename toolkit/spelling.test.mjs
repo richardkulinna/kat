@@ -35,9 +35,15 @@ function checker() {
       return Array.from(events.at(-1).errors, (errors, group) => Array.from(errors,
         ({index, language}) => [groups[group][index], language]));
     },
-    async suggest(word, preferred, mode = "document") {
+    async repeated(groups) {
+      await load("document");
+      await self.onmessage({data: {kind: "check", language: "document", hint: "de-DE", groups, id: 11}});
+      assert.equal(events.at(-1)?.kind, "result");
+      return Array.from(events.at(-1).duplicates, (group, index) => Array.from(group, item => groups[index][item]));
+    },
+    async suggest(word, preferred, mode = "document", custom = []) {
       await load(mode);
-      await self.onmessage({data: {kind: "suggest", language: mode, preferred, word, id: "suggest-7"}});
+      await self.onmessage({data: {kind: "suggest", language: mode, preferred, word, custom, id: "suggest-7"}});
       assert.equal(events.at(-1)?.kind, "suggestions");
       assert.equal(events.at(-1).id, "suggest-7");
       return Array.from(events.at(-1).choices);
@@ -83,7 +89,29 @@ test("automatic mode handles language changes, foreign phrases and Anglicisms", 
 
 test("offline corrections are ranked by contextual language and preserve typographic apostrophes", async () => {
   const spell = checker();
-  assert.equal((await spell.suggest("Rechung", "de-DE"))[0], "Rechnung");
+  const german = await spell.suggest("Rechung", "de-DE");
+  assert.equal(german[0], "Rechnung");
+  assert.ok(!german.some(word => /^\p{Ll}\p{Lu}{3,}$/u.test(word)));
   assert.equal((await spell.suggest("recieves", "en-US"))[0], "receives");
   assert.ok((await spell.suggest("does’nt", "en-US")).includes("doesn’t"));
+});
+
+
+test("contextual repeated word candidates exclude legitimate constructions and foreign text", async () => {
+  const spell = checker();
+  const repeated = await spell.repeated([
+    ["Wir", "planen", "planen", "die", "Rechnung"],
+    ["The", "team", "sent", "sent", "the", "answer"],
+    ["Der", "der", "Meinung", "war"],
+    ["She", "had", "had", "the", "same", "idea"],
+    ["Bonjour", "les", "enfants", "enfants", "vous", "allez", "bien"],
+    ["Rechung", "Rechung"],
+  ]);
+  assert.deepEqual(repeated, [["planen"], ["sent"], [], [], [], []]);
+});
+
+test("nearby personal words participate in ranking without changing the dictionary cache", async () => {
+  const spell = checker();
+  assert.equal((await spell.suggest("Nerobrnad", "de-DE", "document", ["Nerobrand", "AndereMarke"]))[0], "Nerobrand");
+  assert.ok(!(await spell.suggest("Nerobrnad", "de-DE")).includes("Nerobrand"));
 });

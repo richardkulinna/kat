@@ -15,41 +15,6 @@ function toolkitPreviewImage(source) {
 
 const toolkitPreviewReducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const toolkitTemplatePreviewCache = new WeakMap();
-const toolkitTemplatePosterJobs = new WeakMap();
-const toolkitReadyTemplatePosters = new Set();
-let toolkitTemplatePosterScheduled = false;
-
-function toolkitScheduleTemplatePoster() {
-  if (toolkitTemplatePosterScheduled || !toolkitReadyTemplatePosters.size) return;
-  toolkitTemplatePosterScheduled = true;
-  requestAnimationFrame(() => {
-    const renderNext = async () => {
-      try {
-        const poster = toolkitReadyTemplatePosters.values().next().value;
-        if (poster) {
-          toolkitReadyTemplatePosters.delete(poster);
-          toolkitTemplatePosterObserver.unobserve(poster);
-          const render = toolkitTemplatePosterJobs.get(poster);
-          toolkitTemplatePosterJobs.delete(poster);
-          await render?.();
-        }
-      } finally {
-        toolkitTemplatePosterScheduled = false;
-        toolkitScheduleTemplatePoster();
-      }
-    };
-    if (typeof requestIdleCallback === "function") requestIdleCallback(renderNext, {timeout: 220});
-    else setTimeout(renderNext, 0);
-  });
-}
-
-const toolkitTemplatePosterObserver = new IntersectionObserver(entries => {
-  for (const {target, isIntersecting} of entries) {
-    if (isIntersecting && toolkitTemplatePosterJobs.has(target)) toolkitReadyTemplatePosters.add(target);
-    else toolkitReadyTemplatePosters.delete(target);
-  }
-  toolkitScheduleTemplatePoster();
-});
 const toolkitTemplateScrollSpeed = 1.15;
 
 function toolkitTemplateAsset(record, key, build) {
@@ -320,56 +285,14 @@ async function toolkitPdfTemplateCover(record, profile, index) {
   return toolkitTemplateAsset(record, "pdf-page-" + index, render);
 }
 
-function toolkitMountTemplatePoster(mount, area, record, signal, lazy = true) {
+function toolkitMountTemplatePoster(mount, area, record, signal) {
   toolkitSetTemplateWorkspace(mount, area);
-  const dynamic = area !== "text";
-  if (!dynamic) {
-    const source = PV[area + "/" + record.id];
-    if (source) {
-      const poster = toolkitPreviewImage(source);
-      if (lazy) poster.loading = "lazy";
-      mount.append(poster);
-    }
-    return;
-  }
   if (record.custom || signal.aborted) return;
+  const source = PV[area + "/" + record.id];
+  if (!source) return;
   const poster = toolkitPreviewElement("div", "toolkit-preview-poster");
+  poster.append(toolkitPreviewImage(source));
   mount.append(poster);
-  async function render() {
-    if (signal.aborted) return;
-    try {
-      if (area === "slides") {
-        const slide = await toolkitTemplateAsset(record, "slides-cover-deck", () => {
-          const template = Sz.find(template => template.id === record.id);
-          return template ? Cz({...template, slides: [template.slides[0]]}, null) : null;
-        });
-        if (signal.aborted) return;
-        poster.classList.add("toolkit-preview-slide");
-        wqe(slide, poster, 0, false);
-      } else if (area === "writer") {
-        const sheet = await toolkitWriterTemplateContent(record);
-        if (!signal.aborted) poster.append(sheet);
-      } else if (area === "data") {
-        const grid = await toolkitTemplateDataGrid(record);
-        if (!signal.aborted) poster.append(grid);
-      } else if (area === "references") {
-        const list = await toolkitTemplateSourceList(record);
-        if (!signal.aborted) poster.append(list);
-      } else {
-        const source = await toolkitTemplateImage(area, record);
-        if (source && !signal.aborted) poster.append(toolkitPreviewImage(source));
-      }
-    } catch { /* The template can still be opened when its thumbnail cannot render. */ }
-  }
-  if (lazy) {
-    toolkitTemplatePosterJobs.set(poster, render);
-    toolkitTemplatePosterObserver.observe(poster);
-    signal.addEventListener("abort", () => {
-      toolkitTemplatePosterObserver.unobserve(poster);
-      toolkitTemplatePosterJobs.delete(poster);
-      toolkitReadyTemplatePosters.delete(poster);
-    }, {once: true});
-  } else void render();
 }
 
 function toolkitLatexTemplateOutput(source) {

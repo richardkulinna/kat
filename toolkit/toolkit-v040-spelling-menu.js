@@ -12,16 +12,23 @@ function toolkitSpellAtOffset(token, offset) {
 function toolkitSpellNativeTarget(source, event, keyboard) {
   const field = toolkitSpellField(event.target);
   if (!field || field !== source?.field || source.text !== field.value) return null;
-  const token = source.tokens.find(token => token.language && (keyboard ? toolkitSpellAtOffset(token, field.selectionStart)
+  const token = source.tokens.find(token => toolkitSpellIsIssue(token) && (keyboard ? toolkitSpellAtOffset(token, field.selectionStart)
     : toolkitSpellAtPoint(token.box, event)));
-  if (!token) return null;
+  return token ? toolkitSpellNativeIssue(source, token) : null;
+}
+
+function toolkitSpellNativeIssue(source, token) {
+  const {field} = source;
+  const from = token.replaceFrom ?? token.from;
+  const to = token.to;
   const valid = () => field.isConnected && toolkitSpellField(field) === field && field.value === source.text;
-  return {token, field, focus: field, valid, replace(choice) {
+  const show = () => { field.focus({preventScroll: true}); field.setSelectionRange(token.from, to); };
+  return {token, source, field, focus: field, valid, show, replace(choice) {
     field.focus({preventScroll: true});
-    field.setSelectionRange(token.from, token.to);
+    field.setSelectionRange(from, to);
     // Native insertion preserves the field's undo history and fires its normal input listeners.
-    if (!document.execCommand("insertText", false, choice)) {
-      field.setRangeText(choice, token.from, token.to, "end");
+    if (!document.execCommand(choice ? "insertText" : "delete", false, choice)) {
+      field.setRangeText(choice, from, to, "end");
       field.dispatchEvent(new InputEvent("input", {bubbles: true, inputType: "insertReplacementText", data: choice}));
     }
   }};
@@ -29,13 +36,18 @@ function toolkitSpellNativeTarget(source, event, keyboard) {
 
 function toolkitSpellCodeTarget(run, token, keyboard, event) {
   if (!nt || !zn.contentDOM.contains(event.target) || !Number.isInteger(run.offset)) return null;
-  const from = run.offset + token.from;
+  const wordStart = run.offset + token.from;
+  const from = run.offset + (token.replaceFrom ?? token.from);
   const to = run.offset + token.to;
-  if (keyboard && (zn.state.selection.main.head < from || zn.state.selection.main.head > to)) return null;
+  if (keyboard && (zn.state.selection.main.head < wordStart || zn.state.selection.main.head > to)) return null;
   const doc = zn.state.doc;
   const session = nt;
-  if (doc.sliceString(from, to) !== token.word) return null;
-  return {token, focus: zn.contentDOM, valid: () => nt === session && zn.state.doc === doc, replace(choice) {
+  if (doc.sliceString(wordStart, to) !== token.word) return null;
+  const show = () => {
+    zn.dispatch({selection: {anchor: wordStart, head: to}, scrollIntoView: true});
+    zn.focus();
+  };
+  return {token, source: run, focus: zn.contentDOM, valid: () => nt === session && zn.state.doc === doc, show, replace(choice) {
     zn.dispatch({changes: {from, to, insert: choice}, selection: {anchor: from + choice.length}, userEvent: "input.replace"});
     zn.focus();
   }};
@@ -48,11 +60,15 @@ function toolkitSpellWriterTarget(run, token, keyboard, event) {
   const end = toolkitSpellPoint(run.nodes, token.to, true);
   if (!start || !end || !editor.view.dom.contains(start[0]) || !editor.view.dom.contains(end[0])) return null;
   const {view} = editor;
-  const from = view.posAtDOM(...start);
+  const wordStart = view.posAtDOM(...start);
+  const beginning = token.replaceFrom == null ? start : toolkitSpellPoint(run.nodes, token.replaceFrom, false);
+  if (!beginning) return null;
+  const from = view.posAtDOM(...beginning);
   const to = view.posAtDOM(...end);
   const {doc, selection} = view.state;
-  if (keyboard && (selection.head < from || selection.head > to) || doc.textBetween(from, to) !== token.word) return null;
-  return {token, focus: view.dom, valid: () => De?.editor === editor && view.state.doc === doc, replace(choice) {
+  if (keyboard && (selection.head < wordStart || selection.head > to) || doc.textBetween(wordStart, to) !== token.word) return null;
+  const show = () => editor.chain().setTextSelection({from: wordStart, to}).scrollIntoView().focus().run();
+  return {token, source: run, focus: view.dom, valid: () => De?.editor === editor && view.state.doc === doc, show, replace(choice) {
     view.dispatch(view.state.tr.insertText(choice, from, to));
     view.focus();
   }};
@@ -70,7 +86,7 @@ function toolkitSpellFindTarget(event) {
     if (!run.block.isConnected || run.nodes.some(part => part.node.data !== part.source)) continue;
     if (!run.block.contains(event.target) && !(keyboard && event.target.contains(run.block))) continue;
     for (const token of run.tokens) {
-      if (!token.language || !keyboard && !toolkitSpellAtPoint(token.range, event)) continue;
+      if (!toolkitSpellIsIssue(token) || !keyboard && !toolkitSpellAtPoint(token.range, event)) continue;
       const target = area === "text" ? toolkitSpellCodeTarget(run, token, keyboard, event)
         : toolkitSpellWriterTarget(run, token, keyboard, event);
       if (target) return target;
@@ -86,21 +102,39 @@ function toolkitSpellConsumeMenu() {
   return context;
 }
 
-function toolkitSpellMenuItems(items) {
-  return [{label: "Korrekturen werden gesucht …", icon: "spell-check", disabled: true}, null, ...items];
+function toolkitSpellIsIssue(token) {
+  return Boolean((token.language || token.rule) && !token.ignored);
+}
+
+function toolkitSpellIssueItems({target, area, scope}) {
+  const {token} = target;
+  const items = [];
+  if (token.rule) items.push({label: "Doppeltes Wort entfernen", icon: "spell-check", action: () => {
+    if (target.valid()) target.replace("");
+    toolkitSpellSchedule();
+  }});
+  items.push({label: "Einmal ignorieren", icon: "eye-off", action: () => toolkitSpellIgnoreIssue(target, area, scope)});
+  if (scope) items.push({label: "Im Dokument ignorieren", icon: "file-text", action: () => toolkitSpellIgnoreIssue(target, area, scope, true)});
+  if (!token.rule && toolkitSpellPersonalKey(token.word)) items.push({label: "Zum Wörterbuch hinzufügen", icon: "book-open", action: () => {
+    if (target.valid()) toolkitSpellRememberWord(token.word, true);
+  }});
+  return items;
+}
+
+function toolkitSpellMenuItems(items, context) {
+  const start = context.target.token.rule ? [] : [{label: "Korrekturen werden gesucht …", icon: "spell-check", disabled: true}];
+  return [...start, ...toolkitSpellIssueItems(context), ...(items.length ? [null, ...items] : [])];
 }
 
 function toolkitSpellFillMenu(context, menu, entries, close, x, y) {
-  if (!context) return;
+  if (!context || context.target.token.rule) return;
   const placeholder = menu.firstElementChild;
   const {target, language, area} = context;
   const {token} = target;
   void toolkitSpellRequestSuggestions(token.word, language, token.language).then(choices => {
     if (!menu.isConnected) return;
     if (!target.valid() || document.body.dataset.activeWorkspace !== area) {
-      const divider = placeholder.nextElementSibling;
       placeholder.remove();
-      divider?.remove();
       return;
     }
     if (!choices.length) {
@@ -158,7 +192,8 @@ function toolkitSpellContextMenu(event) {
   const {focus, field} = target;
   const area = document.body.dataset.activeWorkspace;
   const language = toolkitSpellOptions.language;
-  const current = {target, area, language, used: false, host: event.target.closest("dialog:modal")};
+  const current = {target, area, language, scope: toolkitSpellScope(area), keyboard: event.clientX === 0 && event.clientY === 0,
+    used: false, host: event.target.closest("dialog:modal")};
   toolkitPendingSpellMenu = current;
   event.preventDefault();
   setTimeout(() => {
@@ -173,4 +208,11 @@ function toolkitSpellContextMenu(event) {
     }
     toolkitPendingSpellMenu = undefined;
   }, 0);
+}
+
+function toolkitSpellMenuSelection(context, presentSelection) {
+  if (presentSelection) return presentSelection;
+  const field = context?.target.field;
+  if (!field) return undefined;
+  return {...toolkitSnapshotPresentSelection(field), keyboard: context.keyboard};
 }

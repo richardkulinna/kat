@@ -17,10 +17,11 @@ const toolkitSpellProseEditor = ".ProseMirror[contenteditable=true]";
 const toolkitSpellIgnore = "code,pre,script,style,[contenteditable=false],[aria-hidden=true]";
 const toolkitSpellBlocks = "p,li,h1,h2,h3,h4,h5,h6,td,th,div";
 const toolkitSpellHighlight = "toolkit-spell";
+const toolkitSpellRuleHighlight = "toolkit-spell-rule";
 const toolkitSpellMarkdownExcluded = /^(?:InlineCode|FencedCode|CodeBlock|HTMLBlock|HTMLTag|CommentBlock|URL|LinkTitle|LinkLabel|Autolink|Image|Frontmatter)$/u;
 const toolkitSpellLocales = new Set(["de-DE", "en-US"]);
 const toolkitSpellBuiltinWords = new Set(["Kulinna", "Toolkit", "Markdown", "LaTeX", "WebView"]);
-let toolkitSpellOptions = {enabled: false, language: "document"};
+let toolkitSpellOptions = {enabled: false, language: "document", duplicates: true};
 let toolkitSpellWorker;
 const toolkitSpellWorkerLanguages = new Set();
 const toolkitSpellSuggestionRequests = new Map();
@@ -34,9 +35,9 @@ let toolkitSpellLayerContent;
 let toolkitSpellFocusedField;
 let toolkitSpellInstalling = false;
 
-function toolkitSpellConfigure(enabled, language) {
+function toolkitSpellConfigure(enabled, language, duplicates = true) {
   const previous = toolkitSpellOptions.language;
-  toolkitSpellOptions = {enabled: enabled === true, language: toolkitSpellLocales.has(language) ? language : "document"};
+  toolkitSpellOptions = {enabled: enabled === true, language: toolkitSpellLocales.has(language) ? language : "document", duplicates: duplicates !== false};
   if (previous !== toolkitSpellOptions.language) {
     ++toolkitSpellSequence;
     toolkitSpellClear();
@@ -176,10 +177,11 @@ function toolkitSpellPoint(nodes, offset, end) {
 function toolkitSpellDrawRuns(runs) {
   if (typeof Highlight !== "function" || !CSS.highlights) return;
   const ranges = [];
+  const rules = [];
   for (const run of runs) {
     if (run.nodes.some(part => !part.node.isConnected || part.node.data !== part.source)) continue;
     for (const token of run.tokens) {
-      if (!token.language) continue;
+      if (!(token.language || token.rule) || token.ignored) continue;
       const start = toolkitSpellPoint(run.nodes, token.from, false);
       const end = toolkitSpellPoint(run.nodes, token.to, true);
       if (!start || !end) continue;
@@ -187,16 +189,19 @@ function toolkitSpellDrawRuns(runs) {
       range.setStart(...start);
       range.setEnd(...end);
       token.range = range;
-      ranges.push(range);
+      (token.rule ? rules : ranges).push(range);
     }
   }
   CSS.highlights.set(toolkitSpellHighlight, new Highlight(...ranges));
+  CSS.highlights.set(toolkitSpellRuleHighlight, new Highlight(...rules));
 }
 
 function toolkitSpellClear() {
   toolkitSpellMarks = undefined;
   CSS.highlights?.delete(toolkitSpellHighlight);
+  CSS.highlights?.delete(toolkitSpellRuleHighlight);
   toolkitSpellHideField();
+  toolkitSpellUpdateReview();
 }
 
 function toolkitSpellHideField() {
@@ -210,12 +215,12 @@ function toolkitSpellPlaceField() {
   const style = getComputedStyle(field);
   const rect = field.getBoundingClientRect();
   if (rect.width <= 0 || rect.height <= 0) { toolkitSpellHideField(); return false; }
-  const scale = field.offsetWidth ? rect.width / field.offsetWidth : 1;
   // The text mask sits in the top layer so it also works inside native dialogs.
   const transform = style.transform;
   const matrix = transform === "none" ? null : new DOMMatrixReadOnly(transform);
   const localScale = matrix ? Math.hypot(matrix.a, matrix.b) : 1;
-  const zoom = matrix ? field.currentCSSZoom || toolkitInterfaceScale() : scale;
+  const transformedWidth = matrix ? Math.abs(matrix.a) * field.offsetWidth + Math.abs(matrix.c) * field.offsetHeight : field.offsetWidth;
+  const zoom = transformedWidth ? rect.width / transformedWidth : 1;
   const dimensions = {width: field.clientWidth, height: field.clientHeight};
   const angle = matrix ? Math.atan2(matrix.b, matrix.a) : 0;
   const midpoint = {x: (rect.left + rect.right) / 2, y: (rect.top + rect.bottom) / 2};
@@ -245,7 +250,7 @@ function toolkitSpellPlaceField() {
 function toolkitSpellDrawField(source) {
   const {field, text, tokens} = source;
   if (!field || field !== toolkitSpellField(document.activeElement) || field.value !== text) { toolkitSpellHideField(); return; }
-  const errors = tokens.filter(token => token.language);
+  const errors = tokens.filter(token => (token.language || token.rule) && !token.ignored);
   if (!errors.length || typeof HTMLElement.prototype.showPopover !== "function") { toolkitSpellHideField(); return; }
   if (!toolkitSpellLayer) {
     toolkitSpellLayer = document.createElement("div");
@@ -263,6 +268,7 @@ function toolkitSpellDrawField(source) {
     contents.append(text.slice(from, error.from));
     const mark = document.createElement("span");
     mark.textContent = text.slice(error.from, error.to);
+    if (error.rule) mark.dataset.proofingRule = error.rule;
     error.box = mark;
     contents.append(mark);
     from = error.to;
@@ -290,14 +296,28 @@ function toolkitSpellWorkerMessage({data}) {
   if (data.kind === "error") { toolkitSpellWorkerError(); return; }
   const current = toolkitSpellPending;
   if (data.kind !== "result" || !current || data.id !== current.id || current.id !== toolkitSpellSequence ||
-    current.language !== data.language || current.area !== document.body.dataset.activeWorkspace) return;
+    current.language !== data.language || current.area !== document.body.dataset.activeWorkspace || current.scope !== toolkitSpellScope(current.area)) return;
+  const cache = {};
   data.errors.forEach((errors, group) => {
-    for (const {index, language} of errors) current.groups[group][index].language = language;
+    const {source, tokens} = current.groups[group];
+    for (const {index, language} of errors) tokens[index].language = language;
+    if (toolkitSpellOptions.duplicates) for (const index of data.duplicates[group]) {
+      const before = tokens[index - 1];
+      const token = tokens[index];
+      if (/^[ \u00a0\u202f]+$/u.test(source.text.slice(before.to, token.from))) {
+        token.rule = "duplicate";
+        token.replaceFrom = before.to;
+      }
+    }
+    for (const token of tokens) if (token.language || token.rule) {
+      token.ignored = toolkitSpellHiddenIssue(current, source, token, cache);
+    }
   });
   toolkitSpellMarks = current;
   toolkitSpellDrawRuns(current.runs);
   if (current.field) toolkitSpellDrawField(current.field);
   else toolkitSpellHideField();
+  toolkitSpellUpdateReview();
 }
 
 function toolkitSpellStartWorker(language) {
@@ -331,7 +351,7 @@ function toolkitSpellRequestSuggestions(word, language, preferred) {
     };
     const timeout = setTimeout(() => complete([]), 6000);
     toolkitSpellSuggestionRequests.set(id, complete);
-    try { worker.postMessage({kind: "suggest", id, language, preferred, word}); }
+    try { worker.postMessage({kind: "suggest", id, language, preferred, word, custom: [...toolkitSpellPersonalWords]}); }
     catch { complete([]); }
   });
 }
@@ -341,13 +361,13 @@ function toolkitSpellGroupTokens(source, groups) {
   let end = 0;
   for (const token of source.tokens) {
     if (tokens.length && /[.!?…\n]/u.test(source.text.slice(end, token.from))) {
-      groups.push(tokens);
+      groups.push({source, tokens});
       tokens = [];
     }
     tokens.push(token);
     end = token.to;
   }
-  if (tokens.length) groups.push(tokens);
+  if (tokens.length) groups.push({source, tokens});
 }
 
 function toolkitSpellRefresh() {
@@ -355,7 +375,7 @@ function toolkitSpellRefresh() {
   const area = document.body.dataset.activeWorkspace;
   const language = toolkitSpellOptions.language;
   const writerLanguage = area === "writer" && document.getElementById("writer-language")?.value;
-  const active = toolkitSpellField(document.activeElement);
+  const active = toolkitSpellField(document.activeElement) ?? toolkitSpellReviewField(area);
   if (!toolkitSpellOptions.enabled) { toolkitSpellClear(); return; }
   const nativeWriter = language === "document" && writerLanguage && !toolkitSpellLocales.has(writerLanguage);
   const runs = area === "text" ? toolkitSpellCodeRuns() :
@@ -370,17 +390,22 @@ function toolkitSpellRefresh() {
   if (!groups.length) { toolkitSpellClear(); return; }
   const worker = toolkitSpellStartWorker(language);
   if (!worker) return;
-  toolkitSpellPending = {id, area, language, runs, field, groups};
+  toolkitSpellPending = {id, area, language, scope: toolkitSpellScope(area), runs, field, groups};
   worker.postMessage({kind: "check", id, language, hint: toolkitSpellLanguageHint(area),
-    groups: groups.map(group => group.map(token => token.word))});
+    groups: groups.map(({tokens}) => tokens.map(token => token.word))});
 }
 
 function toolkitSpellInstall() {
   toolkitSpellInstalling = true;
+  toolkitInstallProofing();
   document.addEventListener("contextmenu", toolkitSpellContextMenu, true);
   document.addEventListener("focusin", event => {
     const field = toolkitSpellField(event.target);
-    if (field) field.spellcheck = false;
+    if (field) {
+      field.spellcheck = false;
+      const area = document.body.dataset.activeWorkspace;
+      toolkitSpellRecentField = {field, area, scope: toolkitSpellScope(area)};
+    }
     toolkitSpellSchedule();
   });
   document.addEventListener("focusout", () => { toolkitSpellHideField(); toolkitSpellSchedule(); });

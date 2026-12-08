@@ -1,3 +1,43 @@
+function toolkitDiscreteSetting(input) {
+  const control = input.closest(".toolkit-setting-slider");
+  const output = document.getElementById(input.id + "-current");
+  const stored = control.querySelector("[data-setting-value-field]");
+  const nodes = [...control.querySelectorAll("[data-setting-value]")];
+  const choices = nodes.map(tick => tick.dataset.settingValue);
+  const initial = choices.indexOf(stored.defaultValue);
+  const legacy = control.querySelector("[data-setting-legacy]");
+  const enable = control.querySelector("[data-setting-enable]");
+
+  function set(value) {
+    const index = choices.indexOf(String(value));
+    const previousOff = legacy && Number(value) === 0;
+    const position = index >= 0 ? index : initial;
+    const label = nodes[position].dataset.settingText;
+    stored.value = previousOff ? "0" : choices[position];
+    input.value = position;
+    input.setAttribute("aria-valuetext", previousOff ? `Bisher ausgeschaltet. Startwert ${label}` : label);
+    output.textContent = previousOff ? "Bisher ausgeschaltet" : label;
+    control.toggleAttribute("data-setting-unselected", Boolean(previousOff));
+    control.style.setProperty("--toolkit-slider-progress", (position / (nodes.length - 1) * 100) + "%");
+    nodes.forEach((tick, tickIndex) => tick.toggleAttribute("data-selected", !previousOff && tickIndex === position));
+    if (!legacy) return;
+    legacy.hidden = !previousOff;
+    enable.hidden = !previousOff;
+    if (previousOff) input.setAttribute("aria-describedby", legacy.id);
+    else input.removeAttribute("aria-describedby");
+  }
+
+  const choose = () => set(choices[input.valueAsNumber]);
+  input.addEventListener("input", choose);
+  input.addEventListener("click", () => { if (stored.value === "0") choose(); });
+  enable?.addEventListener("click", () => {
+    set(choices[initial]);
+    input.focus();
+  });
+  set(stored.value);
+  return {choices, set, get value() { return stored.value; }};
+}
+
 function toolkitAdvancedMovement(drawer, park) {
   const shell = document.documentElement;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -35,7 +75,7 @@ function toolkitAdvancedMovement(drawer, park) {
       if (event.target === drawer && event.propertyName === "translate") finish();
     };
     drawer.addEventListener("transitionend", done);
-    closing = {panel, done, timer: setTimeout(finish, 260)};
+    closing = {panel, done, timer: setTimeout(finish, 300)};
   }
   return {open, close};
 }

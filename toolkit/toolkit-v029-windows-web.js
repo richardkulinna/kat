@@ -269,6 +269,34 @@ function toolkitStripDocuments(apps) {
   return sp(apps).sort((left, right) => rank(left) - rank(right));
 }
 
+function toolkitPaintDocumentTab(tab, record, {area, selected, tabStop}) {
+  const {node, button, label, close} = tab;
+  const {title, workspace, dirty, nativeWindow} = record;
+  const previous = tab.appearance;
+  const compact = workspace !== area;
+  // Keep the live routing/preview record even when the visible tab does not change.
+  tab.record = record;
+  if (previous && previous.title === title && previous.dirty === dirty && previous.nativeWindow === nativeWindow &&
+      previous.selected === selected && previous.tabStop === tabStop && previous.compact === compact) return;
+  tab.appearance = {title, dirty, nativeWindow, selected, tabStop, compact};
+  if (previous?.compact !== compact) node.toggleAttribute("data-toolkit-compact", compact);
+  if (previous?.nativeWindow !== nativeWindow) node.toggleAttribute("data-toolkit-remote", !!nativeWindow);
+  if (previous?.selected !== selected) button.setAttribute("aria-selected", String(selected));
+  if (previous?.tabStop !== tabStop) button.tabIndex = tabStop ? 0 : -1;
+  if (previous?.dirty !== dirty) node.toggleAttribute("data-dirty", !!dirty);
+  if (previous?.title !== title || previous?.dirty !== dirty) {
+    button.setAttribute("aria-label", title + (dirty ? " · Ungespeicherte Änderungen" : ""));
+  }
+  if (previous?.title !== title) {
+    label.textContent = title;
+    node.style.setProperty("--tab-ideal", Math.min(217, Math.max(92, title.length * 7 + 58)) + "px");
+    close?.setAttribute("aria-label", title + " schließen");
+  }
+  if (previous?.title !== title || previous?.nativeWindow !== nativeWindow) {
+    button.title = title + " · " + record.app.name + (nativeWindow ? "" : " · Doppelklick zum Umbenennen");
+  }
+}
+
 function toolkitMoveDocumentTab(apps, sourceKey, targetKey, after) {
   const keys = toolkitStripDocuments(apps).map(record => record.documentKey);
   if (sourceKey === targetKey || !keys.includes(sourceKey) || (targetKey && !keys.includes(targetKey))) return;
@@ -551,7 +579,8 @@ function installToolkitWindowDocuments(apps, goTo, current) {
     }
     previousArea = area;
     previousCount = localCount;
-    trigger.title = records.length === 1 ? "1 offenes Dokument" : `${records.length} offene Dokumente`;
+    const title = records.length === 1 ? "1 offenes Dokument" : `${records.length} offene Dokumente`;
+    if (trigger.title !== title) trigger.title = title;
     if (opening !== true && !panel.matches(":popover-open")) return;
     const signature = JSON.stringify([area, records.map(({documentKey, title, dirty, active, nativeWindow}) => [documentKey, title, dirty, active, nativeWindow])]);
     if (rendered === signature) return;

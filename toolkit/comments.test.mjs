@@ -6,9 +6,10 @@ import vm from "node:vm";
 const scripts = await Promise.all(["toolkit-v040-comment-inline.js", "toolkit-v037-comments.js"]
   .map(name => readFile(new URL(name, import.meta.url), "utf8")));
 const styles = await readFile(new URL("./toolkit-v037-comments.css", import.meta.url), "utf8");
-const {color, match, target, invoiceRow, clip} = vm.runInNewContext(scripts.join("\n") + `
+const {color, match, target, invoiceRow, clip, spans, boxes, mix} = vm.runInNewContext(scripts.join("\n") + `
   ;({color: toolkitCommentColor, match: toolkitCommentMatchText, target: toolkitCommentTextTarget,
-    invoiceRow: toolkitCommentInvoiceRow, clip: toolkitCommentBoxIntersection});`, {queueMicrotask: () => {}});
+    invoiceRow: toolkitCommentInvoiceRow, clip: toolkitCommentBoxIntersection,
+    spans: toolkitCommentColorSpans, boxes: toolkitCommentMixedBoxes, mix: toolkitCommentMixColor});`, {queueMicrotask: () => {}});
 
 test("Legacy comments derive color from the underlying app, including in Documents", () => {
   const colors = {home: "mint", writer: "yellow", slides: "cyan", data: "rose", design: "lime",
@@ -48,6 +49,28 @@ test("Only the visible portion of a selected region can be used as a hover trigg
   const b = {left:0, top:25, right:40, bottom:60};
   assert.deepEqual({...clip(a,b)}, {left:20, top:25, right:40, bottom:40});
   assert.equal(clip(a,{...b,right:19}), null);
+});
+
+test("Overlapping spans receive one equal blend while touching marks keep their own colors", () => {
+  const interval = (from, to, color) => [{point:from, color, change:1}, {point:to, color, change:-1}];
+  const result = spans([...interval(0, 5, "yellow"), ...interval(3, 8, "violet"), ...interval(8, 9, "mint")], (a,b) => a - b);
+  assert.deepEqual(JSON.parse(JSON.stringify(result)), [
+    {from:0, to:3, colors:["yellow"]}, {from:3, to:5, colors:["violet","yellow"]},
+    {from:5, to:8, colors:["violet"]}, {from:8, to:9, colors:["mint"]},
+  ]);
+  assert.equal(mix(["violet","yellow"]), "color-mix(in srgb,var(--comment-violet) 50%,var(--comment-yellow))");
+});
+
+test("Textarea overlays blend their shared line segment without affecting the next line", () => {
+  const item = (color, left, right, top) => ({color, scope:{key:"doc"},
+    rects:[{left, right, top, bottom:top + 20}]});
+  const paint = boxes([item("cyan", 10, 55, 20), item("yellow", 35, 75, 20), item("violet", 10, 55, 40)]);
+  assert.deepEqual(JSON.parse(JSON.stringify(paint)), [
+    {left:10, right:35, top:20, bottom:40, colors:["cyan"]},
+    {left:35, right:55, top:20, bottom:40, colors:["cyan","yellow"]},
+    {left:55, right:75, top:20, bottom:40, colors:["yellow"]},
+    {left:10, right:55, top:40, bottom:60, colors:["violet"]},
+  ]);
 });
 
 test("Highlight fills retain readable ink in the light and dark brand palettes", () => {

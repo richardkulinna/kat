@@ -4,6 +4,7 @@ const languages = ["de-DE", "en-US"];
 const dictionaries = new Map();
 const verdicts = new Map();
 const suggestions = new Map();
+const intentionalRepeats = new Set("a as bye can cancan das dem den der die du had haben has have he hee hi ich ihr ihre it ja nein noch no now oh so that was wenn were well wir yes you your zu".split(" "));
 const contextWords = {
   "de-DE": new Set("aber als auch auf aus bei bis das dass dem den der des die doch durch ein eine einer eines für gegen haben hat ich ihr ihre im ist kann kein mit muss nach nicht noch nur oder ohne sein sich sind über um und uns vom von vor war was welche wenn werden wie wir wird wurde zu zum zur".split(" ")),
   "en-US": new Set("about after also any are because before been both but can could does each every for from had has have how into just more most must only other our shall should some than that the their them then there these they this those through too under until upon was were what when where which while will with would you your".split(" ")),
@@ -168,8 +169,16 @@ function checkGroup(group, mode, hint, loaded) {
       nonLatin: /[^\p{Script_Extensions=Latin}\p{M}']/u.test(word)};
   });
   const foreign = mode === "document" ? foreignSpans(batch) : new Set();
-  return batch.flatMap((entry, index) => entry.correct || foreign.has(index) ? [] :
-    [{index, language: mode === "document" ? languageNear(batch, index, hint) : mode}]);
+  const errors = [];
+  const duplicates = [];
+  for (const [index, entry] of batch.entries()) {
+    if (foreign.has(index)) continue;
+    if (!entry.correct) errors.push({index, language: mode === "document" ? languageNear(batch, index, hint) : mode});
+    const prior = batch[index - 1];
+    if (entry.correct && prior?.correct && !foreign.has(index - 1) && entry.lower === prior.lower &&
+      !intentionalRepeats.has(entry.lower)) duplicates.push(index);
+  }
+  return {errors, duplicates};
 }
 
 function editDistance(left, right) {
@@ -191,21 +200,35 @@ function editDistance(left, right) {
   return row.at(-1);
 }
 
-function suggest(word, mode, preferred, loaded) {
+function suggest(word, mode, preferred, loaded, custom) {
   const normalized = normalize(word);
   const key = `${mode}:${preferred}:${word}`;
-  if (suggestions.has(key)) return suggestions.get(key);
-  const options = new Map();
-  for (const [language, dictionary] of Object.entries(loaded)) {
-    for (const [index, raw] of dictionary.engine.suggest(normalized).slice(0, 20).entries()) {
-      if (raw === normalized || raw.length > 54 || /[\r\n]/u.test(raw)) continue;
-      const replacement = word.includes("’") ? raw.replaceAll("'", "’") : raw;
-      const score = editDistance(normalized, raw) * 10 + index * 0.3 + (language === preferred ? 0 : 4);
-      if (!options.has(replacement) || options.get(replacement) > score) options.set(replacement, score);
+  let ranked = suggestions.get(key);
+  if (!ranked) {
+    const options = new Map();
+    for (const [language, dictionary] of Object.entries(loaded)) {
+      for (const [index, candidate] of dictionary.engine.suggest(normalized).slice(0, 20).entries()) {
+        if (candidate.length > 54 || /[\r\n]/u.test(candidate)) continue;
+        let raw = candidate;
+        if (/^\p{Ll}\p{Lu}{3,}$/u.test(raw)) {
+          const title = raw[0].toUpperCase() + raw.slice(1).toLowerCase();
+          if (!dictionary.engine.correct(title)) continue;
+          raw = title;
+        }
+        if (raw === normalized) continue;
+        const score = editDistance(normalized, raw) * 10 + index * 0.3 + (language === preferred ? 0 : 4);
+        if (!options.has(raw) || options.get(raw) > score) options.set(raw, score);
+      }
     }
+    ranked = remember(suggestions, key, [...options], 250);
   }
-  const closest = [...options].sort((a, b) => a[1] - b[1]).slice(0, 5).map(([replacement]) => replacement);
-  return remember(suggestions, key, closest, 250);
+  const options = new Map(ranked);
+  for (const raw of custom ?? []) {
+    if (typeof raw !== "string" || raw === normalized || raw.length > 48 || !/^\p{L}[\p{L}\p{M}']*$/u.test(raw)) continue;
+    if (editDistance(normalized, raw) === 1) options.set(raw, Math.min(options.get(raw) ?? Infinity, 9.5));
+  }
+  return [...options].sort((a, b) => a[1] - b[1]).slice(0, 5)
+    .map(([replacement]) => word.includes("’") ? replacement.replaceAll("'", "’") : replacement);
 }
 
 self.onmessage = async ({data}) => {
@@ -225,14 +248,16 @@ self.onmessage = async ({data}) => {
     const loaded = Object.fromEntries(await Promise.all(relevant.map(async locale => [locale, await dictionaries.get(locale)])));
     if (kind === "suggest") {
       const choices = typeof data.word === "string" && data.word.length <= 48
-        ? suggest(data.word, language, data.preferred, loaded) : [];
+        ? suggest(data.word, language, data.preferred, loaded, data.custom) : [];
       self.postMessage({kind: "suggestions", id, choices});
     } else {
       const groups = data.groups ?? [data.words];
-      const errors = groups.map(group => checkGroup(group, language, data.hint, loaded));
+      const checked = groups.map(group => checkGroup(group, language, data.hint, loaded));
+      const errors = checked.map(group => group.errors);
+      const duplicates = checked.map(group => group.duplicates);
       // A single word list is also used by the standalone dictionary regression tests.
       const misspelled = data.words && errors[0].map(({index}) => data.words[index]);
-      self.postMessage({kind: "result", id, language, errors, misspelled});
+      self.postMessage({kind: "result", id, language, errors, duplicates, misspelled});
     }
   } catch { self.postMessage({kind: "error", id, language}); }
 };

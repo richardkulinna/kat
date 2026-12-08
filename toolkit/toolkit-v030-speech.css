@@ -99,7 +99,7 @@ body {
   inline-size: min(350px, calc(var(--toolkit-interface-width, 100vw) - 24px));
   padding: 8px;
   border: 1px solid var(--studio-rule);
-  border-radius: 12px;
+  border-radius: var(--toolkit-control-radius);
   background: var(--chrome);
   color: var(--ink);
   box-shadow: var(--studio-shadow, 0 6px 24px #0f172833);

@@ -95,7 +95,7 @@ function installToolkitWorkspaceOverview(openTemplate) {
     position();
     previewRun = new AbortController();
     const {signal} = previewRun;
-    toolkitMountTemplatePoster(previewMedia, workspace, record, signal, false);
+    toolkitMountTemplatePoster(previewMedia, workspace, record, signal);
     const layer = toolkitPreviewElement("div", "toolkit-preview-active");
     previewMedia.append(layer);
     toolkitMountTemplatePreview(layer, workspace, record, signal).then(() => {

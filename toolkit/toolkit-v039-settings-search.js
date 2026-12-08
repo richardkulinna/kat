@@ -45,6 +45,11 @@ function toolkitInstallSettingsSearch(settings) {
         if (!label || label.length > 180) return [];
         const group = control.closest("fieldset")?.querySelector(":scope > legend")?.textContent.trim();
         if (group && group !== label && !groups.has(group)) groups.set(group, control);
+        const radioGroup = control.closest(".toolkit-setting-segments [role=group]");
+        if (radioGroup) {
+          const caption = document.getElementById(radioGroup.getAttribute("aria-labelledby"))?.textContent.trim();
+          if (caption && !groups.has(caption)) groups.set(caption, radioGroup.querySelector(":checked") ?? control);
+        }
         return [{tab, label, section, group, target: control}];
       });
       return [{tab, label: section, section, target: tab},

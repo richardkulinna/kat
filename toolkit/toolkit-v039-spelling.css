@@ -42,3 +42,31 @@
 #toolkit-pref-spell-licenses a {
   text-underline-offset: .15em;
 }
+
+::highlight(toolkit-spell-rule) {
+  text-decoration: underline wavy #285bb3;
+  text-decoration-skip-ink: none;
+}
+.toolkit-spell-overlay span[data-proofing-rule] { text-decoration-color: #285bb3 }
+:root[data-theme="dark"] ::highlight(toolkit-spell-rule),
+:root[data-theme="dark"] .toolkit-spell-overlay span[data-proofing-rule] { text-decoration-color: #8eb6ff }
+
+.toolkit-spell-review,
+.toolkit-spell-review-details,
+.toolkit-spell-personal { display: grid; gap: .55rem }
+.toolkit-spell-review :is(button, .toolkit-spell-review-navigation, .toolkit-spell-review-issue,
+  .toolkit-spell-review-choices, .toolkit-spell-review-more, .toolkit-spell-personal-actions),
+.toolkit-spell-personal-actions { display: flex; align-items: center; gap: .45rem }
+.toolkit-spell-review :is(.toolkit-spell-review-choices, .toolkit-spell-review-more) { flex-wrap: wrap }
+.toolkit-spell-review :is(.toolkit-spell-review-navigation, .toolkit-spell-review-issue) strong { flex: 1; min-inline-size: 0; overflow-wrap: anywhere }
+.toolkit-spell-review-navigation [role=status] { font-size: .82rem; font-weight: 550; color: var(--studio-muted) }
+.toolkit-spell-review button { min-block-size: 32px; justify-content: center }
+.toolkit-spell-review button.toolkit-icon-only { inline-size: 32px; flex: none }
+.toolkit-spell-review button svg { flex: none; inline-size: 15px; block-size: 15px }
+.toolkit-spell-personal { margin-block-start: .65rem }
+.toolkit-spell-personal > :not(summary) { margin-block-start: .4rem }
+.toolkit-spell-personal-actions :is(select,input) { flex: 1; min-inline-size: 0 }
+.toolkit-spell-personal p { margin-block-end: 0; font-size: .8rem; color: var(--studio-muted) }
+#toolkit-spell-personal-status:empty { display: none }
+
+.toolkit-spell-review [hidden] { display: none !important }

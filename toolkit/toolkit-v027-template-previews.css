@@ -316,12 +316,6 @@ html[data-theme="dark"] [data-preview-workspace] {
   border: 0;
   background: transparent;
 }
-.toolkit-preview-poster.toolkit-preview-slide { background: var(--template-paper-tint); }
-.toolkit-preview-poster > .toolkit-preview-grid {
-  min-block-size: 100%;
-  background: #fff;
-}
-.toolkit-preview-poster > .toolkit-preview-grid caption { color: var(--template-paper-ink); }
 .toolkit-preview-sources {
   display: grid;
   align-content: start;
@@ -345,13 +339,6 @@ html[data-theme="dark"] [data-preview-workspace] {
   color: var(--studio-ink);
 }
 #template-inspection .toolkit-preview-sources :is(strong, span) { color: inherit; }
-#template-library .toolkit-preview-media[data-preview-workspace="invoice"] .toolkit-preview-poster > img,
-.toolkit-preview-media[data-preview-workspace="invoice"] .toolkit-preview-poster > img {
-  width: 84%;
-  height: auto;
-  margin-inline: auto;
-  object-fit: initial;
-}
 .toolkit-invoice-template-paper { background: var(--template-paper-tint); padding: 0 8%; }
 #template-library .template-choice .toolkit-invoice-template-paper img,
 .toolkit-invoice-template-paper img {

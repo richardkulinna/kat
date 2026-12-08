@@ -1,91 +1,3 @@
-.toolkit-comments-panel {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-  color: var(--studio-ink);
-}
-.toolkit-comments-heading,
-.toolkit-comment-meta,
-.toolkit-comment-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-.toolkit-comments-heading { justify-content: space-between; }
-.toolkit-comments-panel button {
-  min-width: 32px;
-  min-height: 32px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-}
-.toolkit-comments-panel button svg { width: 15px; height: 15px; flex: none; }
-.toolkit-comments-panel p { margin: 0; }
-.toolkit-comment-anchor,
-.toolkit-comment-empty,
-.toolkit-comment-status,
-.toolkit-comment-meta time { font-size: .73rem; }
-.toolkit-comment-anchor,
-.toolkit-comment-empty,
-.toolkit-comment-meta time { color: var(--studio-muted); }
-.toolkit-comment-status:empty { display: none; }
-.toolkit-comment-compose {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) max-content;
-  align-items: end;
-  gap: 8px;
-}
-.toolkit-comment-compose[hidden] { display: none; }
-.toolkit-comments-panel textarea {
-  width: 100%;
-  min-width: 0;
-  resize: vertical;
-  color: var(--studio-ink);
-  background: var(--studio-sheet);
-}
-.toolkit-comments-list {
-  display: grid;
-  gap: 8px;
-  max-block-size: min(17rem, 45vh);
-  margin: 0;
-  padding: 2px;
-  overflow: auto;
-  list-style: none;
-  overscroll-behavior: contain;
-}
-.toolkit-comment-item {
-  display: grid;
-  gap: 6px;
-  padding: 6px 8px;
-  border: 1px solid var(--studio-rule);
-  border-radius: 8px;
-}
-.toolkit-comment-text {
-  font-size: .85rem;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.toolkit-comment-meta { flex-wrap: wrap; }
-.toolkit-comment-meta .toolkit-comment-jump {
-  justify-content: flex-start;
-  text-align: left;
-  max-width: 100%;
-  overflow-wrap: anywhere;
-}
-.toolkit-comment-state, .toolkit-comment-confirmation { font-size: .75rem; }
-.toolkit-comment-actions { justify-content: flex-end; flex-wrap: wrap; }
-.toolkit-comment-target {
-  outline: 2px solid var(--studio-action, currentColor) !important;
-  outline-offset: -2px;
-}
-.toolkit-comments-document {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 :root {
   --comment-yellow: #ffcf46;
   --comment-mint: #35cfa2;
@@ -107,25 +19,14 @@ html[data-theme="dark"] { --comment-wash: 37%; }
 ::highlight(toolkit-comment-live-blue) { background-color: color-mix(in srgb, var(--comment-blue) var(--comment-wash), transparent); }
 ::highlight(toolkit-comment-live-violet) { background-color: color-mix(in srgb, var(--comment-violet) var(--comment-wash), transparent); }
 ::highlight(toolkit-comment-live-coral) { background-color: color-mix(in srgb, var(--comment-coral) var(--comment-wash), transparent); }
-.toolkit-comment-item { border-inline-start: 3px solid var(--comment-marker, var(--comment-yellow)); }
-.toolkit-comment-compose { grid-template-columns: minmax(0, 1fr); }
-.toolkit-comment-color {
-  max-inline-size: 100%;
-  min-block-size: 32px;
-  color: var(--studio-ink);
-  background: var(--studio-sheet);
-  border: 1px solid var(--studio-rule);
-  border-radius: 6px;
-  padding-inline: 5px;
-  font: inherit;
-  font-size: .75rem;
-}
+
 .toolkit-comment-inline {
   position: fixed;
   inset: 0;
   z-index: 20;
   pointer-events: none;
 }
+.toolkit-comment-inline [hidden] { display: none; }
 .toolkit-comment-mirror {
   position: absolute;
   left: -10000px;
@@ -134,12 +35,13 @@ html[data-theme="dark"] { --comment-wash: 37%; }
   box-sizing: border-box;
   visibility: hidden;
 }
-.toolkit-comment-object, .toolkit-comment-range, .toolkit-comment-bubble, .toolkit-comment-card {
+.toolkit-comment-object, .toolkit-comment-range, .toolkit-comment-bubble,
+.toolkit-comment-previews, .toolkit-comment-editing {
   position: absolute;
   box-sizing: border-box;
 }
 .toolkit-comment-object {
-  border-radius: 4px;
+  border-radius: var(--toolkit-control-radius, .6vmin);
   box-shadow: inset 0 0 0 2px var(--comment-marker);
 }
 .toolkit-comment-range {
@@ -162,42 +64,116 @@ html[data-theme="dark"] { --comment-wash: 37%; }
   pointer-events: auto;
   cursor: pointer;
 }
+.toolkit-comment-inline .toolkit-comment-bubble[data-resolved="true"] { opacity: .58; }
+.toolkit-comment-inline .toolkit-comment-bubble[data-detached="true"] { border-style: dashed; }
+.toolkit-comment-inline .toolkit-comment-bubble:is(:hover, :focus-visible) { opacity: 1; }
 .toolkit-comment-inline .toolkit-comment-bubble svg { inline-size: 14px; block-size: 14px; }
-.toolkit-comment-bubble:focus-visible, .toolkit-comment-card button:focus-visible, .toolkit-comment-color:focus-visible {
+.toolkit-comment-inline button:focus-visible {
   outline: 2px solid var(--studio-ink);
   outline-offset: 2px;
+}
+.toolkit-comment-previews, .toolkit-comment-editing {
+  inline-size: min(270px, calc(var(--toolkit-interface-width, 100vw) - 16px));
+}
+.toolkit-comment-previews {
+  display: grid;
+  gap: 5px;
+  max-block-size: min(48vh, 23rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  pointer-events: auto;
+  scrollbar-width: thin;
 }
 .toolkit-comment-card {
   display: grid;
   gap: 7px;
-  inline-size: min(270px, calc(var(--toolkit-interface-width, 100vw) - 16px));
-  max-block-size: min(45vh, 18rem);
-  overflow: auto;
-  padding: 9px;
+  padding: 8px;
   border: 1px solid var(--studio-rule);
   border-inline-start: 3px solid var(--comment-marker);
-  border-radius: 9px;
+  border-radius: var(--toolkit-control-radius, .6vmin);
   background: var(--studio-sheet);
   color: var(--studio-ink);
   box-shadow: 0 6px 22px #0f17283b;
   pointer-events: auto;
   font-size: .82rem;
 }
-.toolkit-comment-card[hidden] { display: none; }
+.toolkit-comment-preview {
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: start;
+}
+.toolkit-comment-preview small { grid-column: 1 / -1; color: var(--studio-muted); }
+.toolkit-comment-preview p { max-block-size: 9em; overflow: auto; }
+.toolkit-comment-preview button { opacity: .75; }
+.toolkit-comment-preview:is(:focus-within,:hover) button { opacity: 1; }
 .toolkit-comment-card :is(p,strong) { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .toolkit-comment-card textarea {
   min-inline-size: 0;
   inline-size: 100%;
+  max-block-size: 40vh;
   resize: vertical;
   color: var(--studio-ink);
   background: var(--studio-sheet);
   border: 1px solid var(--studio-rule);
-  border-radius: 5px;
+  border-radius: var(--toolkit-control-radius, .6vmin);
   padding: 5px;
 }
 .toolkit-comment-card button { min-block-size: 32px; min-inline-size: 32px; }
 .toolkit-comment-card button svg { inline-size: 15px; block-size: 15px; }
+.toolkit-comment-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.toolkit-comment-status { font-size: .73rem; }
+.toolkit-comment-status:empty { display: none; }
+.toolkit-comment-palette { position: relative; }
+.toolkit-comment-inline .toolkit-comment-color-dot {
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.toolkit-comment-color-dot svg { display: none; }
+.toolkit-comment-color-dot::before, .toolkit-comment-swatch {
+  content: "";
+  inline-size: 15px;
+  block-size: 15px;
+  flex: 0 0 15px;
+  background: var(--comment-dot);
+  border: 1px solid color-mix(in srgb, var(--comment-dot) 65%, #0f1728);
+  border-radius: 50%;
+}
+.toolkit-comment-color-menu {
+  position: absolute;
+  z-index: 1;
+  inset-inline-end: 0;
+  bottom: calc(100% + 5px);
+  display: grid;
+  padding: 4px;
+  min-inline-size: 8.5rem;
+  max-block-size: 17rem;
+  overflow: auto;
+  border: 1px solid var(--studio-rule);
+  border-radius: var(--toolkit-control-radius, .6vmin);
+  background: var(--studio-sheet);
+  box-shadow: 0 4px 16px #0f17283b;
+}
+.toolkit-comment-color-menu[data-below="true"] { top: calc(100% + 5px); bottom: auto; }
+.toolkit-comment-color-menu button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  text-align: left;
+}
+.toolkit-comment-color-menu [aria-checked="true"] {
+  font-weight: 700;
+  background: var(--studio-selected);
+}
 @media (forced-colors: active) {
-  .toolkit-comment-bubble, .toolkit-comment-card { border: 1px solid ButtonText; }
+  .toolkit-comment-bubble, .toolkit-comment-card, .toolkit-comment-swatch, .toolkit-comment-color-dot::before {
+    border: 1px solid ButtonText;
+  }
   .toolkit-comment-object, .toolkit-comment-range { outline: 2px solid Highlight; box-shadow: none; }
 }

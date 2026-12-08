@@ -15,4 +15,11 @@
 - Zeige im oberen Blattbereich ein einfaches Motiv, das den Inhalt oder Dateityp erkennbar macht. Verwende für Falte, Schräge oder Motiv die Akzentfarbe der zugehörigen App. Prüfe Kontur, Motiv und Schrift im hellen und dunklen Modus bei 16 und 32 Pixeln.
 - Als Referenz dient das [Markdown-Dateisymbol D3](assets/design-reference/markdown-document.svg) mit dem Code-Zeichen, der blauen Schräge und `.md` im dunklen Fuß.
 
+### Einstellungen
+
+- Ordne Optionen nach Aufgabe. Zeige den aktuellen Wert an der Stelle, an der er sich ändern lässt. Beschreibe Folgen kurz und dort, wo sie für die Entscheidung wichtig sind.
+- Verwende Schalter für dauerhafte Ein-/Aus-Zustände, segmentierte Auswahl oder Radiogruppen für wenige Alternativen und Schieberegler für geordnete Werte. Nutze Auswahlmarken für mehrere unabhängig auswählbare Einträge. Listen und Suchfelder eignen sich für umfangreiche Kataloge.
+- Zeige bei einem Regler Wert, Einheit und die wesentlichen Haltepunkte. Bei diskreten Abstufungen beschrifte die tatsächlichen Werte und unterstütze Pfeiltasten sowie die Endpunkte. Trenne den Ein-/Aus-Zustand von der Skala.
+- Prüfe verständliche Beschriftungen, sichtbaren Fokus und die Bedienung mit Tastatur, Maus und Touch. Kurze weiche Übergänge erklären einen Zustandswechsel. Reduzierte Bewegung erhält den vollständigen Bedienweg. [UI & UX](https://app.notion.com/p/4252804dbc69811ba4ccecfd07dbdc20)
+
 Der vollständige Designstandard und das Formatmodul werden in Notion gepflegt. [Kulinna-Designstandard](https://app.notion.com/p/3f42804dbc6981c4a8bee4d156b71a46) · [Apps und Web](https://app.notion.com/p/41f2804dbc6981458064c9d32684a228)

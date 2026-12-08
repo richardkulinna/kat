@@ -1,6 +1,8 @@
 :root {
-  --toolkit-interface-duration: 200ms;
+  --toolkit-interface-duration: 230ms;
+  --toolkit-interface-exit-duration: 185ms;
   --toolkit-interface-ease: cubic-bezier(.22, 1, .36, 1);
+  --toolkit-interface-exit-ease: cubic-bezier(.4, 0, .66, 1);
 }
 
 #toolkit-preferences form > [role="tabpanel"]:not([hidden]) {
@@ -8,7 +10,7 @@
 }
 #toolkit-preferences form > [role="tabpanel"] > fieldset {
   border: 1px solid var(--studio-rule);
-  border-radius: max(.45rem, var(--toolkit-control-radius));
+  border-radius: var(--toolkit-control-radius);
   padding: .8rem 1rem .95rem;
 }
 #toolkit-preferences form > [role="tabpanel"] > fieldset > legend {
@@ -16,6 +18,10 @@
   font-size: .95rem;
   font-weight: 650;
 }
+:root[data-theme] :is(#toolkit-preferences, #toolkit-advanced-drawer) :is(select, details) {
+  border-radius: var(--toolkit-control-radius);
+}
+:root[data-theme] .toolkit-speech-player:not([hidden]) { border-radius: var(--toolkit-control-radius); }
 #toolkit-preferences #toolkit-pref-panel-surface select { inline-size: min(100%, 22rem); }
 #toolkit-preferences #toolkit-pref-panel-surface #toolkit-ui-zoom { inline-size: auto; }
 #toolkit-preferences :is(#toolkit-pref-panel-edit, #toolkit-pref-panel-files) select { max-inline-size: min(100%, 32rem); }
@@ -33,6 +39,123 @@
   padding-block: .6rem;
   background: var(--studio-desk);
   border-block-start: 1px solid var(--studio-rule);
+}
+
+#toolkit-preferences :is(.toolkit-setting-segments, .toolkit-setting-slider) {
+  display: grid;
+  gap: .35rem;
+  min-inline-size: 0;
+  inline-size: min(100%, 28rem);
+}
+#toolkit-preferences .toolkit-setting-segments [role="group"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .2rem;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  padding: .18rem;
+  border: 1px solid var(--toolkit-control-border);
+  border-radius: var(--toolkit-control-radius);
+  background: var(--studio-desk);
+}
+#toolkit-preferences .toolkit-setting-segments label {
+  display: inline-flex;
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--toolkit-control-size);
+  padding: .25rem .7rem;
+  border-radius: var(--toolkit-control-radius);
+  color: var(--studio-muted);
+  cursor: pointer;
+  text-align: center;
+}
+#toolkit-preferences .toolkit-setting-segments label:has(input:checked) {
+  color: var(--studio-action);
+  background: var(--studio-selected);
+  box-shadow: inset 0 -2px var(--studio-action);
+}
+#toolkit-preferences .toolkit-setting-segments label:has(input:focus-visible) {
+  z-index: 1;
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+#toolkit-preferences .toolkit-setting-segments input[type="radio"] {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  #toolkit-preferences .toolkit-setting-segments label:hover { background: var(--toolkit-control-bg); color: var(--studio-ink); }
+  #toolkit-preferences .toolkit-setting-segments label:has(input:checked):hover { background: var(--studio-selected); color: var(--studio-action); }
+}
+
+#toolkit-preferences .toolkit-ui-zoom-row { align-items: end; gap: .65rem 1rem; }
+#toolkit-preferences .toolkit-ui-zoom-row > button { margin-block-end: 1.15rem; }
+#toolkit-preferences .toolkit-setting-slider { gap: .12rem; margin-block: .2rem; }
+#toolkit-preferences .toolkit-setting-slider-label { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
+#toolkit-preferences .toolkit-setting-slider-label > span { color: var(--studio-action); font-weight: 650; font-variant-numeric: tabular-nums; }
+#toolkit-preferences .toolkit-setting-slider-ticks { display: flex; justify-content: space-between; gap: .2rem; font-size: .79rem; color: var(--studio-muted); }
+#toolkit-preferences .toolkit-setting-slider-ticks [data-selected] { color: var(--studio-ink); font-weight: 650; }
+#toolkit-preferences .toolkit-setting-slider[data-setting-unselected] .toolkit-setting-slider-label > span { color: var(--studio-muted); }
+#toolkit-preferences .toolkit-setting-slider [data-setting-legacy] { margin-block-start: .45rem; }
+#toolkit-preferences .toolkit-setting-slider [data-setting-enable]:not([hidden]) { justify-self: start; margin-block-start: .35rem; }
+
+#toolkit-preferences .toolkit-setting-slider input[data-toolkit-setting-range] {
+  --toolkit-slider-track-fill: var(--studio-action);
+  display: block;
+  appearance: none;
+  inline-size: 100%;
+  min-inline-size: 0;
+  block-size: max(2rem, var(--toolkit-control-size));
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+#toolkit-preferences .toolkit-setting-slider[data-setting-unselected] input[data-toolkit-setting-range] { --toolkit-slider-track-fill: var(--toolkit-control-border); }
+#toolkit-preferences input[data-toolkit-setting-range]::-webkit-slider-runnable-track {
+  block-size: .34rem;
+  border-radius: 100vmax;
+  background: linear-gradient(to right, var(--toolkit-slider-track-fill) var(--toolkit-slider-progress), var(--toolkit-control-border) var(--toolkit-slider-progress));
+}
+#toolkit-preferences input[data-toolkit-setting-range]::-moz-range-track {
+  block-size: .34rem;
+  border-radius: 100vmax;
+  background: linear-gradient(to right, var(--toolkit-slider-track-fill) var(--toolkit-slider-progress), var(--toolkit-control-border) var(--toolkit-slider-progress));
+}
+#toolkit-preferences input[data-toolkit-setting-range]::-webkit-slider-thumb {
+  appearance: none;
+  box-sizing: border-box;
+  inline-size: 1.14rem;
+  block-size: 1.14rem;
+  margin-block-start: -.4rem;
+  border: 2px solid var(--studio-desk);
+  border-radius: 50%;
+  background: var(--toolkit-slider-track-fill);
+  box-shadow: 0 0 0 1px var(--toolkit-slider-track-fill);
+}
+#toolkit-preferences input[data-toolkit-setting-range]::-moz-range-thumb {
+  box-sizing: border-box;
+  inline-size: 1.14rem;
+  block-size: 1.14rem;
+  border: 2px solid var(--studio-desk);
+  border-radius: 50%;
+  background: var(--toolkit-slider-track-fill);
+  box-shadow: 0 0 0 1px var(--toolkit-slider-track-fill);
+}
+#toolkit-preferences input[data-toolkit-setting-range]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--toolkit-control-radius); }
+@media (max-width: 580px) {
+  #toolkit-preferences .toolkit-ui-zoom-row > button { margin-block-end: 0; }
+}
+@media (forced-colors: active) {
+  #toolkit-preferences .toolkit-setting-segments label:has(input:checked) { border: 1px solid Highlight; color: Highlight; }
+  #toolkit-preferences .toolkit-setting-slider input[data-toolkit-setting-range] { appearance: auto; }
 }
 
 :root[data-theme] :is(#toolkit-preferences, #toolkit-advanced-drawer) input.toolkit-setting-switch {
@@ -109,22 +232,53 @@ html[data-toolkit-ambient-motion="off"] #home-workspace .toolkit-home-motion-sun
   }
   :root[data-motion="full"] #toolkit-advanced-drawer:not([hidden]) {
     transition: translate var(--toolkit-interface-duration) var(--toolkit-interface-ease),
-      opacity 155ms ease-out;
+      opacity 195ms var(--toolkit-interface-ease);
+  }
+  :root[data-motion="full"] .toolkit-advanced-surface:not([data-toolkit-advanced-viewport]),
+  :root[data-motion="full"] #toolkit-advanced-drawer:not([hidden])[data-toolkit-advanced-state="closed"] {
+    transition-duration: var(--toolkit-interface-exit-duration);
+    transition-timing-function: var(--toolkit-interface-exit-ease);
   }
   @starting-style {
     :root[data-motion="full"] #toolkit-advanced-drawer:not([hidden])[data-toolkit-advanced-state="open"] { opacity: 0; translate: 100% 0; }
+    :root[data-motion="full"] #toolkit-preferences:not([hidden]),
+    :root[data-motion="full"] dialog.toolkit-dialog[open] { opacity: 0; translate: 0 8px; }
+  }
+  :root[data-motion="full"] #toolkit-preferences,
+  :root[data-motion="full"] dialog.toolkit-dialog {
+    opacity: 1;
+    translate: 0 0;
+    transition: opacity var(--toolkit-interface-duration) var(--toolkit-interface-ease),
+      translate var(--toolkit-interface-duration) var(--toolkit-interface-ease),
+      display var(--toolkit-interface-duration) allow-discrete,
+      overlay var(--toolkit-interface-duration) allow-discrete;
+  }
+  :root[data-motion="full"] #home-workspace:has(> #toolkit-preferences[hidden][inert]) { position: relative; }
+  :root[data-motion="full"] #toolkit-preferences[hidden][inert] {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-start: var(--toolkit-settings-exit-top, 0);
+    z-index: 3;
+    background: var(--studio-desk);
+    pointer-events: none;
+  }
+  :root[data-motion="full"] #toolkit-preferences[hidden],
+  :root[data-motion="full"] dialog.toolkit-dialog:not([open]) {
+    opacity: 0;
+    translate: 0 5px;
+    transition-duration: var(--toolkit-interface-exit-duration);
+    transition-timing-function: var(--toolkit-interface-exit-ease);
   }
   :root[data-motion="full"] :is(#toolkit-preferences form > [role="tabpanel"], #invoice-workspace .invoice-area,
-    #references-workspace .refs-pane):not([hidden]),
-  :root[data-motion="full"] dialog.toolkit-dialog[open] {
-    animation: toolkit-interface-enter 155ms ease-out;
+    #references-workspace .refs-pane):not([hidden]) {
+    animation: toolkit-interface-enter 195ms var(--toolkit-interface-ease);
   }
   :root[data-motion="full"] :is(#toolkit-preferences, #toolkit-advanced-drawer) input.toolkit-setting-switch::after {
     transition: inset-inline-start 150ms ease-out;
   }
 }
 @keyframes toolkit-interface-enter {
-  from { opacity: .82; translate: 0 3px; }
+  from { opacity: .72; translate: 0 4px; }
   to { opacity: 1; translate: 0 0; }
 }
 

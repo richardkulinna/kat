@@ -1,6 +1,17 @@
-# Kulinna Toolkit 0.43.0
+# Kulinna Toolkit 0.44.0
 
 Das Toolkit gibt es als eigenständige HTML-Datei und als Windows-x64-Setup. [Im Browser öffnen](https://tools.kulinna.art/toolkit/studio/) · [Downloads](https://tools.kulinna.art/toolkit/updates/)
+
+## Suche, Abgabe und Prüfung
+
+- Die Volltextsuche in Documents durchsucht lokale Dateien und geöffnete Dokumente. Treffer zeigen einen Ausschnitt. Bei unterstützten Formaten öffnen sie die passende Textstelle, Folie, Seite oder Zelle. Projekt, App und Dateiendung lassen sich filtern.
+- Die Projektabgabe vergleicht ausgewählte Dateien mit ihren erfassten Einzelexporten oder dem Stand im zuletzt erstellten ZIP-Paket. Fehlt verlässliche Exportinformation, zeigt sie den Zustand ausdrücklich an.
+- Der Export-Check zeigt Fundstellen in Write, Present, Data und Rechnungen. Rechnungsentwürfe lassen sich weiterhin mit rot markierten Pflichtangaben exportieren. Der Check überprüft interne Verweise in Write. Externe Links sind nicht Teil der Prüfung.
+- In Write und Present eingefügte Data-Diagramme behalten ihren aktuellen Stand. Bei einer Änderung in Data zeigt die Verknüpfung beide Fassungen zum Vergleich. Beim Übernehmen bleiben Größe und Position erhalten.
+- Die Kommentarübersicht springt zur verankerten Stelle und zeigt offene und erledigte Kommentare getrennt. Der Status gehört zum lokalen Toolkit-Dokument und lässt sich rückgängig machen.
+- Rechnungen kann lokale CSV-Kontoauszüge abgleichen. Du bestätigst jeden vorgeschlagenen oder manuell gewählten Treffer vor der Buchung. Teilzahlungen und erneute Importe werden geprüft.
+
+## Bedienoberfläche und Editoren
 
 - Documents zeigt die Arbeitsfläche und App-Vorstellung gemeinsam im Fenster. Die Dokumentliste und der Explorer für Dateien, Ordner und Projekte haben eigene Scrollbereiche. In schmalen Fenstern hat die Dateiliste Vorrang und der Explorer lässt sich bei Bedarf einblenden. Die App-Vorstellung nutzt durchgehend das Layout von Present. Die Animation pausiert bei Hover und läuft danach weiter.
 - Der Tiefen-Shader der App-Übersichten beschleunigt dezente Partikel zur abgedunkelten Mitte. Vor der Textfläche blenden die Partikel aus. Bei reduzierter Bewegung und ohne WebGL erscheint ein statischer Verlauf.

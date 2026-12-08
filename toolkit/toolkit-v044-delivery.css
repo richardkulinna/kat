@@ -61,3 +61,19 @@ html[data-theme="dark"] .toolkit-delivery-dialog {
   .toolkit-delivery-identity { grid-column: 1 / -1; }
   .toolkit-delivery-row > .toolkit-icon-only { grid-column: 2; }
 }
+
+@media (max-width: 760px) {
+  #home-workspace .home-library .home-section-heading:has(#home-delivery-status) {
+    grid-template-columns: minmax(0, 1fr) repeat(3, var(--toolkit-control-size));
+  }
+  #home-workspace #home-delivery-status {
+    display: inline-grid;
+    place-items: center;
+    justify-content: center;
+    gap: 0;
+    inline-size: var(--toolkit-control-size);
+  }
+  #home-workspace .home-list-filter:has(#toolkit-fulltext-open) #home-format {
+    max-inline-size: 30%;
+  }
+}

@@ -18,7 +18,7 @@ def apply(header, bundle):
         bundle = replace(bundle, old, new)
 
     header, count = re.subn(r'(<button\b[^>]*\bid="home-publish-zip"[^>]*>[^<]*</button>)', r'\1'
-        '\n          <button type="button" id="home-delivery-status" data-ui-icon="list-checks" aria-haspopup="dialog">Abgabestatus</button>', header)
+        '\n          <button type="button" id="home-delivery-status" data-ui-icon="list-checks" aria-haspopup="dialog" title="Abgabestatus">Abgabestatus</button>', header)
     if count != 1:
         raise ValueError("Expected one Documents ZIP button")
     styles = (ROOT / "toolkit-v044-delivery.css").read_text(encoding="utf-8")

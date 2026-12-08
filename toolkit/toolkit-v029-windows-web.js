@@ -244,8 +244,6 @@ function toolkitOpenWorkspaceFromBar(event) {
 const toolkitDocumentDragType = "application/x-kulinna-document-tab";
 let toolkitDocumentTabOrder;
 let toolkitDraggedDocumentTab;
-let toolkitTabCollapse;
-let toolkitPointerOverTabs = false;
 
 function toolkitDocumentUiScope() {
   return typeof toolkitIsolationChannel === "function" ? toolkitIsolationChannel() : "";
@@ -271,29 +269,32 @@ function toolkitStripDocuments(apps) {
 
 function toolkitPaintDocumentTab(tab, record, {area, selected, tabStop}) {
   const {node, button, label, close} = tab;
-  const {title, workspace, dirty, nativeWindow} = record;
+  const {workspace, dirty, nativeWindow} = record;
+  const filename = toolkitHomeName(record, false);
+  const title = record.title || filename || "Unbenannt";
   const previous = tab.appearance;
-  const compact = workspace !== area;
+  const muted = workspace !== area;
   // Keep the live routing/preview record even when the visible tab does not change.
   tab.record = record;
-  if (previous && previous.title === title && previous.dirty === dirty && previous.nativeWindow === nativeWindow &&
-      previous.selected === selected && previous.tabStop === tabStop && previous.compact === compact) return;
-  tab.appearance = {title, dirty, nativeWindow, selected, tabStop, compact};
-  if (previous?.compact !== compact) node.toggleAttribute("data-toolkit-compact", compact);
+  if (previous && previous.title === title && previous.filename === filename && previous.dirty === dirty &&
+      previous.nativeWindow === nativeWindow && previous.selected === selected && previous.tabStop === tabStop &&
+      previous.muted === muted) return;
+  const renamed = !previous || previous.title !== title || previous.filename !== filename;
+  const extension = renamed ? toolkitDocumentTabLabel(label, title, filename) : previous.extension;
+  const name = extension && !title.toLowerCase().endsWith(extension.toLowerCase())
+    ? title + " (" + extension + ")" : title;
+  tab.appearance = {title, filename, extension, dirty, nativeWindow, selected, tabStop, muted};
+  if (previous?.muted !== muted) node.toggleAttribute("data-toolkit-tab-muted", muted);
   if (previous?.nativeWindow !== nativeWindow) node.toggleAttribute("data-toolkit-remote", !!nativeWindow);
   if (previous?.selected !== selected) button.setAttribute("aria-selected", String(selected));
   if (previous?.tabStop !== tabStop) button.tabIndex = tabStop ? 0 : -1;
   if (previous?.dirty !== dirty) node.toggleAttribute("data-dirty", !!dirty);
-  if (previous?.title !== title || previous?.dirty !== dirty) {
-    button.setAttribute("aria-label", title + (dirty ? " · Ungespeicherte Änderungen" : ""));
+  if (renamed || previous?.dirty !== dirty) {
+    button.setAttribute("aria-label", name + (dirty ? " · Ungespeicherte Änderungen" : ""));
   }
-  if (previous?.title !== title) {
-    label.textContent = title;
-    node.style.setProperty("--tab-ideal", Math.min(217, Math.max(92, title.length * 7 + 58)) + "px");
-    close?.setAttribute("aria-label", title + " schließen");
-  }
-  if (previous?.title !== title || previous?.nativeWindow !== nativeWindow) {
-    button.title = title + " · " + record.app.name + (nativeWindow ? "" : " · Doppelklick zum Umbenennen");
+  if (renamed) close?.setAttribute("aria-label", name + " schließen");
+  if (renamed || previous?.nativeWindow !== nativeWindow) {
+    button.title = name + " · " + record.app.name + (nativeWindow ? "" : " · Doppelklick zum Umbenennen");
   }
 }
 
@@ -308,16 +309,7 @@ function toolkitMoveDocumentTab(apps, sourceKey, targetKey, after) {
   document.dispatchEvent(new Event("kulinna:documents"));
 }
 
-function toolkitBindDocumentTab(node, button, record) {
-  node.addEventListener("pointerenter", event => {
-    if (event.pointerType === "touch") return;
-    toolkitPointerOverTabs = true;
-    clearTimeout(toolkitTabCollapse);
-    toolkitTabCollapse = undefined;
-    node.dataset.toolkitExpanded = "";
-  });
-  node.addEventListener("focusin", () => { node.dataset.toolkitExpanded = ""; });
-  node.addEventListener("focusout", () => queueMicrotask(toolkitScheduleTabCollapse));
+function toolkitBindDocumentTab(button, record) {
   button.addEventListener("dragstart", event => {
     toolkitDraggedDocumentTab = record().documentKey;
     event.dataTransfer.setData(toolkitDocumentDragType, toolkitDraggedDocumentTab);
@@ -326,25 +318,10 @@ function toolkitBindDocumentTab(node, button, record) {
   button.addEventListener("dragend", () => { toolkitDraggedDocumentTab = undefined; });
 }
 
-function toolkitScheduleTabCollapse() {
-  if (toolkitPointerOverTabs || toolkitTabCollapse !== undefined) return;
-  toolkitTabCollapse = setTimeout(() => {
-    toolkitTabCollapse = undefined;
-    for (const node of va("global-document-tabs").querySelectorAll("[data-toolkit-expanded]:not(:has(:focus-visible))")) {
-      delete node.dataset.toolkitExpanded;
-    }
-  }, 1000);
-}
-
 function toolkitInstallTabOrder(apps) {
   const tabs = va("global-document-tabs");
   const strip = tabs.parentElement;
-  function leaveTabs() {
-    toolkitPointerOverTabs = false;
-    toolkitScheduleTabCollapse();
-  }
-  tabs.addEventListener("pointerleave", leaveTabs);
-  window.addEventListener("blur", leaveTabs);
+  toolkitInstallDocumentTabSizing(tabs);
   let indicator;
   function clear() {
     if (indicator) delete indicator.dataset.dropEdge;

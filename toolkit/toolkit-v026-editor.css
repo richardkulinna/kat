@@ -130,15 +130,6 @@
   + :is(.writer-tools, .writer-toolbar, .writer-toolbars, .slides-ribbon-panels, .data-ribbon, .design-ribbon-panels, .motion-ribbon-panels, .text-ribbon-tools, .pdf-tools, .refs-ribbon-panels),
 :root[data-theme] body [role="tabpanel"][inert] { display: none; }
 
-.document-strip #global-document-tabs:has(.global-document-tab) { flex: 1 1 auto; }
-#global-document-tabs .global-document-tab { flex: 1 1 9rem; max-width: 13.5rem; }
-#global-document-tabs[data-toolkit-fixed-widths] .global-document-tab {
-  box-sizing: border-box;
-  flex: 0 0 var(--toolkit-locked-tab, var(--tab-ideal, 9rem));
-  min-width: 0;
-  max-width: none;
-}
-
 #text-tools-view label.code-format-control { display: inline-flex; gap: .4rem; align-items: center; }
 #text-tools-view label.code-format-control[hidden] { display: none; }
 #text-tools-view #code-custom-tab-width { width: 4.1em; }

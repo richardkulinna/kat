@@ -100,7 +100,7 @@ jobs:
           if ($LASTEXITCODE) { $failed += 'Windows startup order' }
           & $powershell -NoProfile -File toolkit/windows/verify-startup.ps1 -HostExe candidate-unpacked/Kulinna.Toolkit.exe -Isolation -ExistingFile
           if ($LASTEXITCODE) { $failed += 'Standalone and integrated session isolation and same-file routing' }
-          & $powershell -NoProfile -File toolkit/windows/verify-suite-quit.ps1 -HostExe candidate-unpacked/Kulinna.Toolkit.exe
+          & $powershell -NoProfile -File toolkit/windows/verify-startup.ps1 -HostExe candidate-unpacked/Kulinna.Toolkit.exe -SuiteQuit
           if ($LASTEXITCODE) { $failed += 'In-window app overview and integrated-only Toolkit quit' }
           $linkedFileHost = (Resolve-Path candidate-unpacked/Kulinna.Toolkit.exe).Path
           & $powershell -NoProfile -File toolkit/windows/verify-linked-file-moves.ps1 -HostAssembly $linkedFileHost

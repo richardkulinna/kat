@@ -1,0 +1,21 @@
+.toolkit-document-switcher-search {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  margin-block-end: .25rem;
+  background: var(--studio-surface);
+}
+.toolkit-document-switcher-search svg { flex: 0 0 1rem; inline-size: 1rem; block-size: 1rem; color: var(--studio-muted); }
+#toolkit-open-documents-panel .toolkit-document-switcher-search input {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  min-block-size: var(--toolkit-control-size);
+  padding-inline: .5rem;
+  border: 1px solid var(--toolkit-control-border);
+  border-radius: var(--toolkit-control-radius);
+  font: inherit;
+}
+.toolkit-switcher-extension { flex: none; color: var(--studio-muted); font: .78rem ui-monospace, monospace; }

@@ -1,4 +1,4 @@
-# Kulinna Toolkit 0.41.0
+# Kulinna Toolkit 0.42.0
 
 Das Toolkit gibt es als eigenständige HTML-Datei und als Windows-x64-Setup. [Im Browser öffnen](https://tools.kulinna.art/toolkit/studio/) · [Downloads](https://tools.kulinna.art/toolkit/updates/)
 
@@ -8,6 +8,7 @@ Das Toolkit gibt es als eigenständige HTML-Datei und als Windows-x64-Setup. [Im
 - Die Werkzeugleiste eines Editors hält beim Tabwechsel ihre Höhe und verwendet vorhandene Messwerte wieder. Die Dokumentleiste schreibt nur sichtbare Zustandsänderungen. Code zeigt beim Laden ein Editor-Raster mit Syntaxblöcken, Write ein zentriertes Blatt.
 - „Einstellungen → Oberfläche → Zoom“ skaliert die Bedienoberfläche. Der Dokumentzoom ist über die Editorsteuerung, Strg+Mausrad und Strg++ oder Strg+− erreichbar. Den Rundgang startet „Oberfläche kennenlernen“. Die Einstellungssuche springt zum passenden Schalter. In geöffneten Einstellungen setzt Strg+F den Fokus in die Suche. Automatische Bewegung auf Übersichtsseiten lässt sich getrennt von den kurzen Bedienanimationen ausschalten.
 - `Strg+F` öffnet die Dateinamensuche auf Übersichtsseiten. In Code markiert die Auswahl auch einzelne Zeilen deutlich.
+- „Offene Docs“ lässt sich nach Dokumentname, App und Endung durchsuchen. Pfeiltasten wechseln den Treffer. Enter öffnet das gewählte oder erste passende Dokument.
 - `Strg+V` fügt mit den vom Editor unterstützten Formatierungen ein. `Strg+Umschalt+V` übernimmt Text im Stil der Zielstelle. Beim Kopieren innerhalb des Toolkits folgen Textkommentare einer eindeutig erkannten Auswahl. Die System-Zwischenablage enthält den eigentlichen Kommentarinhalt nicht.
 - Beim schnellen Schließen bleiben verworfene Änderungen im Papierkorb wiederherstellbar. `Strg+W` gefolgt von `Strg+S` speichert und schließt.
 - Die Vorlagenübersicht zeigt kleine vorbereitete Vorschaubilder der ersten Seite. Beim Überfahren, Fokussieren oder Öffnen einer Vorlage lädt sie deren weitere Seiten. Die Vorschau verwendet die Farben der Vorlage. Write nutzt bei ungestalteten Vorlagen den Kulinna-Markenstandard. Die Present-Vorlagen orientieren sich an der Folienhierarchie und am Freiraum des Kulinna-Standards. Vorschaubilder sind frei von Wasserzeichen.

@@ -28,7 +28,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Unable to open the pinned compiler archive.' }
           $zig = (Resolve-Path toolchain/ziglang/zig.exe).Path
           "ZIG_EXE=$zig" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-      - name: Fetch and verify the pinned baseline, then build 0.41.0
+      - name: Fetch and verify the pinned baseline, then build 0.42.0
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
@@ -57,13 +57,13 @@ jobs:
             catch { Write-Warning 'The hosted runner did not permit activating real-time Defender monitoring.' }
           }
           Get-MpComputerStatus | Select-Object RealTimeProtectionEnabled,AMEngineVersion,AntivirusSignatureVersion,AntivirusSignatureLastUpdated | Format-List
-          $setup = (Resolve-Path candidate/Kulinna-Toolkit-0.41.0-Setup-win-x64.exe).Path
+          $setup = (Resolve-Path candidate/Kulinna-Toolkit-0.42.0-Setup-win-x64.exe).Path
           $before = (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash
           $scanRoot = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Kulinna-Defender-verification'
           New-Item -ItemType Directory -Force -Path $scanRoot | Out-Null
           $download = Join-Path $scanRoot (Split-Path -Leaf $setup)
           Copy-Item -LiteralPath $setup -Destination $download
-          Set-Content -LiteralPath $download -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3`r`nHostUrl=https://tools.kulinna.art/toolkit/updates/v0.41.0/Kulinna-Toolkit-0.41.0-Setup-win-x64.exe"
+          Set-Content -LiteralPath $download -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3`r`nHostUrl=https://tools.kulinna.art/toolkit/updates/v0.42.0/Kulinna-Toolkit-0.42.0-Setup-win-x64.exe"
           if ((Get-FileHash -LiteralPath $download -Algorithm SHA256).Hash -ne $before) { throw 'The internet-zone scan copy differs from the native build.' }
           Get-AuthenticodeSignature -LiteralPath $download | Select-Object Status,StatusMessage | Format-List
           # This custom diagnostic mode includes excluded files without executing or altering the scan copy.
@@ -71,13 +71,13 @@ jobs:
           $setupResult = $LASTEXITCODE
           Write-Host $setupScan
           if ($setupResult -ne 0 -or $setupScan -notmatch 'found no threats' -or $setupScan -match 'was skipped') { throw 'Microsoft Defender flagged or did not complete the exact setup scan.' }
-          Expand-Archive -LiteralPath candidate/Kulinna-Toolkit-0.41.0-Portable-win-x64.zip -DestinationPath candidate-unpacked
+          Expand-Archive -LiteralPath candidate/Kulinna-Toolkit-0.42.0-Portable-win-x64.zip -DestinationPath candidate-unpacked
           $unpacked = (Resolve-Path candidate-unpacked).Path
           $packageScan = & $mp -Scan -ScanType 3 -File "$unpacked" -DisableRemediation | Out-String
           $packageResult = $LASTEXITCODE
           Write-Host $packageScan
           if ($packageResult -ne 0 -or $packageScan -notmatch 'found no threats' -or $packageScan -match 'was skipped') { throw 'Microsoft Defender flagged or did not complete the extracted package scan.' }
-          $detections = @(Get-MpThreatDetection | Where-Object { $_.Resources -match 'Kulinna-Toolkit-0\.41\.0|candidate-unpacked' })
+          $detections = @(Get-MpThreatDetection | Where-Object { $_.Resources -match 'Kulinna-Toolkit-0\.42\.0|candidate-unpacked' })
           if ($detections.Count -ne 0) {
             $detections | Select-Object ThreatID,InitialDetectionTime,ActionSuccess,Resources | Format-List
             Get-MpThreat | Select-Object ThreatID,ThreatName,DidThreatExecute,IsActive | Format-List
@@ -92,7 +92,7 @@ jobs:
           $failed = @()
           # Keep each probe in its own CLR so assemblies loaded from a temporary
           # install cannot resolve later calls against its deleted resource folder.
-          & $powershell -NoProfile -File toolkit/windows/verify.ps1 -Setup candidate/Kulinna-Toolkit-0.41.0-Setup-win-x64.exe -AppHtml candidate/kulinna-toolkit.html -Version 0.41.0 -NativeV8 -ManualUpdateCheck -TaskbarTabs -FileIconCheck
+          & $powershell -NoProfile -File toolkit/windows/verify.ps1 -Setup candidate/Kulinna-Toolkit-0.42.0-Setup-win-x64.exe -AppHtml candidate/kulinna-toolkit.html -Version 0.42.0 -NativeV8 -ManualUpdateCheck -TaskbarTabs -FileIconCheck
           if ($LASTEXITCODE) { $failed += 'Installed app and taskbar smoke test' }
           & $powershell -NoProfile -File toolkit/windows/verify-explorer-thumbnail.ps1 -HostExe candidate-unpacked/Kulinna.Toolkit.exe
           if ($LASTEXITCODE) { $failed += 'Explorer thumbnail test' }
@@ -103,13 +103,13 @@ jobs:
           $linkedFileHost = (Resolve-Path candidate-unpacked/Kulinna.Toolkit.exe).Path
           & $powershell -NoProfile -File toolkit/windows/verify-linked-file-moves.ps1 -HostAssembly $linkedFileHost
           if ($LASTEXITCODE) { $failed += 'Linked file identity after rename and move' }
-          & $powershell -NoProfile -File toolkit/windows/verify-explorer-icon-handler.ps1 -Setup candidate/Kulinna-Toolkit-0.41.0-Setup-win-x64.exe
+          & $powershell -NoProfile -File toolkit/windows/verify-explorer-icon-handler.ps1 -Setup candidate/Kulinna-Toolkit-0.42.0-Setup-win-x64.exe
           if ($LASTEXITCODE) { $failed += 'Explorer icon association' }
           if ($failed.Count -gt 0) { throw ('Windows checks failed: ' + ($failed -join ', ')) }
       - name: Archive the exact scanned and smoke-tested files
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: Kulinna-Toolkit-0.41.0-verified-Windows
+          name: Kulinna-Toolkit-0.42.0-verified-Windows
           path: |
             candidate/*.exe
             candidate/*.zip
@@ -120,7 +120,7 @@ jobs:
       - name: Archive the exact browser document in the Windows package
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: Kulinna-Toolkit-0.41.0-verified-HTML
+          name: Kulinna-Toolkit-0.42.0-verified-HTML
           path: candidate/kulinna-toolkit.html
           if-no-files-found: error
           compression-level: 0

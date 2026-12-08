@@ -1,0 +1,372 @@
+/* References keeps selection and metadata controls in the library frame. */
+:root[data-theme] #references-workspace {
+  --refs-rail: clamp(9.25rem, 13.5vw, 12.25rem);
+  --refs-list-heading-size: 3.2rem;
+  --refs-detail-gap: clamp(.85rem, 1.6vw, 1.25rem);
+}
+:root[data-theme] #references-workspace .refs-toolbar {
+  min-block-size: 3.5rem;
+  gap: .45rem;
+  padding: .55rem 1rem;
+}
+:root[data-theme] #references-workspace .refs-toolbar h1 {
+  margin-inline-end: .55rem;
+  font: 685 clamp(.98rem, 1.35vw, 1.18rem)/1.2 Montserrat, Inter, sans-serif;
+  letter-spacing: -.025em;
+}
+:root[data-theme] #references-workspace .refs-toolbar > button {
+  min-block-size: var(--toolkit-control-size);
+}
+@media (min-width: 76rem) {
+  :root[data-theme] #references-workspace .refs-body:has(#refs-details:not([hidden]), #refs-notes:not([hidden])) {
+    grid-template-columns: var(--refs-rail) minmax(0, 1fr) clamp(23rem, 32vw, 29rem);
+  }
+}
+:root[data-theme] #references-workspace .refs-navigation h2 {
+  margin-block-start: 1.35rem;
+  color: var(--studio-ink);
+}
+:root[data-theme] #references-workspace .refs-navigation h2:first-child { margin-block-start: .4rem; }
+:root[data-theme] #references-workspace .refs-list-heading {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 3;
+  box-sizing: border-box;
+  min-block-size: var(--refs-list-heading-size);
+  padding: .65rem 1rem;
+  background: var(--studio-surface);
+}
+:root[data-theme] #references-workspace #refs-list-heading {
+  color: var(--studio-ink);
+  font: 675 1.03rem/1.2 Montserrat, Inter, sans-serif;
+  letter-spacing: -.02em;
+}
+:root[data-theme] #references-workspace #refs-results-count {
+  background: transparent;
+  color: var(--studio-muted);
+}
+:root[data-theme] #references-workspace .refs-records thead {
+  inset-block-start: var(--refs-list-heading-size);
+  z-index: 2;
+  background: var(--studio-desk);
+}
+:root[data-theme] #references-workspace .refs-records th button {
+  border-radius: var(--toolkit-control-radius);
+  background: transparent;
+  font-weight: 580;
+}
+:root[data-theme] #references-workspace .refs-records td:nth-child(2) button {
+  border-radius: var(--toolkit-control-radius);
+  background: transparent;
+  font-weight: 625;
+}
+:root[data-theme] #references-workspace .refs-records tbody tr.current td:nth-child(2) button {
+  color: var(--studio-action);
+}
+:root[data-theme] #references-workspace .refs-records td:nth-child(4),
+:root[data-theme] #references-workspace .refs-records th:nth-child(4) {
+  font-variant-numeric: tabular-nums;
+}
+
+:root[data-theme] #references-workspace .refs-inspector {
+  background: var(--studio-sheet);
+}
+:root[data-theme] #references-workspace .refs-inspector > .suite-tabs {
+  flex-wrap: nowrap;
+  min-block-size: 2.75rem;
+  overflow-x: auto;
+  border-block-end: 1px solid var(--studio-rule);
+  background: var(--studio-desk);
+}
+:root[data-theme] #references-workspace .refs-pane {
+  padding: var(--refs-detail-gap) var(--refs-detail-gap) calc(var(--refs-detail-gap) + .25rem);
+  scroll-padding-block-end: 4.1rem;
+}
+:root[data-theme] #references-workspace #refs-form { gap: var(--refs-detail-gap); }
+#refs-form .refs-detail-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .55rem .65rem;
+  align-items: start;
+  min-inline-size: 0;
+}
+:root[data-theme] #refs-form #refs-title-heading {
+  margin: .18rem 0 0;
+  font: 700 clamp(1.02rem, 1.4vw, 1.24rem)/1.25 Montserrat, Inter, sans-serif;
+  letter-spacing: -.022em;
+  overflow-wrap: anywhere;
+}
+#refs-title-heading:empty { display: none; }
+#refs-form .refs-detail-heading .refs-research { display: contents; }
+#refs-form .refs-detail-heading #refs-source-finder {
+  grid-column: 2;
+  grid-row: 1;
+  max-inline-size: 100%;
+}
+#refs-form .refs-detail-heading #refs-source-finder-panel { grid-column: 1 / -1; }
+.refs-identity-fields,
+.refs-organization-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: .65rem .7rem;
+  min-inline-size: 0;
+}
+#refs-form .refs-identity-fields > label:has([name="title"], [name="authors"]) { grid-column: 1 / -1; }
+#refs-form .refs-identity-fields .ref-field-grid { gap: .5rem; }
+#refs-form .refs-organization-fields {
+  padding-block-start: .8rem;
+  border-block-start: 1px solid var(--studio-rule);
+}
+#refs-form :is(.refs-identity-fields, .refs-organization-fields) label {
+  display: grid;
+  gap: .3rem;
+  align-content: start;
+  min-inline-size: 0;
+  font-size: .82rem;
+}
+:root[data-theme] #references-workspace .refs-publication {
+  margin: 0;
+  padding: .55rem .65rem;
+  border: 1px solid var(--studio-rule);
+  border-radius: var(--toolkit-control-radius);
+  background: var(--studio-surface);
+}
+#refs-form .refs-publication > summary {
+  min-block-size: 1.9rem;
+  align-content: center;
+  padding: .3rem .1rem;
+  border: 0;
+  background: transparent;
+}
+#refs-form .refs-publication[open] > summary { margin-block-end: .65rem; }
+#refs-form #refs-example { line-height: 1.5; }
+:root[data-theme] #references-workspace #refs-form > .suite-field-actions {
+  gap: .4rem;
+  border-block-start: 1px solid var(--studio-rule);
+  background: var(--studio-sheet);
+}
+#references-workspace #refs-form > .suite-field-actions button { min-block-size: var(--toolkit-control-size); }
+@media (max-width: 30rem) {
+  #refs-form .refs-detail-heading { grid-template-columns: minmax(0, 1fr); }
+  #refs-form .refs-detail-heading #refs-source-finder { grid-column: 1; grid-row: auto; justify-self: start; }
+  #refs-form .refs-identity-fields > :is(label, div) { grid-column: 1 / -1; }
+}
+
+/* Invoice register and form chrome share one compact, aligned work surface. */
+:root[data-theme] #invoice-workspace {
+  --invoice-ledger-padding: clamp(.6rem, 1.5vw, 1rem);
+  --invoice-ledger-columns: 1.55rem minmax(0, 1.26fr) minmax(0, .66fr) minmax(0, .95fr) minmax(5.5rem, .5fr) minmax(5.75rem, .55fr);
+  --invoice-ledger-gap: .7rem;
+  --invoice-sticky-tabs: 2.8rem;
+}
+:root[data-theme] #invoice-workspace[data-invoice-section]:has(#invoice-dashboard) > .toolkit-invoice-content {
+  gap: .7rem;
+  padding-block-start: clamp(.45rem, 1.65vh, .95rem);
+}
+:root[data-theme] #invoice-workspace[data-invoice-section] .toolkit-invoice-content > header {
+  min-block-size: 2.6rem;
+  padding: 0;
+  border-block-end: 0;
+}
+:root[data-theme] #invoice-workspace[data-invoice-section] #invoice-title {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  margin: 0;
+  font: 700 clamp(1.32rem, 2.5vw, 1.8rem)/1.2 Montserrat, Inter, sans-serif;
+  letter-spacing: -.025em;
+}
+:root[data-theme] #invoice-workspace[data-invoice-section] #invoice-title > svg {
+  inline-size: 1.9rem;
+  block-size: 1.9rem;
+}
+:root[data-theme] #invoice-workspace[data-invoice-editor="true"] .invoice-workspace-tabs {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 6;
+  background: var(--studio-desk);
+}
+:root[data-theme] #invoice-workspace .invoice-workspace-tabs {
+  box-sizing: border-box;
+  min-block-size: var(--invoice-sticky-tabs);
+  padding-block: 0;
+}
+:root[data-theme] #invoice-workspace .invoice-workspace-tabs button {
+  min-block-size: 2.4rem;
+  padding-inline: .62rem;
+}
+:root[data-theme] #invoice-workspace .invoice-master-header {
+  gap: .55rem 1rem;
+  min-block-size: 2.6rem;
+  margin-block-end: .65rem;
+}
+:root[data-theme] #invoice-workspace .invoice-master-header:has(+ .invoice-master-editor) {
+  border-block-end: 1px solid var(--studio-rule);
+  background: var(--studio-sheet);
+}
+:root[data-theme] #invoice-workspace .invoice-master-row {
+  padding-inline: .25rem;
+  min-block-size: 3rem;
+}
+:root[data-theme] #invoice-workspace .invoice-master-row-title span { line-height: 1.4; }
+:root[data-theme] #invoice-workspace .invoice-master-editor:not([data-master-kind="templates"]) .invoice-master-form {
+  align-items: stretch;
+  gap: .85rem;
+}
+:root[data-theme] #invoice-workspace .invoice-master-editor:not([data-master-kind="templates"]) .invoice-master-group {
+  border-radius: max(var(--toolkit-control-radius), .55rem);
+}
+:root[data-theme] #invoice-workspace .invoice-master-group > legend {
+  margin-inline-start: .1rem;
+  color: var(--studio-ink);
+}
+:root[data-theme] #invoice-workspace .invoice-draft-header {
+  position: sticky;
+  inset-block-start: var(--invoice-sticky-tabs);
+  z-index: 5;
+  background: var(--studio-desk);
+  padding-block: .45rem;
+}
+:root[data-theme] #invoice-workspace .invoice-draft-layout { margin-block-start: .45rem; }
+:root[data-theme] #invoice-workspace .invoice-draft-selectors {
+  padding: .6rem .72rem;
+  border: 1px solid var(--studio-rule);
+  border-radius: var(--toolkit-control-radius);
+  background-color: var(--studio-surface);
+}
+:root[data-theme] #invoice-workspace .invoice-draft-body { gap: 1.05rem; }
+:root[data-theme] #invoice-workspace .invoice-draft-positions .toolkit-invoice-line {
+  padding: .52rem .7rem .75rem;
+  border-radius: var(--toolkit-control-radius);
+  background-color: var(--studio-sheet);
+}
+:root[data-theme] #invoice-workspace .invoice-draft-positions > output {
+  padding: .62rem .72rem;
+  border-radius: var(--toolkit-control-radius);
+  background: var(--studio-selected);
+  line-height: 1.42;
+}
+:root[data-theme] #invoice-workspace .invoice-draft-positions input[inputmode="decimal"] { text-align: end; }
+
+:root[data-theme] #invoice-workspace .invoice-register-table {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: 0;
+  margin-block: .35rem;
+  overflow: clip;
+  border: 1px solid var(--studio-rule);
+  border-radius: max(var(--toolkit-control-radius), .55rem);
+  background: var(--studio-sheet);
+}
+:root[data-theme] #invoice-workspace .invoice-register-table:has(.home-list-empty) {
+  border: 0;
+  background: transparent;
+}
+:root[data-theme] #invoice-workspace .invoice-register-table:has(.home-list-empty) .invoice-register-columns { display: none; }
+:root[data-theme] #invoice-workspace .invoice-register-columns,
+:root[data-theme] #invoice-list .invoice-document-open {
+  display: grid;
+  grid-template-columns: var(--invoice-ledger-columns);
+  gap: var(--invoice-ledger-gap);
+  align-items: center;
+  padding-inline: var(--invoice-ledger-padding);
+}
+:root[data-theme] #invoice-workspace .invoice-register-columns {
+  flex: none;
+  padding-block: .62rem;
+  border-block-end: 1px solid var(--studio-rule);
+  background: var(--studio-surface);
+  color: var(--studio-muted);
+  font-size: .81rem;
+  font-weight: 630;
+}
+#invoice-workspace .invoice-register-columns span:first-child { grid-column: span 2; }
+#invoice-workspace .invoice-register-columns span:last-child { text-align: end; }
+:root[data-theme] #invoice-list {
+  display: block;
+  flex: 1;
+  min-block-size: 0;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+}
+:root[data-theme] #invoice-list .home-document {
+  display: block;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+:root[data-theme] #invoice-list .home-document + .home-document { border-block-start: 1px solid var(--studio-rule); }
+:root[data-theme] #invoice-list .invoice-document-open {
+  inline-size: 100%;
+  min-block-size: 2.85rem;
+  padding-block: .4rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  text-align: start;
+}
+:root[data-theme] #invoice-list .invoice-document-open:is(:hover, :focus-visible) {
+  background: var(--studio-selected);
+}
+:root[data-theme] #invoice-list .invoice-document-open:focus-visible { outline-offset: -2px; }
+:root[data-theme] #invoice-list .invoice-document-open > .toolkit-file-app-icon {
+  position: static;
+  inset: auto;
+  inline-size: 1.45rem;
+  block-size: 1.45rem;
+  translate: none;
+}
+:root[data-theme] #invoice-list .invoice-document-open > .home-document-name {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: .36rem;
+  min-inline-size: 0;
+  font-size: .9rem;
+}
+:root[data-theme] #invoice-list .invoice-document-open .toolkit-file-extension { font-size: .73rem; }
+:root[data-theme] #invoice-list .invoice-document-metadata { display: contents; }
+:root[data-theme] #invoice-list .invoice-document-metadata :is(span, time) {
+  min-inline-size: 0;
+  font-size: .83rem;
+  text-align: start;
+}
+:root[data-theme] #invoice-list :is(time, .invoice-register-amount) {
+  font-variant-numeric: tabular-nums;
+}
+:root[data-theme] #invoice-list .invoice-register-recipient {
+  overflow: hidden;
+  color: var(--studio-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+:root[data-theme] #invoice-list .invoice-register-amount {
+  justify-self: end;
+  font-weight: 700;
+  white-space: nowrap;
+}
+@media (max-width: 60rem) {
+  :root[data-theme] #invoice-workspace {
+    --invoice-ledger-columns: 1.4rem minmax(0, 1.1fr) minmax(0, 1fr) auto;
+    --invoice-ledger-gap: .5rem;
+  }
+  #invoice-workspace .invoice-register-columns { display: none !important; }
+  :root[data-theme] #invoice-list .invoice-document-open {
+    grid-template-areas: "icon title title amount" ". status recipient date";
+    row-gap: .25rem;
+    min-block-size: 3.35rem;
+  }
+  #invoice-list .toolkit-file-app-icon { grid-area: icon; }
+  #invoice-list .home-document-name { grid-area: title; }
+  #invoice-list .invoice-register-status { grid-area: status; }
+  #invoice-list .invoice-register-recipient { grid-area: recipient; }
+  #invoice-list time { grid-area: date; justify-self: end; }
+  #invoice-list .invoice-register-amount { grid-area: amount; }
+}
+@container invoice-draft (max-width: 43rem) {
+  :root[data-theme] #invoice-workspace .invoice-draft-header { position: static; }
+}

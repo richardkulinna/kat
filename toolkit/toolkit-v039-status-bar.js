@@ -119,7 +119,7 @@ function toolkitStatusBarReadouts(area, editor, row) {
   };
   let frame;
   const queue = () => {
-    if (frame !== undefined || editor.hidden) return;
+    if (frame !== undefined || editor.hidden || area !== "invoice" && !controls.some(({out}) => !out.hasAttribute("data-toolkit-status-off"))) return;
     frame = requestAnimationFrame(() => { frame = undefined; update(); });
   };
   const observer = new MutationObserver(queue);

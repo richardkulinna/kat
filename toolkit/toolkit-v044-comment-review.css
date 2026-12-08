@@ -1,0 +1,104 @@
+.toolkit-comment-review {
+  inline-size: min(31rem, calc(var(--toolkit-interface-width, 100vw) - 24px));
+  min-inline-size: 0;
+  max-block-size: min(74vh, 37rem);
+  box-sizing: border-box;
+  overflow: auto;
+  padding: clamp(10px, 2.2vw, 18px);
+  color: var(--studio-ink);
+  background: var(--studio-sheet);
+  border-radius: var(--toolkit-control-radius, .6vmin);
+}
+.toolkit-comment-review header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.toolkit-comment-review header h2 { margin: 0; font-size: 1.17rem; }
+.toolkit-comment-review-document {
+  margin: 2px 0 0;
+  color: var(--studio-muted);
+  font-size: .79rem;
+  overflow-wrap: anywhere;
+}
+.toolkit-comment-review-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 12px 0 8px;
+  padding: 3px;
+  border: 1px solid var(--studio-rule);
+  border-radius: var(--toolkit-control-radius, .6vmin);
+}
+.toolkit-comment-review-filters label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-block-size: 30px;
+  padding: 0 11px;
+  border-radius: var(--toolkit-control-radius, .6vmin);
+  font-size: .84rem;
+  cursor: pointer;
+}
+.toolkit-comment-review-filters input {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  opacity: 0;
+}
+.toolkit-comment-review-filters label:has(input:checked) { background: var(--studio-selected); font-weight: 650; }
+.toolkit-comment-review-filters label:has(input:focus-visible) { outline: 2px solid var(--studio-action); outline-offset: -2px; }
+.toolkit-comment-review-status { margin: 6px 0; font-size: .8rem; }
+.toolkit-comment-review-status:empty { display: none; }
+.toolkit-comment-review-list {
+  list-style: none;
+  padding: 2px;
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+.toolkit-comment-review-list > li[data-comment-review-id] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: center;
+  padding: 3px 4px 3px 0;
+  border: 1px solid var(--studio-rule);
+  border-inline-start: 3px solid var(--comment-marker);
+  border-radius: var(--toolkit-control-radius, .6vmin);
+}
+.toolkit-comment-review-empty { padding: .5rem .3rem; color: var(--studio-muted); font-size: .84rem; }
+.toolkit-comment-review .toolkit-comment-review-jump {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  grid-template-areas: "anchor icon" "body icon";
+  gap: 2px 7px;
+  min-block-size: 40px;
+  width: 100%;
+  border-color: transparent;
+  background: transparent;
+  text-align: start;
+  padding: 5px 8px;
+}
+.toolkit-comment-review-jump strong {
+  grid-area: anchor;
+  font-size: .73rem;
+  font-weight: 600;
+  color: var(--studio-muted);
+  overflow-wrap: anywhere;
+}
+.toolkit-comment-review-jump span {
+  grid-area: body;
+  font-size: .84rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.toolkit-comment-review-jump svg { grid-area: icon; }
+.toolkit-comment-preview-actions { display: flex; align-items: center; gap: 2px; }
+.toolkit-comment-review svg,
+.toolkit-comment-preview-actions svg { inline-size: 15px; block-size: 15px; }
+.toolkit-comment-preview-actions button, .toolkit-comment-review .toolkit-icon-only {
+  min-inline-size: 32px;
+  min-block-size: 32px;
+}
+.toolkit-comment-status-action[aria-pressed="false"]:not(:hover,:focus-visible) { color: var(--studio-muted); }

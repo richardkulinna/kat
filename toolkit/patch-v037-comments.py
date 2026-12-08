@@ -24,6 +24,8 @@ def apply(header, bundle):
     patch('Re[t].pop();n&&(Re[e].push(', 'Re[t].pop();if(toolkitCommentTakeHistoryStep(n,Re[e],()=>ynn(Re.document)))return;n&&(Re[e].push(')
     patch('r=e.pop();r&&(n.push(r),Ast(ve,r,t)', 'r=e.pop();if(toolkitCommentTakeHistoryStep(r,n,SC))return;r&&(n.push(r),Ast(ve,r,t)')
     patch('r=e.pop();if(!r)return;n.push(Glt(Be))', 'r=e.pop();if(!r||toolkitCommentTakeHistoryStep(r,n,Bs))return;n.push(Glt(Be))')
+    patch('function gke(t,e){let n=Ue[t].pop();n&&(',
+          'function gke(t,e){let n=Ue[t].pop();if(toolkitCommentTakeHistoryStep(n,Ue[e],kA))return;n&&(')
     patch('r=toolkitSpeechMenuItems(r);', 'r=toolkitCommentMenuItems(toolkitSpeechMenuItems(r));')
     home = '  row.classList.add("toolkit-home-file-row");'
     patch(home, home + '\n  toolkitCommentsBindDocumentRow(row, main, record, archive);')

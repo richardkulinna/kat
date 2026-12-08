@@ -27,7 +27,7 @@
 .toolkit-bank-detail { display: grid; gap: .2rem; overflow-wrap: anywhere; min-inline-size: 0; }
 .toolkit-bank-date, .toolkit-bank-detail span, .toolkit-bank-match { color: var(--studio-muted); }
 .toolkit-bank-amount { white-space: nowrap; text-align: end; font-variant-numeric: tabular-nums; }
-.toolkit-bank-match { grid-column: 2 / span 2; grid-row: 2; margin: 0; }
+.toolkit-bank-match { grid-column: 2 / span 2; grid-row: 2; margin: 0; overflow-wrap: anywhere; }
 .toolkit-bank-assign { grid-column: 4; grid-row: 1 / span 2; }
 .toolkit-bank-paging { justify-content: end; margin-block-start: .7rem; }
 .toolkit-bank-paging[hidden] { display: none; }
@@ -36,6 +36,6 @@
   .toolkit-bank-date { grid-column: 1; grid-row: 1; }
   .toolkit-bank-amount { grid-column: 2; grid-row: 1; }
   .toolkit-bank-detail { grid-column: 1 / -1; grid-row: 2; }
-  .toolkit-bank-match { grid-column: 1; grid-row: 3; }
-  .toolkit-bank-assign { grid-column: 2; grid-row: 3; }
+  .toolkit-bank-match { grid-column: 1 / -1; grid-row: 3; }
+  .toolkit-bank-assign { grid-column: 2; grid-row: 4; }
 }

@@ -225,9 +225,12 @@ function toolkitBankOutstanding(record) {
 
 function toolkitBankEligibleInvoice(record, row) {
   const {issue, form} = record;
-  if (!issue || record.supersededBy || issue.corrects || form.correctsId || record.hiddenInRegister || !toolkitIsInvoiceDate(issue.date) ||
+  if (!issue || !form || !Number.isSafeInteger(issue.gross) || issue.gross <= 0 || record.supersededBy ||
+      issue.corrects || form.correctsId || record.hiddenInRegister || !toolkitIsInvoiceDate(issue.date) ||
       row.currency !== "EUR" || (issue.currency && issue.currency !== "EUR") || (form.currency && form.currency !== "EUR") ||
-      row.date < issue.date || !(row.cents > 0) || row.cents > toolkitBankOutstanding(record)) return false;
+      row.date < issue.date || !(row.cents > 0)) return false;
+  const outstanding = toolkitBankOutstanding(record);
+  if (!Number.isSafeInteger(outstanding) || row.cents > outstanding) return false;
   const customer = form.links?.customer;
   const company = form.links?.company;
   if (customer?.recipientType === "other" || form.recipientType === "other" || [customer, company].some(party => {

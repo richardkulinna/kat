@@ -91,8 +91,6 @@ $oldProfile = $env:WEBVIEW2_USER_DATA_FOLDER
 $env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $fixture 'WebView'
 $process = $null
 $standalone = $null
-$htmlPath = Join-Path (Split-Path -Parent $executable) 'index.html'
-$originalHtml = $null
 
 function Assert-ColdStartup([Diagnostics.Process]$app, [string]$title, [string]$scenario) {
     $first = $null
@@ -184,13 +182,21 @@ try {
             [void][KulinnaStartupProbe]::PostMessage($window, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
         }
         if (!$process.WaitForExit(10000)) { throw 'The clean integrated fixture did not close before the quit probe.' }
-        $originalHtml = [IO.File]::ReadAllBytes($htmlPath)
-        $html = [Text.Encoding]::UTF8.GetString($originalHtml)
+        # Running WebViews keep index.html open, so leave the scanned extraction
+        # and standalone editor alone and inject into a temporary copy.
+        $suiteApp = Join-Path $fixture 'SuiteQuitApp'
+        $null = New-Item -ItemType Directory -Path $suiteApp
+        Get-ChildItem -LiteralPath (Split-Path -Parent $executable) -Force |
+            Where-Object { $_.FullName -ne $fixture } |
+            Copy-Item -Destination $suiteApp -Recurse -Force
+        $suiteExecutable = Join-Path $suiteApp (Split-Path -Leaf $executable)
+        $htmlPath = Join-Path $suiteApp 'index.html'
+        $html = [IO.File]::ReadAllText($htmlPath)
         $injection = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'suite-quit.fixture.js'))
         $bodyEnd = $html.LastIndexOf('</body>', [StringComparison]::Ordinal)
         if ($bodyEnd -lt 0) { throw 'The packaged Toolkit has no document body.' }
         [IO.File]::WriteAllText($htmlPath, $html.Insert($bodyEnd, '<script>' + $injection + '</script>'), [Text.UTF8Encoding]::new($false))
-        $process = Start-Process -PassThru -FilePath $executable -ArgumentList ('--open "' + $file + '"')
+        $process = Start-Process -PassThru -FilePath $suiteExecutable -ArgumentList ('--open "' + $file + '"')
         $windows = Assert-ColdStartup $process $name 'Suite-quit fixture startup'
 
         $sawBorrowedOverview = $false
@@ -240,7 +246,6 @@ try {
 } finally {
     if ($standalone -and !$standalone.HasExited) { Stop-Process -Id $standalone.Id }
     if ($process -and !$process.HasExited) { Stop-Process -Id $process.Id }
-    if ($null -ne $originalHtml) { [IO.File]::WriteAllBytes($htmlPath, $originalHtml) }
     $env:WEBVIEW2_USER_DATA_FOLDER = $oldProfile
     Remove-Item -LiteralPath $fixture -Recurse -Force -ErrorAction SilentlyContinue
 }

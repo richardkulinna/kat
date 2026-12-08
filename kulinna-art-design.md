@@ -23,4 +23,11 @@
 - Lass den Griff beim Ziehen stetig folgen und zeige die nächste gültige Stufe als Vorschau. Übernimm sie beim Loslassen mit einem kurzen Einrasten. Bei abgebrochener Geste bleibt der vorherige Wert gewählt. Biete auch einen einzelnen Klick oder Tipp auf die Leiste an.
 - Prüfe verständliche Beschriftungen, sichtbaren Fokus und die Bedienung mit Tastatur, Maus und Touch. Kurze weiche Übergänge erklären einen Zustandswechsel. Reduzierte Bewegung erhält den vollständigen Bedienweg. [UI & UX](https://app.notion.com/p/4252804dbc69811ba4ccecfd07dbdc20)
 
+### Arbeitsflächen und Prioritäten
+
+- Trenne Navigation, Werkzeuge und Dokumentinhalt räumlich. Lass die häufigsten Befehle direkt erreichbar und setze Gruppierung zuerst mit gemeinsamer Ausrichtung und Abstand um. Seltenere Aktionen können bei Platzmangel in ein beschriftetes Mehr-Menü wechseln.
+- Halte die Hauptaktion pro Aufgabenbereich erkennbar. Zeige Auswahl, Fokus und Fehler auch über Beschriftung, Form oder Symbol. Leichte Überlagerungen bleiben der Navigation und den Werkzeugen vorbehalten, wenn sie den Bezug zum Dokument verständlich machen.
+- Halte globale Einstellungen in stabilen, nach Aufgaben benannten Bereichen. Biete dokumentbezogene Optionen am betroffenen Ort an. Zeige, wann ein Wert gilt und wann Änderungen gespeichert sind. Bei einem Eingabefehler bleiben die Eingaben erhalten. Mehrere Fehler führen mit einer fokussierten Übersicht zu den betroffenen Feldern.
+- Prüfe vollständige Aufgaben in Hell und Dunkel, bei 100 und 125 Prozent Zoom sowie in einem bis auf 390 Pixel verengten Fenster. Fixierte Leisten lassen alle per Tastatur fokussierten Elemente sichtbar. Biete für Ziehen auch eine Aktion per Klick oder Tipp an. [UI & UX](https://app.notion.com/p/4252804dbc69811ba4ccecfd07dbdc20)
+
 Der vollständige Designstandard und das Formatmodul werden in Notion gepflegt. [Kulinna-Designstandard](https://app.notion.com/p/3f42804dbc6981c4a8bee4d156b71a46) · [Apps und Web](https://app.notion.com/p/41f2804dbc6981458064c9d32684a228)

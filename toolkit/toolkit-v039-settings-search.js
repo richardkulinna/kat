@@ -1,5 +1,6 @@
 function toolkitInstallSettingsSearch(settings) {
   const search = settings.querySelector("#toolkit-settings-search");
+  const clearButton = settings.querySelector("#toolkit-settings-clear");
   const results = settings.querySelector("#toolkit-settings-results");
   const list = results.querySelector("ul");
   const status = results.querySelector("[role=status]");
@@ -9,6 +10,7 @@ function toolkitInstallSettingsSearch(settings) {
 
   function clear({focus = false} = {}) {
     search.value = "";
+    if (clearButton) clearButton.hidden = true;
     list.replaceChildren();
     results.hidden = true;
     settings.removeAttribute("data-toolkit-settings-searching");
@@ -60,6 +62,8 @@ function toolkitInstallSettingsSearch(settings) {
   function update() {
     const query = normalize(search.value);
     if (!query) { clear(); return; }
+    if (clearButton) clearButton.hidden = false;
+    results.scrollTop = 0;
     const terms = query.split(/\s+/u);
     const found = entries().map(entry => {
       const label = normalize(entry.label);
@@ -92,6 +96,7 @@ function toolkitInstallSettingsSearch(settings) {
   }
 
   search.addEventListener("input", update);
+  clearButton?.addEventListener("click", () => clear({focus: true}));
   search.addEventListener("keydown", event => {
     if (event.key !== "ArrowDown" && event.key !== "Enter") return;
     if (event.key === "Enter" || !results.hidden) event.preventDefault();

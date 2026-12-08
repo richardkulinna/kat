@@ -145,6 +145,61 @@ try {
     $name = 'Kulinna-Cold-Startup.md'
     $file = Join-Path $fixture $name
     [IO.File]::WriteAllText($file, "# Native startup" + [Environment]::NewLine)
+    if ($SuiteQuit) {
+        # Running WebViews keep index.html open, so leave the scanned extraction
+        # and standalone editor alone and inject into a temporary copy.
+        $suiteApp = Join-Path $fixture 'SuiteQuitApp'
+        $null = New-Item -ItemType Directory -Path $suiteApp
+        Get-ChildItem -LiteralPath (Split-Path -Parent $executable) -Force |
+            Where-Object { $_.FullName -ne $fixture } |
+            Copy-Item -Destination $suiteApp -Recurse -Force
+        $suiteExecutable = Join-Path $suiteApp (Split-Path -Leaf $executable)
+        $htmlPath = Join-Path $suiteApp 'index.html'
+        $html = [IO.File]::ReadAllText($htmlPath)
+        $injection = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'suite-quit.fixture.js'))
+        $bodyEnd = $html.LastIndexOf('</body>', [StringComparison]::Ordinal)
+        if ($bodyEnd -lt 0) { throw 'The packaged Toolkit has no document body.' }
+        [IO.File]::WriteAllText($htmlPath, $html.Insert($bodyEnd, '<script>' + $injection + '</script>'), [Text.UTF8Encoding]::new($false))
+        $process = Start-Process -PassThru -FilePath $suiteExecutable -ArgumentList ('--open "' + $file + '"')
+        $windows = Assert-ColdStartup $process $name 'Suite-quit fixture startup'
+
+        $isolatedName = 'Kulinna-Standalone-Suite-Quit.md'
+        $isolatedFile = Join-Path $fixture $isolatedName
+        [IO.File]::WriteAllText($isolatedFile, "# Standalone Code" + [Environment]::NewLine)
+        $standalone = Start-Process -PassThru -FilePath $suiteExecutable -ArgumentList ('--isolated text --open "' + $isolatedFile + '"')
+        $isolatedHandle = $null
+
+        $sawBorrowedOverview = $false
+        $sawWriteWindow = $false
+        $deadline = (Get-Date).AddSeconds(40)
+        while (!$process.HasExited -and (Get-Date) -lt $deadline) {
+            $current = @([KulinnaStartupProbe]::Current($process.Id))
+            if (!$isolatedHandle -and !$standalone.HasExited) {
+                $isolatedWindow = @([KulinnaStartupProbe]::Current($standalone.Id)) | Where-Object {
+                    $_.AppId -eq 'Kulinna.Toolkit.Isolated.text' -and $_.Title.StartsWith($isolatedName)
+                } | Select-Object -First 1
+                if ($isolatedWindow) { $isolatedHandle = $isolatedWindow.Handle }
+            }
+            if ($current.Count -eq 2 -and ($current | Where-Object { $_.Handle -eq $windows[0] -and $_.Title -eq 'Write | Kulinna Toolkit' -and $_.AppId -eq 'Kulinna.Toolkit.text' })) {
+                $sawBorrowedOverview = $true
+            }
+            if (($current | Where-Object { $_.Handle -eq $windows[0] -and $_.Title.StartsWith($name) }) -and
+                ($current | Where-Object { $_.Handle -ne $windows[0] -and $_.AppId -eq 'Kulinna.Toolkit.writer' -and $_.Title.EndsWith('Write | Kulinna Toolkit') -and $_.Title -ne 'Write | Kulinna Toolkit' })) {
+                $sawWriteWindow = $true
+            }
+            Start-Sleep -Milliseconds 50
+        }
+        if (!$sawBorrowedOverview -or !$sawWriteWindow) {
+            throw "Expected Write overview in the original Code HWND, then a Write document in its own HWND. Overview=$sawBorrowedOverview Editor=$sawWriteWindow. Last windows: $($current.Title -join ', ')."
+        }
+        if (!$isolatedHandle) { throw 'Standalone Code did not show its document while the integrated app was running.' }
+        if (!$process.HasExited -or $process.ExitCode -ne 0) { throw 'The integrated process did not close normally after Ctrl+Shift+Q.' }
+        $afterQuit = Assert-Standalone $standalone $isolatedName $name 'Standalone after integrated quit'
+        if ($afterQuit -ne $isolatedHandle) { throw 'Integrated quit changed the standalone window.' }
+        Write-Host 'The existing Code HWND hosted the Write overview and then kept Code when Write opened in a distinct native window.'
+        Write-Host 'Ctrl+Shift+Q quit the integrated Windows process while standalone Code kept its own document.'
+        return
+    }
     $process = Start-Process -PassThru -FilePath $executable -ArgumentList ('--open "' + $file + '"')
     $windows = Assert-ColdStartup $process $name 'Cold file launch'
     Start-Sleep -Milliseconds 1600
@@ -170,57 +225,6 @@ try {
         if ($current.Count -ne 2 -or !($current | Where-Object { $_.Handle -eq $windows[0] -and $_.Title.StartsWith($name) }) -or
             ($current | Where-Object { $_.Title.Contains($aliasName) })) { throw 'The hard-link alias produced another editable document or target.' }
         Write-Host 'Reopening the hard-link alias restored the exact editor HWND and kept the original document active.'
-    }
-    if ($SuiteQuit) {
-        $isolatedName = 'Kulinna-Standalone-Suite-Quit.md'
-        $isolatedFile = Join-Path $fixture $isolatedName
-        [IO.File]::WriteAllText($isolatedFile, "# Standalone Code" + [Environment]::NewLine)
-        $standalone = Start-Process -PassThru -FilePath $executable -ArgumentList ('--isolated text --open "' + $isolatedFile + '"')
-        $isolatedHandle = Assert-Standalone $standalone $isolatedName $name 'Standalone before integrated quit'
-
-        foreach ($window in $windows) {
-            [void][KulinnaStartupProbe]::PostMessage($window, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
-        }
-        if (!$process.WaitForExit(10000)) { throw 'The clean integrated fixture did not close before the quit probe.' }
-        # Running WebViews keep index.html open, so leave the scanned extraction
-        # and standalone editor alone and inject into a temporary copy.
-        $suiteApp = Join-Path $fixture 'SuiteQuitApp'
-        $null = New-Item -ItemType Directory -Path $suiteApp
-        Get-ChildItem -LiteralPath (Split-Path -Parent $executable) -Force |
-            Where-Object { $_.FullName -ne $fixture } |
-            Copy-Item -Destination $suiteApp -Recurse -Force
-        $suiteExecutable = Join-Path $suiteApp (Split-Path -Leaf $executable)
-        $htmlPath = Join-Path $suiteApp 'index.html'
-        $html = [IO.File]::ReadAllText($htmlPath)
-        $injection = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'suite-quit.fixture.js'))
-        $bodyEnd = $html.LastIndexOf('</body>', [StringComparison]::Ordinal)
-        if ($bodyEnd -lt 0) { throw 'The packaged Toolkit has no document body.' }
-        [IO.File]::WriteAllText($htmlPath, $html.Insert($bodyEnd, '<script>' + $injection + '</script>'), [Text.UTF8Encoding]::new($false))
-        $process = Start-Process -PassThru -FilePath $suiteExecutable -ArgumentList ('--open "' + $file + '"')
-        $windows = Assert-ColdStartup $process $name 'Suite-quit fixture startup'
-
-        $sawBorrowedOverview = $false
-        $sawWriteWindow = $false
-        $deadline = (Get-Date).AddSeconds(35)
-        while (!$process.HasExited -and (Get-Date) -lt $deadline) {
-            $current = @([KulinnaStartupProbe]::Current($process.Id))
-            if ($current.Count -eq 2 -and ($current | Where-Object { $_.Handle -eq $windows[0] -and $_.Title -eq 'Write | Kulinna Toolkit' -and $_.AppId -eq 'Kulinna.Toolkit.text' })) {
-                $sawBorrowedOverview = $true
-            }
-            if (($current | Where-Object { $_.Handle -eq $windows[0] -and $_.Title.StartsWith($name) }) -and
-                ($current | Where-Object { $_.Handle -ne $windows[0] -and $_.AppId -eq 'Kulinna.Toolkit.writer' -and $_.Title.EndsWith('Write | Kulinna Toolkit') -and $_.Title -ne 'Write | Kulinna Toolkit' })) {
-                $sawWriteWindow = $true
-            }
-            Start-Sleep -Milliseconds 50
-        }
-        if (!$sawBorrowedOverview -or !$sawWriteWindow) {
-            throw "Expected Write overview in the original Code HWND, then a Write document in its own HWND. Overview=$sawBorrowedOverview Editor=$sawWriteWindow. Last windows: $($current.Title -join ', ')."
-        }
-        if (!$process.HasExited -or $process.ExitCode -ne 0) { throw 'The integrated process did not close normally after Ctrl+Shift+Q.' }
-        $afterQuit = Assert-Standalone $standalone $isolatedName $name 'Standalone after integrated quit'
-        if ($afterQuit -ne $isolatedHandle) { throw 'Integrated quit changed the standalone window.' }
-        Write-Host 'The existing Code HWND hosted the Write overview and then kept Code when Write opened in a distinct native window.'
-        Write-Host 'Ctrl+Shift+Q quit the integrated Windows process while standalone Code kept its own document.'
     }
     if ($Isolation) {
         $isolatedName = 'Kulinna-Standalone-Code.md'

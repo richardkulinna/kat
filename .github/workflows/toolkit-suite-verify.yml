@@ -1,0 +1,29 @@
+name: Verify the Toolkit suite shortcut on Windows
+on:
+  push:
+    branches: [toolkit/windows-suite-verification]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  suite:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - name: Fetch and verify the exact Defender-scanned candidate
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 48003476526 -R richardkulinna/kat -n Kulinna-Toolkit-0.42.0-verified-Windows -D suite-candidate
+          if ($LASTEXITCODE) { throw 'Could not download the scanned Toolkit.' }
+          $setup = 'suite-candidate/Kulinna-Toolkit-0.42.0-Setup-win-x64.exe'
+          if ((Get-FileHash $setup).Hash.ToLowerInvariant() -ne 'f30463f05fba817fe6cd651703d7a67fd50e530deda487400f67714550d4cec6') { throw 'Wrong Setup digest.' }
+          $zip = 'suite-candidate/Kulinna-Toolkit-0.42.0-Portable-win-x64.zip'
+          $digest = ((Select-String -LiteralPath 'suite-candidate/SHA256SUMS.txt' -Pattern 'Portable-win-x64\.zip$').Line -split '\s+')[0]
+          if ((Get-FileHash $zip).Hash.ToLowerInvariant() -ne $digest) { throw 'Wrong portable package digest.' }
+          Expand-Archive $zip -DestinationPath suite-candidate/app
+      - name: Verify the in-window overview and integrated-only shortcut
+        shell: powershell
+        run: |
+          & toolkit/windows/verify-startup.ps1 -HostExe suite-candidate/app/Kulinna.Toolkit.exe -SuiteQuit

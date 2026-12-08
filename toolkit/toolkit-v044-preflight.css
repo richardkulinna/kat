@@ -1,0 +1,89 @@
+.toolkit-export-check {
+  border: 1px solid var(--divider);
+  border-radius: var(--toolkit-control-radius, var(--radius));
+  background: var(--chrome);
+  min-width: 0;
+  padding: .55rem .7rem;
+}
+
+.toolkit-export-check > summary {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  font-weight: 650;
+  cursor: pointer;
+  list-style: none;
+}
+
+.toolkit-export-check > summary::-webkit-details-marker { display: none; }
+
+.toolkit-export-check > summary::after {
+  content: "";
+  margin-inline-start: auto;
+  margin-inline-end: .18rem;
+  width: .43rem;
+  height: .43rem;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+
+.toolkit-export-check[open] > summary::after { transform: rotate(225deg); }
+
+.toolkit-export-check :where(summary, button):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.toolkit-export-check-status,
+.toolkit-export-check-results p,
+.toolkit-export-check-results small {
+  color: var(--secondary);
+  font-size: .79rem;
+  line-height: 1.4;
+}
+
+.toolkit-export-check-status {
+  margin: .55rem 0 0;
+}
+
+.toolkit-export-check-results {
+  list-style: none;
+  padding: 0;
+  margin: .4rem 0 0;
+  max-height: min(225px, 30vh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.toolkit-export-check-results li {
+  border-top: 1px solid var(--divider);
+  padding: .5rem 0;
+  display: grid;
+  grid-template-columns: 1rem minmax(0, 1fr) auto;
+  align-items: start;
+  gap: .65rem;
+}
+
+.toolkit-export-check-results li > :first-child {
+  color: var(--focus);
+  width: 1rem;
+  height: 1rem;
+  margin-top: .13rem;
+}
+
+.toolkit-export-check-results li[data-severity="blocker"] > :first-child { color: var(--danger, #e04451); }
+.toolkit-export-check-results li > div { overflow-wrap: anywhere; }
+.toolkit-export-check-results strong { display: block; font-size: .83rem; }
+.toolkit-export-check-results p { margin: .18rem 0 0; }
+.toolkit-export-check-results button { align-self: center; }
+
+.toolkit-export-slide-measure.slide-surface {
+  position: fixed !important;
+  inset: 0 auto auto -10000px !important;
+  transform: none !important;
+  pointer-events: none;
+  visibility: hidden;
+  z-index: -1;
+}

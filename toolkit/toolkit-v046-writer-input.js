@@ -360,7 +360,7 @@ function toolkitWriterDragSelection(gesture) {
   const head = toolkitWriterEditorPoint(gesture.view, gesture.x, top);
   const {state} = gesture.view;
   if (state.selection.anchor !== gesture.anchor || state.selection.head !== head) {
-    const selection = Nt.between(state.doc.resolve(gesture.anchor), state.doc.resolve(head));
+    const selection = jt.between(state.doc.resolve(gesture.anchor), state.doc.resolve(head));
     gesture.view.dispatch(state.tr.setSelection(selection).setMeta("pointer", true));
   }
   gesture.frame = above || below ? requestAnimationFrame(() => toolkitWriterDragSelection(gesture)) : undefined;
@@ -392,7 +392,7 @@ function installToolkitWriterInput() {
       startX: event.clientX, startY: event.clientY, cell: event.target.closest("td, th"), custom: blank};
     if (!blank) return;
     event.preventDefault();
-    const selection = Nt.between(view.state.doc.resolve(anchor), view.state.doc.resolve(position));
+    const selection = jt.between(view.state.doc.resolve(anchor), view.state.doc.resolve(position));
     view.dispatch(view.state.tr.setSelection(selection).setMeta("pointer", true));
     view.focus();
   }, {capture: true});

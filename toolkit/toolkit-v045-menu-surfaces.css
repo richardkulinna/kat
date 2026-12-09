@@ -14,7 +14,7 @@
 :root[data-theme] body :is(
   dialog:not(#slides-presentation), .toolkit-context-menu, .workspace-menu, .studio-popover,
   .present-ribbon-popup, .palette-panel, .home-create-grid, .toolkit-comment-color-menu,
-  [role="menu"], [role="listbox"]:not(select), [popover]:not(#toolkit-spelling-layer, #overview-template-popover),
+  [role="menu"], [role="listbox"]:not(select), [popover]:not(.toolkit-spell-overlay, #overview-template-popover),
   #overview-template-menu, #overview-template-preview:not([hidden]), .toolkit-view-popover,
   .toolkit-advanced-drawer:not([hidden]), .toolkit-speech-player:not([hidden]), .toolkit-comment-card,
   .toolkit-comment-inline .toolkit-comment-bubble, .settings-panel, .studio-type-options,
@@ -60,7 +60,7 @@
 /* The template list and its separate preview float side by side in this transparent wrapper. */
 :root[data-theme] body :is(.toolkit-context-menu, .workspace-menu, .studio-popover,
   .present-ribbon-popup, .palette-panel, .home-create-grid, .toolkit-comment-color-menu, [role="menu"],
-  [role="listbox"]:not(select), [popover]:not(#toolkit-spelling-layer, .toolkit-document-peek, #overview-template-popover),
+  [role="listbox"]:not(select), [popover]:not(.toolkit-spell-overlay, .toolkit-document-peek, #overview-template-popover),
   #overview-template-menu, #overview-template-preview, [data-toolkit-linked-menu]) {
   border-color: transparent;
   border-radius: var(--toolkit-control-radius);
@@ -152,7 +152,7 @@ dialog .toolkit-context-menu[popover="manual"] {
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   :root[data-motion="full"] body :is(.toolkit-context-menu, .workspace-menu, .studio-popover,
     .present-ribbon-popup, .palette-panel, .toolkit-comment-color-menu, [role="menu"], [role="listbox"]:not(select),
-    [popover]:not(#toolkit-spelling-layer, .toolkit-document-peek, #overview-template-popover), [data-toolkit-linked-menu]):not([hidden], [popover]:not(:popover-open), dialog:not([open]), [popover] [role="listbox"]),
+    [popover]:not(.toolkit-spell-overlay, .toolkit-document-peek, #overview-template-popover), [data-toolkit-linked-menu]):not([hidden], [popover]:not(:popover-open), dialog:not([open]), [popover] [role="listbox"]),
   :root[data-motion="full"] #home-workspace .home-create-grid:not([hidden]),
   :root[data-motion="full"] #overview-template-popover:popover-open #overview-template-menu {
     animation: toolkit-menu-anticipate 280ms both;
@@ -170,7 +170,7 @@ dialog .toolkit-context-menu[popover="manual"] {
   :root, #slides-presentation, .toolkit-comment-inline .toolkit-comment-bubble { --toolkit-overlay-filter: none; }
   :root[data-theme] body :is(.toolkit-context-menu, .workspace-menu, .studio-popover,
     .present-ribbon-popup, .palette-panel, .home-create-grid, .toolkit-comment-color-menu, [role="menu"],
-    [role="listbox"]:not(select), [popover]:not(#toolkit-spelling-layer, .toolkit-document-peek, #overview-template-popover),
+    [role="listbox"]:not(select), [popover]:not(.toolkit-spell-overlay, .toolkit-document-peek, #overview-template-popover),
     #overview-template-menu, #overview-template-preview, [data-toolkit-linked-menu]) {
     background: Canvas;
     color: CanvasText;

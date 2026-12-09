@@ -225,6 +225,7 @@ function toolkitSpellPlaceField() {
   const angle = matrix ? Math.atan2(matrix.b, matrix.a) : 0;
   const midpoint = {x: (rect.left + rect.right) / 2, y: (rect.top + rect.bottom) / 2};
   Object.assign(toolkitSpellLayer.style, {
+    zoom: 1 / toolkitInterfaceScale(),
     left: midpoint.x + "px", top: midpoint.y + "px",
     width: dimensions.width + "px", height: dimensions.height + "px",
     transform: "translate(-50%, -50%) rotate(" + angle + "rad) scale(" + zoom * localScale + ")",

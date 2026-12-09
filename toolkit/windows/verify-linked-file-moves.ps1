@@ -10,6 +10,39 @@ $capture = $type.GetMethod('Capture', $flags).CreateDelegate($captureSignature)
 $find = $type.GetMethod('Find', $flags).CreateDelegate($findSignature)
 $findOnVolume = $type.GetMethod('FindOnVolume', $flags).CreateDelegate([System.Func[string,string,string]])
 $moveByIdentity = $type.GetMethod('MoveByIdentity', $flags).CreateDelegate([System.Action[string,string,string]])
+Add-Type -TypeDefinition @'
+using System;
+using System.IO;
+using System.Reflection;
+
+public static class ToolkitLinkedFileFixture
+{
+    private const BindingFlags Flags = BindingFlags.Static | BindingFlags.NonPublic;
+
+    public static object Read(Type type, string method, string argument)
+    {
+        return type.GetMethod(method, Flags).Invoke(null, new object[] { argument });
+    }
+
+    public static object Rename(Type type, string id, string name)
+    {
+        object entry = Read(type, "Resolve", id);
+        if (entry == null) throw new InvalidOperationException("The fixture binding is missing.");
+        return type.GetMethod("RenameNative", Flags).Invoke(null, new object[] { entry, name });
+    }
+
+    public static string RenameRejection(Type type, string id, string name)
+    {
+        try { Rename(type, id, name); }
+        catch (TargetInvocationException error)
+        {
+            if (error.InnerException is IOException) return error.InnerException.Message;
+            throw;
+        }
+        return null;
+    }
+}
+'@
 $root = Join-Path ([IO.Path]::GetTempPath()) ('KulinnaFileMoves-' + [Guid]::NewGuid().ToString('N'))
 try {
     $origin = Join-Path $root 'Origin'
@@ -79,38 +112,36 @@ try {
         $field.SetValue($null, $fixtureRegistry)
         if ($field.GetValue($null) -cne $fixtureRegistry) { throw 'Fixture must isolate the real profile registry.' }
     }
-    $track = $files.GetMethod('TrackExplorerFile', $flags)
-    $resolve = $files.GetMethod('Resolve', $flags)
-    $rename = $files.GetMethod('RenameNative', $flags)
-    $unlink = $files.GetMethod('RemoveNativeLink', $flags)
-    $suggest = $files.GetMethod('SuggestedSaveFolder', $flags)
-    $remember = $files.GetMethod('RememberSaveFolder', $flags)
-    $row = $track.Invoke($null, @($notSelected))
+    $row = [ToolkitLinkedFileFixture]::Read($files, 'TrackExplorerFile', $notSelected)
     if (!$row -or !($row.id)) { throw 'The verified file could not be linked for the rename fixture.' }
-    $id = $row.id
-    $binding = $resolve.Invoke($null, @($id))
+    $id = [string]$row.id
     $occupied = Join-Path $outside 'Occupied.txt'
     [IO.File]::WriteAllText($occupied, 'Independent file.')
-    foreach ($invalid in 'Occupied.txt', 'Wrong.pdf', '..\Outside.txt') {
-        $rejected = $false
-        try { $null = $rename.Invoke($null, @($binding, $invalid)) }
-        catch [Reflection.TargetInvocationException] { $rejected = $true }
-        if (!$rejected -or $capture.Invoke($notSelected) -ne $identity) { throw 'An unsafe rename changed the original.' }
+    $rejections = @{ 'Occupied.txt' = 'existiert der Dateiname'; 'Wrong.pdf' = 'bisherigen Endung'; '..\Outside.txt' = 'bisherigen Endung' }
+    foreach ($invalid in $rejections.Keys) {
+        $reason = [ToolkitLinkedFileFixture]::RenameRejection($files, $id, $invalid)
+        if (!$reason -or !$reason.Contains($rejections[$invalid]) -or $capture.Invoke($notSelected) -ne $identity) {
+            throw "An unsafe rename was not rejected as expected: $invalid."
+        }
     }
     if ([IO.File]::ReadAllText($occupied) -cne 'Independent file.') { throw 'Native rename overwrote an unrelated file.' }
-    $updated = $rename.Invoke($null, @($binding, 'Neuer Name.txt'))
+    $updated = [ToolkitLinkedFileFixture]::Rename($files, $id, 'Neuer Name.txt')
     $updatedPath = Join-Path $outside 'Neuer Name.txt'
     if ($updated.id -ne $id -or $updated.path -cne $updatedPath -or
         (Test-Path -LiteralPath $notSelected) -or $capture.Invoke($updatedPath) -ne $identity -or
-        $resolve.Invoke($null, @($id)).path -cne $updatedPath) {
+        [ToolkitLinkedFileFixture]::Read($files, 'Resolve', $id).path -cne $updatedPath) {
         throw 'Renaming did not preserve the path and original identity in the live registry.'
     }
-    if ($suggest.Invoke($null, @($original)) -cne $origin) { throw 'An unconfigured save folder did not fall back to the existing document folder.' }
-    $null = $remember.Invoke($null, @($updatedPath))
-    if ($suggest.Invoke($null, @($original)) -cne $outside) { throw 'The last saved directory did not take priority.' }
+    if ([ToolkitLinkedFileFixture]::Read($files, 'SuggestedSaveFolder', $original) -cne $origin) {
+        throw 'An unconfigured save folder did not fall back to the existing document folder.'
+    }
+    $null = [ToolkitLinkedFileFixture]::Read($files, 'RememberSaveFolder', $updatedPath)
+    if ([ToolkitLinkedFileFixture]::Read($files, 'SuggestedSaveFolder', $original) -cne $outside) {
+        throw 'The last saved directory did not take priority.'
+    }
     Remove-Item -LiteralPath $updatedPath
-    $removed = $unlink.Invoke($null, @($id))
-    if (!$removed.removed -or (Test-Path -LiteralPath $updatedPath) -or !($resolve.Invoke($null, @($id)).removed)) {
+    $removed = [ToolkitLinkedFileFixture]::Read($files, 'RemoveNativeLink', $id)
+    if (!$removed.removed -or (Test-Path -LiteralPath $updatedPath) -or !([ToolkitLinkedFileFixture]::Read($files, 'Resolve', $id).removed)) {
         throw 'A disconnected registry entry could not be removed.'
     }
     Write-Host 'Native rename preserves identity and updates the registered path, rejects path traversal, extension changes and collisions. A missing original can be unlinked; the last save folder takes priority.'

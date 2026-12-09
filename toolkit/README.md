@@ -4,6 +4,7 @@ Das Toolkit gibt es als eigenständige HTML-Datei und als Windows-x64-Setup. [Im
 
 ## Änderungen in 0.45.0
 
+- Documents findet verschobene Windows-Originale über ihre Datei-ID und kann sie wiederherstellbar in den Toolkit-Papierkorb verschieben. Unter „Einstellungen → Dokumente“ lässt sich die Suche auf dem ursprünglichen NTFS- oder ReFS-Laufwerk einschalten. Windows-Dateirechte gelten dabei weiterhin.
 - Documents verwendet eine gemeinsame lokale Suche. Dateinamen-Treffer stehen vor den Inhaltstreffern. Dateiname, Typ, Status und Pfad sind in den Listen ausgerichtet.
 - Dokumenttabs zeigen die Endung im Namen. Das Plus steht neben dem ersten Dokument. Der Versionsverlauf ist über das Tab-Kontextmenü und die Befehlssuche erreichbar.
 - Rechnungen zeigt die A4-Ansicht und die dazugehörigen Angaben in einer Arbeitsansicht. Die Vorschau und der Inspektor lassen sich separat bedienen.

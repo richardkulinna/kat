@@ -187,8 +187,14 @@ function toolkitVersionChanges(current, target) {
   return changes;
 }
 
+let toolkitOpenDocumentHistory;
+
+function toolkitDocumentHistoryItem(record, anchor) {
+  if (record?.nativeWindow || !toolkitDocumentVersions.supports(record?.workspace, record?.id)) return null;
+  return {icon: "history", label: "Versionsverlauf", action: () => toolkitOpenDocumentHistory?.(record, anchor)};
+}
+
 function toolkitVersionHistoryUi() {
-  const trigger = va("toolkit-version-history");
   const dialog = va("toolkit-version-dialog");
   const status = va("toolkit-version-status");
   const select = va("toolkit-version-select");
@@ -203,7 +209,7 @@ function toolkitVersionHistoryUi() {
   let sequence = 0;
   let current;
   let restoring = false;
-  const refresh = () => { trigger.hidden = !toolkitVersionActiveDocument(); };
+  let returnFocus;
   const close = () => { if (!restoring) dialog.close(); };
   async function compare() {
     if (!scope || !select.value) return;
@@ -238,9 +244,10 @@ function toolkitVersionHistoryUi() {
       if (request === sequence && dialog.open) status.textContent = error.message || "Die Sicherung konnte nicht gelesen werden.";
     }
   }
-  async function open() {
-    scope = toolkitVersionActiveDocument();
-    if (!scope || dialog.open) return;
+  toolkitOpenDocumentHistory = async (target = toolkitVersionActiveDocument(), anchor = document.activeElement) => {
+    if (!target || dialog.open || !toolkitDocumentVersions.supports(target.workspace, target.id)) return;
+    scope = target;
+    returnFocus = anchor;
     const request = ++sequence;
     status.textContent = "Sicherungen werden geladen …";
     va("toolkit-version-document").textContent = scope.title;
@@ -262,12 +269,16 @@ function toolkitVersionHistoryUi() {
       selectLabel.hidden = false;
       await compare();
     } catch { if (request === sequence && dialog.open) status.textContent = "Der Versionsverlauf konnte nicht geladen werden."; }
-  }
-  trigger.addEventListener("click", open);
+  };
   select.addEventListener("change", compare);
   va("toolkit-version-close").addEventListener("click", close);
   dialog.addEventListener("cancel", event => { if (restoring) event.preventDefault(); });
-  dialog.addEventListener("close", () => { ++sequence; if (!trigger.hidden) trigger.focus({preventScroll: true}); });
+  dialog.addEventListener("close", () => {
+    ++sequence;
+    const target = returnFocus?.isConnected && returnFocus.getClientRects().length ? returnFocus : va("toolkit-open-documents");
+    target?.focus({preventScroll: true});
+    returnFocus = null;
+  });
   restore.addEventListener("click", async () => {
     if (!scope || restoring || !select.value) return;
     restoring = true;
@@ -283,11 +294,4 @@ function toolkitVersionHistoryUi() {
       restore.disabled = false;
     } finally { restoring = select.disabled = va("toolkit-version-close").disabled = false; }
   });
-  for (const event of ["kulinna:documents", "kulinna:workspace", "kulinna:source-saved", "kulinna:document-versions", "kulinna:settings-shown", "kulinna:close-state"]) {
-    document.addEventListener(event, () => queueMicrotask(refresh));
-  }
-  new MutationObserver(refresh).observe(document.body, {attributes: true, attributeFilter: ["data-active-workspace", "data-overview"]});
-  new MutationObserver(refresh).observe(va("refs-inspector-empty"), {attributes: true, attributeFilter: ["hidden"]});
-  new MutationObserver(refresh).observe(va("toolkit-preferences"), {attributes: true, attributeFilter: ["hidden"]});
-  toolkitDocumentVersions.ready.then(refresh, () => {});
 }

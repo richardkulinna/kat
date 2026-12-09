@@ -14,27 +14,25 @@ def replace(value, old, new):
 
 def apply(header, bundle):
     header = replace(header, 'aria-label="Dokumente durchsuchen" placeholder="Dokumente durchsuchen"',
-                     'aria-label="Dateinamen filtern" placeholder="Dateinamen filtern"')
-    anchor = '<select id="home-format" aria-label="Nach App filtern">'
-    header = replace(header, anchor, '''<button type="button" id="toolkit-fulltext-open" data-ui-icon="scan-search" aria-label="Volltextsuche" title="Volltextsuche · Strg+Umschalt+F" aria-haspopup="dialog" aria-controls="toolkit-fulltext">Volltext</button>
-          ''' + anchor)
-    anchor = '  <div id="toolkit-feedback"'
-    header = replace(header, anchor, '''  <dialog id="toolkit-fulltext" class="toolkit-dialog" aria-labelledby="toolkit-fulltext-title">
-    <header class="toolkit-fulltext-heading">
-      <h2 id="toolkit-fulltext-title">Volltextsuche</h2>
-      <button type="button" data-fulltext-close data-ui-icon="x" class="toolkit-icon-only" aria-label="Volltextsuche schließen" title="Volltextsuche schließen"></button>
-    </header>
-    <label class="toolkit-fulltext-query"><span data-ui-icon="search" aria-hidden="true"></span><input type="search" aria-label="Dateinamen und Inhalte durchsuchen" maxlength="160" placeholder="Dateinamen und Inhalte durchsuchen" autocomplete="off" autofocus></label>
-    <div class="toolkit-fulltext-filters">
-      <select name="project" aria-label="Projekt"><option value="">Alle Projekte</option></select>
-      <select name="app" aria-label="App"><option value="">Alle Apps</option></select>
-      <select name="extension" aria-label="Dateityp"><option value="">Alle Dateitypen</option></select>
-    </div>
-    <div class="toolkit-fulltext-feedback"><p role="status" aria-live="polite"></p><button type="button" data-fulltext-stop data-ui-icon="x" hidden>Suche stoppen</button></div>
-    <ol aria-label="Suchergebnisse"></ol>
-  </dialog>
-
-''' + anchor)
+                     'aria-label="Dokumente durchsuchen" placeholder="Name oder Inhalt suchen" maxlength="160" '
+                     'aria-controls="toolkit-fulltext" title="Dokumente durchsuchen · Strg+Umschalt+F"')
+    fields = """<div class="toolkit-documents-row-head" aria-hidden="true"><span><span>Name</span><span>Typ</span><span>Status</span></span><span>Pfad</span></div>"""
+    for list_id in ('home-active-documents', 'home-archived-documents', 'home-download-list'):
+        anchor = f'<ul class="home-document-list" id="{list_id}">'
+        header = replace(header, anchor, fields + anchor)
+    anchor = '        <div id="home-open-pane"'
+    header = replace(header, anchor, """        <section id="toolkit-fulltext" role="region" aria-label="Suchergebnisse" hidden>
+          <div class="toolkit-fulltext-filters">
+            <select name="project" aria-label="Projekt"><option value="">Alle Projekte</option></select>
+            <select name="extension" aria-label="Dateityp"><option value="">Alle Dateitypen</option></select>
+          </div>
+          <div class="toolkit-fulltext-feedback"><p role="status" aria-live="polite"></p><button type="button" data-fulltext-stop data-ui-icon="x" hidden>Suche stoppen</button></div>
+          <div class="toolkit-fulltext-results">
+            <section hidden><h3>Dateiname</h3><ol class="home-document-list" data-fulltext-names aria-label="Treffer im Dateinamen"></ol></section>
+            <section hidden><h3>Inhalt</h3><ol class="home-document-list" data-fulltext-content aria-label="Treffer im Inhalt"></ol></section>
+          </div>
+        </section>
+""" + anchor)
     styles = (ROOT / 'toolkit-v044-fulltext.css').read_text(encoding='utf-8')
     header = replace(header, '</head>', '<style>\n' + styles + '</style>\n</head>')
     code = '\n'.join((ROOT / ('toolkit-v044-fulltext' + suffix + '.js')).read_text(encoding='utf-8') for suffix in ('-index', ''))
@@ -43,6 +41,16 @@ def apply(header, bundle):
     anchor = 'zip.addEventListener("click",()=>toolkitOpenDocumentsZip(m,zip).catch(error=>z(error.message)));'
     bundle = replace(bundle, anchor, anchor + '''
     toolkitInstallFullText({apps:r,catalog:i,go:n,openArchive:async (record,hit)=>A(record.workspace,await y(record),record,hit)});''')
+    bundle = replace(bundle, 'clearSearch:()=>{l.value="";c.value=""}',
+                     'clearSearch:()=>{l.value="";c.value="";l.dispatchEvent(new Event("input"))}')
+    bundle = replace(bundle, 'function N(q){let _=l.value.trim().toLocaleLowerCase("de");return q.filter(ne=>(!c.value||ne.workspace===c.value)&&[ne.title,toolkitHomeName(ne,false)].some(name=>name?.toLocaleLowerCase("de").includes(_)))}',
+                     'function N(q){return q.filter(ne=>!c.value||ne.workspace===c.value)}')
+    bundle = replace(bundle, 'm.records(p,l.value)', 'm.records(p,"")')
+    bundle = replace(bundle, '  row.append(path);\n  const items = actions.map', '''  row.append(path);
+  const descriptions = [main.querySelector(".toolkit-home-file-status"), path].filter(Boolean);
+  for (const note of descriptions) note.id ||= "toolkit-document-row-" + $e();
+  main.setAttribute("aria-describedby", descriptions.map(note => note.id).join(" "));
+  const items = actions.map''')
     bundle = replace(bundle, 'async function A(q,_,ne){let re=r[q];if(q==="external")', 'async function A(q,_,ne,searchHit){let re=r[q];if(q==="external")')
     bundle = replace(bundle, 'if(me){await Fm(me,r,n);return}if(await toolkitSendWorkspaceFile(q,_,{...ne,archiveEntryId:',
                      'if(me){if(searchHit)toolkitFullTextOpenLive(me,searchHit,r,n);else await Fm(me,r,n);return}if(await toolkitSendWorkspaceFile(q,_,{...ne,searchHit,archiveEntryId:')
@@ -50,8 +58,8 @@ def apply(header, bundle):
   if(searchHit){const key=await toolkitBrowserFileKey(_);const target=sp(r).find(item=>item.workspace===q&&item.browserFileKey===key);if(target)toolkitFullTextOpenLive(target,searchHit,r,n);}
   return;
 }''')
-    bundle = replace(bundle, 's.hidden||n(q,{focus:!1})}l.addEventListener("input",H)',
-                     's.hidden||n(q,{focus:!1});if(searchHit&&opened)toolkitFullTextJump(q,opened.id,searchHit)}l.addEventListener("input",H)')
+    bundle = replace(bundle, 's.hidden||n(q,{focus:!1})}l.addEventListener("input",H),c.addEventListener',
+                     's.hidden||n(q,{focus:!1});if(searchHit&&opened)toolkitFullTextJump(q,opened.id,searchHit)}c.addEventListener')
     bundle = replace(bundle, 'editorTab: details.editorTab, activateSlide: details.activateSlide,',
                      'editorTab: details.editorTab, activateSlide: details.activateSlide, searchHit:details.searchHit,')
     bundle = replace(bundle, 'app.openDocument(documentId, {focus: true});\n    if (launch.handoff)',

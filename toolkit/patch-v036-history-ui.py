@@ -24,9 +24,6 @@ def apply(header, bundle):
         <label>Versionen aufbewahren <select id="toolkit-backup-retention"><option value="1">1 Tag</option><option value="7">7 Tage</option><option value="30">30 Tage</option></select></label>
       </fieldset>
       ''' + anchor)
-    anchor = '<button type="button" id="toolkit-new-window" data-ui-icon="plus" aria-label="Neues Dokument" title="Neues Dokument"></button>'
-    header = replace(header, anchor, anchor + '''
-    <button type="button" id="toolkit-version-history" class="toolkit-icon-only" data-ui-icon="history" aria-label="Versionsverlauf" title="Versionsverlauf" hidden></button>''')
     anchor = '  <section id="home-workspace"'
     header = replace(header, anchor, '''  <dialog id="toolkit-version-dialog" class="toolkit-dialog" aria-labelledby="toolkit-version-title">
     <header class="toolkit-version-heading">
@@ -52,6 +49,11 @@ def apply(header, bundle):
 ''' + anchor)
     code = (ROOT / 'toolkit-v036-history-ui.js').read_text(encoding='utf-8')
     bundle = replace(bundle, 'function wct({goHome:t,view,restore}){', code + '\nfunction wct({goHome:t,view,restore}){')
+    bundle = replace(bundle, r'w.close&&{icon:"x",label:"Schlie\xDFen",action:k}].filter(Boolean).concat(y.length?',
+                     r'w.close&&{icon:"x",label:"Schlie\xDFen",action:k},toolkitDocumentHistoryItem(w.record,m)].filter(Boolean).concat(y.length?')
+    palette = 'f(document.getElementById("toolkit-options"),"einstellungen darstellung bewegung","Toolkit"),'
+    bundle = replace(bundle, palette, palette +
+                     'toolkitVersionActiveDocument()&&{label:"Versionsverlauf",icon:"history",category:k,terms:"sicherung backup version dokument",run:()=>toolkitOpenDocumentHistory?.(undefined,document.getElementById("toolkit-commands"))},')
     bundle = replace(bundle, 'let r=e("toolkit-preferences-form"),i,o,a,s=Object.keys(HY);',
                      'let r=e("toolkit-preferences-form"),i,o,a,s=Object.keys(HY);const versionPreferences=toolkitVersionPreferences(n);toolkitVersionHistoryUi();')
     bundle = replace(bundle, '|| Boolean(n.toolkitAppLayoutDraft?.());',

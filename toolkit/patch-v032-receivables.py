@@ -27,10 +27,10 @@ def apply(header, bundle):
     if (toolkitInvoiceRecordStatus(record, toolkitInvoiceDate()) === "overdue") {
       return "Überfällig" + (includeAmount ? " · " + toolkitInvoiceMoney(toolkitInvoiceOutstanding(record)) + " offen" : "");
     }''')
-    bundle = replace(bundle, '    actions.append(exportStatus);', '''    actions.append(exportStatus);
+    bundle = replace(bundle, '    paymentActions.append(exportStatus);', '''    paymentActions.append(exportStatus);
     if (toolkitInvoiceRecordStatus(record, toolkitInvoiceDate()) === "overdue") {
       const reminder = action("Zahlungserinnerung", () => toolkitExportPaymentReminder(record.id, load, recordFor));
       reminder.prepend(kv("file-text"));
-      actions.append(reminder);
+      paymentActions.append(reminder);
     }''')
     return header, bundle

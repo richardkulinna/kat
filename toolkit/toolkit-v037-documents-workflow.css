@@ -92,7 +92,14 @@
 .toolkit-publish-toolbar .toolkit-publish-checkbox { flex-basis: 100%; }
 .toolkit-publish-selection { align-items: center; }
 .toolkit-publish-selection input { flex: 1 1 11rem; }
-.toolkit-publish-selection output { margin-inline-start: auto; font-size: .85rem; color: var(--studio-muted); }
+.toolkit-publish-selection output {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .toolkit-publish-status { color: var(--studio-muted); }
 .toolkit-publish-status { margin: 0; min-height: 1.25em; font-size: .85rem; }
 .toolkit-publish-form > footer { justify-content: flex-end; }

@@ -6,7 +6,7 @@ import vm from "node:vm";
 const source = await readFile(new URL("./toolkit-v044-comment-review.js", import.meta.url), "utf8");
 const context = {
   document: {getElementById: () => ({})},
-  toolkitCommentDetached: (_scope, anchor) => anchor.detached,
+  toolkitCommentAnchorRemoved: anchor => anchor.removed,
 };
 const review = vm.runInNewContext(source + `
   ;({title:toolkitCommentStatusTitle, toggle:toolkitCommentToggleStatus,
@@ -28,14 +28,16 @@ test("Legacy comments start open and re-opening changes only the status", async 
   assert.deepEqual(changes, [{note, patch:{resolved:true}}, {note:completed, patch:{resolved:false}}]);
 });
 
-test("The list retains editable orphan comments and excludes undone clipboard anchors", () => {
-  const note = {id:"original", anchor:{kind:"artboard", detached:true}, text:"Bitte neu verankern"};
-  const undone = {...note, id:"clipboard", fromClipboard:true, resolved:true};
-  const pasted = {...undone, id:"intact", anchor:{kind:"artboard", detached:false}};
-  const invalid = {...note, id:"blank", text:"   "};
-  assert.deepEqual([...review.records([note, undone, pasted, invalid], {area:"design"})], [note,pasted]);
-  // Documents can inspect a closed file's saved comments without projecting editor anchors.
-  assert.deepEqual([...review.records([note, undone, pasted, invalid], {area:"home"})], [note,undone,pasted]);
+test("Removed anchors are excluded in both the editor and Documents", () => {
+  const removed = {id:"removed", anchor:{kind:"artboard", removed:true}, text:"Bitte prüfen", anchorRemoved:true};
+  const undone = {...removed, id:"clipboard", fromClipboard:true, resolved:true};
+  const recovered = {...removed, id:"recovered", anchor:{kind:"artboard", removed:false}};
+  const live = {...removed, id:"live", anchor:{kind:"artboard"}, anchorRemoved:false};
+  const invalid = {...live, id:"blank", text:"   "};
+  const notes = [removed, undone, recovered, live, invalid];
+  assert.deepEqual([...review.records(notes, {area:"design"})], [recovered,live]);
+  // Documents has no live editor model, so it uses the stored anchor state.
+  assert.deepEqual([...review.records(notes, {area:"home"})], [live]);
 });
 
 test("Review order compares older numeric timestamps with ISO clipboard timestamps", () => {

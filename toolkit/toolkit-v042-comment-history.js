@@ -26,8 +26,9 @@ function toolkitCommentHistoryPerform(step) {
     await toolkitCommentUpdate(scope, comments => {
       const current = comments.find(item => item.id === commentId) ?? null;
       const expected = step.forward ? action.before : action.after;
-      if (JSON.stringify(current) !== JSON.stringify(expected)) return comments;
-      return toolkitCommentApplySnapshot(comments, action.index, commentId, step.forward ? action.after : action.before);
+      if (JSON.stringify(toolkitCommentActiveRecord(current)) !== JSON.stringify(toolkitCommentActiveRecord(expected))) return comments;
+      return toolkitCommentApplySnapshot(comments, action.index, commentId,
+        toolkitCommentActiveRecord(step.forward ? action.after : action.before));
     });
   }).catch(() => document.dispatchEvent(new CustomEvent("kulinna:status", {detail:"Kommentaränderung konnte nicht wiederhergestellt werden."})));
   toolkitCommentHistoryPending.set(scope.key, next);

@@ -21,7 +21,10 @@ def apply(header, bundle):
       <div id="toolkit-open-documents-list"></div>
     </div>''')
     tabs = '<div id="global-document-tabs" role="tablist" aria-label="Geöffnete Dokumente"></div>'
-    header = replace(header, tabs, tabs.replace('Geöffnete Dokumente', 'Offene Dokumenttabs'))
+    new_tab = '<button type="button" id="toolkit-new-window" data-ui-icon="plus" aria-label="Neues Dokument" title="Neues Dokument"></button>'
+    header = replace(header, tabs, '<div id="toolkit-document-rail">\n      ' +
+                     tabs.replace('Geöffnete Dokumente', 'Offene Dokumenttabs'))
+    header = replace(header, new_tab, new_tab + '\n    </div>')
 
     def patch(old, new):
         nonlocal bundle
@@ -42,9 +45,11 @@ const tabStop=f??records[0]?.documentKey;''')
     repaint_end = bundle.index('}if(f&&f!==l)', repaint_start)
     bundle = bundle[:repaint_start] + 'toolkitPaintDocumentTab(w,g,{area,selected:f===m,tabStop:tabStop===m})' + bundle[repaint_end:]
     patch('}if(f&&f!==l){let m=o.get(f).node,g=m.getBoundingClientRect().left-i.getBoundingClientRect().left;g<0?i.scrollLeft+=g:g+m.offsetWidth>i.clientWidth&&(i.scrollLeft+=g+m.offsetWidth-i.clientWidth)}',
-          '}toolkitUpdateDocumentTabSizing(i,records,tabStop);if(f&&f!==l)o.get(f).node.scrollIntoView({block:"nearest",inline:"nearest"});')
+          '}toolkitUpdateDocumentTabSizing(i,records);')
     patch('if(l=f,![...o.values()].some(({button:m})=>m.tabIndex===0)){let m=[...o.values()].find(({node:g})=>g===i.firstElementChild);m&&(m.button.tabIndex=0)}',
-          'l=f;')
+          '')
+    patch('let i=document.getElementById("global-document-tabs"),o=new Map,a=new Map,s,l;',
+          'let i=document.getElementById("global-document-tabs"),o=new Map,a=new Map,s;')
     patch(r'for(let[m,g]of a)g.disabled=![...h.values()].some(w=>w.workspace===m&&!w.nativeWindow&&w.active),g.title=g.disabled?"\xD6ffne zuerst ein Dokument.":"Titel des aktiven Dokuments \xE4ndern"',
           r'''for(const [workspace,button] of a){
   const disabled=!records.some(record=>record.workspace===workspace&&!record.nativeWindow&&record.active);

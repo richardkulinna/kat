@@ -9,6 +9,13 @@
 - Lass die gesamte aktive Schaltfläche beim Überfahren mit der Maus höchstens 2 CSS-Pixel in Richtung des Zeigers mitgehen. Hintergrund, Rahmen, Symbol und Text bewegen sich gemeinsam. Berechne die Bewegung anhand der Ruheposition. Ein dezenter Schein kann die Rückmeldung unterstützen. Bei Touch, Tastaturbedienung oder reduzierter Bewegung entfällt das Mitgehen.
 - Nutze den Button, der ein Untermenü oder eine Einstellungsansicht öffnet, im geöffneten Zustand auch zum Schließen. Behalte Breite und Höhe beim Wechsel bei, damit die Umgebung ihre Position hält. Wechsle Symbol und zugänglichen Namen passend zur Aktion und kennzeichne den Zustand mit `aria-expanded`. Führe den Fokus nach dem Schließen zur auslösenden Stelle zurück. Bei ungespeicherten Änderungen biete Speichern, Verwerfen und Weiterbearbeiten an.
 
+### Dropdowns und ruhige Werkzeugleisten
+
+- Verwende für geöffnete Dropdowns, Kontextmenüs und Auswahllisten eine leicht durchscheinende, weichgezeichnete Oberfläche in den Kulinna-Farben. Schatten, Abstand und Tönung kennzeichnen die Ebene. Standardmenüs kommen ohne sichtbaren Außenrahmen aus.
+- Halte Beschriftungen, Symbole, Auswahl und Tastaturfokus auch vor unruhigen Hintergründen klar erkennbar. Bei reduzierter Transparenz oder fehlender Unterstützung verwende dieselbe Oberfläche deckend. Im hohen Kontrast haben Systemfarben und sichtbare Konturen Vorrang.
+- Gruppiere sekundäre Werkzeuge mit gemeinsamen Kanten und Abständen. Ruhende Werkzeugbuttons können ohne Kasten erscheinen. Zeige Rückmeldung bei Fokus, Auswahl und Zeigerkontakt. Primäre und bestätigungspflichtige Aktionen behalten ein erkennbares Gewicht.
+- Verwende die vorhandenen Tastaturmuster für Menüs und Auswahllisten. Escape schließt das Menü, danach kehrt der Fokus zum Auslöser zurück. Prüfe lange Beschriftungen, Randpositionen und Zoom in beiden Farbschemata.
+
 ### Dateisymbole
 
 - Nutze für Dateisymbole eine Blattform mit gefalteter Ecke und einen schräg abgetrennten Fuß. Setze die Dateiendung oder einen kurzen Formatnamen in Montserrat Bold (700) in diesen Fuß.

@@ -24,16 +24,6 @@ html[data-theme] body .document-strip #toolkit-open-documents:is(:hover, :focus-
   block-size: .8rem;
 }
 .toolkit-open-documents[aria-expanded="true"] .lucide { transform: rotate(180deg); }
-.document-strip #global-document-tabs {
-  --toolkit-tab-gap: 4px;
-  --toolkit-tab-min-full: 96px;
-  --toolkit-tab-compact-size: 34px;
-  flex: 1 1 0;
-  column-gap: var(--toolkit-tab-gap);
-  container-type: inline-size;
-}
-.document-strip #global-document-tabs:empty { flex: 0 1 0; }
-.document-strip #toolkit-new-window { flex: 0 0 auto; margin-inline-start: .2rem; }
 #toolkit-open-documents-panel {
   position: fixed;
   inset: auto;
@@ -81,19 +71,12 @@ html[data-theme] body .document-strip #toolkit-open-documents:is(:hover, :focus-
 #toolkit-open-documents-empty { margin: .45rem; color: var(--studio-muted); font-size: .86rem; }
 
 #global-document-tabs .global-document-tab {
-  --toolkit-tab-size: max(var(--toolkit-tab-min-full), (100cqi - 11 * var(--toolkit-tab-gap)) / 12);
   box-sizing: border-box;
   container-type: normal;
-  flex: 0 0 var(--toolkit-tab-size);
-  inline-size: var(--toolkit-tab-size);
+  flex: 0 0 var(--toolkit-tab-width);
+  inline-size: var(--toolkit-tab-width);
   min-inline-size: 0;
   max-inline-size: none;
-}
-#global-document-tabs .global-document-tab:has([aria-selected="true"]) { min-inline-size: 0; }
-#global-document-tabs .global-document-tab[data-toolkit-compact] { --toolkit-tab-size: var(--toolkit-tab-compact-size); }
-#global-document-tabs .global-document-tab:has(input) {
-  --toolkit-tab-size: max(10rem, (100cqi - 11 * var(--toolkit-tab-gap)) / 12);
-  min-inline-size: 0;
 }
 #global-document-tabs .global-document-tab > [role="tab"] {
   justify-content: flex-start;
@@ -102,37 +85,6 @@ html[data-theme] body .document-strip #toolkit-open-documents:is(:hover, :focus-
   padding-inline: .28rem .1rem;
   overflow: hidden;
 }
-#global-document-tabs .global-document-tab > [role="tab"] > .toolkit-tab-label {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: center;
-  margin-inline-start: .25rem;
-  min-inline-size: 0;
-  overflow: hidden;
-  line-height: 1.08;
-}
-.toolkit-tab-label .toolkit-tab-name {
-  display: flex;
-  min-inline-size: 0;
-  font-size: .73rem;
-  white-space: pre;
-}
-.toolkit-tab-name > :is(.toolkit-tab-prefix, .toolkit-tab-suffix) { flex: 0 1 auto; min-inline-size: 0; }
-.toolkit-tab-name :is(.toolkit-tab-prefix, .toolkit-tab-ending) { white-space: pre; }
-.toolkit-tab-label .toolkit-tab-prefix { text-overflow: ellipsis; }
-.toolkit-tab-label .toolkit-tab-suffix { display: flex; justify-content: flex-end; text-overflow: clip; }
-.toolkit-tab-label .toolkit-tab-ending { flex: none; text-overflow: clip; }
-.toolkit-tab-label .toolkit-tab-type {
-  display: block;
-  font-size: .6rem;
-  font-weight: 500;
-  color: color-mix(in srgb, currentColor 77%, var(--studio-muted));
-}
-.toolkit-tab-label .toolkit-tab-type:empty { display: none; }
-#global-document-tabs [data-toolkit-tab-muted] > [role="tab"] > .toolkit-tab-label {
-  color: color-mix(in srgb, currentColor 60%, var(--studio-muted) 40%);
-}
-#global-document-tabs [data-toolkit-tab-muted] > [role="tab"] > .module-mark { filter: grayscale(.4); }
 #global-document-tabs .global-document-tab[data-dirty] > [role="tab"]::after {
   position: absolute;
   inset: .19rem auto auto 1.17rem;
@@ -158,6 +110,72 @@ html[data-theme] body .document-strip #toolkit-open-documents:is(:hover, :focus-
   border-radius: var(--toolkit-control-radius);
   opacity: 1;
 }
-#global-document-tabs .global-document-tab[data-toolkit-compact] > [role="tab"] { justify-content: center; padding-inline: 0; }
-#global-document-tabs .global-document-tab[data-toolkit-compact] > [role="tab"] > .toolkit-tab-label,
-#global-document-tabs .global-document-tab[data-toolkit-compact] > [role="tab"] + .global-document-close { display: none; }
+
+#toolkit-document-rail {
+  --toolkit-tab-gap: 4px;
+  --toolkit-new-tab-width: 29px;
+  --toolkit-new-tab-gap: calc(var(--toolkit-new-tab-width) + var(--toolkit-tab-gap));
+  --toolkit-tab-width: max(var(--toolkit-tab-min, 88px),
+    (100cqi - var(--toolkit-new-tab-gap) - (var(--toolkit-tab-columns, 10) - 1) * var(--toolkit-tab-gap)) / var(--toolkit-tab-columns, 10));
+  position: relative;
+  container-type: inline-size;
+  flex: 1 1 0;
+  min-inline-size: 0;
+  overflow: auto hidden;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: none;
+}
+.document-strip #toolkit-document-rail #global-document-tabs {
+  flex: none;
+  column-gap: var(--toolkit-tab-gap);
+  container-type: normal;
+  overflow: visible;
+}
+#toolkit-document-rail #global-document-tabs .global-document-tab:first-child { margin-inline-end: var(--toolkit-new-tab-gap); }
+.document-strip #toolkit-document-rail #toolkit-new-window {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  inline-size: var(--toolkit-new-tab-width);
+  margin: 0;
+}
+.document-strip #toolkit-document-rail:has(.global-document-tab) #toolkit-new-window {
+  inset-inline-start: calc(var(--toolkit-tab-width) + var(--toolkit-tab-gap));
+}
+#toolkit-document-rail #global-document-tabs .global-document-tab > [role="tab"] > .toolkit-tab-label {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: baseline;
+  margin-inline-start: .25rem;
+  min-inline-size: 0;
+  overflow: hidden;
+  font-size: .73rem;
+  line-height: 1.15;
+  white-space: pre;
+}
+#toolkit-document-rail .toolkit-tab-label > .toolkit-tab-name {
+  display: block;
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  text-overflow: clip;
+}
+#toolkit-document-rail .toolkit-tab-label > .toolkit-tab-type {
+  flex: none;
+  font-size: inherit;
+  font-weight: 500;
+  color: var(--studio-ink);
+  text-overflow: clip;
+}
+#toolkit-document-rail .toolkit-tab-label > .toolkit-tab-type:empty { display: none; }
+#global-document-tabs [data-toolkit-tab-muted] > [role="tab"] > :is(.toolkit-tab-label, .module-mark) {
+  color: inherit;
+  opacity: .60;
+  filter: none;
+}
+#toolkit-document-rail #global-document-tabs .global-document-close { min-inline-size: 24px; max-inline-size: 24px; }
+
+@media screen {
+  :root:has(> body[data-active-workspace]) { overflow: clip; }
+  body[data-active-workspace] { overflow: clip; }
+}

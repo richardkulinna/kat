@@ -10,26 +10,43 @@ function toolkitCommentToggleStatus(scope, comment, focus) {
   return toolkitCommentChange(scope, comment, {resolved:comment.resolved !== true}, {focus});
 }
 
-function toolkitCommentStatusButton(scope, comment, action) {
+function toolkitCommentStatusCheckbox(scope, comment, action) {
   let busy = false;
-  const button = toolkitCommentButton(toolkitCommentStatusTitle(comment),
-    comment.resolved === true ? "rotate-ccw" : "check", async () => {
-      if (busy) return;
-      busy = true;
-      button.setAttribute("aria-disabled", "true");
-      try {
-        if (action) await action(button);
-        else await toolkitCommentToggleStatus(scope, comment, button);
-      } catch {
-        document.dispatchEvent(new CustomEvent("kulinna:status", {detail:"Kommentarstatus konnte nicht gespeichert werden."}));
-      } finally {
-        busy = false;
-        button.removeAttribute("aria-disabled");
-      }
-    });
-  button.classList.add("toolkit-comment-status-action");
-  button.setAttribute("aria-pressed", String(comment.resolved === true));
-  return button;
+  let state = comment.resolved === true;
+  const label = Po("label", "", "toolkit-comment-status-checkbox");
+  const control = Po("input", "", "toolkit-comment-status-action");
+  control.type = "checkbox";
+  const indicator = Po("span");
+  indicator.setAttribute("aria-hidden", "true");
+  indicator.append(kv("check"));
+  label.append(control, indicator);
+  function show() {
+    control.checked = state;
+    label.title = control.title = toolkitCommentStatusTitle({resolved:state});
+    control.setAttribute("aria-label", control.title);
+  }
+  show();
+  control.addEventListener("change", async () => {
+    const requested = control.checked;
+    if (busy) {
+      show();
+      return;
+    }
+    busy = true;
+    control.setAttribute("aria-disabled", "true");
+    try {
+      const saved = action ? await action(control, requested) :
+        await toolkitCommentToggleStatus(scope, {...comment, resolved:state}, control);
+      if (saved !== false) state = requested;
+    } catch {
+      document.dispatchEvent(new CustomEvent("kulinna:status", {detail:"Kommentarstatus konnte nicht gespeichert werden."}));
+    } finally {
+      show();
+      busy = false;
+      control.removeAttribute("aria-disabled");
+    }
+  });
+  return label;
 }
 
 function toolkitCommentReviewContextItem(scope, trigger) {
@@ -219,13 +236,16 @@ async function toolkitCommentReviewJump(scope, comment) {
 function toolkitCommentReviewRecords(records, scope) {
   const comments = Array.isArray(records) ? records.filter(item =>
     item?.id && item.anchor && typeof item.text === "string" && item.text.trim()) : [];
-  if (scope.area === "home") return comments;
+  const visible = comment => !comment.anchorRemoved;
+  if (scope.area === "home") return comments.filter(visible);
   const workspace = document.getElementById(scope.area + "-workspace");
-  if (!workspace || !comments.some(item => item.fromClipboard)) return comments;
+  if (!workspace) return comments.filter(visible);
   const context = {};
-  if (scope.area === "text") context.text = zn.state.doc.toString();
-  else if (scope.area === "writer" && De?.editor) context.text = toolkitCommentWriterText(De.editor.state.doc);
-  return comments.filter(item => !item.fromClipboard || !toolkitCommentDetached(scope, item.anchor, context, workspace));
+  if (comments.some(comment => comment.anchor.kind === "text")) {
+    if (scope.area === "text") context.text = zn.state.doc.toString();
+    else if (scope.area === "writer" && De?.editor) context.text = toolkitCommentWriterText(De.editor.state.doc);
+  }
+  return comments.filter(item => !(toolkitCommentAnchorRemoved(item.anchor, context, workspace) ?? item.anchorRemoved));
 }
 
 function toolkitCommentReviewTime(value) {
@@ -285,7 +305,7 @@ function toolkitInstallCommentReview() {
     list.replaceChildren(...visible.map((record, rowIndex) => {
       const item = Po("li");
       item.dataset.commentReviewId = record.id;
-      item.style.setProperty("--comment-marker", `var(--comment-${toolkitCommentColor(scope, record.color)})`);
+      item.style.setProperty("--comment-marker", toolkitCommentMarker(scope, record));
       const jump = Po("button", "", "toolkit-comment-review-jump");
       jump.type = "button";
       const location = Po("strong", record.anchor.label || "Verankerte Stelle");
@@ -318,11 +338,14 @@ function toolkitInstallCommentReview() {
           document.dispatchEvent(new CustomEvent("kulinna:status", {detail:"Die verankerte Stelle konnte nicht geöffnet werden."}));
         } finally { switching = false; }
       });
-      const state = toolkitCommentStatusButton(scope, record, async button => {
+      const state = toolkitCommentStatusCheckbox(scope, record, async (control, resolved) => {
         try {
-          await toolkitCommentToggleStatus(scope, record, button);
-          if (session?.scope.key === scope.key) status.textContent = record.resolved === true ? "Kommentar wieder geöffnet." : "Kommentar erledigt.";
-        } catch { if (session?.scope.key === scope.key) status.textContent = "Kommentarstatus konnte nicht gespeichert werden."; }
+          await toolkitCommentToggleStatus(scope, {...record, resolved:!resolved}, control);
+          if (session?.scope.key === scope.key) status.textContent = resolved ? "Kommentar erledigt." : "Kommentar wieder geöffnet.";
+        } catch {
+          if (session?.scope.key === scope.key) status.textContent = "Kommentarstatus konnte nicht gespeichert werden.";
+          return false;
+        }
       });
       item.append(jump,state);
       return item;

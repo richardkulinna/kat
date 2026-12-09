@@ -40,17 +40,5 @@ def apply(header, bundle):
     patch(column, 'input.dataset.toolkitCommentInvoiceColumn = key;\n          ' + column)
     paid_line = 'const row = Po("li", "", "home-document");\n      const description = Po("span", "", "home-document-name");'
     patch(paid_line, paid_line + '\n      description.dataset.toolkitCommentInvoiceIssued = "payment:" + event.id;')
-    issued_summary = '''    editor.append(Po("h2", "Rechnung " + issue.number),
-      Po("p", record.form.recipientName + " · " + toolkitFormatDate(issue.date)),
-      Po("p", "Rechnungsbetrag " + toolkitInvoiceMoney(issue.gross) + " · " + statusLabel(record)),
-      actions, Po("h3", "Zahlungsverlauf"), payments);'''
-    patch(issued_summary, '''    const issuedFields = [
-      ["number", Po("h2", "Rechnung " + issue.number)],
-      ["recipient", Po("p", record.form.recipientName + " · " + toolkitFormatDate(issue.date))],
-      ["total", Po("p", "Rechnungsbetrag " + toolkitInvoiceMoney(issue.gross) + " · " + statusLabel(record))],
-    ];
-    for (const [field, node] of issuedFields) node.dataset.toolkitCommentInvoiceIssued = field;
-    editor.append(...issuedFields.map(([, node]) => node), actions, Po("h3", "Zahlungsverlauf"), payments);''')
-
     styles = (ROOT / "toolkit-v037-comments.css").read_text(encoding="utf-8")
     return header.replace("</style>", "\n" + styles + "\n</style>", 1), bundle

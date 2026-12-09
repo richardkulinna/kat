@@ -392,6 +392,7 @@ function toolkitInstallComments() {
   document.addEventListener("contextmenu", event => {
     if (event.shiftKey && event.button === 2 || document.querySelector("dialog:modal") || !(event.target instanceof Element)) return;
     const area = document.body.dataset.activeWorkspace;
+    if (area === "pdf") return;
     const selection = toolkitCommentCapture(area, event.target, event);
     if (!selection) return;
     const {scope, anchor} = selection;

@@ -49,6 +49,7 @@
 }
 .toolkit-comment-review-filters label:has(input:checked) { background: var(--studio-selected); font-weight: 650; }
 .toolkit-comment-review-filters label:has(input:focus-visible) { outline: 2px solid var(--studio-action); outline-offset: -2px; }
+.toolkit-comment-review-search { inline-size: 100%; min-inline-size: 0; margin-block-end: 8px; }
 .toolkit-comment-review-status { margin: 6px 0; font-size: .8rem; }
 .toolkit-comment-review-status:empty { display: none; }
 .toolkit-comment-review-list {

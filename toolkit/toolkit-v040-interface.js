@@ -7,6 +7,7 @@ function toolkitDiscreteSetting(input) {
   const initial = choices.indexOf(stored.defaultValue);
   const legacy = control.querySelector("[data-setting-legacy]");
   const enable = control.querySelector("[data-setting-enable]");
+  const reset = control.querySelector("[data-setting-reset]");
   const rail = control.querySelector(".toolkit-setting-slider-rail");
   const track = rail.parentElement;
   const thumb = rail.querySelector(".toolkit-setting-slider-thumb");
@@ -35,6 +36,7 @@ function toolkitDiscreteSetting(input) {
     input.value = position;
     input.setAttribute("aria-valuetext", previousOff ? `Bisher ausgeschaltet. Startwert ${label}` : label);
     output.textContent = previousOff ? "Bisher ausgeschaltet" : label;
+    if (reset) reset.disabled = !previousOff && position === initial;
     control.toggleAttribute("data-setting-unselected", Boolean(previousOff));
     paint(position / last);
     nodes.forEach((tick, tickIndex) => tick.toggleAttribute("data-selected", !previousOff && tickIndex === position));
@@ -58,6 +60,14 @@ function toolkitDiscreteSetting(input) {
     return stop;
   }
 
+  function choose(index) {
+    const previous = stored.value;
+    set(available() ? choices[index] : previous);
+    if (stored.value === previous) return;
+    input.dispatchEvent(new Event("input", {bubbles: true}));
+    input.dispatchEvent(new Event("change", {bubbles: true}));
+  }
+
   // The range supplies keyboard and accessibility behavior. Its surface owns pointer gestures.
   track.addEventListener("pointerdown", event => {
     if (!event.isPrimary || event.button !== 0) return;
@@ -79,11 +89,7 @@ function toolkitDiscreteSetting(input) {
     const stop = followPointer(event);
     // Resolve the released position before restoring the animated stop.
     thumb.getBoundingClientRect();
-    const previous = stored.value;
-    set(available() ? choices[stop] : previous);
-    if (stored.value === previous) return;
-    input.dispatchEvent(new Event("input", {bubbles: true}));
-    input.dispatchEvent(new Event("change", {bubbles: true}));
+    choose(stop);
   });
   function cancelPointer(event) {
     if (drag?.pointer === event.pointerId) set(stored.value);
@@ -96,8 +102,19 @@ function toolkitDiscreteSetting(input) {
   });
   enable?.addEventListener("click", () => {
     if (!available()) return;
-    set(choices[initial]);
+    choose(initial);
     input.focus();
+  });
+  reset?.addEventListener("click", () => {
+    choose(initial);
+    input.focus({preventScroll: true});
+  });
+  control.querySelector(".toolkit-setting-slider-ticks").addEventListener("click", event => {
+    const index = nodes.indexOf(event.target);
+    if (index >= 0) {
+      choose(index);
+      input.focus({preventScroll: true});
+    }
   });
   set(stored.value);
   return {choices, set, get value() { return stored.value; }};

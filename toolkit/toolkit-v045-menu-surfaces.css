@@ -12,7 +12,7 @@
 
 /* Paint the existing menu surfaces without replacing their focus and dismissal behavior. */
 :root[data-theme] body :is(.toolkit-context-menu, .workspace-menu, .studio-popover,
-  .present-ribbon-popup, .home-create-grid, .toolkit-comment-color-menu, [role="menu"],
+  .present-ribbon-popup, .palette-panel, .home-create-grid, .toolkit-comment-color-menu, [role="menu"],
   [role="listbox"]:not(select), [popover]:not(#toolkit-spelling-layer, .toolkit-document-peek), [data-toolkit-linked-menu]) {
   background: var(--toolkit-menu-surface);
   color: var(--studio-ink);
@@ -43,7 +43,7 @@
 @supports (backdrop-filter: blur(1px)) {
   @media (prefers-reduced-transparency: no-preference) {
     :root[data-theme] body :is(.toolkit-context-menu, .workspace-menu, .studio-popover,
-      .present-ribbon-popup, .home-create-grid, .toolkit-comment-color-menu, [role="menu"],
+      .present-ribbon-popup, .palette-panel, .home-create-grid, .toolkit-comment-color-menu, [role="menu"],
       [role="listbox"]:not(select), [popover]:not(#toolkit-spelling-layer, .toolkit-document-peek), [data-toolkit-linked-menu]) {
       background: var(--toolkit-menu-glass);
       backdrop-filter: blur(20px) saturate(125%);
@@ -109,7 +109,7 @@
 }
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   :root[data-motion="full"] body :is(.toolkit-context-menu, .workspace-menu, .studio-popover,
-    .present-ribbon-popup, .toolkit-comment-color-menu, [role="menu"], [role="listbox"]:not(select),
+    .present-ribbon-popup, .palette-panel, .toolkit-comment-color-menu, [role="menu"], [role="listbox"]:not(select),
     [popover]:not(#toolkit-spelling-layer, .toolkit-document-peek), [data-toolkit-linked-menu]):not([hidden], [popover]:not(:popover-open), dialog:not([open]), [popover] [role="listbox"]),
   :root[data-motion="full"] #home-workspace .home-create-grid:not([hidden]) {
     animation: toolkit-menu-anticipate 280ms both;
@@ -121,7 +121,7 @@
 
 @media (forced-colors: active) {
   :root[data-theme] body :is(.toolkit-context-menu, .workspace-menu, .studio-popover,
-    .present-ribbon-popup, .home-create-grid, .toolkit-comment-color-menu, [role="menu"],
+    .present-ribbon-popup, .palette-panel, .home-create-grid, .toolkit-comment-color-menu, [role="menu"],
     [role="listbox"]:not(select), [popover]:not(#toolkit-spelling-layer, .toolkit-document-peek), [data-toolkit-linked-menu]) {
     background: Canvas;
     color: CanvasText;

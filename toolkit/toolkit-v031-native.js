@@ -24,6 +24,11 @@ function toolkitLoadNativeFileId(record) {
   return toolkitNativeLocationChecks.get(key);
 }
 
+function toolkitHasNewLibraryTitle(location, recordTitle, savedTitle) {
+  return Boolean(!location.nativeFileId && !location.browserFileHandle && location.editorTitle &&
+    recordTitle !== location.editorTitle && recordTitle !== savedTitle);
+}
+
 function toolkitSavedDocumentRecord(record) {
   toolkitLoadNativeFileId(record);
   const location = yhe.get(SNe(record.workspace, record.id));
@@ -32,12 +37,13 @@ function toolkitSavedDocumentRecord(record) {
   const filename = current?.filename ?? location.filename ?? location.browserFileHandle?.name;
   if (!filename) return record;
   const title = record.workspace === "text" ? filename : toolkitDocumentNameParts(filename).name;
+  if (toolkitHasNewLibraryTitle(location, record.title, title)) return record;
   return {...record, title, filename, nativeFileId:location.nativeFileId, path:current?.path ?? location.path};
 }
 
 function toolkitSavedFileLocation(entry) {
   return {savedDocument:true, filename:entry.filename, nativeFileId:entry.nativeFileId, path:entry.path,
-    destination:entry.destination, archiveId:entry.archiveId,
+    destination:entry.destination, archiveId:entry.archiveId, editorTitle:entry.editorTitle,
     ...(entry.browserFileHandle ? {browserFileHandle:entry.browserFileHandle} : {})};
 }
 
@@ -45,7 +51,8 @@ async function toolkitBindSavedArchive(workspace, id, archive) {
   if (!id || !archive?.id || !archive.filename || archive.template) return;
   const key = SNe(workspace,id);
   const current = archive.nativeFileId && toolkitTrackedNativeFiles.get(archive.nativeFileId)?.value;
-  const location = toolkitSavedFileLocation({...archive, archiveId:archive.id,
+  const editorTitle = Ls[workspace]?.documents().find(record=>record.id===id)?.title;
+  const location = toolkitSavedFileLocation({...archive, archiveId:archive.id, editorTitle,
     filename:current?.filename ?? archive.filename, path:current?.path ?? archive.path});
   yhe.set(key,location);
   toolkitRefreshSavedDocumentNames();

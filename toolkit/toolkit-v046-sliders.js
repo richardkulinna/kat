@@ -21,10 +21,11 @@ function toolkitInstallRangeAppearance() {
     for (const record of records) {
       if (record.type === "attributes") {
         if (record.target.matches(selector)) paint(record.target);
+        else if (record.attributeName === "open" && record.target.matches("dialog[open]")) paintWithin(record.target);
       } else for (const node of record.addedNodes) paintWithin(node);
     }
   }).observe(document.body, {subtree:true, childList:true, attributes:true,
-    attributeFilter:["value", "min", "max", "aria-valuetext"]});
+    attributeFilter:["value", "min", "max", "aria-valuetext", "open"]});
   refresh();
 }
 

@@ -314,6 +314,7 @@ function toolkitWriterOpenTocOptions(trigger, value, update) {
   for (let level = 1; level <= 6; level++) {
     const button = Po("button", String(level));
     button.type = "button";
+    button.dataset.toolkitNoIcon = "";
     button.setAttribute("aria-label", "Überschrift " + level);
     observers.push(settings => button.setAttribute("aria-pressed", String(settings.levels.includes(level))));
     button.addEventListener("click", () => {

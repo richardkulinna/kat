@@ -1,5 +1,6 @@
 /* Editor tools use the height reserved by the tallest tab before they need an overflow. */
-:root[data-theme] body :is(.writer-tool-row, .suite-toolbar, .app-ribbon-actions)[data-toolkit-editor-rail="tools"] {
+:root[data-theme] body :is(.writer-tool-row, .suite-toolbar, .app-ribbon-actions)[data-toolkit-editor-rail="tools"],
+:root[data-theme] body #data-workspace .data-ribbon [data-toolkit-editor-rail="tools"] {
   flex-wrap: wrap;
   align-content: safe center;
   column-gap: .55rem;

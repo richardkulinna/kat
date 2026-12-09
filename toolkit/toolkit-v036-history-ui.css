@@ -1,5 +1,4 @@
-.document-strip > #toolkit-version-history { flex: 0 0 auto; margin-inline-start: auto; }
-.document-strip > #toolkit-version-history[hidden], #toolkit-version-dialog [hidden] { display: none; }
+#toolkit-version-dialog [hidden] { display: none; }
 #toolkit-version-dialog {
   width: min(45rem, calc(100vw - 2rem));
   max-height: min(44rem, calc(100dvh - 2rem));

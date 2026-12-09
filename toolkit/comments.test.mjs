@@ -6,11 +6,12 @@ import vm from "node:vm";
 const scripts = await Promise.all(["toolkit-v042-comment-history.js", "toolkit-v040-comment-inline.js", "toolkit-v037-comments.js"]
   .map(name => readFile(new URL(name, import.meta.url), "utf8")));
 const styles = await readFile(new URL("./toolkit-v037-comments.css", import.meta.url), "utf8");
-const {color, match, target, invoiceRow, clip, spans, boxes, mix, snapshot, same, reverse} = vm.runInNewContext(scripts.join("\n") + `
+const {color, match, target, invoiceRow, clip, spans, boxes, mix, snapshot, same, reverse, removed, anchorState, activeRecord} = vm.runInNewContext(scripts.join("\n") + `
   ;({color: toolkitCommentColor, match: toolkitCommentMatchText, target: toolkitCommentTextTarget,
     invoiceRow: toolkitCommentInvoiceRow, clip: toolkitCommentBoxIntersection,
     spans: toolkitCommentColorSpans, boxes: toolkitCommentMixedBoxes, mix: toolkitCommentMixColor,
-    snapshot: toolkitCommentApplySnapshot, same: toolkitCommentSameContents, reverse: toolkitCommentReverseStep});`, {queueMicrotask: () => {}});
+    snapshot: toolkitCommentApplySnapshot, same: toolkitCommentSameContents, reverse: toolkitCommentReverseStep,
+    removed: toolkitCommentAnchorRemoved, anchorState: toolkitCommentSetAnchorRemoved, activeRecord: toolkitCommentActiveRecord});`, {queueMicrotask: () => {}});
 
 test("Legacy comments derive color from the underlying app, including in Documents", () => {
   const colors = {home: "mint", writer: "yellow", slides: "cyan", data: "rose", design: "lime",
@@ -32,6 +33,18 @@ test("Changed or ambiguous text anchors do not move silently", () => {
   assert.equal(match(before.replaceAll("Ereignis", "anderes Thema"), anchor), -1);
   const unique = target("Quelle auswählen", 0, "Quelle".length);
   assert.equal(match("Neue Quelle prüfen", unique), 5);
+});
+
+test("Only a missing quote retires the note and restoration keeps its history identity", () => {
+  const anchor = target("Stelle A", 0, 6);
+  const note = {id:"note", text:"Bitte prüfen", resolved:true, color:"mint", anchor, modified:123};
+  assert.equal(removed(anchor, {}, null), undefined);
+  assert.equal(removed(anchor, {text:"Stelle B. Stelle C."}, null), false);
+  assert.equal(removed(anchor, {text:"Andere Passage."}, null), true);
+  const retired = anchorState(note, true);
+  assert.equal(retired.anchorRemoved, true);
+  assert.equal(JSON.stringify(activeRecord(retired)), JSON.stringify(note));
+  assert.equal(JSON.stringify(anchorState(retired, false)), JSON.stringify(note));
 });
 
 test("Reused invoice descriptions require an unambiguous original line fingerprint", () => {

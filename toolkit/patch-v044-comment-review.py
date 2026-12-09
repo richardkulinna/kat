@@ -41,7 +41,7 @@ def apply(header, bundle):
     patch('''        panel.append(body, toolkitCommentButton("Kommentar bearbeiten", "pencil", () => startEdit(entry, buttons.get(entry.id))));''',
           '''        const actions = Po("div", "", "toolkit-comment-preview-actions");
         panel.dataset.commentId = entry.comment.id;
-        actions.append(toolkitCommentStatusButton(entry.scope, entry.comment),
+        actions.append(toolkitCommentStatusCheckbox(entry.scope, entry.comment),
           toolkitCommentButton("Kommentar bearbeiten", "pencil", () => startEdit(entry, buttons.get(entry.id))));
         panel.append(body, actions);''')
     patch('''      previews.replaceChildren(...items);
@@ -55,13 +55,16 @@ def apply(header, bundle):
       }
     }
     reading = {entries: matches,''')
-    patch('''      mainActions.splice(1, 0, ...(entry.detached ? [retarget] : []), remove);''',
-          '''      const resolution = toolkitCommentStatusButton(entry.scope, {...entry.comment,resolved:session.resolved}, () => {
-        session.resolved = !session.resolved;
+    patch('''    actions.append(...mainActions);
+    field.addEventListener("input", remember);''',
+          '''    const resolution = toolkitCommentStatusCheckbox(entry.scope, {...entry.comment,resolved:session.resolved}, (_control, resolved) => {
+        session.resolved = resolved;
+        paintCard();
         remember();
-        return save({focus:true});
       });
-      mainActions.splice(1, 0, resolution, ...(entry.detached ? [retarget] : []), remove);''')
+    mainActions.splice(1, 0, resolution);
+    actions.append(...mainActions);
+    field.addEventListener("input", remember);''')
     patch('action:() => edit({resolved:!selected.comment.resolved})},',
           'action:() => toolkitCommentToggleStatus(selected.scope,selected.comment,button)},\n'
           '            toolkitCommentReviewContextItem(selected.scope,button),')
@@ -70,7 +73,7 @@ def apply(header, bundle):
     let attempts = 0;
     function reveal() {
       if (++attempts > 12 || editor || document.querySelector("dialog:modal")) return;
-      const entry = entries.find(item => item.scope.key === scope.key && item.comment.id === commentId && !item.detached);
+      const entry = entries.find(item => item.scope.key === scope.key && item.comment.id === commentId);
       if (entry) {
         showReader(near(entry), anchorBox(entry), {pinned:true});
         buttons.get(entry.id)?.focus({preventScroll:true});

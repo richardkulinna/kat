@@ -17,6 +17,10 @@ function toolkitCommentColor(scope, value) {
   return choice !== "auto" ? choice : Object.hasOwn(toolkitCommentDefaultColors, area) ? toolkitCommentDefaultColors[area] : "yellow";
 }
 
+function toolkitCommentMarker(scope, comment) {
+  return comment.resolved ? "var(--toolkit-comment-done-green)" : `var(--comment-${toolkitCommentColor(scope, comment.color)})`;
+}
+
 function toolkitCommentColorPicker(scope, initial, change) {
   const component = Po("div", "", "toolkit-comment-palette");
   const button = toolkitCommentButton("Markierungsfarbe", "palette", () => menu.hidden ? open() : close(true));
@@ -104,7 +108,7 @@ function toolkitCommentChange(scope, comment, patch, {creating = false, focus} =
     if (creating ? index >= 0 : index < 0) return comments;
     action.index = creating ? comments.length : index;
     action.before = creating ? null : comments[index];
-    action.after = patch ? {...action.before, ...patch, id: comment.id, modified: Date.now()} : null;
+    action.after = patch ? {...toolkitCommentActiveRecord(action.before), ...patch, id: comment.id, modified: Date.now()} : null;
     return toolkitCommentApplySnapshot(comments, action.index, action.commentId, action.after);
   });
   action.committed = write.then(() => action.before !== undefined, () => false);
@@ -272,41 +276,73 @@ function toolkitCommentInlineProjection(scope, comment, workspace, context, port
     color: toolkitCommentColor(scope, comment.color), id: scope.key + "/" + comment.id} : null;
 }
 
-function toolkitCommentDetached(scope, anchor, context, workspace) {
+function toolkitCommentAnchorRemoved(anchor, context, workspace) {
+  const missingQuote = text => typeof text === "string" && typeof anchor.quote === "string" ?
+    !text.includes(anchor.quote) : undefined;
   switch (anchor.kind) {
     case "text":
-      return typeof context.text === "string" && toolkitCommentMatchText(context.text, anchor) < 0;
+      return missingQuote(context.text);
     case "latex": {
       const field = workspace.querySelector("#writer-tex-source");
-      return field?.getClientRects().length && toolkitCommentMatchText(field.value, anchor) < 0;
+      if (field?.getClientRects().length) return missingQuote(field.value);
+      break;
     }
     case "slide":
     case "slide-text": {
-      const slide = ze?.slides.find(item => item.id === anchor.slideId);
+      if (!ze) break;
+      const slide = ze.slides.find(item => item.id === anchor.slideId);
       if (!slide) return true;
       if (anchor.kind === "slide") return !slide.objects.some(object => object.id === anchor.objectId);
       const object = slide.objects.find(item => item.id === anchor.objectId);
       const text = anchor.notes ? slide.notes : Number.isInteger(anchor.row) ? object?.rows?.[anchor.row]?.[anchor.column] : object?.text;
       const editing = slide.id === yt()?.id && workspace.querySelector(".slide-inline-edit,.slide-table-cell-edit,#slides-notes:focus");
-      return !editing && (typeof text !== "string" || toolkitCommentMatchText(text, anchor) < 0);
+      if (!editing) return typeof text !== "string" || missingQuote(text);
+      break;
     }
     case "artboard":
-      return !!Re && !Ax(Re.document).some(board => board.artboardId === anchor.artboardId &&
+      if (Re) return !Ax(Re.document).some(board => board.artboardId === anchor.artboardId &&
         board.layers.some(layer => layer.id === anchor.layerId));
+      break;
     case "motion":
-      return !!Ue && !qt().layers.some(layer => layer.id === anchor.layerId);
+      if (Ue) return !qt().layers.some(layer => layer.id === anchor.layerId);
+      break;
+    case "chart":
+      if (ve) return !ve.chart;
+      break;
     case "pdf-mark":
-    case "pdf-text":
-      return !!Be && toolkitCommentPdfPage(anchor) < 0;
-    case "reference-note":
-      return !Ah()?.annotations.some(note => note.id === anchor.noteId);
+    case "pdf-text": {
+      if (!Be) break;
+      const page = toolkitCommentPdfPage(anchor);
+      if (!Number.isInteger(page)) break;
+      if (page < 0 || page >= Be.project.pages.length) return true;
+      if (anchor.kind === "pdf-mark") {
+        return !Be.project.pages[page].marks.some(mark => mark.id === anchor.markId);
+      }
+      return false;
+    }
+    case "reference-note": {
+      const notes = Ah()?.annotations;
+      if (notes) return !notes.some(note => note.id === anchor.noteId);
+      break;
+    }
     case "invoice-line": {
       const rows = [...workspace.querySelectorAll(".toolkit-invoice-line")];
-      return rows.length > 0 && !toolkitCommentInvoiceRow(rows, anchor);
+      if (rows.length && !document.activeElement?.closest(".toolkit-invoice-line")) {
+        return !rows.some(row => row.querySelector('[data-toolkit-comment-invoice-column="description"]')?.value.trim() === anchor.description);
+      }
+      break;
     }
-    default:
-      return false;
   }
+}
+
+function toolkitCommentSetAnchorRemoved(comment, removed) {
+  if (removed) return {...comment, anchorRemoved:true};
+  const {anchorRemoved, ...restored} = comment;
+  return restored;
+}
+
+function toolkitCommentActiveRecord(comment) {
+  return comment?.anchorRemoved ? toolkitCommentSetAnchorRemoved(comment, false) : comment;
 }
 
 // Partition each interval at its endpoints so an overlap is painted once.
@@ -383,7 +419,7 @@ function toolkitInstallInlineComments() {
   card.hidden = true;
   portal.append(mixStyle, paint, markers, previews, card);
   document.body.append(portal);
-  const cache = new Map(), buttons = new Map(), textCache = new WeakMap();
+  const cache = new Map(), buttons = new Map(), textCache = new WeakMap(), syncingAnchors = new Set();
   const canHighlight = Boolean(globalThis.CSS?.highlights && typeof Highlight === "function");
   let frame = 0, hideTimer = 0, observerTarget, entries = [], reading, editor, restored = false, pointer;
   let previousHighlights = new Set();
@@ -395,7 +431,8 @@ function toolkitInstallInlineComments() {
   const observer = new MutationObserver(schedule);
   function load(key) {
     if (!cache.has(key) && cache.size >= 160) cache.delete(cache.keys().next().value);
-    const entry = {comments: cache.get(key)?.comments ?? []};
+    const previous = cache.get(key);
+    const entry = {comments: previous?.comments ?? [], anchorStates: previous?.anchorStates ?? new Map()};
     cache.set(key, entry);
     void Br("decks", key).then(result => {
       if (cache.get(key) !== entry) return;
@@ -416,6 +453,21 @@ function toolkitInstallInlineComments() {
       context.text = textCache.get(doc);
     }
     return context;
+  }
+
+  function syncRemovedAnchors(scope, changes) {
+    if (!changes.size || syncingAnchors.has(scope.key)) return;
+    syncingAnchors.add(scope.key);
+    // Keep retired notes available to the owning editor's native undo/redo.
+    // This derived flag is not a separate user action in its history.
+    void toolkitCommentUpdate(scope, comments => comments.map(comment => {
+      const state = changes.get(comment.id);
+      return state && state.anchor === JSON.stringify(comment.anchor) ?
+        toolkitCommentSetAnchorRemoved(comment, state.removed) : comment;
+    })).then(() => {
+      syncingAnchors.delete(scope.key);
+      schedule();
+    }, () => syncingAnchors.delete(scope.key));
   }
 
   function place(node, box, {width, height} = {}) {
@@ -468,7 +520,7 @@ function toolkitInstallInlineComments() {
 
   function near(entry) {
     return [entry, ...entries.filter(other => other !== entry && other.scope.key === entry.scope.key &&
-      !entry.detached && !other.detached && other.rects.some(box => entry.rects.some(rect => toolkitCommentBoxIntersection(box, rect))))];
+      other.rects.some(box => entry.rects.some(rect => toolkitCommentBoxIntersection(box, rect))))];
   }
 
   function showReader(matches, anchor, {pinned = false} = {}) {
@@ -480,12 +532,11 @@ function toolkitInstallInlineComments() {
       closeReader();
       const items = matches.map(entry => {
         const panel = Po("article", "", "toolkit-comment-card toolkit-comment-preview");
-        panel.style.setProperty("--comment-marker", `var(--comment-${entry.color})`);
+        panel.style.setProperty("--comment-marker", toolkitCommentMarker(entry.scope, entry.comment));
         panel.dataset.resolved = String(!!entry.comment.resolved);
         const body = Po("p", entry.comment.text);
         body.title = "Doppelklicken zum Bearbeiten";
         body.addEventListener("dblclick", () => startEdit(entry, buttons.get(entry.id)));
-        if (entry.detached) panel.append(Po("small", "Verankerung fehlt"));
         if (entry.comment.resolved) panel.append(Po("small", "Erledigt"));
         panel.append(body, toolkitCommentButton("Kommentar bearbeiten", "pencil", () => startEdit(entry, buttons.get(entry.id))));
         return panel;
@@ -524,7 +575,7 @@ function toolkitInstallInlineComments() {
     setBubbleState(entry, true);
     card.setAttribute("aria-label", creating ? "Kommentar schreiben" : "Kommentar bearbeiten");
     function paintCard() {
-      card.style.setProperty("--comment-marker", `var(--comment-${toolkitCommentColor(entry.scope, session.color)})`);
+      card.style.setProperty("--comment-marker", toolkitCommentMarker(entry.scope, session));
     }
     paintCard();
     const caption = Po("strong", session.anchor.label);
@@ -542,15 +593,20 @@ function toolkitInstallInlineComments() {
     const actions = Po("div", "", "toolkit-comment-actions");
     const remember = () => toolkitCommentDrafts.set(draftKey, {text: field.value, color: session.color,
       anchor: session.anchor, resolved: session.resolved});
-    async function save({focus = false} = {}) {
+    async function save({focus = false, explicit = false} = {}) {
       if (editor !== session || session.deleting) return;
+      if (session.cancelConfirmation) {
+        if (!focus) closeEditor();
+        return;
+      }
       if (session.saving) {
         if (!focus) session.returnFocus = false;
         return;
       }
-      const text = field.value.trim() || (creating ? "" : entry.comment.text);
+      const text = field.value.trim();
       if (!text) {
-        closeEditor({focus, discard: true});
+        if (explicit && !creating) confirmRemoval("Leeren Kommentar löschen?", accept);
+        else closeEditor({focus, discard:true});
         return;
       }
       session.saving = true;
@@ -579,47 +635,41 @@ function toolkitInstallInlineComments() {
       paintCard();
       remember();
     });
-    const mainActions = [palette, cancel];
+    const accept = toolkitCommentButton("Kommentar speichern", "check", () => void save({focus:true, explicit:true}), {primary:true});
+    const mainActions = [palette, cancel, accept];
     if (!creating) {
-      const remove = toolkitCommentButton("Kommentar löschen", "trash-2", () => {
-        const no = toolkitCommentButton("Löschen abbrechen", "x", () => {
-          actions.replaceChildren(...mainActions);
-          remove.focus({preventScroll:true});
-        });
-        const yes = toolkitCommentButton("Löschen bestätigen", "trash-2", async () => {
-          if (editor !== session || session.saving || session.deleting) return;
-          session.deleting = true;
-          yes.disabled = true;
-          try {
-            await toolkitCommentChange(entry.scope, entry.comment, null, {focus:trigger});
-            if (editor === session) {
-              const old = buttons.get(entry.id);
-              const fallback = old?.nextElementSibling ?? old?.previousElementSibling ??
-                document.getElementById("toolkit-advanced-" + entry.scope.area + "-open");
-              closeEditor({discard:true});
-              fallback?.focus({preventScroll:true});
-            }
-          } catch {
-            status.textContent = "Kommentar konnte nicht gelöscht werden.";
-            session.deleting = false;
-            yes.disabled = false;
+      const remove = toolkitCommentButton("Kommentar löschen", "trash-2", () => confirmRemoval("Kommentar löschen?", remove));
+      mainActions.splice(1, 0, remove);
+    }
+    function confirmRemoval(question, returnFocus) {
+      function dismiss() {
+        session.cancelConfirmation = null;
+        actions.replaceChildren(...mainActions);
+        returnFocus.focus({preventScroll:true});
+      }
+      session.cancelConfirmation = dismiss;
+      const no = toolkitCommentButton("Löschen abbrechen", "x", dismiss);
+      const yes = toolkitCommentButton("Löschen bestätigen", "trash-2", async () => {
+        if (editor !== session || session.saving || session.deleting) return;
+        session.deleting = true;
+        yes.disabled = true;
+        try {
+          await toolkitCommentChange(entry.scope, entry.comment, null, {focus:trigger});
+          if (editor === session) {
+            const old = buttons.get(entry.id);
+            const fallback = old?.nextElementSibling ?? old?.previousElementSibling ??
+              document.getElementById("toolkit-advanced-" + entry.scope.area + "-open");
+            closeEditor({discard:true});
+            fallback?.focus({preventScroll:true});
           }
-        }, {primary:true});
-        actions.replaceChildren(Po("span", "Kommentar löschen?"), yes, no);
-        no.focus({preventScroll:true});
-      });
-      const retarget = toolkitCommentButton("Auswahl als neue Verankerung verwenden", "map-pin-plus", () => {
-        const selection = toolkitCommentSelection;
-        if (selection?.scope.key !== entry.scope.key) {
-          status.textContent = "Markiere zuerst die neue Stelle im Dokument.";
-          return;
+        } catch {
+          status.textContent = "Kommentar konnte nicht gelöscht werden.";
+          session.deleting = false;
+          yes.disabled = false;
         }
-        session.anchor = selection.anchor;
-        caption.textContent = session.anchor.label;
-        remember();
-        status.textContent = "Neue Verankerung ausgewählt.";
-      });
-      mainActions.splice(1, 0, ...(entry.detached ? [retarget] : []), remove);
+      }, {primary:true});
+      actions.replaceChildren(Po("span", question), yes, no);
+      no.focus({preventScroll:true});
     }
     actions.append(...mainActions);
     field.addEventListener("input", remember);
@@ -627,7 +677,7 @@ function toolkitInstallInlineComments() {
       if (event.key === "Enter" && !event.shiftKey && !event.isComposing && event.keyCode !== 229 && !event.defaultPrevented) {
         event.preventDefault();
         event.stopPropagation();
-        void save({focus:true});
+        void save({focus:true, explicit:true});
       }
     });
     card.replaceChildren(caption, field, actions, status);
@@ -668,19 +718,32 @@ function toolkitInstallInlineComments() {
     if (workspace && !document.querySelector("dialog:modal,#toolkit-preferences:not([hidden])")) {
       const add = (scope, rows) => {
         const comments = stored(scope);
+        const changes = new Map();
+        const anchorStates = cache.get(scope.key)?.anchorStates;
+        const canSync = !rows && !syncingAnchors.has(scope.key);
         contextFor(scope, comments, context);
         for (const comment of comments) {
+          if (typeof comment.text !== "string" || !comment.text.trim()) continue;
           if (rows && comment.anchor.kind !== "file") continue;
           const row = rows?.find(candidate => candidate.scope.rowId === comment.anchor.rowId)?.row ?? rows?.[0]?.row;
           try {
             const entry = toolkitCommentInlineProjection(scope, comment, workspace, context, portal, row);
             if (entry) entries.push(entry);
-            else if (!rows && !comment.fromClipboard && toolkitCommentDetached(scope, comment.anchor, context, workspace)) {
-              entries.push({scope, comment, detached:true, rects:[fallbackBox(workspace)], ranges:[],
-                color:toolkitCommentColor(scope, comment.color), id:scope.key + "/" + comment.id});
+            if (canSync) {
+              const removed = entry ? false : toolkitCommentAnchorRemoved(comment.anchor, context, workspace);
+              if (removed !== undefined && (removed || comment.anchorRemoved || anchorStates?.has(comment.id))) {
+                const anchor = JSON.stringify(comment.anchor);
+                const previous = anchorStates?.get(comment.id);
+                if (previous?.removed !== removed || previous.anchor !== anchor) {
+                  const state = {removed, anchor};
+                  anchorStates?.set(comment.id, state);
+                  if (removed !== Boolean(comment.anchorRemoved)) changes.set(comment.id, state);
+                }
+              }
             }
           } catch { /* a replaced editor view or an unavailable anchor has no visible marker */ }
         }
+        syncRemovedAnchors(scope, changes);
       };
       if (area === "home") {
         const byRecord = new Map();
@@ -707,7 +770,10 @@ function toolkitInstallInlineComments() {
       newPaint.append(box);
     }
     for (const entry of entries) {
-      if (!entry.detached && !entry.comment.resolved && (!canHighlight || !entry.ranges.length)) {
+      if (entry.comment.resolved) {
+        const type = entry.object ? "toolkit-comment-resolved-object" : "toolkit-comment-resolved-text";
+        for (const rect of entry.rects) paintBox(rect, "toolkit-comment-resolved " + type, "var(--toolkit-comment-done-green)");
+      } else if (!canHighlight || !entry.ranges.length) {
         if (entry.object) {
           for (const rect of entry.rects) paintBox(rect, "toolkit-comment-object", `var(--comment-${entry.color})`);
         } else fallbackText.push(entry);
@@ -753,12 +819,10 @@ function toolkitInstallInlineComments() {
         markers.append(button);
         buttons.set(entry.id, button);
       }
-      button.dataset.detached = String(!!entry.detached);
       button.dataset.resolved = String(!!entry.comment.resolved);
-      const label = entry.detached ? "Kommentar ohne Verankerung: " :
-        entry.comment.resolved ? "Erledigter Kommentar: " : "Kommentar anzeigen: ";
+      const label = entry.comment.resolved ? "Erledigter Kommentar: " : "Kommentar anzeigen: ";
       button.setAttribute("aria-label", label + entry.comment.anchor.label);
-      button.style.setProperty("--comment-marker", `var(--comment-${entry.color})`);
+      button.style.setProperty("--comment-marker", entry.comment.resolved ? "var(--toolkit-comment-done-bubble)" : `var(--comment-${entry.color})`);
       const anchor = entry.rects.at(-1), size = 25 * toolkitInterfaceScale();
       const bucket = Math.round(anchor.right / size) + ":" + Math.round(anchor.top / size);
       const slot = bubbleSlots.get(bucket) ?? 0;
@@ -835,12 +899,13 @@ function toolkitInstallInlineComments() {
       event.stopImmediatePropagation();
     }
     pointer = null;
-    if (editor && !editor.saving && !editor.deleting) closeEditor({focus:true, discard:true});
+    if (editor?.cancelConfirmation && !editor.deleting) editor.cancelConfirmation();
+    else if (editor && !editor.saving && !editor.deleting) closeEditor({focus:true, discard:true});
     else closeReader();
   }, true);
   document.addEventListener("kulinna:comments", event => { if (typeof event.detail === "string") load(event.detail); });
   for (const event of ["kulinna:documents", "kulinna:workspace-changed", "kulinna:reference-view",
-    "kulinna:source-saved", "kulinna:archive-changed", "kulinna:zoom", "kulinna:theme", "input", "scroll"]) {
+    "kulinna:source-saved", "kulinna:archive-changed", "kulinna:zoom", "kulinna:theme", "close", "input", "scroll"]) {
     document.addEventListener(event, schedule, {capture:true, passive:true});
   }
   window.addEventListener("resize", schedule, {passive:true});

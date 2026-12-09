@@ -8,9 +8,14 @@
   --comment-violet: #a38af0;
   --comment-coral: #f3836b;
   --comment-wash: 32%;
+  --toolkit-comment-done-green: #16704c;
+  --toolkit-comment-done-bubble: #7ce0ac;
 }
 
-html[data-theme="dark"] { --comment-wash: 37%; }
+html[data-theme="dark"] {
+  --comment-wash: 37%;
+  --toolkit-comment-done-green: #7ce0ac;
+}
 ::highlight(toolkit-comment-live-yellow) { background-color: color-mix(in srgb, var(--comment-yellow) var(--comment-wash), transparent); }
 ::highlight(toolkit-comment-live-mint) { background-color: color-mix(in srgb, var(--comment-mint) var(--comment-wash), transparent); }
 ::highlight(toolkit-comment-live-cyan) { background-color: color-mix(in srgb, var(--comment-cyan) var(--comment-wash), transparent); }
@@ -35,7 +40,7 @@ html[data-theme="dark"] { --comment-wash: 37%; }
   box-sizing: border-box;
   visibility: hidden;
 }
-.toolkit-comment-object, .toolkit-comment-range, .toolkit-comment-bubble,
+.toolkit-comment-object, .toolkit-comment-range, .toolkit-comment-resolved, .toolkit-comment-bubble,
 .toolkit-comment-previews, .toolkit-comment-editing {
   position: absolute;
   box-sizing: border-box;
@@ -48,6 +53,11 @@ html[data-theme="dark"] { --comment-wash: 37%; }
   border-radius: 2px;
   background-color: color-mix(in srgb, var(--comment-marker) var(--comment-wash), transparent);
 }
+.toolkit-comment-resolved-object {
+  border: 2px dotted var(--comment-marker);
+  border-radius: var(--toolkit-control-radius, .6vmin);
+}
+.toolkit-comment-resolved-text { border-block-end: 2px dotted var(--comment-marker); }
 .toolkit-comment-inline .toolkit-comment-bubble {
   inline-size: 25px;
   block-size: 25px;
@@ -70,9 +80,6 @@ html[data-theme="dark"] { --comment-wash: 37%; }
   opacity: 1;
   pointer-events: auto;
 }
-.toolkit-comment-inline .toolkit-comment-bubble[data-resolved="true"][aria-expanded="true"] { opacity: .58; }
-.toolkit-comment-inline .toolkit-comment-bubble[data-detached="true"] { opacity: .75; pointer-events: auto; }
-.toolkit-comment-inline .toolkit-comment-bubble[data-detached="true"] { border-style: dashed; }
 .toolkit-comment-inline .toolkit-comment-bubble:is(:hover, :focus-visible) { opacity: 1; pointer-events: auto; }
 @media (hover: none) {
   .toolkit-comment-inline .toolkit-comment-bubble { opacity: .82; pointer-events: auto; }
@@ -187,4 +194,5 @@ html[data-theme="dark"] { --comment-wash: 37%; }
     border: 1px solid ButtonText;
   }
   .toolkit-comment-object, .toolkit-comment-range { outline: 2px solid Highlight; box-shadow: none; }
+  .toolkit-comment-resolved { border-color: Highlight; }
 }

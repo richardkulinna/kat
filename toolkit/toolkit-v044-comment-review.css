@@ -101,4 +101,42 @@
   min-inline-size: 32px;
   min-block-size: 32px;
 }
-.toolkit-comment-status-action[aria-pressed="false"]:not(:hover,:focus-visible) { color: var(--studio-muted); }
+.toolkit-comment-status-checkbox {
+  position: relative;
+  inline-size: 32px;
+  block-size: 32px;
+  flex: 0 0 32px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  border-radius: var(--toolkit-control-radius, .6vmin);
+}
+.toolkit-comment-status-checkbox:hover { background: var(--studio-selected); }
+.toolkit-comment-status-checkbox .toolkit-comment-status-action {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.toolkit-comment-status-checkbox span {
+  inline-size: 17px;
+  block-size: 17px;
+  display: grid;
+  place-items: center;
+  color: var(--toolkit-comment-done-green);
+  border: 1.5px solid var(--studio-muted);
+  border-radius: var(--toolkit-control-radius, .6vmin);
+  pointer-events: none;
+}
+.toolkit-comment-status-checkbox input:focus-visible + span {
+  outline: 2px solid var(--studio-ink);
+  outline-offset: 3px;
+}
+.toolkit-comment-status-checkbox input:checked + span { border-color: currentColor; }
+.toolkit-comment-status-checkbox input:not(:checked) + span svg { visibility: hidden; }
+@media (forced-colors: active) {
+  .toolkit-comment-status-checkbox span { color: ButtonText; border-color: ButtonText; }
+}

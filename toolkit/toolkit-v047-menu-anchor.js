@@ -20,6 +20,7 @@ function toolkitPositionLinkedMenu(surface, invoker) {
     surface.style.setProperty("--toolkit-linked-width", `${width - 2 * edge}px`);
     surface.style.setProperty("--toolkit-linked-height", `${height - 2 * edge}px`);
     const down = surface.offsetHeight <= below || below >= above;
+    surface.toggleAttribute("data-toolkit-menu-above", !down);
     surface.style.setProperty("--toolkit-linked-height", `${Math.max(1, down ? below : above)}px`);
     surface.style.setProperty("--toolkit-linked-left", `${Math.max(edge, Math.min(left, width - surface.offsetWidth - edge))}px`);
     surface.style.setProperty("--toolkit-linked-top", `${down ? bottom + gap : Math.max(edge, top - gap - surface.offsetHeight)}px`);

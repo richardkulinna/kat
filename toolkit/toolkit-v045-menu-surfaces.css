@@ -18,6 +18,7 @@
   border-color: transparent;
   border-radius: var(--toolkit-control-radius);
   box-shadow: var(--toolkit-menu-shadow);
+  animation: none;
 }
 
 :root[data-theme] body :is(.workspace-switch, .studio-utilities, .suite-toolbar, .writer-tool-row,

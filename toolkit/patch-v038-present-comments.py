@@ -12,6 +12,10 @@ def apply(header, bundle):
           'toolkitBindPresentTextCommit(n,()=>{let o=n.value;n.remove(),!i&&o!==e.text?en(()=>{e.text=o}):kV(t,e)})')
     patch('r.addEventListener("blur",()=>{xz(e,t.rows[n.row][n.column]),yt().objects.includes(t)&&kqe(t,n,r.value)},{once:!0})',
           'toolkitBindPresentTextCommit(r,()=>{xz(e,t.rows[n.row][n.column]),yt().objects.includes(t)&&kqe(t,n,r.value)})')
+    patch('let r=yt().background;n.style.backgroundColor=Xn(e.color,r)>=4.5?r:Xn(e.color,"#ffffff")>=4.5?"#ffffff":"#10131b",e.type',
+          'n.style.setProperty("--slide-inline-ink",e.color);e.type')
+    patch('r.value=t.rows[n.row][n.column],e.replaceChildren(r)',
+          'r.value=t.rows[n.row][n.column],r.style.setProperty("--slide-inline-ink",getComputedStyle(e).color),e.replaceChildren(r)')
     patch('function sd({x:t,y:e,anchor:n,items:r,restoreFocus:i=n,keepTrigger=false,onClose}){r=toolkitCommentMenuItems(toolkitSpeechMenuItems(r));JU?.(!1);',
           'function sd({x:t,y:e,anchor:n,items:r,restoreFocus:i=n,keepTrigger=false,onClose,presentSelection=toolkitPresentContextSelection()}){r=toolkitCommentMenuItems(toolkitSpeechMenuItems(r));JU?.(!1);const releaseSelection=toolkitHoldPresentContextSelection(presentSelection);if(releaseSelection)i=presentSelection.field;')
     patch('JU===u&&(JU=null),onClose?.(),h&&(typeof i=="function"?i():i)?.focus({preventScroll:!0})',

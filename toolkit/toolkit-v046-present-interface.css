@@ -329,3 +329,30 @@
     grid-row: span 2;
   }
 }
+/* Leave the authored illustration or cell behind the inline editor visible. */
+:root[data-theme] #slides-stage :is(textarea.slide-inline-edit, textarea.slide-table-cell-edit) {
+  appearance: none;
+  background: transparent;
+  color: inherit;
+}
+:root[data-theme] #slides-stage textarea.slide-inline-edit {
+  border: none;
+  border-radius: 0;
+}
+:root[data-theme] #slides-stage textarea.slide-table-cell-edit {
+  font: inherit;
+  text-align: inherit;
+}
+#slides-stage .slide-object:has(> .slide-inline-edit) > .slide-content {
+  visibility: hidden;
+}
+#slides-stage :is(.slide-inline-edit, .slide-table-cell-edit)::selection {
+  background-color: var(--toolkit-selection-overlay);
+  color: var(--slide-inline-ink);
+}
+@media (forced-colors: active) {
+  #slides-stage :is(.slide-inline-edit, .slide-table-cell-edit)::selection {
+    background-color: Highlight;
+    color: HighlightText;
+  }
+}

@@ -347,9 +347,9 @@ patch_generations = {
     "formats-data": "037", "comments": "037", "present-comments": "038", "text-pairs": "038", "documents-workflow": "037", "file-tracking": "037", "data": "038", "settings-search": "039", "status-bar": "039", "spelling": "039",
     "interface": "040", "clipboard": "041", "document-switcher": "042", "documents-layout": "043", "editor-ribbon": "043", "business": "043", "chart-links": "044", "comment-review": "044", "payments": "044", "preflight": "044", "fulltext": "044", "delivery": "044", "writer-layout": "046",
 }
-patch_generations.update({"sliders":"046", "comment-actions":"046"})
+patch_generations.update({"sliders":"046", "comment-actions":"046", "present-interface":"046"})
 if "KULINNA_BUILD_PATCHES" not in os.environ:
-    patches.extend(("sliders", "comment-actions"))
+    patches.extend(("sliders", "comment-actions", "present-interface"))
 for module_name in patches:
     generation = patch_generations.get(module_name, "026")
     module_file = root / f"patch-v{generation}-{module_name}.py"

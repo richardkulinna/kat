@@ -23,9 +23,13 @@ window.addEventListener('DOMContentLoaded', () => {
             input.files = source.files;
             input.dispatchEvent(new Event('change', {bubbles:true}));
             const list = document.getElementById('global-document-tabs');
-            const title = name.slice(0,-4);
-            for (let attempt=0; attempt<30 && !list.textContent.includes(title); attempt++) await sleep(100);
-            const button = [...list.querySelectorAll('button')].find(item => item.textContent.includes(title));
+            const findTab = () => [...list.querySelectorAll('button[role="tab"]')].find(item =>
+                item.getAttribute('aria-label')?.split(' · ')[0] === name);
+            let button = findTab();
+            for (let attempt=0; attempt<50 && !button; attempt++) {
+                await sleep(100);
+                button = findTab();
+            }
             if (!button) throw new Error('Editor tab did not open: ' + name);
             button.click();
             await sleep(650);

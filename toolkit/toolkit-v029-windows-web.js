@@ -527,7 +527,8 @@ async function toolkitOpenHandedOffDocument(launch, app) {
     return;
   }
   if (!record.blob) throw new Error("Die Dateikopie ist nicht mehr verfügbar.");
-  const file = new File([record.blob], record.filename, {type: record.blob.type, lastModified: record.modified});
+  const file = archive ? await toolkitArchivedDocumentFile(record) :
+    new File([record.blob], record.filename, {type: record.blob.type, lastModified: record.modified});
   if (launch.workspace === "references") {
     await lA([file]);
     if (launch.handoff) await dr([{table, key}]);
@@ -546,7 +547,10 @@ async function toolkitOpenHandedOffDocument(launch, app) {
     throw new Error("Das Dateiformat wird in diesem Arbeitsbereich nicht unterstützt.");
   }
   const active = app.documents().find(document => document.active);
-  if (active && record.nativeFileId && record.path) {
+  if (active && archived && archived.workspace === launch.workspace &&
+      (!archived.nativeFileId || record.nativeFileId) && !toolkitOfflineArchiveFiles.has(file)) {
+    await toolkitBindSavedArchive(launch.workspace, active.id, archived).catch(() => {});
+  } else if (active && record.nativeFileId && record.path && !toolkitOfflineArchiveFiles.has(file)) {
     await MNe(launch.workspace, active.id, {...record, id: record.nativeFileId}).catch(() => {});
   }
   if (active && archived && archived.workspace === launch.workspace && archived.documentId !== active.id) {

@@ -6,10 +6,10 @@ let toolkitLinkedNativeSupported = false;
 let toolkitNativeRecoverySupported = false;
 let toolkitNativeRenameSupported = false;
 
-function toolkitPreferredSaveDestination(destinations) {
+function toolkitPreferredSaveDestination(destinations, fallback = "library") {
   let value;
   try { value = localStorage.getItem("toolkit:last-save-destination"); } catch {}
-  return destinations.some(destination => destination.value === value) ? value : "library";
+  return destinations.some(destination => destination.value === value) ? value : fallback;
 }
 
 function toolkitRememberSaveDestination(value) {

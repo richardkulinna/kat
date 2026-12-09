@@ -85,8 +85,8 @@
  	private static readonly HashSet<string> Reserved = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
  
 -	private readonly Dictionary<string, (string Id, string Path, DateTime Created, bool Replace)> prepared = new Dictionary<string, (string, string, DateTime, bool)>();
-+	private readonly Dictionary<string, (string Id, string Path, DateTime Created, bool Replace, Entry? Binding, bool RememberFolder)> prepared =
-+		new Dictionary<string, (string, string, DateTime, bool, Entry?, bool)>();
++	private readonly Dictionary<string, (string Id, string Path, DateTime Created, bool Replace, Entry? Binding, bool RememberFolder, string TargetIdentity)> prepared =
++		new Dictionary<string, (string, string, DateTime, bool, Entry?, bool, string)>();
  
  	private readonly CoreWebView2 view;
  
@@ -704,26 +704,51 @@
  				DefaultExt = extension,
  				Filter = "Datei (*" + extension + ")|*" + extension,
  				AddExtension = true,
-@@ -229,7 +730,8 @@
+@@ -229,8 +730,33 @@
  			Reply(requestId, "error", "Diese Datei wird bereits gespeichert.");
  			return;
  		}
 -		prepared.Add(url, (requestId, text, DateTime.UtcNow, destination != "library" && File.Exists(text)));
-+		prepared.Add(url, (requestId, text, DateTime.UtcNow, (destination == "existing" || destination == "file") && File.Exists(text),
-+			destination == "existing" ? entry : null, destination == "file"));
++		bool replace = (destination == "existing" || destination == "file") && File.Exists(text);
++		string targetIdentity = replace ? LinkedFileMoves.Capture(text) : "";
++		Entry? binding = destination == "existing" ? entry : replace ? FindSavedTarget(text, targetIdentity) : null;
++		prepared.Add(url, (requestId, text, DateTime.UtcNow, replace, binding, destination == "file", targetIdentity));
  		Reply(requestId, "ready");
++	}
++
++	private static Entry? FindSavedTarget(string path, string identity)
++	{
++		if (string.IsNullOrEmpty(identity)) return null;
++		return ReadHistory().Find(item => !item.removed && string.IsNullOrEmpty(item.trash) && item.identity == identity &&
++			item.path.Equals(path, StringComparison.OrdinalIgnoreCase));
++	}
++
++	private static Entry CommitSavedFile(string staging, string path, bool replace, Entry? binding, string targetIdentity, Action wrote)
++	{
++		return WithRegistryLock(() =>
++		{
++			if (binding != null && (!Available(binding) || !ReadHistory().Any(item => SameBinding(item, binding))))
++				throw new IOException("Die Datei ist am bisherigen Speicherort nicht mehr erreichbar.");
++			if (replace && (!File.Exists(path) || !string.IsNullOrEmpty(targetIdentity) && LinkedFileMoves.Capture(path) != targetIdentity))
++				throw new IOException("Der bisherige Dateieintrag wurde während des Speicherns geändert.");
++			if (replace) File.Replace(staging, path, null);
++			else File.Move(staging, path);
++			wrote();
++			return Track(path, File.GetLastWriteTimeUtc(path), binding);
++		});
  	}
  
-@@ -242,7 +744,7 @@
+ 	private void Download(object? sender, CoreWebView2DownloadStartingEventArgs args)
+@@ -242,7 +768,7 @@
  			return;
  		}
  		CoreWebView2DownloadOperation download = args.DownloadOperation;
 -		(string Id, string Path, DateTime Created, bool Replace) request;
-+		(string Id, string Path, DateTime Created, bool Replace, Entry? Binding, bool RememberFolder) request;
++		(string Id, string Path, DateTime Created, bool Replace, Entry? Binding, bool RememberFolder, string TargetIdentity) request;
  		bool explicitSave = prepared.TryGetValue(download.Uri, out request);
  		string id = (explicitSave ? request.Id : Guid.NewGuid().ToString("D"));
  		string path;
-@@ -288,54 +790,33 @@
+@@ -288,54 +814,24 @@
  				Reserved.Remove(path);
  				if (download.State == CoreWebView2DownloadState.Completed)
  				{
@@ -731,7 +756,9 @@
  					try
  					{
 -						if (explicitSave && request.Replace && File.Exists(path))
-+						Entry item = WithRegistryLock(() =>
++						Entry item = CommitSavedFile(staging, path, explicitSave && request.Replace, request.Binding,
++							request.TargetIdentity ?? "", () => written = true);
++						if (explicitSave && request.RememberFolder)
  						{
 -							File.Replace(staging, path, null);
 -						}
@@ -770,21 +797,9 @@
 -						else
 -						{
 -							File.Move(text, HistoryFile);
--						}
-+							if (request.Binding is Entry bound && (!Available(bound) ||
-+								!ReadHistory().Any(item => SameBinding(item, bound))))
-+								throw new IOException("Die Datei ist am bisherigen Speicherort nicht mehr erreichbar.");
-+							if (explicitSave && request.Replace && File.Exists(path)) File.Replace(staging, path, null);
-+							else File.Move(staging, path);
-+							written = true;
-+							Entry saved = Track(path, File.GetLastWriteTimeUtc(path), request.Binding);
-+							if (explicitSave && request.RememberFolder)
-+							{
-+								try { RememberSaveFolder(path); }
-+								catch (Exception error) when (error is IOException || error is UnauthorizedAccessException) { }
-+							}
-+							return saved;
-+						});
++							try { RememberSaveFolder(path); }
++							catch (Exception error) when (error is IOException || error is UnauthorizedAccessException) { }
+ 						}
  						Reply(id, "saved", "", new object[1] { Describe(item) });
  						return;
  					}
@@ -798,7 +813,7 @@
  						return;
  					}
  				}
-@@ -358,6 +839,8 @@
+@@ -358,6 +854,8 @@
  
  	private static object Describe(Entry item)
  	{
@@ -807,7 +822,7 @@
  		return new
  		{
  			id = item.id,
-@@ -365,7 +848,12 @@
+@@ -365,7 +863,12 @@
  			modified = item.modified,
  			filename = Path.GetFileName(item.path),
  			workspace = FileKinds.Find(item.path)?.Area,

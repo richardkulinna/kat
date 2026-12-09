@@ -41,6 +41,23 @@ public static class ToolkitLinkedFileFixture
         }
         return null;
     }
+
+    public static object CommitSave(Type type, string staging, string path, bool replace, string identity)
+    {
+        object entry = replace ? type.GetMethod("FindSavedTarget", Flags).Invoke(null, new object[] { path, identity }) : null;
+        return type.GetMethod("CommitSavedFile", Flags).Invoke(null,
+            new object[] { staging, path, replace, entry, identity, new Action(() => { }) });
+    }
+
+    public static bool RejectsReplacedSaveTarget(Type type, string staging, string path, string identity)
+    {
+        try { CommitSave(type, staging, path, true, identity); }
+        catch (TargetInvocationException error)
+        {
+            return error.InnerException is IOException && error.InnerException.Message.Contains("während des Speicherns geändert");
+        }
+        return false;
+    }
 }
 '@
 $root = Join-Path ([IO.Path]::GetTempPath()) ('KulinnaFileMoves-' + [Guid]::NewGuid().ToString('N'))
@@ -145,6 +162,33 @@ try {
         throw 'A disconnected registry entry could not be removed.'
     }
     Write-Host 'Native rename preserves identity and updates the registered path, rejects path traversal, extension changes and collisions. A missing original can be unlinked; the last save folder takes priority.'
+
+    $savePath = Join-Path $outside 'Wirklicher Dateiname.txt'
+    $savePart = Join-Path $outside 'saving.part'
+    [IO.File]::WriteAllText($savePart, 'First explicit save')
+    $firstSave = [ToolkitLinkedFileFixture]::CommitSave($files, $savePart, $savePath, $false, '')
+    if (!$firstSave.id -or $firstSave.path -cne $savePath -or
+        [IO.File]::ReadAllText($savePath) -cne 'First explicit save' -or
+        [ToolkitLinkedFileFixture]::Read($files, 'Resolve', [string]$firstSave.id).path -cne $savePath) {
+        throw 'The first save did not bind the actual selected filename and path.'
+    }
+    $saveIdentity = $capture.Invoke($savePath)
+    [IO.File]::WriteAllText($savePart, 'Explicit overwrite of the same original')
+    $secondSave = [ToolkitLinkedFileFixture]::CommitSave($files, $savePart, $savePath, $true, $saveIdentity)
+    if ($secondSave.id -ne $firstSave.id -or [IO.File]::ReadAllText($savePath) -cne 'Explicit overwrite of the same original') {
+        throw 'A confirmed overwrite lost the existing logical file tracker.'
+    }
+    $saveIdentity = $capture.Invoke($savePath)
+    $newPath = Join-Path $outside 'Nach dem Speichern umbenannt.txt'
+    Move-Item -LiteralPath $savePath -Destination $newPath
+    [IO.File]::WriteAllText($savePath, 'Replacement by another process')
+    [IO.File]::WriteAllText($savePart, 'Third write')
+    if (![ToolkitLinkedFileFixture]::RejectsReplacedSaveTarget($files, $savePart, $savePath, $saveIdentity) -or
+        [IO.File]::ReadAllText($savePath) -cne 'Replacement by another process' -or
+        [ToolkitLinkedFileFixture]::Read($files, 'Resolve', [string]$firstSave.id).path -cne $newPath) {
+        throw 'The saved file tracker followed the wrong file or overwrote a replaced target.'
+    }
+    Write-Host 'Native save tracks the actual chosen path, keeps its ID on overwrite and follows the original after a move.'
 } finally {
     if (Test-Path -LiteralPath $root) { Remove-Item -LiteralPath $root -Recurse -Force }
 }

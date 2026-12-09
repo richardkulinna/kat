@@ -31,7 +31,18 @@ def apply(header, bundle):
     patch(definition, (ROOT / 'toolkit-v031-native.js').read_text(encoding='utf-8') + '\n' + definition)
     install = 'p7e();installToolkitViewZoom();'
     patch(install, 'installToolkitNativeFiles();' + install)
-    patch('documents:h,activeDirty:!!p?.dirty,', 'documents:go?toolkitPublishNativeFileIds(h):h,activeDirty:!!p?.dirty,')
+    patch('return{id:r.id,workspace:e,title:r.title,filename:r.filename,active:r.active!==!1,dirty:!!r.dirty',
+          'return toolkitSavedDocumentRecord({id:r.id,workspace:e,title:r.title,filename:r.filename,active:r.active!==!1,dirty:!!r.dirty')
+    patch('order:dg.get(o),nativeWindow:!1}}))}function Cwt(',
+          'order:dg.get(o),nativeWindow:!1})}))}function Cwt(')
+    patch(r'function Kt(t,e,n="\xDCbernehmen",r){', r'function Kt(t,e,n="\xDCbernehmen",r,onSubmit){')
+    patch('m.preventDefault(),f=Object.fromEntries(new FormData(a)),p(),o.close()',
+          'm.preventDefault(),f=Object.fromEntries(new FormData(a)),onSubmit&&(f=onSubmit(f)),p(),o.close()')
+    patch('if(ne.id&&ne.path&&!toolkitOfflineArchiveFiles.has(_)){let we=re.documents().find(U=>U.active),R=ne.nativeFileId??ne.id;await MNe(q,we?.id,{...ne,id:R}).catch(()=>{})}',
+          '''if(opened && !toolkitOfflineArchiveFiles.has(_)) {
+  if(ne.id && ne.blob instanceof Blob) await toolkitBindSavedArchive(q,opened.id,{...ne,filename:_.name||ne.filename}).catch(()=>{});
+  else if(ne.id && ne.path) await MNe(q,opened.id,{...ne,id:ne.nativeFileId??ne.id}).catch(()=>{});
+}''')
     patch('yhe.set(r,i),await dr([{table:"fileLocations",key:r,value:i}])}',
           'yhe.set(r,i),go&&document.dispatchEvent(new Event("kulinna:documents")),await dr([{table:"fileLocations",key:r,value:i}])}')
     patch('''await a();let p=await f.getFile();

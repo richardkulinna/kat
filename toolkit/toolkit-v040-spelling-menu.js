@@ -158,8 +158,9 @@ function toolkitSpellFillMenu(context, menu, entries, close, x, y) {
     entries.unshift(...buttons);
     placeholder.replaceWith(...buttons);
     const padding = 8;
-    menu.style.left = Math.max(padding, Math.min(x, innerWidth - menu.offsetWidth - padding)) + "px";
-    menu.style.top = Math.max(padding, Math.min(y, innerHeight - menu.offsetHeight - padding)) + "px";
+    const scale = toolkitInterfaceScale();
+    menu.style.left = Math.max(padding, Math.min(x, innerWidth / scale - menu.offsetWidth - padding)) + "px";
+    menu.style.top = Math.max(padding, Math.min(y, innerHeight / scale - menu.offsetHeight - padding)) + "px";
   });
 }
 

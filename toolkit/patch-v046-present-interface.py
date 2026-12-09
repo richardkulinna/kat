@@ -25,6 +25,10 @@ def apply(header, bundle):
                     'n.showModal(),toolkitPositionLinkedMenu(n,event.currentTarget),o.find(a=>a.autofocus)?.focus({preventScroll:true})')
     bundle = change(bundle, 'if((spelling?.host??document.body).append(o),n&&!t&&!e){let h=n.getBoundingClientRect();t=h.left,e=h.bottom+3}',
                     '''(spelling?.host??document.body).append(o);
+    if (spelling?.host && typeof o.showPopover === "function") {
+      o.setAttribute("popover", "manual");
+      o.showPopover();
+    }
     const buttonAnchor = toolkitLinkedMenuAnchor(n);
     if (n && ((!t && !e) || buttonAnchor !== n)) {
       const bounds = buttonAnchor.getBoundingClientRect();

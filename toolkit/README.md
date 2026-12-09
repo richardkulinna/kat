@@ -1,6 +1,10 @@
-# Kulinna Toolkit 0.47.0
+# Kulinna Toolkit 0.48.0
 
 Das Toolkit gibt es als eigenständige HTML-Datei und als Windows-x64-Setup. [Im Browser öffnen](https://tools.kulinna.art/toolkit/studio/) · [Downloads](https://tools.kulinna.art/toolkit/updates/)
+
+## Änderungen in 0.48.0
+
+- Überlagernde Bedienoberflächen verwenden einen gemeinsamen Glasstil mit 30 Prozent Hintergrundtransparenz und Weichzeichnung. Text, Symbole und Dokumentinhalt behalten ihre Deckkraft. Reduzierte Transparenz und hoher Kontrast verwenden deckende Flächen.
 
 ## Änderungen in 0.47.0
 

@@ -9,12 +9,17 @@
 - Lass die gesamte aktive Schaltfläche beim Überfahren mit der Maus höchstens 2 CSS-Pixel in Richtung des Zeigers mitgehen. Hintergrund, Rahmen, Symbol und Text bewegen sich gemeinsam. Berechne die Bewegung anhand der Ruheposition. Ein dezenter Schein kann die Rückmeldung unterstützen. Bei Touch, Tastaturbedienung oder reduzierter Bewegung entfällt das Mitgehen.
 - Nutze den Button, der ein Untermenü oder eine Einstellungsansicht öffnet, im geöffneten Zustand auch zum Schließen. Behalte Breite und Höhe beim Wechsel bei, damit die Umgebung ihre Position hält. Wechsle Symbol und zugänglichen Namen passend zur Aktion und kennzeichne den Zustand mit `aria-expanded`. Führe den Fokus nach dem Schließen zur auslösenden Stelle zurück. Bei ungespeicherten Änderungen biete Speichern, Verwerfen und Weiterbearbeiten an.
 
+### Glasflächen über der Arbeitsfläche
+
+- Jede UI-Fläche, die sich über App- oder Dokumentinhalt legt, verwendet genau 30 Prozent Hintergrundtransparenz (70 Prozent Deckkraft) mit Weichzeichnung und einem dezenten Schatten. Das gilt für Menüs, Popovers, schwebende Werkzeugleisten, eingeblendete Seitenpanels, Dialoge, Vorschaukarten, Tooltips und Meldungen. Text, Symbole, Auswahl und Tastaturfokus behalten ihre Deckkraft.
+- Dokumentseiten, Folien, Bilder und der Inhalt einer Vorschau behalten ihre Gestaltung. Seitenpanels neben dem Dokument verwenden die normale Arbeitsflächenfarbe.
+- Prüfe die Lesbarkeit vor hellen, dunklen und detailreichen Inhalten. Bei reduzierter Transparenz oder fehlender Weichzeichnung verwende die getönte Oberfläche deckend. Im hohen Kontrast gelten Systemfarben. [UI & UX](https://app.notion.com/p/4252804dbc69811ba4ccecfd07dbdc20)
+
 ### Dropdowns und ruhige Werkzeugleisten
 
-- Verwende für Dropdowns, Kontextmenüs und Auswahllisten eine weichgezeichnete Oberfläche in den Kulinna-Farben. Der Hintergrund ist zu 30 Prozent transparent. Text und Symbole behalten ihre Deckkraft. Schatten, Abstand und Tönung kennzeichnen die Ebene. Standardmenüs kommen ohne sichtbaren Außenrahmen aus.
+- Verwende den Glasstandard für Dropdowns, Kontextmenüs und Auswahllisten. Standardmenüs kommen ohne sichtbaren Außenrahmen aus.
 - Richte ein Dropdown am Beginn seines Auslösers aus. Gehört der Auslöser zu einer geteilten Schaltfläche, beginnt die Liste an der linken Kante der Hauptaktion. Halte die Liste bei wenig Platz innerhalb des Fensters.
 - Lass Menüs mit einer kleinen Gegenbewegung, einem kurzen Überschwingen und einem Einrasten öffnen. Trefferfläche, Fokus und Auswahl stehen sofort zur Verfügung. Bei reduzierter Bewegung steht das Menü direkt in seiner Zielposition. [Ein Bounce, dann Snap](https://app.notion.com/p/4302804dbc69810cbe13c890bc447e2c)
-- Halte Beschriftungen, Symbole, Auswahl und Tastaturfokus auch vor unruhigen Hintergründen klar erkennbar. Bei reduzierter Transparenz oder fehlender Unterstützung verwende dieselbe Oberfläche deckend. Im hohen Kontrast haben Systemfarben und sichtbare Konturen Vorrang.
 - Gruppiere sekundäre Werkzeuge mit gemeinsamen Kanten und Abständen. Ruhende Werkzeugbuttons können ohne Kasten erscheinen. Zeige Rückmeldung bei Fokus, Auswahl und Zeigerkontakt. Primäre und bestätigungspflichtige Aktionen behalten ein erkennbares Gewicht.
 - Verwende die vorhandenen Tastaturmuster für Menüs und Auswahllisten. Escape schließt das Menü, danach kehrt der Fokus zum Auslöser zurück. Prüfe lange Beschriftungen, Randpositionen und Zoom in beiden Farbschemata.
 

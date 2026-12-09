@@ -154,21 +154,22 @@ function toolkitSearchCatalog(entries, apps, catalog) {
 }
 
 function toolkitInstallFullText({apps, catalog, openArchive, go}) {
-  const trigger = document.getElementById("toolkit-fulltext-open");
-  const dialog = document.getElementById("toolkit-fulltext");
-  const search = dialog.querySelector('input[type="search"]');
-  const project = dialog.querySelector('[name="project"]');
-  const app = dialog.querySelector('[name="app"]');
-  const extension = dialog.querySelector('[name="extension"]');
-  const results = dialog.querySelector("ol");
-  const status = dialog.querySelector("[role=status]");
-  const stop = dialog.querySelector("[data-fulltext-stop]");
+  const search = document.getElementById("home-filter");
+  const library = search.closest(".home-library");
+  const panel = document.getElementById("toolkit-fulltext");
+  const project = panel.querySelector('[name="project"]');
+  const app = document.getElementById("home-format");
+  const extension = panel.querySelector('[name="extension"]');
+  const results = panel.querySelector(".toolkit-fulltext-results");
+  const namesList = results.querySelector("[data-fulltext-names]");
+  const contentList = results.querySelector("[data-fulltext-content]");
+  const status = panel.querySelector("[role=status]");
+  const stop = panel.querySelector("[data-fulltext-stop]");
   const cache = new Map();
   let cacheLength = 0;
   let active;
   let timer;
   let opening = false;
-  let returnToTrigger = true;
   toolkitInstallFullTextPeers();
 
   function filterOptions(control, blank, choices) {
@@ -185,12 +186,23 @@ function toolkitInstallFullText({apps, catalog, openArchive, go}) {
     results.removeAttribute("aria-busy");
   }
 
+  function clearResults() {
+    for (const list of [namesList, contentList]) {
+      list.replaceChildren();
+      list.parentElement.hidden = true;
+    }
+  }
+
   function schedule(reset = false) {
     cancel();
-    if (opening || !dialog.open) return;
+    const query = search.value.trim();
+    panel.hidden = !query;
+    library.toggleAttribute("data-toolkit-search-active", Boolean(query));
+    if (!query) { toolkitHomeFitNames(); return; }
+    if (opening || !search.getClientRects().length) return;
     if (reset) {
-      results.replaceChildren();
-      status.textContent = search.value.trim() ? "Lokale Dokumente werden durchsucht …" : "";
+      clearResults();
+      status.textContent = "Lokale Dokumente werden durchsucht …";
     }
     timer = setTimeout(run, 125);
   }
@@ -217,39 +229,50 @@ function toolkitInstallFullText({apps, catalog, openArchive, go}) {
     if (opening) return;
     opening = true;
     cancel();
-    returnToTrigger = false;
-    dialog.close();
     const hit = match?.section.location ? {location:match.section.location, quote:match.hit[0], offset:match.hit.index} : undefined;
     try {
       if (entry.archived) await openArchive(entry.record, hit);
       else toolkitFullTextOpenLive(entry.record, hit, apps, go);
     } catch (error) {
-      if (!document.getElementById("home-workspace").hidden) {
-        returnToTrigger = true;
-        dialog.showModal();
-        status.textContent = "Datei konnte nicht geöffnet werden. " + error.message;
-        search.focus();
-      }
+      status.textContent = "Datei konnte nicht geöffnet werden. " + error.message;
+      search.focus({preventScroll:true});
     } finally { opening = false; }
   }
 
   function addResult(entry, match) {
-    const item = Po("li");
-    const button = Po("button", "", "toolkit-fulltext-result");
+    const item = Po("li", "", "toolkit-home-file-row toolkit-fulltext-row");
+    const button = Po("button", "", "home-document-open toolkit-fulltext-result");
     button.type = "button";
-    const icon = Po("span", "", "toolkit-fulltext-app-icon");
+    const icon = Po("span", "", "toolkit-file-app-icon");
     icon.innerHTML = toolkitTabLogo(entry.workspace, "file");
     icon.setAttribute("aria-hidden", "true");
-    const heading = Po("strong", entry.filename);
+    const {name, extension} = toolkitDocumentNameParts(entry.filename);
+    const title = Po("strong", name, "toolkit-home-filename");
+    title.dataset.filename = entry.filename;
+    title.title = entry.filename;
+    const type = Po("span", extension || "–", "toolkit-file-extension");
+    type.title = extension;
+    const state = Po("span", entry.archived ? "Lokal" : "Geöffnet", "toolkit-home-file-status");
+    const path = entry.path || entry.record.path || (entry.archived ? "Lokale Ablage" : "–");
+    const pathLabel = Po("span", path, "toolkit-home-path");
+    pathLabel.title = path;
     const location = toolkitSearchLocationLabel(match?.section.location);
-    const meta = Po("span", [entry.label, entry.archived ? "Lokal" : "Geöffnet", entry.path, location].filter(Boolean).join(" · "), "toolkit-fulltext-meta");
-    const text = Po("span", "", "toolkit-fulltext-result-text");
-    text.append(heading, meta);
-    if (match) text.append(toolkitSearchSnippet(match));
-    button.append(icon, text, kv("arrow-right", "toolkit-fulltext-open-icon"));
+    button.setAttribute("aria-label", [entry.filename, entry.label, state.textContent, location].filter(Boolean).join(" · "));
+    button.append(icon, title, type, state);
+    if (match) {
+      const excerpt = Po("span", "", "toolkit-fulltext-excerpt");
+      excerpt.id = "toolkit-search-excerpt-" + $e();
+      button.setAttribute("aria-describedby", excerpt.id);
+      if (location) excerpt.append(Po("span", location, "toolkit-fulltext-location"));
+      excerpt.append(toolkitSearchSnippet(match));
+      button.append(excerpt);
+    }
     button.onclick = () => activate(entry, match);
-    item.append(button);
-    results.append(item);
+    item.append(button, pathLabel);
+    const list = match ? contentList : namesList;
+    list.parentElement.hidden = false;
+    list.append(item);
+    toolkitHomeFitNames();
   }
 
   async function run() {
@@ -258,20 +281,17 @@ function toolkitInstallFullText({apps, catalog, openArchive, go}) {
     const query = search.value.trim();
     const patterns = (query.match(/"[^"\n]+"|\S+/gu) ?? []).slice(0, 12).map(value =>
       new RegExp(value.replace(/^"(.+)"$/u,"$1").replace(/[.*+?^${}()|[\]\\]/gu,"\\$&"), "iu"));
-    results.replaceChildren();
-    status.textContent = query ? "Lokale Dokumente werden durchsucht …" : "Suche nach Dateinamen oder Text in deinen Dokumenten.";
-    if (query) {
-      results.setAttribute("aria-busy", "true");
-      stop.hidden = false;
-    }
+    clearResults();
+    if (!patterns.length) return;
+    status.textContent = "Lokale Dokumente werden durchsucht …";
+    results.setAttribute("aria-busy", "true");
+    stop.hidden = false;
     try {
       const sources = toolkitSearchCatalog(await Br("documents"), apps, catalog);
       signal.throwIfAborted();
       const sorter = (left, right) => left[1].localeCompare(right[1], "de");
       filterOptions(project, "Alle Projekte", [...sources.folders.values()].filter(item => item.project).map(item => [item.id, toolkitDocumentsFolderPath(sources.folders,item.id).map(part => part.name).join(" / ")]).sort(sorter));
-      filterOptions(app, "Alle Apps", [...new Map(sources.entries.map(entry => [entry.workspace,entry.label]))].sort(sorter));
       filterOptions(extension, "Alle Dateitypen", [...new Set(sources.entries.map(entry => entry.extension).filter(Boolean))].sort().map(ext => [ext,"." + ext]));
-      if (!patterns.length) return;
       const candidates = sources.entries.filter(entry => (!project.value || entry.projects.includes(project.value)) &&
         (!app.value || app.value === entry.workspace) && (!extension.value || extension.value === entry.extension));
       const pending = [];
@@ -279,13 +299,13 @@ function toolkitInstallFullText({apps, catalog, openArchive, go}) {
       for (const entry of candidates) {
         if (toolkitSearchMatches(entry.filename + " " + (entry.record.title ?? ""), patterns).every(Boolean)) {
           const key = [entry.workspace, entry.record.documentId ?? entry.record.id, entry.filename].join(":");
-          if (!names.has(key) && results.children.length < 80) addResult(entry);
+          if (!names.has(key) && (namesList.children.length + contentList.children.length) < 80) addResult(entry);
           names.add(key);
         } else pending.push(entry);
       }
       let limited = false;
       const contentSeen = new Set();
-      for (let cursor = 0; cursor < pending.length && results.children.length < 80; cursor++) {
+      for (let cursor = 0; cursor < pending.length && (namesList.children.length + contentList.children.length) < 80; cursor++) {
         if (cursor && cursor % 4 === 0) {
           status.textContent = `Durchsuche ${cursor + 1} von ${pending.length} Dokumenten …`;
           await new Promise(resolve => setTimeout(resolve, 0));
@@ -301,7 +321,7 @@ function toolkitInstallFullText({apps, catalog, openArchive, go}) {
         contentSeen.add(key);
         addResult(entry, match);
       }
-      const count = results.children.length;
+      const count = (namesList.children.length + contentList.children.length);
       status.textContent = count >= 80 ? "80 Treffer angezeigt. Mit Filtern kannst du die Suche eingrenzen." :
         (count === 0 ? "Keine passenden Dokumente gefunden." : count === 1 ? "1 Treffer." : `${count} Treffer.`) +
         (limited ? " Einzelne Dateiinhalte konnten nur teilweise oder über den Namen durchsucht werden." : "");
@@ -312,49 +332,44 @@ function toolkitInstallFullText({apps, catalog, openArchive, go}) {
     }
   }
 
-  function show() {
-    if (opening) return;
-    if (!dialog.open) {
-      returnToTrigger = true;
-      dialog.showModal();
-      schedule();
-    }
-    search.focus({preventScroll:true});
+  function clear(refocus = false) {
+    search.value = "";
+    search.dispatchEvent(new Event("input"));
+    if (refocus) search.focus({preventScroll:true});
   }
-  trigger.addEventListener("click", show);
-  dialog.querySelector("[data-fulltext-close]").addEventListener("click", () => dialog.close());
-  dialog.addEventListener("keydown", event => {
-    if (event.key !== "Escape") return;
-    event.preventDefault();
-    dialog.close();
-  });
+
   stop.addEventListener("click", () => {
     cancel();
     status.textContent = "Suche abgebrochen.";
-    search.focus();
-  });
-  dialog.addEventListener("close", () => {
-    if (dialog.open) return;
-    cancel();
-    if (returnToTrigger && trigger.getClientRects().length) trigger.focus({preventScroll:true});
+    search.focus({preventScroll:true});
   });
   search.addEventListener("input", () => schedule(true));
   search.addEventListener("keydown", event => {
-    if (event.key === "ArrowDown" || event.key === "Enter") {
-      event.preventDefault();
-      const first = results.querySelector("button");
-      if (event.key === "ArrowDown") first?.focus();
-      else if (first) first.click();
-      else if (!active) { cancel(); void run(); }
-    }
+    if (panel.hidden || (event.key !== "ArrowDown" && event.key !== "Enter")) return;
+    event.preventDefault();
+    const first = results.querySelector("button");
+    if (event.key === "ArrowDown") first?.focus();
+    else if (first) first.click();
+    else if (!active && !opening) { cancel(); void run(); }
+  });
+  library.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || panel.hidden) return;
+    event.preventDefault();
+    clear(true);
+  });
+  document.getElementById("home-library-tabs").addEventListener("click", event => {
+    if (!event.target.closest('[role="tab"]')) return;
+    if (!panel.hidden) clear();
+    toolkitHomeFitNames();
   });
   for (const filter of [project, app, extension]) filter.addEventListener("change", () => schedule(true));
-  for (const type of ["kulinna:archive-changed", "kulinna:documents"]) document.addEventListener(type, () => schedule());
+  for (const type of ["kulinna:archive-changed", "kulinna:documents", "kulinna:workspace-changed"]) document.addEventListener(type, () => schedule());
   document.addEventListener("keydown", event => {
-    if ((event.ctrlKey || event.metaKey) && event.shiftKey && !event.altKey && event.key.toLowerCase() === "f" && trigger.getClientRects().length &&
+    if ((event.ctrlKey || event.metaKey) && event.shiftKey && !event.altKey && event.key.toLowerCase() === "f" && search.getClientRects().length &&
       !document.querySelector("dialog:modal") && document.getElementById("toolkit-preferences").hidden) {
       event.preventDefault();
-      show();
+      search.focus({preventScroll:true});
+      search.select();
     }
   });
 }

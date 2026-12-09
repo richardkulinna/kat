@@ -1,0 +1,329 @@
+/* Editor tools use the height reserved by the tallest tab before they need an overflow. */
+:root[data-theme] body :is(.writer-tool-row, .suite-toolbar, .app-ribbon-actions)[data-toolkit-editor-rail="tools"] {
+  flex-wrap: wrap;
+  align-content: safe center;
+  column-gap: .55rem;
+  row-gap: .35rem;
+  min-inline-size: 0;
+}
+:root[data-theme] body [data-toolkit-editor-rail="tools"] > :is(.writer-group, .present-command-group, [role="group"]) {
+  flex: 0 0 auto;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  border-inline-end-color: transparent;
+}
+:root[data-theme] body #writer-workspace [data-toolkit-editor-rail="tools"] > .writer-group {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  margin-inline-end: 0;
+  padding-inline: .5rem;
+}
+:root[data-theme] body #writer-workspace .writer-group-stacked { align-items: flex-start; }
+:root[data-theme] body #slides-workspace .slides-ribbon {
+  align-items: stretch;
+  gap: .45rem .65rem;
+  scrollbar-color: var(--studio-muted) transparent;
+}
+:root[data-theme] body #slides-workspace .present-command-group {
+  flex-wrap: wrap;
+  align-content: center;
+  row-gap: .18rem;
+  padding-inline: .3rem .6rem;
+}
+:root[data-theme] body #slides-workspace .present-command-group::after {
+  inset-inline: .3rem .6rem;
+  text-align: start;
+  color: var(--studio-muted);
+}
+:root[data-theme] body #slides-workspace .slides-motion-presets {
+  flex-wrap: nowrap;
+  flex: 1 1 21rem;
+  min-inline-size: min(100%, 14rem);
+  max-inline-size: 100%;
+}
+:root[data-theme] body #slides-workspace :is(.slides-scene-presets, .slides-transition-presets) {
+  min-inline-size: 0;
+  inline-size: 100%;
+}
+:root[data-theme] body #slides-workspace :is(.present-compact-row, .present-color-field, .slides-animation-seconds) {
+  flex-wrap: wrap;
+}
+:root[data-theme] body #slides-workspace .present-compact-row select { max-inline-size: min(28vw, 11rem); }
+:root[data-theme] body .slides-navigation .present-navigation-sort {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  margin-inline-start: auto;
+  color: var(--studio-muted);
+  background: transparent;
+  border-color: transparent;
+}
+:root[data-theme] body .slides-navigation .present-navigation-sort:is(:hover, :focus-visible) {
+  color: var(--studio-action);
+  background: var(--studio-selected);
+}
+:root[data-theme] body .slides-navigation .present-navigation-sort svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+:root[data-theme] body #slides-workspace .slides-navigation > h2 {
+  min-block-size: 2.55rem;
+  padding-inline: .65rem;
+  border-block-end: 0;
+}
+:root[data-theme] body #slides-workspace #slides-thumbnails {
+  padding-block: .35rem;
+  padding-inline: .45rem;
+  gap: .28rem;
+  overscroll-behavior: contain;
+}
+:root[data-theme] body #slides-workspace .slide-thumb {
+  display: grid;
+  grid-template-columns: 1.15rem minmax(0, 1fr);
+  grid-template-areas: "number preview" ". caption";
+  align-items: start;
+  gap: .22rem .32rem;
+  min-inline-size: 0;
+  padding: .36rem .45rem .4rem .24rem;
+  border: 0;
+  border-radius: var(--toolkit-control-radius);
+  color: var(--studio-muted);
+  background: transparent;
+}
+:root[data-theme] body #slides-workspace .slide-thumb:is(:hover, :focus-visible) { background: var(--toolkit-control-bg); }
+:root[data-theme] body #slides-workspace .slide-thumb[aria-pressed="true"] {
+  color: var(--studio-action);
+  background: var(--studio-selected);
+}
+:root[data-theme] body #slides-workspace .slide-thumb-index {
+  grid-area: number;
+  margin-block-start: .22rem;
+  line-height: 1.15;
+}
+:root[data-theme] body #slides-workspace .slide-thumb .slide-surface {
+  grid-area: preview;
+  inline-size: 100%;
+  min-inline-size: 0;
+  border: 1px solid var(--studio-rule);
+  border-radius: calc(var(--toolkit-control-radius) / 2);
+}
+:root[data-theme] body #slides-workspace .slide-thumb[aria-pressed="true"] .slide-surface {
+  outline: 2px solid var(--studio-action);
+}
+:root[data-theme] body #slides-workspace .slide-thumb[data-hidden="true"] .slide-surface { border-style: dashed; }
+:root[data-theme] body #slides-workspace .slide-thumb-caption {
+  grid-area: caption;
+  color: var(--studio-ink);
+}
+:root[data-theme] body #slides-workspace .slide-thumb:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+@media (max-width: 680px) {
+  :root[data-theme] body #slides-workspace .present-command-group { padding-inline: .25rem .4rem; }
+  :root[data-theme] body #slides-workspace .slides-navigation > h2 {
+    display: flex;
+    min-block-size: auto;
+    padding-inline: .2rem;
+  }
+  :root[data-theme] body #slides-workspace .slides-navigation > h2 > :not(.present-navigation-sort) { display: none; }
+  :root[data-theme] body #slides-workspace .slide-thumb {
+    inline-size: 6rem;
+    grid-template-columns: .8rem minmax(0, 1fr);
+    grid-template-areas: "number preview";
+    padding: .26rem .3rem;
+  }
+}
+
+/* The thumbnail stays on its own paper; only the controls follow the theme. */
+:root[data-theme] body #slides-workspace .present-browser-dialog {
+  inline-size: min(64rem, calc(var(--toolkit-interface-width, 100vw) - 1.4rem));
+  max-block-size: min(48rem, calc(var(--toolkit-interface-height, 100dvh) - 1.4rem));
+  padding: clamp(.55rem, 2vw, 1.2rem);
+  gap: .65rem;
+  color: var(--studio-ink);
+  background: var(--studio-surface);
+  border-radius: var(--toolkit-control-radius);
+}
+.present-browser-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+.present-browser-header h2 { font-size: 1.13rem; }
+:root[data-theme] body #slides-workspace .present-browser-items {
+  grid-template-columns: repeat(auto-fill, minmax(min(9rem, 100%), 1fr));
+  gap: .6rem;
+  padding: .16rem;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+:root[data-theme] body #slides-workspace .present-browser-dialog[data-mode="outline"] .present-browser-items {
+  grid-template-columns: minmax(0, 1fr);
+}
+:root[data-theme] body #slides-workspace .present-browser-card {
+  display: grid;
+  align-content: start;
+  gap: .45rem;
+  padding: .3rem;
+  border: 1px solid transparent;
+  border-radius: var(--toolkit-control-radius);
+  box-shadow: none;
+  color: var(--studio-ink);
+  background: transparent;
+}
+:root[data-theme] body #slides-workspace .present-browser-card:hover { background: var(--toolkit-control-bg); }
+:root[data-theme] body #slides-workspace .present-browser-card[aria-pressed="true"] {
+  color: var(--studio-ink);
+  outline: 0;
+  border-color: var(--studio-action);
+  background: var(--studio-selected);
+}
+:root[data-theme] body #slides-workspace .present-browser-card:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+:root[data-theme] body #slides-workspace .present-browser-card[data-present-drop] { box-shadow: inset 0 0 0 2px var(--studio-action); }
+:root[data-theme] body #slides-workspace .present-browser-card .slide-surface {
+  border: 1px solid var(--studio-rule);
+  border-radius: calc(var(--toolkit-control-radius) / 2);
+}
+:root[data-theme] body #slides-workspace .present-browser-card[data-slide-hidden="true"] .slide-surface {
+  opacity: .63;
+  border-style: dashed;
+}
+.present-browser-card-label {
+  display: grid;
+  grid-template-columns: minmax(1.05rem, auto) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .35rem;
+  min-inline-size: 0;
+}
+.present-browser-number, .present-browser-count {
+  color: var(--studio-muted);
+  font-variant-numeric: tabular-nums;
+  font-size: .73rem;
+}
+.present-browser-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.present-browser-card-label svg { inline-size: 1rem; block-size: 1rem; }
+:root[data-theme] body #slides-workspace .present-browser-card ul { color: var(--studio-muted); }
+
+/* Neutral time rulers retain readable steps and the Present accent in either scheme. */
+:root[data-theme] body #slides-workspace :is(.slides-motion-sequence, .slides-timeline-tools, #slides-timeline-axis) {
+  color: var(--studio-ink);
+  background: var(--studio-surface);
+  border-color: var(--studio-rule);
+}
+:root[data-theme] body #slides-workspace :is(#slides-motion-sequence-empty, #slides-timeline-axis, .slides-timeline-item small) {
+  color: var(--studio-muted);
+}
+:root[data-theme] body #slides-workspace .slides-timeline-item {
+  display: grid;
+  justify-items: stretch;
+  align-items: center;
+  text-align: start;
+  color: var(--studio-ink);
+  background: transparent;
+}
+:root[data-theme] body #slides-workspace .slides-timeline-item:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  background: var(--studio-selected);
+}
+:root[data-theme] body #slides-workspace .slides-timeline-track {
+  background: repeating-linear-gradient(to right, var(--studio-rule) 0 1px, transparent 1px 25%), var(--studio-desk);
+}
+:root[data-theme] body #slides-workspace .slides-timeline-track::after { background: var(--studio-muted); }
+:root[data-theme] body #slides-workspace .slides-timeline-item[aria-pressed="true"] .slides-timeline-track::after,
+:root[data-theme] body #slides-workspace .slides-timeline-track::before { background: var(--studio-action); }
+:root[data-theme="dark"] body #slides-workspace :is(#slides-object-presets, .slides-transition-presets) button
+  :is(.slides-effect-example, .transition-diagram) {
+  color: var(--studio-action);
+  background: var(--studio-desk);
+}
+:root[data-theme="dark"] body #slides-workspace :is(#slides-object-presets, .slides-transition-presets) button[aria-pressed="true"]
+  :is(.slides-effect-example, .transition-diagram) { background: var(--studio-selected); }
+
+/* Rotate grips are round even when the adjoining grips resize along a straight axis. */
+:root[data-theme] :is([data-grip="rotate"], [data-motion-corner="rotate"]) { border-radius: 50%; }
+
+:root[data-theme] body button.palette-launch {
+  padding-inline: .24rem;
+  min-inline-size: 2rem;
+  justify-content: center;
+  color: var(--studio-ink);
+  background: transparent;
+  border-color: transparent;
+  border-radius: var(--toolkit-control-radius);
+}
+:root[data-theme] body button.palette-launch:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  background: var(--studio-selected);
+}
+:root[data-theme] body .palette-current {
+  flex: none;
+  inline-size: 1.14rem;
+  block-size: 1.14rem;
+  border: 1px solid var(--studio-muted);
+  border-radius: calc(var(--toolkit-control-radius) / 2);
+}
+:root[data-theme] body :is(.slides-ribbon, .slides-inspector, .writer-group, .design-workspace, .motion-workspace, .data-workspace)
+  label:has(> .palette-launch) > :is(.slides-action-icon, .toolkit-color-letter, .toolkit-added-icon, svg) { display: none; }
+:root[data-theme] body .writer-group .writer-color:has(> .palette-launch) {
+  grid-template-columns: auto;
+  padding: 0;
+  border-block-end: 0;
+}
+:root[data-theme] body .palette-panel button.palette-swatch[aria-pressed="true"],
+:root[data-theme] body .palette-panel button.palette-swatch:enabled:is(:hover, :focus-visible) {
+  color: var(--swatch-check);
+  background: var(--swatch);
+}
+:root[data-theme] body .palette-panel {
+  inline-size: min(17rem, calc(var(--toolkit-interface-width, 100vw) - 1rem));
+  max-block-size: calc(var(--toolkit-interface-height, 100dvh) - 1rem);
+}
+@media (forced-colors: active) {
+  :root[data-theme] body :is(.palette-current, .palette-panel button.palette-swatch) { forced-color-adjust: none; }
+  :root[data-theme] body :is(.present-browser-card[data-present-drop], .present-browser-card[aria-pressed="true"]) {
+    border-color: Highlight;
+  }
+}
+@supports (position-area: block-end span-inline-end) and selector(::picker(select)) {
+  :root[data-theme] body select:not([multiple], [size])::picker(select) {
+    position-area: block-end span-inline-end;
+    justify-self: start;
+    position-try-fallbacks: flip-inline, flip-block, flip-block flip-inline;
+  }
+}
+
+/* Present keeps its canvas usable while the ribbon wraps additional command groups. */
+:root[data-theme] body #slides-workspace .slides-ribbon:not(.toolkit-ribbon-probe) {
+  --present-ribbon-limit: min(11rem, 29dvh);
+  min-block-size: min(var(--toolkit-ribbon-height, 5.5rem), var(--present-ribbon-limit)) !important;
+  max-block-size: var(--present-ribbon-limit);
+}
+@media (min-width: 1200px) {
+  :root[data-theme] body #slides-workspace .slides-ribbon { flex-wrap: nowrap; }
+  :root[data-theme] body #slides-workspace .slides-ribbon:not(.toolkit-ribbon-probe) {
+    --present-ribbon-limit: min(8.7rem, 27dvh);
+  }
+}
+@media (max-width: 680px) {
+  :root[data-theme] body #slides-workspace .slides-ribbon:not([hidden], [inert]) {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    align-content: stretch;
+  }
+  :root[data-theme] body #slides-workspace .slides-ribbon:not(.toolkit-ribbon-probe) {
+    --present-ribbon-limit: min(10.55rem, 29dvh);
+    min-block-size: var(--present-ribbon-limit) !important;
+  }
+  :root[data-theme] body #slides-workspace .slides-motion-presets {
+    inline-size: min(18rem, 70vw);
+    min-inline-size: 0;
+  }
+  :root[data-theme] body #slides-workspace .present-command-group:has(.slides-animation-options) {
+    grid-row: span 2;
+  }
+}

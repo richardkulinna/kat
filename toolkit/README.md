@@ -5,6 +5,7 @@ Das Toolkit gibt es als eigenständige HTML-Datei und als Windows-x64-Setup. [Im
 ## Änderungen in 0.47.0
 
 - Present erhält beim Auswählen oder Bearbeiten von Text die ursprüngliche Objekt- und Tabellenfläche. Die Hervorhebung liegt über dem Inhalt.
+- Speichern übernimmt den gewählten Dateinamen. Windows speichert Pfad und Datei-ID der verknüpften Originaldatei. Chromium verwendet bei erteilter Dateifreigabe den tatsächlichen Dateinamen und behält die Verknüpfung für weitere Schreibvorgänge.
 - In Write zeigen die Absatzformate sich in ihrer eigenen Typografie. Die großen Anführungszeichen in Zitaten verwenden die Textfarbe.
 - Dropdowns nutzen die weichgezeichnete Oberfläche mit 30 Prozent Transparenz und einen kurzen Eintritt mit Gegenbewegung. Bei geteilten Schaltflächen richtet sich der Anfang der Liste an der Hauptaktion aus.
 - In der Tableiste steht der Name ohne Endung. Die Dateiendung bleibt in „Offene Docs“ sichtbar. Die Liste verwendet dieselbe Darstellung für alle Dokumente.

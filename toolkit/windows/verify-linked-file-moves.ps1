@@ -54,7 +54,8 @@ public static class ToolkitLinkedFileFixture
         try { CommitSave(type, staging, path, true, identity); }
         catch (TargetInvocationException error)
         {
-            return error.InnerException is IOException && error.InnerException.Message.Contains("des Speicherns");
+            var failure = error.InnerException as IOException;
+            return failure != null && (failure.Message.Contains("am bisherigen Speicherort") || failure.Message.Contains("des Speicherns"));
         }
         return false;
     }
@@ -183,10 +184,15 @@ try {
     Move-Item -LiteralPath $savePath -Destination $newPath
     [IO.File]::WriteAllText($savePath, 'Replacement by another process')
     [IO.File]::WriteAllText($savePart, 'Third write')
-    if (![ToolkitLinkedFileFixture]::RejectsReplacedSaveTarget($files, $savePart, $savePath, $saveIdentity) -or
-        [IO.File]::ReadAllText($savePath) -cne 'Replacement by another process' -or
-        [ToolkitLinkedFileFixture]::Read($files, 'Resolve', [string]$firstSave.id).path -cne $newPath) {
-        throw 'The saved file tracker followed the wrong file or overwrote a replaced target.'
+    if (![ToolkitLinkedFileFixture]::RejectsReplacedSaveTarget($files, $savePart, $savePath, $saveIdentity)) {
+        throw 'Save did not report that its registered original or the confirmed target had changed.'
+    }
+    if ([IO.File]::ReadAllText($savePath) -cne 'Replacement by another process') {
+        throw 'The save replaced a different file that had taken the old name.'
+    }
+    $afterMove = [ToolkitLinkedFileFixture]::Read($files, 'Resolve', [string]$firstSave.id)
+    if ($afterMove.path -ne $newPath -or $capture.Invoke($newPath) -ne $saveIdentity) {
+        throw "The stored ID resolved to '$($afterMove.path)' instead of the moved original '$newPath'."
     }
     Write-Host 'Native save tracks the actual chosen path, keeps its ID on overwrite and follows the original after a move.'
 } finally {

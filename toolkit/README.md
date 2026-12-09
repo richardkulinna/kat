@@ -1,6 +1,15 @@
-# Kulinna Toolkit 0.46.0
+# Kulinna Toolkit 0.47.0
 
 Das Toolkit gibt es als eigenständige HTML-Datei und als Windows-x64-Setup. [Im Browser öffnen](https://tools.kulinna.art/toolkit/studio/) · [Downloads](https://tools.kulinna.art/toolkit/updates/)
+
+## Änderungen in 0.47.0
+
+- Present erhält beim Auswählen oder Bearbeiten von Text die ursprüngliche Objekt- und Tabellenfläche. Die Hervorhebung liegt über dem Inhalt.
+- Speichern übernimmt den gewählten Dateinamen. Windows speichert Pfad und Datei-ID der verknüpften Originaldatei. Chromium verwendet bei erteilter Dateifreigabe den tatsächlichen Dateinamen und behält die Verknüpfung für weitere Schreibvorgänge.
+- In Write zeigen die Absatzformate sich in ihrer eigenen Typografie. Die großen Anführungszeichen in Zitaten verwenden die Textfarbe.
+- Dropdowns nutzen die weichgezeichnete Oberfläche mit 30 Prozent Transparenz und einen kurzen Eintritt mit Gegenbewegung. Bei geteilten Schaltflächen richtet sich der Anfang der Liste an der Hauptaktion aus.
+- In der Tableiste steht der Name ohne Endung. Die Dateiendung bleibt in „Offene Docs“ sichtbar. Die Liste verwendet dieselbe Darstellung für alle Dokumente.
+- Die Kommentarübersicht bietet eine Ansicht für alle Status, merkt sich die Suche pro Dokument und unterstützt Tastatursprünge. „Angezeigte Kommentare kopieren“ übernimmt die aktuelle Auswahl mit Status und Anker als Klartext.
 
 ## Änderungen in 0.46.0
 
@@ -42,7 +51,7 @@ Das Toolkit gibt es als eigenständige HTML-Datei und als Windows-x64-Setup. [Im
 - References gruppiert Quelldaten, Organisation und Publikation im Inspektor. Rechnungen zeigen Entwürfe und Belege in einem Register mit ausgerichteten Status-, Datum- und Betragsspalten.
 - Windows startet zuerst Documents. Übersichten erscheinen im aktuellen Fenster. Sobald du dort ein Dokument einer anderen App erstellst oder öffnest, erhält dessen App ein eigenes Fenster. Die Dokumente im Ausgangsfenster bleiben geöffnet. Erneutes Öffnen derselben Datei aktiviert das vorhandene Dokument. Ein Rechtsklick startet eine App auch eigenständig mit eigener Fenstergruppe und getrennten offenen Dokumenten.
 - `Strg+Umschalt+Q` oder „Toolkit beenden“ in der Befehlssuche schließt die integrierte Suite. Eigenständig gestartete Apps laufen weiter. Bei ungespeicherten Dokumenten greift der Schließen-Dialog.
-- Vollständige Dokumenttabs haben dieselbe Breite. Lange Namen werden in der Mitte abgekürzt und behalten ihr Ende sowie den Dateityp. Bei Platzmangel werden Tabs kompakt. Tabs anderer Apps erscheinen dezenter. Das Plus sitzt hinter dem letzten Tab. Eine App-Schaltfläche öffnet per Doppelklick ihre Übersicht.
+- Vollständige Dokumenttabs haben dieselbe Breite. Lange Namen werden in der Mitte abgekürzt und behalten ihr Namensende. „Offene Docs“ zeigt den vollständigen Dateinamen mit Endung. Bei Platzmangel werden Tabs kompakt. Tabs anderer Apps erscheinen dezenter. Das Plus sitzt hinter dem letzten Tab. Eine App-Schaltfläche öffnet per Doppelklick ihre Übersicht.
 - Documents und App-Übersichten zeigen App-Icon, Dateiname und Endung getrennt. Die Inhaltsvorschau erscheint bei Hover oder Tastaturfokus. Der Toolkit-Thumbnailhandler ergänzt unterstützte lokale Explorer-Vorschauen unten links um das App-Icon. Ohne Thumbnail kann der Explorer das Dateityp-Icon anzeigen.
 - Die Vorlesefunktion startet aus dem Kontextmenü am Beginn der Markierung und liest über das markierte Stück hinaus. Der Editor bleibt dabei bedienbar. Über „Erweitert“ kannst du die Sprache einstellen und MP3 lokal exportieren. PDFs brauchen eine Textebene. [Audio-Komponenten](speech/README.md)
 - Write synchronisiert Minimal und Extended. Extended übernimmt Inhaltsverzeichnisse aus Write. Der Kontextbefehl springt zwischen Text und LaTeX und ordnet lesbaren PDF-Text bei eindeutiger Übereinstimmung der Quelle zu. Write-Ansicht und Minimal-PDF lassen sich getrennt exportieren. Komplexe TeX-Befehle benötigen eine lokale TeX-Engine.

@@ -27,57 +27,80 @@ SAVE = '''async function ad({workspace,id,title,formats,defaultFormat,mode}) {
       if (result) vhe("Kopie „" + result.filename + "“ gespeichert.");
       return null;
     }
-    if (!eh && !await Kv().then(() => true, () => false)) {
-      return {format, filename: Jf(await bytes(format), P8(title,format))};
-    }
-
     const key = SNe(workspace,id);
-    const previous = id ? await Br("documents",key).catch(()=>null) : null;
+    let previous = id ? await Br("documents",key).catch(()=>null) : null;
     const location = id ? yhe.get(key) ?? await Br("fileLocations",key).catch(()=>null) ?? previous : null;
+    if (location?.archiveId && location.archiveId !== key) {
+      previous = await Br("documents",location.archiveId).catch(()=>null) ?? previous;
+    }
     const fileId = location?.nativeFileId;
-    const extension = location?.filename ? whe(location.filename) : "";
-    const sameFormat = mode !== "save-as" && Object.hasOwn(formats,extension);
-    const inPlace = eh && fileId && sameFormat;
-    const localInPlace = !eh && sameFormat && previous?.blob instanceof Blob &&
+    const handle = !eh ? location?.browserFileHandle : null;
+    const boundName = handle?.name ?? location?.filename;
+    const extension = boundName ? whe(boundName) : "";
+    const canonical = boundName && toolkitFileFormat(boundName)?.extension;
+    const boundFormat = Object.hasOwn(formats,extension) ? extension : Object.hasOwn(formats,canonical) ? canonical : null;
+    const sameFormat = mode !== "save-as" && boundFormat;
+    const writable = handle?.createWritable && (!handle.queryPermission ||
+      await handle.queryPermission({mode:"readwrite"}).then(value=>value==="granted",()=>false));
+    const inPlace = Boolean(sameFormat && (eh ? fileId : writable));
+    const localInPlace = !eh && !handle && sameFormat && previous?.blob instanceof Blob &&
       (location.destination === "library" || !location.destination && !location.nativeFileId && !location.path);
     const destinations = FU();
-    const choice = (inPlace || localInPlace) ? {format:extension, destination:inPlace ? "existing" : "library"} : await Kt(
+    const browserPicker = !eh && typeof window.showSaveFilePicker === "function" && window.top === window;
+    if (browserPicker) destinations.splice(1, 0, {value:"browser-file",label:"Datei auswählen…"});
+    const external = eh ? "file" : browserPicker ? "browser-file" : "library";
+    const choice = (inPlace || localInPlace) ? {format:boundFormat, destination:inPlace ? "existing" : "library"} : await Kt(
       mode === "save-as" ? "Speicherort ändern" : "In Documents speichern",
-      [{name:"title", label:"Dateiname", value:title, required:true, maxLength:180},
-       {name:"format", label:"Format", value:format,
+      [{name:"title", label:"Dateiname", value:boundName ? toolkitDocumentNameParts(boundName).name : title, required:true, maxLength:180},
+       {name:"format", label:"Format", value:mode === "save-as" && boundFormat ? boundFormat : format,
         options:Object.entries(formats).map(([key,value])=>({value:key,label:value.label+" (."+key+")"}))},
-       {name:"destination", label:"Speicherort", value:mode === "save-as" && eh ? "file" : toolkitPreferredSaveDestination(destinations),
+       {name:"destination", label:"Speicherort", value:mode === "save-as" || handle ? external : toolkitPreferredSaveDestination(destinations, external),
         options:destinations}],
-      "Speichern"
+      "Speichern", undefined, choice => toolkitRequestBrowserSaveHandle(choice, formats)
     );
     if (!choice || !Object.hasOwn(formats,choice.format)) return null;
+    if (choice.pickerError) throw choice.pickerError;
     const chosen = choice.format;
     const blob = await bytes(chosen);
-    const saved = await xhe(blob, (inPlace || localInPlace) ? location.filename : P8(choice.title,chosen), choice.destination, fileId);
+    const name = inPlace || localInPlace ? boundName : toolkitSuggestedSaveFilename(choice.title, chosen);
+    if (choice.destination === "browser") {
+      Jf(blob,name);
+      toolkitRememberSaveDestination(choice.destination);
+      vhe("Download für „" + name + "“ gestartet. Den Speicherort verwaltet der Browser.");
+      return null;
+    }
+    const target = choice.handle ?? (inPlace && handle);
+    const saved = target ? await toolkitWriteBrowserSave(target, blob, name)
+      : await xhe(blob, name, choice.destination, fileId);
     if (!saved) return null;
     if (!inPlace && !localInPlace) toolkitRememberSaveDestination(choice.destination);
-    const fileWorkspace = p2(saved.filename) ?? (chosen === format ? workspace : "external");
-    const documentFile = id && fileWorkspace === workspace &&
-      (chosen === format || formats[chosen].document === true || inPlace || localInPlace || mode === "save-as");
+    const detected = p2(saved.filename);
+    const nativeFormat = chosen === format || formats[chosen].document === true || inPlace || localInPlace;
+    const documentFile = id && (nativeFormat || mode === "save-as" && detected === workspace);
+    const fileWorkspace = documentFile ? workspace : detected ?? "external";
     if (documentFile || choice.destination === "library") {
       const recovered = documentFile && !previous && saved.id && saved.id === location?.nativeFileId
-        ? await Br("documents", toolkitManagedDocumentKey(saved.id)).catch(() => null) : null;
+        ? (await Br("documents").catch(() => [])).find(entry => entry.nativeFileId === saved.id && entry.workspace === workspace) : null;
       const stored = documentFile && (previous ?? recovered);
       const entryKey = documentFile ? stored?.id ?? key : $e();
       const entry = {
         id:entryKey, workspace:documentFile?workspace:fileWorkspace, blob, folder:stored?.folder??"",
         filename:saved.filename, title:toolkitDocumentNameParts(saved.filename).name, modified:saved.modified,
-        nativeFileId:saved.id, path:saved.path, destination:inPlace ? stored?.destination ?? "file" : choice.destination, documentId:documentFile?id:void 0
+        nativeFileId:saved.id, path:saved.path, destination:inPlace ? location?.destination ?? (eh ? "file" : "browser-file") : choice.destination,
+        documentId:documentFile?id:void 0, ...(target ? {browserFileHandle:target, browserArchivePreferred:false} : {})
       };
-      if (documentFile) yhe.set(key,entry);
+      const locationRecord = documentFile ? toolkitSavedFileLocation({...entry, archiveId:entryKey}) : null;
       try {
         await dr([{table:"documents",key:entryKey,value:entry},
-          ...(eh&&documentFile?[{table:"fileLocations",key,value:{nativeFileId:saved.id,path:saved.path,filename:saved.filename}}]:[])]);
+          ...(documentFile?[{table:"fileLocations",key,value:locationRecord}]:[])]);
         document.dispatchEvent(new Event("kulinna:archive-changed"));
-        if (eh && documentFile) document.dispatchEvent(new Event("kulinna:documents"));
       } catch (error) {
         if (!eh && choice.destination === "library") throw error;
-        vhe(eh ? "Datei gespeichert. Öffne sie bei Bedarf über Documents → Downloads." : "Datei heruntergeladen. Die lokale Ablage ist nicht verfügbar.");
+        vhe(eh ? "Datei gespeichert. Öffne sie bei Bedarf über Documents → Downloads." : "Datei gespeichert. Die Verknüpfung konnte nicht dauerhaft gespeichert werden.");
+      }
+      if (documentFile) {
+        yhe.set(key,locationRecord);
+        document.dispatchEvent(new Event("kulinna:documents"));
       }
     }
     return {format:chosen,filename:saved.filename,inPlace:!!(inPlace || localInPlace)};

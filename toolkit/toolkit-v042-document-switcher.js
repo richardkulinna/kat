@@ -2,6 +2,11 @@ function toolkitDocumentQueryWords(value) {
   return value.toLocaleLowerCase("de").normalize("NFD").replace(/\p{M}/gu, "").replaceAll("ß", "ss");
 }
 
+function toolkitDocumentSearchWords(value) {
+  const source = value.normalize("NFC").toLocaleLowerCase("de");
+  return toolkitDocumentQueryWords(source + " " + source.replace(/[äöü]/gu, letter => ({ä:"ae", ö:"oe", ü:"ue"})[letter]));
+}
+
 function toolkitInstallDocumentSwitcher(apps, goTo, current) {
   const trigger = va("toolkit-open-documents");
   const panel = va("toolkit-open-documents-panel");
@@ -33,16 +38,12 @@ function toolkitInstallDocumentSwitcher(apps, goTo, current) {
     button.innerHTML = toolkitTabLogo(record.workspace);
     const name = Po("span", "", "toolkit-open-document-name");
     const type = Po("span", "", "toolkit-switcher-extension");
+    type.dir = "ltr";
     const dirty = Po("span", "", "toolkit-open-document-dirty");
-    dirty.setAttribute("role", "img");
-    dirty.setAttribute("aria-label", "Ungespeicherte Änderungen");
-    const origin = Po("span", "", "toolkit-open-document-window");
-    origin.innerHTML = _t("external-link");
-    origin.setAttribute("role", "img");
-    origin.setAttribute("aria-label", "Anderes Fenster");
-    button.append(name, type, dirty, origin);
+    dirty.setAttribute("aria-hidden", "true");
+    button.append(name, type, dirty);
     node.append(button);
-    const row = {node, button, name, type, dirty, origin, record, words:""};
+    const row = {node, button, name, type, record, words:""};
     button.onclick = () => {
       const target = row.record;
       panel.hidePopover();
@@ -68,20 +69,23 @@ function toolkitInstallDocumentSwitcher(apps, goTo, current) {
 
   function updateRow(row, record, area) {
     row.record = record;
-    const type = toolkitDocumentNameParts(toolkitHomeName(record, false)).extension;
+    const filename = toolkitHomeName(record, false);
     const app = apps[record.workspace].name;
-    const label = record.title + " · " + app;
-    if (row.button.title !== label || row.type.textContent !== type) {
-      row.button.title = label;
-      const title = toolkitDocumentNameParts(record.title);
-      row.name.textContent = type && title.extension.toLowerCase() === type.toLowerCase() ? title.name : record.title;
-      row.type.textContent = type;
-      row.type.hidden = !type;
-      const source = [record.title, app, record.workspace, type].join(" ").normalize("NFC").toLocaleLowerCase("de");
-      row.words = toolkitDocumentQueryWords(source + " " + source.replace(/[äöü]/gu, letter => ({ä:"ae", ö:"oe", ü:"ue"})[letter]));
+    const title = record.title || filename || "Unbenannt";
+    if (row.title !== title || row.filename !== filename) {
+      const {name, extension, fullName} = toolkitOpenDocumentNameParts(title, filename);
+      row.title = title;
+      row.filename = filename;
+      row.label = fullName + " · " + app;
+      row.button.title = row.label;
+      row.name.textContent = name;
+      row.type.textContent = extension;
+      row.type.hidden = !extension;
+      row.words = toolkitDocumentSearchWords([fullName, filename, app, record.workspace, extension].join(" "));
     }
-    if (row.dirty.hidden !== !record.dirty) row.dirty.hidden = !record.dirty;
-    if (row.origin.hidden !== !record.nativeWindow) row.origin.hidden = !record.nativeWindow;
+    const accessibleName = row.label + (record.dirty ? " · Ungespeicherte Änderungen" : "");
+    if (row.button.getAttribute("aria-label") !== accessibleName) row.button.setAttribute("aria-label", accessibleName);
+    row.button.toggleAttribute("data-dirty", !!record.dirty);
     const active = !record.nativeWindow && record.active && record.workspace === area;
     if (active && !row.button.hasAttribute("aria-current")) row.button.setAttribute("aria-current", "true");
     else if (!active && row.button.hasAttribute("aria-current")) row.button.removeAttribute("aria-current");

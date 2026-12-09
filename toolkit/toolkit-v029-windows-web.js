@@ -317,10 +317,10 @@ function toolkitPaintDocumentTab(tab, record, {area, selected, tabStop}) {
       previous.nativeWindow === nativeWindow && previous.selected === selected && previous.tabStop === tabStop &&
       previous.muted === muted) return;
   const renamed = !previous || previous.title !== title || previous.filename !== filename;
-  const extension = renamed ? toolkitDocumentTabLabel(label, title, filename) : previous.extension;
-  const name = extension && !title.toLowerCase().endsWith(extension.toLowerCase())
-    ? title + extension : title;
-  tab.appearance = {title, filename, extension, dirty, nativeWindow, selected, tabStop, muted};
+  const parts = renamed ? toolkitOpenDocumentNameParts(title, filename) : previous.parts;
+  if (renamed) toolkitDocumentTabLabel(label, parts.name);
+  const name = parts.fullName;
+  tab.appearance = {title, filename, parts, dirty, nativeWindow, selected, tabStop, muted};
   if (previous?.muted !== muted) node.toggleAttribute("data-toolkit-tab-muted", muted);
   if (previous?.nativeWindow !== nativeWindow) node.toggleAttribute("data-toolkit-remote", !!nativeWindow);
   if (previous?.selected !== selected) button.setAttribute("aria-selected", String(selected));
@@ -527,7 +527,8 @@ async function toolkitOpenHandedOffDocument(launch, app) {
     return;
   }
   if (!record.blob) throw new Error("Die Dateikopie ist nicht mehr verfügbar.");
-  const file = new File([record.blob], record.filename, {type: record.blob.type, lastModified: record.modified});
+  const file = archive ? await toolkitArchivedDocumentFile(record) :
+    new File([record.blob], record.filename, {type: record.blob.type, lastModified: record.modified});
   if (launch.workspace === "references") {
     await lA([file]);
     if (launch.handoff) await dr([{table, key}]);
@@ -546,7 +547,10 @@ async function toolkitOpenHandedOffDocument(launch, app) {
     throw new Error("Das Dateiformat wird in diesem Arbeitsbereich nicht unterstützt.");
   }
   const active = app.documents().find(document => document.active);
-  if (active && record.nativeFileId && record.path) {
+  if (active && archived && archived.workspace === launch.workspace &&
+      (!archived.nativeFileId || record.nativeFileId) && !toolkitOfflineArchiveFiles.has(file)) {
+    await toolkitBindSavedArchive(launch.workspace, active.id, archived).catch(() => {});
+  } else if (active && record.nativeFileId && record.path && !toolkitOfflineArchiveFiles.has(file)) {
     await MNe(launch.workspace, active.id, {...record, id: record.nativeFileId}).catch(() => {});
   }
   if (active && archived && archived.workspace === launch.workspace && archived.documentId !== active.id) {

@@ -198,13 +198,19 @@ function toolkitWriterFormatPreview(session, value) {
   const {current, probe, document, from, to} = session;
   const {view} = current.editor;
   if (current !== De || current.editor.isDestroyed || view.state.doc !== document || !view.editable) return;
+  if (session.preview === value) return;
+  session.preview = value;
   let decorations = Vr.empty;
   if (value) {
-    const sample = toolkitWriterStyleSample(current.settings, value, "Vorschau");
-    probe.replaceChildren(sample);
-    const style = getComputedStyle(sample);
-    const declarations = ["font-family", "font-size", "font-weight", "line-height", "letter-spacing", "color", "margin-block-start", "margin-block-end", "text-indent"];
-    const inline = declarations.map(name => `${name}:${style.getPropertyValue(name)}`).join(";");
+    let inline = session.styles.get(value);
+    if (inline === undefined) {
+      const sample = toolkitWriterStyleSample(current.settings, value, "Vorschau");
+      probe.replaceChildren(sample);
+      const style = getComputedStyle(sample);
+      const declarations = ["font-family", "font-size", "font-weight", "line-height", "letter-spacing", "color", "margin-block-start", "margin-block-end", "text-indent"];
+      inline = declarations.map(name => `${name}:${style.getPropertyValue(name)}`).join(";");
+      session.styles.set(value, inline);
+    }
     const nodes = [];
     document.nodesBetween(from, to, (node, position) => {
       if (!node.isTextblock || !["paragraph", "heading"].includes(node.type.name)) return;
@@ -260,7 +266,7 @@ function toolkitInstallWriterFormats() {
     if (session) return toolkitCloseWriterFormats(true);
     const current = De;
     const {doc, selection} = current.editor.state;
-    session = {current, probe, document: doc, from: selection.from, to: selection.to};
+    session = {current, probe, document: doc, from: selection.from, to: selection.to, preview:"", styles:new Map()};
     for (const [name, value] of Object.entries(z7(current.settings))) {
       probe.style.setProperty(name, value);
       menu.style.setProperty(name, value);
@@ -270,9 +276,12 @@ function toolkitInstallWriterFormats() {
       item.type = "button";
       item.tabIndex = -1;
       item.dataset.format = option.value;
+      item.dataset.toolkitNoIcon = "";
       item.setAttribute("role", "menuitem");
+      item.setAttribute("aria-label", option.textContent);
       if (option.selected) item.setAttribute("aria-current", "true");
       const sample = Po("span", "", "toolkit-format-sample writer-print-content");
+      sample.setAttribute("aria-hidden", "true");
       const preview = toolkitWriterStyleSample(current.settings, option.value, option.textContent);
       sample.append(preview);
       item.append(sample);

@@ -87,10 +87,6 @@ function toolkitRecordedFileLocation(record) {''')
           'return o.state==="saved"?toolkitRememberNativeLink(o.items?.[0])??o.items?.[0]:null')
     patch('let r=SNe(t,e),i={nativeFileId:n.id,path:n.path,filename:n.filename};',
           'let r=SNe(t,e),live=toolkitTrackedNativeFiles.get(n.id)?.value,i={nativeFileId:n.id,path:live?.path??n.path,filename:live?.filename??n.filename};')
-    patch('id:entryKey, workspace:documentFile?workspace:fileWorkspace, blob, folder:stored?.folder??"",', '''id:entryKey, workspace:documentFile?workspace:fileWorkspace, blob, folder:stored?.folder??"",
-        ...(!eh && mode !== "save-as" && stored?.browserFileHandle ? {
-          browserFileHandle:stored.browserFileHandle, browserArchivePreferred:true,
-        } : {}),''')
     patch('saveDestination: saved ? "existing" : archived?.saveDestination ?? "library",', '''saveDestination: saved ? "existing" : archived?.saveDestination ?? "library",
     ...(archived?.browserFileHandle ? {browserArchivePreferred:true} : {}),''')
     patch('!oldArchive?.nativeFileId && !oldArchive?.path)', '!oldArchive?.nativeFileId && !oldArchive?.path && !oldArchive?.browserFileHandle)')

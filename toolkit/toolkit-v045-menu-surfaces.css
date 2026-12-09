@@ -1,21 +1,25 @@
 :root {
   --toolkit-menu-surface: var(--studio-surface);
   --toolkit-menu-shadow: 0 3px 8px #11162918, 0 12px 32px #11162930;
-  --toolkit-menu-glass: color-mix(in srgb, var(--toolkit-menu-surface) 94%, transparent);
+  --toolkit-menu-edge: #fff7;
+  --toolkit-menu-glass: color-mix(in srgb, var(--toolkit-menu-surface) 70%, transparent);
+  --toolkit-menu-direction: 1;
 }
 :root[data-theme="dark"] {
   --toolkit-menu-shadow: 0 4px 12px #080a0f4d, 0 16px 40px #080a0f66;
+  --toolkit-menu-edge: #fff4;
 }
 
 /* Paint the existing menu surfaces without replacing their focus and dismissal behavior. */
 :root[data-theme] body :is(.toolkit-context-menu, .workspace-menu, .studio-popover,
-  .present-ribbon-popup, .home-create-grid, .toolkit-comment-color-menu, [role="menu"],
-  [role="listbox"]:not(select), [popover]:not(#toolkit-spelling-layer)) {
+  .present-ribbon-popup, .palette-panel, .home-create-grid, .toolkit-comment-color-menu, [role="menu"],
+  [role="listbox"]:not(select), [popover]:not(#toolkit-spelling-layer, .toolkit-document-peek), [data-toolkit-linked-menu]) {
   background: var(--toolkit-menu-surface);
   color: var(--studio-ink);
   border-color: transparent;
   border-radius: var(--toolkit-control-radius);
   box-shadow: var(--toolkit-menu-shadow);
+  animation: none;
 }
 
 :root[data-theme] body :is(.workspace-switch, .studio-utilities, .suite-toolbar, .writer-tool-row,
@@ -39,19 +43,19 @@
 @supports (backdrop-filter: blur(1px)) {
   @media (prefers-reduced-transparency: no-preference) {
     :root[data-theme] body :is(.toolkit-context-menu, .workspace-menu, .studio-popover,
-      .present-ribbon-popup, .home-create-grid, .toolkit-comment-color-menu, [role="menu"],
-      [role="listbox"]:not(select), [popover]:not(#toolkit-spelling-layer)) {
+      .present-ribbon-popup, .palette-panel, .home-create-grid, .toolkit-comment-color-menu, [role="menu"],
+      [role="listbox"]:not(select), [popover]:not(#toolkit-spelling-layer, .toolkit-document-peek), [data-toolkit-linked-menu]) {
       background: var(--toolkit-menu-glass);
-      backdrop-filter: blur(18px) saturate(115%);
+      backdrop-filter: blur(20px) saturate(125%);
     }
   }
 }
 
 @supports (appearance: base-select) and selector(::picker(select)) {
-  :root[data-theme] body select:not([multiple], [size]) {
+  :root[data-theme] body select:not([multiple], [size]:not([size="1"])) {
     appearance: base-select;
   }
-  :root[data-theme] body select:not([multiple], [size])::picker(select) {
+  :root[data-theme] body select:not([multiple], [size]:not([size="1"]))::picker(select) {
     appearance: base-select;
     background: var(--toolkit-menu-surface);
     color: var(--studio-ink);
@@ -60,33 +64,72 @@
     box-shadow: var(--toolkit-menu-shadow);
     padding: .2rem;
   }
-  :root[data-theme] body select:not([multiple], [size]) option {
+  :root[data-theme] body select:not([multiple], [size]:not([size="1"])) option {
     color: var(--studio-ink);
     padding: .32rem .48rem;
     min-block-size: 24px;
   }
-  :root[data-theme] body select:not([multiple], [size]) option:is(:hover, :focus-visible, :checked) {
+  :root[data-theme] body select:not([multiple], [size]:not([size="1"])) option:is(:hover, :focus-visible, :checked) {
     background: var(--studio-selected);
   }
   @media (prefers-reduced-transparency: no-preference) {
-    :root[data-theme] body select:not([multiple], [size])::picker(select) {
+    :root[data-theme] body select:not([multiple], [size]:not([size="1"]))::picker(select) {
       background: var(--toolkit-menu-glass);
-      backdrop-filter: blur(18px) saturate(115%);
+      backdrop-filter: blur(20px) saturate(125%);
     }
+  }
+}
+
+@supports (anchor-scope: --toolkit-menu-source) and (position-area: block-end span-inline-end) and selector(::picker(select)) {
+  .frame-split-button { anchor-scope: --toolkit-menu-source; }
+  .frame-split-button > [data-placeholder-tool] { anchor-name: --toolkit-menu-source; }
+  :root[data-theme] body .frame-split-button select[data-frame-shape]::picker(select) {
+    position-anchor: --toolkit-menu-source;
+    position-area: block-end span-inline-end;
+    justify-self: start;
+    position-try-fallbacks: flip-inline, flip-block, flip-block flip-inline;
+  }
+}
+
+:root[data-theme] body dialog[data-toolkit-linked-menu]:not(#slides-presentation) {
+  position: fixed;
+  inset: var(--toolkit-linked-top) auto auto var(--toolkit-linked-left);
+  margin: 0;
+  max-inline-size: var(--toolkit-linked-width);
+  max-block-size: var(--toolkit-linked-height);
+}
+
+[data-above="true"], [data-toolkit-menu-above] { --toolkit-menu-direction: -1; }
+/* A subpixel wind-up and one 1px peak keep the options usable throughout the entrance. */
+@keyframes toolkit-menu-anticipate {
+  0% { translate: 0 0; opacity: .9; box-shadow: inset 0 0 0 1px var(--toolkit-menu-edge), 0 3px 8px #11162922; }
+  16% { translate: 0 calc(-.6px * var(--toolkit-menu-direction)); opacity: .96; box-shadow: inset 0 -1px 0 var(--toolkit-menu-edge), 0 -1px 6px #11162927; }
+  74% { translate: 0 calc(1px * var(--toolkit-menu-direction)); opacity: 1; box-shadow: inset 0 1px 0 var(--toolkit-menu-edge), 0 5px 13px #11162930; }
+  100% { translate: none; opacity: 1; box-shadow: var(--toolkit-menu-shadow); }
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  :root[data-motion="full"] body :is(.toolkit-context-menu, .workspace-menu, .studio-popover,
+    .present-ribbon-popup, .palette-panel, .toolkit-comment-color-menu, [role="menu"], [role="listbox"]:not(select),
+    [popover]:not(#toolkit-spelling-layer, .toolkit-document-peek), [data-toolkit-linked-menu]):not([hidden], [popover]:not(:popover-open), dialog:not([open]), [popover] [role="listbox"]),
+  :root[data-motion="full"] #home-workspace .home-create-grid:not([hidden]) {
+    animation: toolkit-menu-anticipate 280ms both;
+  }
+  @supports (appearance: base-select) and selector(::picker(select)) {
+    :root[data-motion="full"] body select:open::picker(select) { animation: toolkit-menu-anticipate 280ms both; }
   }
 }
 
 @media (forced-colors: active) {
   :root[data-theme] body :is(.toolkit-context-menu, .workspace-menu, .studio-popover,
-    .present-ribbon-popup, .home-create-grid, .toolkit-comment-color-menu, [role="menu"],
-    [role="listbox"]:not(select), [popover]:not(#toolkit-spelling-layer)) {
+    .present-ribbon-popup, .palette-panel, .home-create-grid, .toolkit-comment-color-menu, [role="menu"],
+    [role="listbox"]:not(select), [popover]:not(#toolkit-spelling-layer, .toolkit-document-peek), [data-toolkit-linked-menu]) {
     background: Canvas;
     color: CanvasText;
     border: 1px solid CanvasText;
     backdrop-filter: none;
   }
   @supports selector(::picker(select)) {
-    :root[data-theme] body select:not([multiple], [size])::picker(select) {
+    :root[data-theme] body select:not([multiple], [size]:not([size="1"]))::picker(select) {
       background: Canvas;
       color: CanvasText;
       border: 1px solid CanvasText;

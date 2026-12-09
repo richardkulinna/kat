@@ -49,6 +49,20 @@ function toolkitInstallDocumentSwitcher(apps, goTo, current) {
       Fm(target, apps, goTo);
       if (!target.nativeWindow) toolkitPulseWindow(target.workspace);
     };
+    if (apps[record.workspace]?.closeDocument) {
+      button.setAttribute("aria-haspopup", "menu");
+      const menu = event => {
+        event.preventDefault();
+        const box = button.getBoundingClientRect();
+        panel.hidePopover();
+        const item = toolkitForceDocumentItem(row.record, trigger, apps);
+        sd({x:event.clientX || box.left, y:event.clientY || box.bottom, anchor:trigger, items:[item]});
+      };
+      button.addEventListener("contextmenu", menu);
+      button.addEventListener("keydown", event => {
+        if (event.key === "ContextMenu" || event.shiftKey && event.key === "F10") menu(event);
+      });
+    }
     return row;
   }
 

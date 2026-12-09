@@ -73,9 +73,9 @@ try {
     Write-Host 'Opted-in volume lookup follows the same identity. Handle-bound trash and restore preserve it and refuse name collisions.'
 
     $files = $assembly.GetType('Kulinna.Toolkit.Host.DocumentFiles', $true)
-    foreach ($name in 'HistoryFile', 'SaveFolderFile') {
+    foreach ($name in 'Root', 'HistoryFile', 'SaveFolderFile') {
         $field = $files.GetField($name, $flags)
-        $fixtureRegistry = Join-Path $root ($name + '.json')
+        $fixtureRegistry = if ($name -eq 'Root') { $root } else { Join-Path $root ($name + '.json') }
         $field.SetValue($null, $fixtureRegistry)
         if ($field.GetValue($null) -cne $fixtureRegistry) { throw 'Fixture must isolate the real profile registry.' }
     }

@@ -859,7 +859,9 @@ function toolkitInstallInlineComments() {
     } else if (reading) {
       const next = reading.entries.map(old => entries.find(entry => entry.id === old.id)).filter(Boolean);
       if (!next.length) closeReader();
-      else showReader(next, anchorBox(next[0]), {pinned:reading.pinned});
+      // Geometry updates can arrive while a reader is closing. Only real
+      // pointer or focus activity should cancel its pending dismissal.
+      else if (!hideTimer) showReader(next, anchorBox(next[0]), {pinned:reading.pinned});
     } else if (pointer) showHovered(pointer);
   }
 

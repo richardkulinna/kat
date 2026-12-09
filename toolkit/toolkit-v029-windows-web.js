@@ -317,10 +317,10 @@ function toolkitPaintDocumentTab(tab, record, {area, selected, tabStop}) {
       previous.nativeWindow === nativeWindow && previous.selected === selected && previous.tabStop === tabStop &&
       previous.muted === muted) return;
   const renamed = !previous || previous.title !== title || previous.filename !== filename;
-  const extension = renamed ? toolkitDocumentTabLabel(label, title, filename) : previous.extension;
-  const name = extension && !title.toLowerCase().endsWith(extension.toLowerCase())
-    ? title + extension : title;
-  tab.appearance = {title, filename, extension, dirty, nativeWindow, selected, tabStop, muted};
+  const parts = renamed ? toolkitOpenDocumentNameParts(title, filename) : previous.parts;
+  if (renamed) toolkitDocumentTabLabel(label, parts.name);
+  const name = parts.fullName;
+  tab.appearance = {title, filename, parts, dirty, nativeWindow, selected, tabStop, muted};
   if (previous?.muted !== muted) node.toggleAttribute("data-toolkit-tab-muted", muted);
   if (previous?.nativeWindow !== nativeWindow) node.toggleAttribute("data-toolkit-remote", !!nativeWindow);
   if (previous?.selected !== selected) button.setAttribute("aria-selected", String(selected));

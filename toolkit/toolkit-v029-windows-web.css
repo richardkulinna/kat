@@ -67,7 +67,6 @@ html[data-theme] body .document-strip #toolkit-open-documents:is(:hover, :focus-
 }
 .toolkit-open-document-name { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .toolkit-open-document-dirty { flex: 0 0 .42rem; block-size: .42rem; border-radius: 50%; background: var(--studio-action); }
-.toolkit-open-document-window { flex: 0 0 auto; }
 #toolkit-open-documents-empty { margin: .45rem; color: var(--studio-muted); font-size: .86rem; }
 
 #global-document-tabs .global-document-tab {
@@ -115,7 +114,7 @@ html[data-theme] body .document-strip #toolkit-open-documents:is(:hover, :focus-
   --toolkit-tab-gap: 4px;
   --toolkit-new-tab-width: 29px;
   --toolkit-new-tab-gap: calc(var(--toolkit-new-tab-width) + var(--toolkit-tab-gap));
-  --toolkit-tab-width: max(var(--toolkit-tab-min, 88px),
+  --toolkit-tab-width: max(88px,
     (100cqi - var(--toolkit-new-tab-gap) - (var(--toolkit-tab-columns, 10) - 1) * var(--toolkit-tab-gap)) / var(--toolkit-tab-columns, 10));
   display: flex;
   align-items: center;
@@ -158,14 +157,6 @@ html[data-theme] body .document-strip #toolkit-open-documents:is(:hover, :focus-
   min-inline-size: 0;
   text-overflow: clip;
 }
-#toolkit-document-rail .toolkit-tab-label > .toolkit-tab-type {
-  flex: none;
-  font-size: inherit;
-  font-weight: 500;
-  color: var(--studio-ink);
-  text-overflow: clip;
-}
-#toolkit-document-rail .toolkit-tab-label > .toolkit-tab-type:empty { display: none; }
 #global-document-tabs [data-toolkit-tab-muted] > [role="tab"] > :is(.toolkit-tab-label, .module-mark) {
   color: inherit;
   opacity: .60;

@@ -3,22 +3,23 @@ const toolkitDocumentTabText = new WeakMap();
 const toolkitDocumentTabCharacters = typeof Intl.Segmenter === "function"
   ? new Intl.Segmenter(undefined, {granularity: "grapheme"}) : null;
 
-function toolkitDocumentTabLabel(label, title, filename) {
-  const extension = toolkitDocumentNameParts(filename).extension || toolkitDocumentNameParts(title).extension;
-  const name = extension && title.toLowerCase().endsWith(extension.toLowerCase())
-    ? title.slice(0, -extension.length) : title;
+function toolkitOpenDocumentNameParts(title, filename) {
+  const {extension} = toolkitDocumentNameParts(filename);
+  const name = extension && title.length > extension.length &&
+    title.toLowerCase().endsWith(extension.toLowerCase()) ? title.slice(0, -extension.length) : title;
+  return {name, extension, fullName: name + extension};
+}
+
+function toolkitDocumentTabLabel(label, name) {
   const graphemes = toolkitDocumentTabCharacters
     ? [...toolkitDocumentTabCharacters.segment(name)].map(({segment}) => segment) : Array.from(name);
   const base = Po("span", name, "toolkit-tab-name");
-  const type = Po("span", extension, "toolkit-tab-type");
-  type.dir = "ltr";
   label.className = "toolkit-tab-label";
   label.dir = "auto";
   label.setAttribute("aria-hidden", "true");
-  label.replaceChildren(base, type);
+  label.replaceChildren(base);
   toolkitDocumentTabText.set(label, {name, graphemes});
   toolkitDocumentTabMetrics.get(label.closest("#global-document-tabs"))?.update();
-  return extension;
 }
 
 function toolkitShortenDocumentTab({name, graphemes}, available, measure) {
@@ -46,20 +47,15 @@ function toolkitInstallDocumentTabSizing(tabs) {
   function update() {
     frame ??= requestAnimationFrame(() => {
       frame = undefined;
-      const labels = [...tabs.querySelectorAll(".toolkit-tab-label")];
-      const widestExtension = Math.max(0, ...labels.map(label => label.lastElementChild.offsetWidth));
-      const minimum = Math.max(88, widestExtension + 76);
-      const minimumWidth = `${minimum}px`;
-      if (rail.style.getPropertyValue("--toolkit-tab-min") !== minimumWidth) {
-        rail.style.setProperty("--toolkit-tab-min", minimumWidth);
-      }
-      for (const label of labels) {
-        const {firstElementChild: base, lastElementChild: type} = label;
-        const text = toolkitDocumentTabText.get(label);
-        if (!text || !label.clientWidth) continue;
-        const font = getComputedStyle(base);
-        canvas.font = `${font.fontWeight} ${font.fontSize} ${font.fontFamily}`;
-        const available = label.clientWidth - type.offsetWidth - 1;
+      const labels = Array.from(tabs.querySelectorAll(".toolkit-tab-label"), label => ({
+        base:label.firstElementChild, text:toolkitDocumentTabText.get(label), width:label.clientWidth
+      }));
+      if (!labels.length) return;
+      const font = getComputedStyle(labels[0].base);
+      canvas.font = `${font.fontWeight} ${font.fontSize} ${font.fontFamily}`;
+      for (const {base, text, width} of labels) {
+        if (!text || !width) continue;
+        const available = width - 1;
         const visible = toolkitShortenDocumentTab(text, available, value => canvas.measureText(value).width);
         if (base.textContent !== visible) base.textContent = visible;
       }

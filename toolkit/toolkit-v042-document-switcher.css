@@ -19,3 +19,4 @@
   font: inherit;
 }
 .toolkit-switcher-extension { flex: none; color: var(--studio-muted); font: .78rem ui-monospace, monospace; }
+#toolkit-open-documents-panel button:not([data-dirty]) > .toolkit-open-document-dirty { visibility: hidden; }

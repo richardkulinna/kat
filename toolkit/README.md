@@ -1,6 +1,14 @@
-# Kulinna Toolkit 0.44.0
+# Kulinna Toolkit 0.45.0
 
 Das Toolkit gibt es als eigenständige HTML-Datei und als Windows-x64-Setup. [Im Browser öffnen](https://tools.kulinna.art/toolkit/studio/) · [Downloads](https://tools.kulinna.art/toolkit/updates/)
+
+## Änderungen in 0.45.0
+
+- Documents verwendet eine gemeinsame lokale Suche. Dateinamen-Treffer stehen vor den Inhaltstreffern. Dateiname, Typ, Status und Pfad sind in den Listen ausgerichtet.
+- Dokumenttabs zeigen die Endung im Namen. Das Plus steht neben dem ersten Dokument. Der Versionsverlauf ist über das Tab-Kontextmenü und die Befehlssuche erreichbar.
+- Rechnungen zeigt die A4-Ansicht und die dazugehörigen Angaben in einer Arbeitsansicht. Die Vorschau und der Inspektor lassen sich separat bedienen.
+- Gelöschte Kommentaranker verschwinden aus Editor und Prüfung. Der Haken speichert, die Checkbox erledigt oder öffnet den Kommentar. PDF stellt eigene Anmerkungen im Editor bereit.
+- Die Projektabgabe bietet einen Filter für offene Punkte, einen direkten Sprung zum wiederherstellbaren Eintrag im Papierkorb und eine kopierbare Abgabeliste.
 
 ## Suche, Abgabe und Prüfung
 

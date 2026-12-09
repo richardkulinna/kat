@@ -48,6 +48,8 @@ def apply(header, bundle):
     ):
         header = replace(header, old_selection, '')
     header = replace(header, '</style>', (ROOT / 'toolkit-v026-editor.css').read_text() + '\n</style>')
+    bundle = replace(bundle, 't.strokeStyle="#fb0c7f",t.lineWidth=Math.max(2,r/550),t.setLineDash([8,6])',
+                     '["image","text"].includes(e.type)&&(t.fillStyle="rgba(251,165,41,.25)",t.fillRect(-e.w*i/2,-e.h*i/2,e.w*i,e.h*i)),t.strokeStyle="#fba529",t.lineWidth=Math.max(2,r/550),t.setLineDash([8,6])')
     header = replace(header, 'aria-controls="text-tools-view" tabindex="-1">Ansicht</button>', 'aria-controls="text-tools-view" tabindex="-1" data-ui-icon="type">Formatierung</button>')
     header = replace(header, '<label class="setting-toggle"><input type="checkbox" id="wrap-lines"> Zeilenumbruch</label>', '''<label class="setting-toggle"><input type="checkbox" id="wrap-lines" checked> Zeilenumbruch</label>
       <label class="setting-toggle"><input type="checkbox" id="code-monospace"> Festbreitenschrift</label>
@@ -105,6 +107,6 @@ if (toolkitIsNativeDocumentsStartup()) {
   us("home", {focus: false});
   toolkitLaunchView = kL.then(area => { if (area && _u === "home") us(area, {focus: false}); });
 }''')
-    bundle = replace(bundle, 'installToolkitPolish();', 'installToolkitPolish();installToolkitCodeFormatting();toolkitEditorControls=installToolkitEditorControls(Ls,us,()=>_u,toolkitLaunchView);installToolkitSelectionColors();')
+    bundle = replace(bundle, 'installToolkitPolish();', 'installToolkitPolish();installToolkitCodeFormatting();toolkitEditorControls=installToolkitEditorControls(Ls,us,()=>_u,toolkitLaunchView);')
     bundle = replace(bundle, 'function installToolkitPolish() {', (ROOT / 'toolkit-v026-editor.js').read_text() + '\nfunction installToolkitPolish() {')
     return header, bundle

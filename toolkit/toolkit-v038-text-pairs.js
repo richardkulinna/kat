@@ -39,6 +39,117 @@ const toolkitTextPairCache = new Map();
 const toolkitTextPairNativeMarkers = new WeakMap();
 const toolkitTextPairComposing = new WeakSet();
 const toolkitTextPairNativeCommands = new WeakSet();
+const toolkitTypingStorage = "kulinna.toolkit.typing.v1";
+const toolkitTypingLimit = 4096;
+const toolkitTypingArrows = {"->": "→", "-->": "⟶", "=>": "⇒"};
+const toolkitTypingQuotes = {'"': '"', "`": "`", "„": "“", "«": "»", "‚": "‘"};
+const toolkitTypingAbbreviations = /(?:\b(?:bzw|ca|dr|etc|evtl|fr|hr|inc|jr|mr|mrs|ms|nr|prof|sr|st|tel|usw|vgl|zzt)|(?:^|\s)[a-zäöü]|(?:[a-zäöü]\.\s*){1,})\.$/iu;
+let toolkitTypingPreferences;
+let toolkitTypingFeedbackFrame;
+let toolkitTypingFeedback;
+
+function toolkitTypingSettings() {
+  if (!toolkitTypingPreferences) {
+    let saved;
+    try { saved = JSON.parse(localStorage.getItem(toolkitTypingStorage)); } catch {}
+    toolkitTypingPreferences = {capitalize: saved?.capitalize === true, arrows: saved?.arrows !== false};
+  }
+  return toolkitTypingPreferences;
+}
+
+function toolkitTypingMayCorrect(char, {arrows, capitalize}) {
+  return char === ">" && arrows || capitalize && /^[\s.!?,;:]$/u.test(char);
+}
+
+function toolkitTypingCorrection(before, char, preferences = toolkitTypingSettings(), completePrefix = true) {
+  if (char === ">" && preferences.arrows) {
+    const tail = /(^|[^<>=-])(--|[-=])$/u.exec(before);
+    if (tail && !/(?:\bhttps?:\/\/|\bwww\.)\S*$/iu.test(before)) {
+      return {remove: tail[2].length, insert: toolkitTypingArrows[tail[2] + char]};
+    }
+  }
+  if (!preferences.capitalize || !/^[\s.!?,;:]$/u.test(char)) return null;
+  const word = /(^|[^\p{L}\p{M}\p{N}_@/#-])(\p{Ll}[\p{L}\p{M}]{1,})$/u.exec(before)?.[2];
+  if (!word) return null;
+  const prefix = before.slice(0, -word.length);
+  const withoutQuote = prefix.replace(/[„“"'«»‚‘(\[]+$/u, "");
+  const end = withoutQuote.trimEnd();
+  const sentence = /[.!?]$/u.test(end) && end !== withoutQuote &&
+    !toolkitTypingAbbreviations.test(end) && !/\d\.$|\.{2,}$/u.test(end);
+  if (!(completePrefix && !end) && !sentence) return null;
+  const lower = [...word][0];
+  const upper = lower.toUpperCase();
+  if (upper.length !== lower.length) return null;
+  return {remove: word.length, leading: upper, insert: upper + word.slice(lower.length) + char};
+}
+
+function toolkitTypingPulse(editor, measure) {
+  if (document.documentElement.dataset.motion === "reduce" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  cancelAnimationFrame(toolkitTypingFeedbackFrame);
+  toolkitTypingFeedbackFrame = requestAnimationFrame(() => {
+    if (!editor.isConnected || !editor.contains(document.activeElement)) return;
+    const point = measure();
+    if (!point || point.bottom <= point.top || !editor.contains(document.elementFromPoint(point.left, (point.top + point.bottom) / 2))) return;
+    if (!toolkitTypingFeedback) {
+      toolkitTypingFeedback = Po("span", "", "toolkit-typing-feedback");
+      toolkitTypingFeedback.setAttribute("aria-hidden", "true");
+      document.body.append(toolkitTypingFeedback);
+    }
+    const pulse = toolkitTypingFeedback;
+    for (const active of pulse.getAnimations()) active.cancel();
+    pulse.style.left = point.left + "px";
+    pulse.style.top = point.top + (point.bottom - point.top) * .17 + "px";
+    pulse.style.height = (point.bottom - point.top) * .66 + "px";
+    pulse.animate([{opacity: .34, transform: "translateX(-1px)"}, {opacity: 0, transform: "translateX(1px)"}],
+      {duration: 125, easing: "cubic-bezier(.22,.62,.34,1)"});
+  });
+}
+
+function toolkitWriterTypingPulse(view) {
+  toolkitTypingPulse(view.dom, () => {
+    const {empty, head} = view.state.selection;
+    return empty ? view.coordsAtPos(head) : null;
+  });
+}
+
+const toolkitCodeTypingFeedback = Dt.updateListener.of(update => {
+  if (!update.docChanged || !update.view.hasFocus || update.view.composing || !update.state.selection.main.empty ||
+      !update.transactions.some(transaction => transaction.isUserEvent("input.type"))) return;
+  toolkitTypingPulse(update.view.dom, () => update.view.coordsAtPos(update.view.state.selection.main.head));
+});
+
+// A closer after the caret belongs to the new opener only if it cannot close an
+// opener already in the text. In a bounded scan, skip escaped delimiters.
+function toolkitTextPairHasCloser(pair, before, following) {
+  if (!following.includes(pair.close)) return false;
+  if (pair.open === pair.close) {
+    const countQuotes = text => (text.match(/\\.|./gu) ?? []).filter(char => char === pair.close).length;
+    const left = countQuotes(before.slice(before.lastIndexOf("\n") + 1));
+    const right = countQuotes(following.split("\n", 1)[0]);
+    return left % 2 === 0 && right % 2 === 1;
+  }
+  let depth = 0;
+  for (const [prefix, text] of [[true, before], [false, following]]) {
+    let escaped = false;
+    let quote = "";
+    for (const char of text) {
+      if (escaped) { escaped = false; continue; }
+      if (char === "\\") { escaped = true; continue; }
+      if (quote) {
+        if (char === quote || char === "\n") quote = "";
+        continue;
+      }
+      const closingQuote = pair.open !== char && pair.close !== char && toolkitTypingQuotes[char];
+      if (closingQuote) { quote = closingQuote; continue; }
+      if (char === pair.open) depth++;
+      else if (char === pair.close) {
+        if (!prefix && depth === 0) return true;
+        depth = Math.max(0, depth - 1);
+      }
+    }
+  }
+  return false;
+}
 
 function toolkitTextPairList(area) {
   return ["all", "text", "writer"].includes(area) ? toolkitTextPairExtended : toolkitTextPairBase;
@@ -58,7 +169,7 @@ function toolkitTextPairSettings(area) {
   return toolkitTextPairCache.get(area);
 }
 
-function toolkitTextPairAction(area, char, before, selected, next, marker, convertQuotes = true, language = () => "de-DE") {
+function toolkitTextPairAction(area, char, before, selected, next, marker, convertQuotes = true, language = () => "de-DE", following = next ?? "") {
   if ((before.match(/\\+$/u)?.[0].length ?? 0) % 2) return null;
   const enabled = toolkitTextPairSettings(area);
   const automatic = enabled.has(toolkitTextPairAuto.key);
@@ -72,7 +183,8 @@ function toolkitTextPairAction(area, char, before, selected, next, marker, conve
     const opening = selected || !insideQuote && (!before || /[\s\[({<\u2013\u2014:=]$/u.test(before));
     const pairKey = enabled.has("german") ? "german" : enabled.has("double") ? "double" : "";
     if (opening && pairKey && (selected || !next || /[\s)\]}>,;:.!?"'“”‘’»]/u.test(next))) {
-      return {pair: {...toolkitTextPairGerman, key: pairKey}};
+      const pair = {...toolkitTextPairGerman, key: pairKey};
+      return selected || !toolkitTextPairHasCloser(pair, before, following) ? {pair} : {insert: open};
     }
     return {insert: opening ? open : close};
   }
@@ -80,6 +192,7 @@ function toolkitTextPairAction(area, char, before, selected, next, marker, conve
   if (!pair) return null;
   if (selected) return {pair};
   if (pair.open === pair.close && /[\p{L}\p{M}\p{N}_]$/u.test(before)) return null;
+  if (toolkitTextPairHasCloser(pair, before, following)) return null;
   return !next || /[\s)\]}>,;:.!?"'“”‘’»]/u.test(next) ? {pair} : null;
 }
 
@@ -113,16 +226,28 @@ const toolkitCodeAutoClosers = Oa.define({
 const toolkitCodeAutoPairInput = Dt.inputHandler.of((view, from, to, char) => {
   const {state} = view;
   if (state.readOnly || view.composing || char.length !== 1 ||
-      state.selection.main.from !== from || state.selection.main.to !== to || !toolkitTextPairCanHandle("text", char)) return false;
+      state.selection.main.from !== from || state.selection.main.to !== to) return false;
+  const canPair = toolkitTextPairCanHandle("text", char);
+  const settings = toolkitTypingSettings();
+  const canCorrect = toolkitTypingMayCorrect(char, settings);
+  if (!canPair && !canCorrect) return false;
   const markers = state.field(toolkitCodeAutoClosers);
   let paired = false;
   const changes = state.changeByRange(range => {
     const selected = state.sliceDoc(range.from, range.to);
-    const next = state.sliceDoc(range.to, range.to + 1);
-    const before = state.sliceDoc(Math.max(0, range.from - 64), range.from);
+    const start = Math.max(0, range.from - toolkitTypingLimit);
+    const before = state.sliceDoc(start, range.from);
+    const following = state.sliceDoc(range.to, range.to + toolkitTypingLimit);
+    const correction = canCorrect && range.empty && toolkitQuoteCodeProse(state, range.from) &&
+      toolkitTypingCorrection(before, char, settings, start === 0);
+    if (correction) {
+      paired = true;
+      return {changes: {from: range.from - correction.remove, to: range.to, insert: correction.insert},
+        range: Ze.cursor(range.from - correction.remove + correction.insert.length)};
+    }
     const prose = char !== '"' || toolkitQuoteCodeProse(state, range.from, range.to);
-    const action = toolkitTextPairAction("text", char, before, selected, next, markers.get(range.from), prose,
-      () => toolkitQuoteDocumentLanguage("text", state));
+    const action = canPair && toolkitTextPairAction("text", char, before, selected, following[0], markers.get(range.from), prose,
+      () => toolkitQuoteDocumentLanguage("text", state), following);
     if (action) paired = true;
     if (action?.skip) return {range: Ze.cursor(range.from + 1)};
     if (action?.pair) return {
@@ -162,7 +287,11 @@ function toolkitWriterTextPairs() {
     const {doc} = state;
     let {selection} = state;
     if (!view.editable || view.composing || char?.length !== 1 ||
-        from !== selection.from || to !== selection.to || !toolkitTextPairCanHandle("writer", char)) return false;
+        from !== selection.from || to !== selection.to) return false;
+    const canPair = toolkitTextPairCanHandle("writer", char);
+    const settings = toolkitTypingSettings();
+    const canCorrect = toolkitTypingMayCorrect(char, settings);
+    if (!canPair && !canCorrect) return false;
     if (selection.$cursor === undefined && !selection.node && from === 0 && to === doc.content.size) {
       const start = selection.constructor.atStart(doc);
       const end = selection.constructor.atEnd(doc);
@@ -173,13 +302,30 @@ function toolkitWriterTextPairs() {
       }
     }
     if (selection.$cursor === undefined || !selection.$from.parent.isTextblock || !selection.$to.parent.isTextblock) return false;
-    const before = selection.$from.parent.textBetween(Math.max(0, selection.$from.parentOffset - 64), selection.$from.parentOffset, "\n", "\ufffc");
+    const start = Math.max(0, selection.$from.parentOffset - toolkitTypingLimit);
+    const before = selection.$from.parent.textBetween(start, selection.$from.parentOffset, "\n", "\ufffc");
+    const following = selection.$to.parent.textBetween(selection.$to.parentOffset,
+      Math.min(selection.$to.parent.content.size, selection.$to.parentOffset + toolkitTypingLimit), "\n", "\ufffc");
     const selected = from === to ? "" : doc.textBetween(from, to, "\n", "\ufffc");
-    const next = selection.$to.nodeAfter?.isText ? selection.$to.nodeAfter.text[0] : "";
     const hasCode = anchor => anchor.parent.type.spec.code || anchor.marks().some(mark => mark.type.spec.code);
-    const prose = char !== '"' || !hasCode(selection.$from) && !hasCode(selection.$to);
-    const action = toolkitTextPairAction("writer", char, before, selected, next, key.getState(state).get(from), prose,
-      () => toolkitQuoteDocumentLanguage("writer", state));
+    const prose = !hasCode(selection.$from) && !hasCode(selection.$to);
+    const correction = canCorrect && from === to && prose && toolkitTypingCorrection(before, char, settings, start === 0);
+    if (correction) {
+      const start = from - correction.remove;
+      const edit = state.tr;
+      if (correction.leading) {
+        const marks = doc.resolve(start).nodeAfter?.marks ?? [];
+        edit.insertText(char, from).replaceWith(start, start + correction.leading.length,
+          state.schema.text(correction.leading, marks));
+      } else {
+        edit.insertText(correction.insert, start, to);
+      }
+      view.dispatch(edit.scrollIntoView());
+      toolkitWriterTypingPulse(view);
+      return true;
+    }
+    const action = canPair && toolkitTextPairAction("writer", char, before, selected, following[0], key.getState(state).get(from), prose,
+      () => toolkitQuoteDocumentLanguage("writer", state), following);
     if (!action) return false;
     const transaction = state.tr;
     const Selection = selection.constructor;
@@ -197,6 +343,7 @@ function toolkitWriterTextPairs() {
       transaction.setMeta(key, {position: to + 1, pair: action.pair});
     }
     view.dispatch(transaction.scrollIntoView());
+    if (!action.skip) toolkitWriterTypingPulse(view);
     return true;
   }
   return ir.create({
@@ -223,6 +370,10 @@ function toolkitWriterTextPairs() {
         props: {
           handleTextInput: insertPair,
           handleDOMEvents: {
+            input(view, event) {
+              if (!event.isComposing && event.inputType === "insertText") toolkitWriterTypingPulse(view);
+              return false;
+            },
             beforeinput(view, event) {
               const {from, to} = view.state.selection;
               if (!event.cancelable || event.defaultPrevented || event.isComposing ||
@@ -310,7 +461,11 @@ function toolkitTextPairNativeInput(event) {
   const {value, selectionStart: from, selectionEnd: to, selectionDirection: direction, maxLength} = field;
   const deleting = event.inputType === "deleteContentBackward";
   if (from == null || to == null || (deleting ? !toolkitTextPairSettings(area).size :
-    event.inputType !== "insertText" || event.data?.length !== 1 || !toolkitTextPairCanHandle(area, event.data))) return;
+    event.inputType !== "insertText" || event.data?.length !== 1)) return;
+  const canPair = deleting || toolkitTextPairCanHandle(area, event.data);
+  const settings = toolkitTypingSettings();
+  const canCorrect = !deleting && toolkitTypingMayCorrect(event.data, settings);
+  if (!canPair && !canCorrect) return;
   const markers = toolkitTextPairNativeRefresh(field);
   const marker = markers.get(from);
   if (deleting) {
@@ -320,11 +475,16 @@ function toolkitTextPairNativeInput(event) {
     return;
   }
   const selected = value.slice(from, to);
-  const before = value.slice(Math.max(0, from - 64), from);
+  const start = Math.max(0, from - toolkitTypingLimit);
+  const before = value.slice(start, from);
   const formula = area === "data" && field.matches("#data-editor,#data-expression") && /^\s*=/u.test(value);
   const prose = !formula && !field.matches("#writer-tex-source,#file-name,#text-document-title");
-  const action = toolkitTextPairAction(area, event.data, before, selected, value[to], marker, prose,
-    () => toolkitQuoteDocumentLanguage(area));
+  const name = field.matches('[id$="-title"],[id$="-name"],input[name],#guided-source-author');
+  const correction = canCorrect && prose && !name && from === to && toolkitTypingCorrection(before, event.data, settings, start === 0);
+  if (correction && (maxLength < 0 || value.length - correction.remove + correction.insert.length <= maxLength) &&
+      toolkitTextPairNativeApply(field, event, from - correction.remove, to, correction.insert)) return;
+  const action = canPair && toolkitTextPairAction(area, event.data, before, selected, value[to], marker, prose,
+    () => toolkitQuoteDocumentLanguage(area), value.slice(to, to + toolkitTypingLimit));
   if (!action) return;
   if (action.skip) {
     event.preventDefault();
@@ -445,6 +605,25 @@ function toolkitTextPairMountSettings() {
   render();
 }
 
+function toolkitTypingMountSettings() {
+  const controls = [...document.querySelectorAll("[data-toolkit-typing-setting]")];
+  const refresh = () => {
+    const settings = toolkitTypingSettings();
+    for (const toggle of controls) toggle.checked = settings[toggle.dataset.toolkitTypingSetting];
+  };
+  for (const toggle of controls) toggle.addEventListener("change", () => {
+    const settings = toolkitTypingSettings();
+    settings[toggle.dataset.toolkitTypingSetting] = toggle.checked;
+    try { localStorage.setItem(toolkitTypingStorage, JSON.stringify(settings)); } catch {}
+  });
+  window.addEventListener("storage", event => {
+    if (event.key !== toolkitTypingStorage && event.key !== null) return;
+    toolkitTypingPreferences = undefined;
+    refresh();
+  });
+  refresh();
+}
+
 queueMicrotask(() => {
   for (const area of Object.keys(toolkitTextPairNativeSelectors)) {
     registerToolkitAdvancedPanel(area, {
@@ -452,6 +631,7 @@ queueMicrotask(() => {
     });
   }
   toolkitTextPairMountSettings();
+  toolkitTypingMountSettings();
   for (const name of ["kulinna:documents", "kulinna:workspace-changed"]) document.addEventListener(name, () => {
     if (document.body.dataset.activeWorkspace === "pdf") toolkitQuoteSchedulePdfEvidence();
   });

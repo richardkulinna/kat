@@ -15,7 +15,7 @@ else:
 if hashlib.sha256(original_bytes).hexdigest() != expected_hash:
     raise ValueError("The Toolkit 0.21.1 baseline does not match its published SHA-256.")
 original = original_bytes.decode("utf-8")
-version = "0.44.0"
+version = "0.45.0"
 start = original.index("<script>") + len("<script>")
 end = original.index("</script>", start)
 header = original[:start]
@@ -352,6 +352,8 @@ for module_name in patches:
     module_file = root / f"patch-v{generation}-{module_name}.py"
     apply_patch = runpy.run_path(str(module_file))["apply"]
     header, bundle = apply_patch(header, bundle)
+menu_surfaces = (root / "toolkit-v045-menu-surfaces.css").read_text(encoding="utf-8")
+header = replace(header, '</head>', '<style>\n' + menu_surfaces + '</style>\n</head>')
 home_visual_anchor = "toolkitHomePopulateFile(G,Y,U,{archive:ne,actions,status:z});"
 if "home" in patches:
     patch(home_visual_anchor, home_visual_anchor + "toolkitHomeDocumentVisual(Y,U,ne);")

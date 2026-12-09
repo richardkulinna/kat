@@ -1,0 +1,97 @@
+:root {
+  --toolkit-menu-surface: var(--studio-surface);
+  --toolkit-menu-shadow: 0 3px 8px #11162918, 0 12px 32px #11162930;
+  --toolkit-menu-glass: color-mix(in srgb, var(--toolkit-menu-surface) 94%, transparent);
+}
+:root[data-theme="dark"] {
+  --toolkit-menu-shadow: 0 4px 12px #080a0f4d, 0 16px 40px #080a0f66;
+  --toolkit-menu-glass: color-mix(in srgb, var(--toolkit-menu-surface) 94%, transparent);
+}
+
+/* Paint the existing menu surfaces without replacing their focus and dismissal behavior. */
+:root[data-theme] body :is(.toolkit-context-menu, .workspace-menu, .studio-popover,
+  .present-ribbon-popup, .home-create-grid, .toolkit-comment-color-menu, [role="menu"],
+  [role="listbox"]:not(select), [popover]:not(#toolkit-spelling-layer)) {
+  background: var(--toolkit-menu-surface);
+  color: var(--studio-ink);
+  border-color: transparent;
+  border-radius: var(--toolkit-control-radius);
+  box-shadow: var(--toolkit-menu-shadow);
+}
+
+:root[data-theme] body :is(.workspace-switch, .studio-utilities, .suite-toolbar, .writer-tool-row,
+  .app-ribbon-actions, .home-heading-actions, .home-section-heading) button:not(
+  .primary, .suite-primary, .overview-primary, .home-create, #home-create-toggle,
+  [aria-selected="true"], [aria-pressed="true"], [aria-expanded="true"], :hover, :focus-visible) {
+  border-color: transparent;
+  background-color: transparent;
+}
+
+:root[data-theme] body :is(.toolkit-context-menu, [role="menu"], [popover]) :is(
+  [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]) {
+  border-color: transparent;
+  background-color: transparent;
+}
+:root[data-theme] body :is(.toolkit-context-menu, [role="menu"], [popover]) :is(
+  [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]):is(:hover, :focus-visible, [aria-checked="true"]) {
+  background-color: var(--studio-selected);
+}
+
+@supports (backdrop-filter: blur(1px)) {
+  @media (prefers-reduced-transparency: no-preference) {
+    :root[data-theme] body :is(.toolkit-context-menu, .workspace-menu, .studio-popover,
+      .present-ribbon-popup, .home-create-grid, .toolkit-comment-color-menu, [role="menu"],
+      [role="listbox"]:not(select), [popover]:not(#toolkit-spelling-layer)) {
+      background: var(--toolkit-menu-glass);
+      backdrop-filter: blur(18px) saturate(115%);
+    }
+  }
+}
+
+@supports (appearance: base-select) and selector(::picker(select)) {
+  :root[data-theme] body select:not([multiple], [size]) {
+    appearance: base-select;
+  }
+  :root[data-theme] body select:not([multiple], [size])::picker(select) {
+    appearance: base-select;
+    background: var(--toolkit-menu-surface);
+    color: var(--studio-ink);
+    border-color: transparent;
+    border-radius: var(--toolkit-control-radius);
+    box-shadow: var(--toolkit-menu-shadow);
+    padding: .2rem;
+  }
+  :root[data-theme] body select:not([multiple], [size]) option {
+    color: var(--studio-ink);
+    padding: .32rem .48rem;
+    min-block-size: 24px;
+  }
+  :root[data-theme] body select:not([multiple], [size]) option:is(:hover, :focus-visible, :checked) {
+    background: var(--studio-selected);
+  }
+  @media (prefers-reduced-transparency: no-preference) {
+    :root[data-theme] body select:not([multiple], [size])::picker(select) {
+      background: var(--toolkit-menu-glass);
+      backdrop-filter: blur(18px) saturate(115%);
+    }
+  }
+}
+
+@media (forced-colors: active) {
+  :root[data-theme] body :is(.toolkit-context-menu, .workspace-menu, .studio-popover,
+    .present-ribbon-popup, .home-create-grid, .toolkit-comment-color-menu, [role="menu"],
+    [role="listbox"]:not(select), [popover]) {
+    background: Canvas;
+    color: CanvasText;
+    border: 1px solid CanvasText;
+    backdrop-filter: none;
+  }
+  @supports selector(::picker(select)) {
+    :root[data-theme] body select:not([multiple], [size])::picker(select) {
+      background: Canvas;
+      color: CanvasText;
+      border: 1px solid CanvasText;
+      backdrop-filter: none;
+    }
+  }
+}

@@ -479,7 +479,10 @@ function toolkitHomeName(record, archive) {
   const ext = toolkitHomeExtensions[record.workspace];
   if (!archive && !record.nativeWindow && !record.dirty) {
     const saved = yhe.get(SNe(record.workspace, record.id));
-    if (saved?.filename) return saved.filename;
+    if (saved?.filename) {
+      const savedTitle = record.workspace === "text" ? saved.filename : toolkitDocumentNameParts(saved.filename).name;
+      if (!toolkitHasNewLibraryTitle(saved,record.title,savedTitle)) return saved.filename;
+    }
   }
   const filename = toolkitRecordedDocumentFilename(record);
   if (filename) return filename;

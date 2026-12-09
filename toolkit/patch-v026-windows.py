@@ -28,6 +28,7 @@ SAVE = '''async function ad({workspace,id,title,formats,defaultFormat,mode}) {
       return null;
     }
     const key = SNe(workspace,id);
+    const editorTitle = id ? Ls[workspace]?.documents().find(record=>record.id===id)?.title ?? title : title;
     let previous = id ? await Br("documents",key).catch(()=>null) : null;
     const location = id ? yhe.get(key) ?? await Br("fileLocations",key).catch(()=>null) ?? previous : null;
     if (location?.archiveId && location.archiveId !== key) {
@@ -62,7 +63,8 @@ SAVE = '''async function ad({workspace,id,title,formats,defaultFormat,mode}) {
     if (choice.pickerError) throw choice.pickerError;
     const chosen = choice.format;
     const blob = await bytes(chosen);
-    const name = inPlace || localInPlace ? boundName : toolkitSuggestedSaveFilename(choice.title, chosen);
+    const renamedInLibrary = localInPlace && location.editorTitle && location.editorTitle !== editorTitle;
+    const name = inPlace || localInPlace && !renamedInLibrary ? boundName : toolkitSuggestedSaveFilename(choice.title ?? title, chosen);
     if (choice.destination === "browser") {
       Jf(blob,name);
       toolkitRememberSaveDestination(choice.destination);
@@ -89,7 +91,7 @@ SAVE = '''async function ad({workspace,id,title,formats,defaultFormat,mode}) {
         nativeFileId:saved.id, path:saved.path, destination:inPlace ? location?.destination ?? (eh ? "file" : "browser-file") : choice.destination,
         documentId:documentFile?id:void 0, ...(target ? {browserFileHandle:target, browserArchivePreferred:false} : {})
       };
-      const locationRecord = documentFile ? toolkitSavedFileLocation({...entry, archiveId:entryKey}) : null;
+      const locationRecord = documentFile ? toolkitSavedFileLocation({...entry, archiveId:entryKey, editorTitle}) : null;
       try {
         await dr([{table:"documents",key:entryKey,value:entry},
           ...(documentFile?[{table:"fileLocations",key,value:locationRecord}]:[])]);

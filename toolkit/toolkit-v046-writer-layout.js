@@ -174,6 +174,7 @@ function toolkitWriterTocView({editor, node, getPos}) {
     const headings = lI(editor);
     const {settings, title, shown} = toolkitWriterTocData(headings, attrs);
     toolkitWriterApplyTocStyles(dom, settings);
+    if (toolkitWriterTocInspector?.trigger === gear) toolkitWriterTocInspector.refresh(settings);
     if (document.activeElement !== titleText && titleText.textContent !== title) titleText.textContent = title;
     const shape = JSON.stringify([settings.pages, settings.links, settings.numberFormat, shown.map(({key, index, level}) => [key, index, level])]);
     if (shape !== previousShape) {
@@ -265,7 +266,8 @@ function toolkitWriterOpenTocOptions(trigger, value, update) {
   head.append(heading, toolkitDocumentsControl("Verzeichniseinstellungen schließen", "x", () => toolkitWriterCloseTocOptions(), true));
   const fields = Po("div", "", "writer-toc-fields");
   const conditional = Po("div", "", "writer-toc-conditional");
-  conditional.hidden = !value().pages;
+  const observers = [settings => { conditional.hidden = !settings.pages; }];
+  function refresh(settings) { for (const apply of observers) apply(settings); }
   function set(key, next) { update({...value(), [key]:next}); }
   function label(name, control, parent = fields) {
     const element = Po("label", name);
@@ -276,7 +278,7 @@ function toolkitWriterOpenTocOptions(trigger, value, update) {
   function select(name, key, choices, parent) {
     const field = Po("select");
     field.append(...choices.map(([id, title]) => new Option(title, id)));
-    field.value = value()[key];
+    observers.push(settings => { field.value = settings[key]; });
     field.addEventListener("change", () => set(key, field.value));
     label(name, field, parent);
   }
@@ -286,7 +288,10 @@ function toolkitWriterOpenTocOptions(trigger, value, update) {
     field.min = 8;
     field.max = max;
     field.step = .5;
-    field.value = value()[key] ?? "";
+    observers.push(settings => {
+      const points = settings[key] ?? "";
+      if (field.value !== String(points)) field.value = points;
+    });
     field.placeholder = "Nach Stil";
     field.addEventListener("change", () => {
       if (!field.reportValidity()) return;
@@ -297,11 +302,8 @@ function toolkitWriterOpenTocOptions(trigger, value, update) {
   function toggle(name, key) {
     const field = Po("input");
     field.type = "checkbox";
-    field.checked = value()[key];
-    field.addEventListener("change", () => {
-      set(key, field.checked);
-      if (key === "pages") conditional.hidden = !field.checked;
-    });
+    observers.push(settings => { field.checked = settings[key]; });
+    field.addEventListener("change", () => set(key, field.checked));
     label(name, field).classList.add("writer-toc-toggle");
   }
   select("Titelformat", "titleStyle", [["normal","Normaler Text"],["heading-1","Überschrift 1"],["heading-2","Überschrift 2"]]);
@@ -313,12 +315,11 @@ function toolkitWriterOpenTocOptions(trigger, value, update) {
     const button = Po("button", String(level));
     button.type = "button";
     button.setAttribute("aria-label", "Überschrift " + level);
-    button.setAttribute("aria-pressed", String(value().levels.includes(level)));
+    observers.push(settings => button.setAttribute("aria-pressed", String(settings.levels.includes(level))));
     button.addEventListener("click", () => {
       const enabled = new Set(value().levels);
       if (enabled.has(level)) enabled.delete(level);
       else enabled.add(level);
-      button.setAttribute("aria-pressed", String(enabled.has(level)));
       set("levels", [...enabled]);
     });
     levels.append(button);
@@ -338,7 +339,8 @@ function toolkitWriterOpenTocOptions(trigger, value, update) {
   panel.append(head, fields);
   const workbench = document.querySelector("#writer-workspace .writer-workbench");
   workbench.append(panel);
-  toolkitWriterTocInspector = {panel, trigger};
+  toolkitWriterTocInspector = {panel, trigger, refresh};
+  refresh(value());
   trigger.setAttribute("aria-expanded", "true");
   heading.focus({preventScroll:true});
 }
@@ -373,4 +375,73 @@ function toolkitWriterEditPagePart(part) {
   add("Seitenzahl", "hash", "{PAGE}");
   add("Seitenanzahl", "files", "{NUMPAGES}");
   field.closest("label").after(actions);
+}
+
+function toolkitWriterTocIsDefault(attrs) {
+  const settings = toolkitWriterTocSettings(attrs?.settings);
+  return !attrs?.edits?.entries?.length && settings.levels.length === 6 && settings.titleStyle === "normal" &&
+    settings.titleSize === null && settings.entrySize === null && settings.pages && settings.links &&
+    settings.numberFormat === "decimal" && settings.leader === "dots";
+}
+
+function toolkitWriterWordTocTargets(content) {
+  const headings = [], byNode = new WeakMap();
+  let customized = false;
+  function plain(node) { return node.text ?? (node.content ?? []).map(plain).join(""); }
+  function walk(nodes, raster = false) {
+    for (const node of nodes) {
+      if (node.type === "toc" && !raster && !toolkitWriterTocIsDefault(node.attrs)) customized = true;
+      if (node.type === "heading") {
+        const text = plain(node);
+        if (text.trim()) {
+          const heading = {text, level:node.attrs?.level ?? 1, target:raster ? null : "KulinnaChapter" + (headings.length + 1)};
+          headings.push(heading);
+          byNode.set(node, heading);
+        }
+      }
+      if (node.content) walk(node.content, raster || node.type === "positioned");
+    }
+  }
+  walk(content);
+  return {headings, byNode, customized};
+}
+
+function toolkitWriterWordHeadingRuns(node, runs, targets) {
+  const heading = targets.customized && targets.byNode.get(node);
+  return heading?.target ? [new zWe({id:heading.target, children:runs})] : runs;
+}
+
+function toolkitWriterWordToc(attrs, editor, targets, width) {
+  if (toolkitWriterTocIsDefault(attrs)) {
+    return [new FXe(attrs?.edits?.title || toolkitWriterTocTitle, {hyperlink:true, headingStyleRange:"1-6"})];
+  }
+  const {settings, title, shown} = toolkitWriterTocData(targets.headings, attrs);
+  const headingStyle = {"heading-1":qw.HEADING_1, "heading-2":qw.HEADING_2}[settings.titleStyle];
+  const size = value => value === null ? {} : {size:Math.round(value * 2)};
+  const titleLine = new Fr({heading:headingStyle, children:[new pd({text:title, bold:true, ...size(settings.titleSize)})]});
+  const pages = toolkitWriterPageMaps.get(editor);
+  const rows = shown.map(row => {
+    const format = size(settings.entrySize);
+    const position = (row.level - 1) * 200;
+    const children = [new pd({text:row.text, ...format})];
+    const link = settings.links && row.target;
+    if (settings.pages) {
+      children.push(new pd({children:[new yW]}));
+      const page = toolkitWriterTocNumber(pages?.[row.index], settings.numberFormat);
+      if (row.target) {
+        const instruction = new jFt(row.target, {hyperlink:!!link});
+        const switchArgument = {"roman":"ROMAN", "roman-lower":"roman"}[settings.numberFormat];
+        if (switchArgument) instruction.root[instruction.root.length - 1] += " \\* " + switchArgument;
+        children.push(new bf({children:[WQe(), instruction, u5()]}), new pd({text:page, ...format}), new bf({children:[d5()]}));
+      } else {
+        children.push(new pd({text:page, ...format}));
+      }
+    }
+    const leader = {dots:"dot", space:"none", line:"underscore"}[settings.leader];
+    return new Fr({indent:{left:position},
+      ...settings.pages && {tabStops:[{type:"right", position:width, leader}]},
+      children:link ? [new qWe({anchor:row.target, children})] : children,
+    });
+  });
+  return [titleLine, ...rows];
 }

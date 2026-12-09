@@ -39,6 +39,14 @@ def apply(header, bundle):
     patch('"--paragraph-gap":e.gap+"em","--subtitle-font":', '"--paragraph-gap":e.gap+"em","--writer-heading-after":toolkitWriterHeadingSpacingValue(t),"--subtitle-font":')
     patch('case"page-setup":aat();break;', 'case"page-setup":aat();break;case"heading-spacing":toolkitWriterHeadingDialog();break;case"edit-header":$en("header");break;case"edit-footer":$en("footer");break;')
     patch('...W.attrs?.lineSpacing&&{spacing:{line:Math.round(W.attrs.lineSpacing*240)}}', '...toolkitWriterWordSpacing(W,n)')
+    patch('O=e.toJSON().content??[],T=[[]],M=w&&m.length>0;',
+          'O=e.toJSON().content??[],T=[[]],M=w&&m.length>0,writerTocTargets=toolkitWriterWordTocTargets(O);')
+    patch('children:Q(W.content??[],W.type==="codeBlock"),...W.type==="heading"',
+          'children:toolkitWriterWordHeadingRuns(W,Q(W.content??[],W.type==="codeBlock"),writerTocTargets),...W.type==="heading"')
+    toc_export = bundle.index('case"toc":{if(!W.attrs?.edits?.entries?.length)')
+    following_node = bundle.index('case"pageBreak":return[new Fr', toc_export)
+    bundle = bundle[:toc_export] + 'case"toc":return toolkitWriterWordToc(W.attrs,t.editor,writerTocTargets,Fw(a-l.left-l.right));' + bundle[following_node:]
+
 
     start = bundle.index('function JUe(t,e,n,r){')
     end = bundle.index(',eVe=xr.create({name:"footnote"', start)

@@ -41,17 +41,23 @@ function toolkitRecordedFileLocation(record) {''')
           'function installToolkitHomeExtras(openHome) {\n  toolkitInstallFileTracking();')
     patch('toolkitDownloadsDirectory=t.downloads===true,document.dispatchEvent(new Event("kulinna:downloads"))',
           'toolkitDownloadsDirectory=t.downloads===true,toolkitLinkedNativeSupported=t.linkedFileTracking===true,'
-          'toolkitNativeRecoverySupported=t.linkedFileRecovery===true,toolkitConfigureNativeRecovery(),'
+          'toolkitNativeRecoverySupported=t.linkedFileRecovery===true,toolkitNativeRenameSupported=t.linkedFileRename===true,toolkitConfigureNativeRecovery(),'
           'document.dispatchEvent(new Event("kulinna:downloads"))')
-    patch('  function showMenu(event) {\n', '''  const linkedFileAction = toolkitLinkedFileMenu(record, status);
-  if (linkedFileAction) items.push(linkedFileAction);
+    patch('  function showMenu(event) {\n', '''  let availableRecord = record;
   function showMenu(event) {
 ''')
     patch('items: [{icon: "folder-open", label: "Öffnen", action: () => main.click()}, ...items,',
-          'items: [{icon: "folder-open", label: "Öffnen", action: () => main.click()}, ...items, ...toolkitNativeOriginalActions(record, status),')
-    original_menu = '  if (actions.length) {\n    main.setAttribute("aria-haspopup", "menu");'
-    if original_menu in bundle:
-        patch(original_menu, original_menu.replace('actions.length', 'items.length'))
+          '''items: [{icon: "folder-open", label: "Öffnen", action: () => main.click()}, ...items,
+        ...[toolkitLinkedFileMenu(availableRecord, status)].filter(Boolean),
+        ...toolkitNativeOriginalActions(availableRecord, status),''')
+    patch('  if (items.length) {\n    main.setAttribute("aria-haspopup", "menu");',
+          '  if (items.length || toolkitLinkedFileMenu(record, status) || toolkitNativeOriginalActions(record, status).length) {\n'
+          '    main.setAttribute("aria-haspopup", "menu");')
+    patch('    const filename = !record.dirty ? locationName || recorded : recorded || locationName;\n',
+          '''    availableRecord = {...record, nativeFileId:location.nativeFileId ?? record.nativeFileId,
+      exists:location.exists ?? record.exists};
+    const filename = !record.dirty ? locationName || recorded : recorded || locationName;
+''')
     patch('    const recorded = toolkitRecordedDocumentFilename(record);\n', '''    const originalStatus = main.querySelector(".toolkit-home-file-status");
     if (originalStatus && (location.nativeFileId || record.browserFileHandle) && location.exists === false) {
       originalStatus.textContent = toolkitNativeLocationLabels[location.locationState] ?? "Original nicht erreichbar";

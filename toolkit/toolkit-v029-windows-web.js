@@ -628,6 +628,20 @@ function installToolkitWindowDocuments(apps, goTo, current) {
         Fm(record, apps, goTo);
         if (!record.nativeWindow) toolkitPulseWindow(record.workspace);
       });
+      const forceClose = toolkitForceDocumentItem(record, trigger, apps);
+      if (forceClose) {
+        button.setAttribute("aria-haspopup", "menu");
+        const menu = event => {
+          event.preventDefault();
+          const box = button.getBoundingClientRect();
+          panel.hidePopover();
+          sd({x:event.clientX || box.left, y:event.clientY || box.bottom, anchor:trigger, items:[forceClose]});
+        };
+        button.addEventListener("contextmenu", menu);
+        button.addEventListener("keydown", event => {
+          if (event.key === "ContextMenu" || event.shiftKey && event.key === "F10") menu(event);
+        });
+      }
       row.append(button);
       list.append(row);
     }

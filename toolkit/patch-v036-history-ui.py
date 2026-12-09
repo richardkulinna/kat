@@ -50,7 +50,7 @@ def apply(header, bundle):
     code = (ROOT / 'toolkit-v036-history-ui.js').read_text(encoding='utf-8')
     bundle = replace(bundle, 'function wct({goHome:t,view,restore}){', code + '\nfunction wct({goHome:t,view,restore}){')
     bundle = replace(bundle, r'w.close&&{icon:"x",label:"Schlie\xDFen",action:k}].filter(Boolean).concat(y.length?',
-                     r'w.close&&{icon:"x",label:"Schlie\xDFen",action:k},toolkitDocumentHistoryItem(w.record,m)].filter(Boolean).concat(y.length?')
+                     r'w.close&&{icon:"x",label:"Schlie\xDFen",action:k},toolkitForceDocumentItem(w.record,m,t),toolkitDocumentHistoryItem(w.record,m)].filter(Boolean).concat(y.length?')
     palette = 'f(document.getElementById("toolkit-options"),"einstellungen darstellung bewegung","Toolkit"),'
     bundle = replace(bundle, palette, palette +
                      'toolkitVersionActiveDocument()&&{label:"Versionsverlauf",icon:"history",category:k,terms:"sicherung backup version dokument",run:()=>toolkitOpenDocumentHistory?.(undefined,document.getElementById("toolkit-commands"))},')

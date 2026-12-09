@@ -48,15 +48,11 @@ originalUnchanged:e.state.doc.eq(e.originalText),text:e.state.doc.toString(),sav
         patch(f'function {name}(t){{t.preventDefault(),t.returnValue=""}}',
               f'function {name}(t){{if(toolkitDocumentVersions.hasUnsaved("{workspace}")){{t.preventDefault();t.returnValue=""}}}}')
 
-    close = '''    toolkitClosing.add(key);
-    try {
-      if (action === "save") {
+    close = '''      } else if (action === "save") {
         if (app.saveLocal) await app.saveLocal(record.id);
         else await toolkitSaveClosedDocument({...record, dirty: live.dirty}, app);
       } else if (live.dirty && !empty) {'''
-    patch(close, '''    toolkitClosing.add(key);
-    try {
-      if (action === "save") {
+    patch(close, '''      } else if (action === "save") {
         const saved = await toolkitDocumentVersions.flush(record.workspace, record.id);
         if (!saved) {
           if (app.saveLocal) await app.saveLocal(record.id);

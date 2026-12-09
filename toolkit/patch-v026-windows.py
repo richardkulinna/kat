@@ -46,7 +46,7 @@ SAVE = '''async function ad({workspace,id,title,formats,defaultFormat,mode}) {
       [{name:"title", label:"Dateiname", value:title, required:true, maxLength:180},
        {name:"format", label:"Format", value:format,
         options:Object.entries(formats).map(([key,value])=>({value:key,label:value.label+" (."+key+")"}))},
-       {name:"destination", label:"Speicherort", value:mode === "save-as" && eh ? "file" : "library",
+       {name:"destination", label:"Speicherort", value:mode === "save-as" && eh ? "file" : toolkitPreferredSaveDestination(destinations),
         options:destinations}],
       "Speichern"
     );
@@ -55,6 +55,7 @@ SAVE = '''async function ad({workspace,id,title,formats,defaultFormat,mode}) {
     const blob = await bytes(chosen);
     const saved = await xhe(blob, (inPlace || localInPlace) ? location.filename : P8(choice.title,chosen), choice.destination, fileId);
     if (!saved) return null;
+    if (!inPlace && !localInPlace) toolkitRememberSaveDestination(choice.destination);
     const fileWorkspace = p2(saved.filename) ?? (chosen === format ? workspace : "external");
     const documentFile = id && fileWorkspace === workspace &&
       (chosen === format || formats[chosen].document === true || inPlace || localInPlace || mode === "save-as");

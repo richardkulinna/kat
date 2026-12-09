@@ -71,6 +71,49 @@ try {
     }
     Write-Host 'The native locator follows physical file identity through a rename and selected-folder move. The same-name substitute and out-of-scope moves remain unbound.'
     Write-Host 'Opted-in volume lookup follows the same identity. Handle-bound trash and restore preserve it and refuse name collisions.'
+
+    $files = $assembly.GetType('Kulinna.Toolkit.Host.DocumentFiles', $true)
+    foreach ($name in 'HistoryFile', 'SaveFolderFile') {
+        $field = $files.GetField($name, $flags)
+        $fixtureRegistry = Join-Path $root ($name + '.json')
+        $field.SetValue($null, $fixtureRegistry)
+        if ($field.GetValue($null) -cne $fixtureRegistry) { throw 'Fixture must isolate the real profile registry.' }
+    }
+    $track = $files.GetMethod('TrackExplorerFile', $flags)
+    $resolve = $files.GetMethod('Resolve', $flags)
+    $rename = $files.GetMethod('RenameNative', $flags)
+    $unlink = $files.GetMethod('RemoveNativeLink', $flags)
+    $suggest = $files.GetMethod('SuggestedSaveFolder', $flags)
+    $remember = $files.GetMethod('RememberSaveFolder', $flags)
+    $row = $track.Invoke($null, @($notSelected))
+    if (!$row -or !($row.id)) { throw 'The verified file could not be linked for the rename fixture.' }
+    $id = $row.id
+    $binding = $resolve.Invoke($null, @($id))
+    $occupied = Join-Path $outside 'Occupied.txt'
+    [IO.File]::WriteAllText($occupied, 'Independent file.')
+    foreach ($invalid in 'Occupied.txt', 'Wrong.pdf', '..\Outside.txt') {
+        $rejected = $false
+        try { $null = $rename.Invoke($null, @($binding, $invalid)) }
+        catch [Reflection.TargetInvocationException] { $rejected = $true }
+        if (!$rejected -or $capture.Invoke($notSelected) -ne $identity) { throw 'An unsafe rename changed the original.' }
+    }
+    if ([IO.File]::ReadAllText($occupied) -cne 'Independent file.') { throw 'Native rename overwrote an unrelated file.' }
+    $updated = $rename.Invoke($null, @($binding, 'Neuer Name.txt'))
+    $updatedPath = Join-Path $outside 'Neuer Name.txt'
+    if ($updated.id -ne $id -or $updated.path -cne $updatedPath -or
+        (Test-Path -LiteralPath $notSelected) -or $capture.Invoke($updatedPath) -ne $identity -or
+        $resolve.Invoke($null, @($id)).path -cne $updatedPath) {
+        throw 'Renaming did not preserve the path and original identity in the live registry.'
+    }
+    if ($suggest.Invoke($null, @($original)) -cne $origin) { throw 'An unconfigured save folder did not fall back to the existing document folder.' }
+    $null = $remember.Invoke($null, @($updatedPath))
+    if ($suggest.Invoke($null, @($original)) -cne $outside) { throw 'The last saved directory did not take priority.' }
+    Remove-Item -LiteralPath $updatedPath
+    $removed = $unlink.Invoke($null, @($id))
+    if (!$removed.removed -or (Test-Path -LiteralPath $updatedPath) -or !($resolve.Invoke($null, @($id)).removed)) {
+        throw 'A disconnected registry entry could not be removed.'
+    }
+    Write-Host 'Native rename preserves identity and updates the registered path, rejects path traversal, extension changes and collisions. A missing original can be unlinked; the last save folder takes priority.'
 } finally {
     if (Test-Path -LiteralPath $root) { Remove-Item -LiteralPath $root -Recurse -Force }
 }

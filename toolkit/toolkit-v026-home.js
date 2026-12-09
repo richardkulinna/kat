@@ -629,13 +629,35 @@ async function toolkitArchivedDocumentFile(record) {
   return file;
 }
 
+function toolkitPathControl(path, status) {
+  const control = Po("button", path, "toolkit-home-path");
+  control.type = "button";
+  toolkitSetPath(control, path);
+  control.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(control.textContent);
+      P1("Pfad kopiert.");
+    } catch {
+      status("Der Pfad konnte nicht in die Zwischenablage kopiert werden.");
+    }
+  });
+  return control;
+}
+
+function toolkitSetPath(control, path) {
+  control.textContent = path;
+  control.title = path + " · Zum Kopieren klicken";
+  control.setAttribute("aria-label", "Pfad kopieren · " + path);
+}
+
 function toolkitHomePopulateFile(row, main, record, {archive, actions, status}) {
   row.classList.add("toolkit-home-file-row");
   main.setAttribute("aria-label", "Öffnen · " + toolkitHomeName(record, archive));
   const organiser = archive && record.blob instanceof Blob && typeof toolkitDocumentsExplorer !== "undefined" && toolkitDocumentsExplorer;
   const virtualPath = organiser && organiser.pathName(record.folder);
-  const path = Po("span", virtualPath || (archive ? "Lokale Ablage" : "–"), "toolkit-home-path");
-  if (virtualPath) path.title = virtualPath;
+  const copyable = record.path || virtualPath;
+  let path = copyable ? toolkitPathControl(copyable, status) :
+    Po("span", archive ? "Lokale Ablage" : "–", "toolkit-home-path");
   if (organiser) organiser.makeDraggable(main, record);
   row.append(path);
   const items = actions.map(item => ({
@@ -644,6 +666,10 @@ function toolkitHomePopulateFile(row, main, record, {archive, actions, status}) 
     action: () => item.click(),
   }));
   if (organiser) items.push(...organiser.fileItems(record, main));
+  if (!archive) {
+    const forceClose = toolkitForceDocumentItem(record, main);
+    if (forceClose) items.push(forceClose);
+  }
   function showMenu(event) {
     event.preventDefault();
     const trigger = event.currentTarget instanceof HTMLButtonElement ? event.currentTarget : main;
@@ -677,8 +703,13 @@ function toolkitHomePopulateFile(row, main, record, {archive, actions, status}) 
     if (filename) toolkitUpdateRowFilename(main, filename);
     const fullPath = location.path;
     if (!fullPath) return;
-    if (!virtualPath) path.textContent = fullPath;
-    path.title = virtualPath ? virtualPath + "\n" + fullPath : fullPath;
+    if (path instanceof HTMLButtonElement) toolkitSetPath(path, fullPath);
+    else {
+      const copy = toolkitPathControl(fullPath, status);
+      copy.id = path.id;
+      path.replaceWith(copy);
+      path = copy;
+    }
     const fileId = location.nativeFileId ?? (record.exists ? location.id : null);
     if (!gy() || !fileId || record.exists === false) return;
     if (items.length && !items.some(item => item.label.startsWith("Im Explorer zeigen"))) {

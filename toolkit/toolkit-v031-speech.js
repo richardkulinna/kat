@@ -200,7 +200,7 @@ function installToolkitSpeech() {
     setIcon(pause, "pause", "Wiedergabe pausieren");
     setIcon(stop, "square", "Vorlesen stoppen");
     setStatus(playerStatus, "Vorlesen wird vorbereitet …");
-    const request = {controller: new AbortController(), started: false};
+    const request = {scope:documentScope, controller: new AbortController(), started: false};
     playback = request;
     const {signal} = request.controller;
     const language = voice.value;
@@ -441,6 +441,11 @@ function installToolkitSpeech() {
   window.addEventListener("pagehide", () => {
     stopPlayback();
     stopExport();
+  });
+  document.addEventListener("kulinna:document-force-close", ({detail}) => {
+    const key = detail.workspace + ":" + detail.id;
+    if (playback?.scope.key === key) hidePlayer();
+    if (exportTask?.scope.key === key) stopExport();
   });
   toolkitInstallSpeechContextMenu();
 }

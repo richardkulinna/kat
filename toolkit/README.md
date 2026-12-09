@@ -1,6 +1,13 @@
-# Kulinna Toolkit 0.45.0
+# Kulinna Toolkit 0.46.0
 
 Das Toolkit gibt es als eigenständige HTML-Datei und als Windows-x64-Setup. [Im Browser öffnen](https://tools.kulinna.art/toolkit/studio/) · [Downloads](https://tools.kulinna.art/toolkit/updates/)
+
+## Änderungen in 0.46.0
+
+- Das Plus folgt dem letzten offenen Dokument. In Documents lässt sich der Dateipfad mit einem Klick kopieren. Verwaiste Verknüpfungen haben ein eigenes Kontextmenü zum Löschen des Eintrags.
+- Die Kommentarübersicht durchsucht Kommentartexte und verankerte Stellen. An einem markierten Abschnitt oder einer Kommentarblase lassen sich Kommentare per Rechtsklick löschen und per Rückgängig wiederherstellen.
+- Schieberegler verwenden eine flache, gerundete Schiene mit farbiger Füllung und runder Griffblase. In den Dokumenteinstellungen lassen sich Sicherungsintervall und Aufbewahrung auf die Standardwerte zurücksetzen.
+- In Write sind Inhaltsverzeichnis, Seitenzahlen, Überschriftenabstand, Zitatdarstellung sowie Kopf- und Fußzeilen direkt am Dokument bearbeitbar. Die vom Standard übernommenen Überschriftenabstände lassen sich im einzelnen Dokument übersteuern.
 
 ## Änderungen in 0.45.0
 

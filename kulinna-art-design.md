@@ -11,7 +11,9 @@
 
 ### Dropdowns und ruhige Werkzeugleisten
 
-- Verwende für geöffnete Dropdowns, Kontextmenüs und Auswahllisten eine leicht durchscheinende, weichgezeichnete Oberfläche in den Kulinna-Farben. Schatten, Abstand und Tönung kennzeichnen die Ebene. Standardmenüs kommen ohne sichtbaren Außenrahmen aus.
+- Verwende für Dropdowns, Kontextmenüs und Auswahllisten eine weichgezeichnete Oberfläche in den Kulinna-Farben. Der Hintergrund ist zu 30 Prozent transparent. Text und Symbole behalten ihre Deckkraft. Schatten, Abstand und Tönung kennzeichnen die Ebene.
+- Richte ein Dropdown am Beginn seines Auslösers aus. Gehört der Auslöser zu einer geteilten Schaltfläche, beginnt die Liste an der linken Kante der Hauptaktion. Halte die Liste bei wenig Platz innerhalb des Fensters.
+- Lass Menüs mit einer kleinen Gegenbewegung, einem kurzen Überschwingen und einem Einrasten öffnen. Trefferfläche, Fokus und Auswahl stehen sofort zur Verfügung. Bei reduzierter Bewegung steht das Menü direkt in seiner Zielposition. [Ein Bounce, dann Snap](https://app.notion.com/p/4302804dbc69810cbe13c890bc447e2c)
 - Halte Beschriftungen, Symbole, Auswahl und Tastaturfokus auch vor unruhigen Hintergründen klar erkennbar. Bei reduzierter Transparenz oder fehlender Unterstützung verwende dieselbe Oberfläche deckend. Im hohen Kontrast haben Systemfarben und sichtbare Konturen Vorrang.
 - Gruppiere sekundäre Werkzeuge mit gemeinsamen Kanten und Abständen. Ruhende Werkzeugbuttons können ohne Kasten erscheinen. Zeige Rückmeldung bei Fokus, Auswahl und Zeigerkontakt. Primäre und bestätigungspflichtige Aktionen behalten ein erkennbares Gewicht.
 - Verwende die vorhandenen Tastaturmuster für Menüs und Auswahllisten. Escape schließt das Menü, danach kehrt der Fokus zum Auslöser zurück. Prüfe lange Beschriftungen, Randpositionen und Zoom in beiden Farbschemata.

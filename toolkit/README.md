@@ -1,6 +1,14 @@
-# Kulinna Toolkit 0.46.0
+# Kulinna Toolkit 0.47.0
 
 Das Toolkit gibt es als eigenständige HTML-Datei und als Windows-x64-Setup. [Im Browser öffnen](https://tools.kulinna.art/toolkit/studio/) · [Downloads](https://tools.kulinna.art/toolkit/updates/)
+
+## Änderungen in 0.47.0
+
+- Present erhält beim Auswählen oder Bearbeiten von Text die ursprüngliche Objekt- und Tabellenfläche. Die Hervorhebung liegt über dem Inhalt.
+- In Write zeigen die Absatzformate sich in ihrer eigenen Typografie. Die großen Anführungszeichen in Zitaten verwenden die Textfarbe.
+- Dropdowns nutzen die weichgezeichnete Oberfläche mit 30 Prozent Transparenz und einen kurzen Eintritt mit Gegenbewegung. Bei geteilten Schaltflächen richtet sich der Anfang der Liste an der Hauptaktion aus.
+- In der Tableiste steht der Name ohne Endung. Die Dateiendung bleibt in „Offene Docs“ sichtbar. Die Liste verwendet dieselbe Darstellung für alle Dokumente.
+- Die Kommentarübersicht bietet eine Ansicht für alle Status, merkt sich die Suche pro Dokument und unterstützt Tastatursprünge. „Angezeigte Kommentare kopieren“ übernimmt die aktuelle Auswahl mit Status und Anker als Klartext.
 
 ## Änderungen in 0.46.0
 

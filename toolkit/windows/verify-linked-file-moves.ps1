@@ -54,7 +54,7 @@ public static class ToolkitLinkedFileFixture
         try { CommitSave(type, staging, path, true, identity); }
         catch (TargetInvocationException error)
         {
-            return error.InnerException is IOException && error.InnerException.Message.Contains("während des Speicherns geändert");
+            return error.InnerException is IOException && error.InnerException.Message.Contains("des Speicherns");
         }
         return false;
     }

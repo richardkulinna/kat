@@ -212,6 +212,8 @@ function installToolkitOverviewScenes() {
   let shader;
   let unavailable = false;
   let frame = 0;
+  let wakeup = 0;
+  let idle = 0;
   let lastFrame;
   let elapsed = 0;
   let style;
@@ -220,6 +222,7 @@ function installToolkitOverviewScenes() {
 
   function canAnimate() {
     return scene.isConnected && !document.hidden && !reduced.matches && !forced.matches &&
+      !root.hasAttribute("data-toolkit-booting") &&
       root.dataset.motion !== "reduce" && !unavailable;
   }
 
@@ -234,42 +237,57 @@ function installToolkitOverviewScenes() {
     return transition.from.map((channel, index) => channel + (style.color[index] - channel) * blend);
   }
 
-  function draw(now) {
+  function prepareShader() {
+    idle = 0;
+    if (!canAnimate()) return;
+    try { shader = createToolkitOverviewShader(canvas); } catch { shader = null; }
+    unavailable = !shader;
+    refresh();
+  }
+
+  function draw() {
     frame = 0;
     if (!canAnimate()) return;
     if (!shader) {
-      try { shader = createToolkitOverviewShader(canvas); } catch { shader = null; }
-      if (!shader) {
-        unavailable = true;
-        refresh();
-        return;
-      }
+      // The static background is already visible. Compile the decorative shader
+      // outside the paint that brings up the controls.
+      if (typeof requestIdleCallback === "function") idle = requestIdleCallback(prepareShader, {timeout: 250});
+      else wakeup = setTimeout(() => { wakeup = 0; prepareShader(); }, 0);
+      return;
     }
+    const now = performance.now();
     const interval = lastFrame === undefined ? 0 : now - lastFrame;
-    if (changed || lastFrame === undefined || interval >= 39) {
-      if (changed) {
-        const {clientWidth: width, clientHeight: height} = scene;
-        if (!width || !height) return;
-        shader.configure(width, height, style, root.dataset.theme === "light");
-        changed = false;
-      }
-      elapsed += Math.min(interval, 68) / 1000;
-      lastFrame = now;
-      shader.draw(elapsed, sceneColor());
-      if (scene.dataset.sceneRenderer !== "webgl") scene.dataset.sceneRenderer = "webgl";
+    if (changed) {
+      const {clientWidth: width, clientHeight: height} = scene;
+      if (!width || !height) return;
+      shader.configure(width, height, style, root.dataset.theme === "light");
+      changed = false;
     }
-    frame = requestAnimationFrame(draw);
+    elapsed += Math.min(interval, 68) / 1000;
+    lastFrame = now;
+    shader.draw(elapsed, sceneColor());
+    if (scene.dataset.sceneRenderer !== "webgl") scene.dataset.sceneRenderer = "webgl";
+    // The effect draws at most once per 39 ms. Do not wake on every display
+    // frame just to skip it, especially on high-refresh screens.
+    wakeup = setTimeout(() => {
+      wakeup = 0;
+      if (canAnimate()) frame = requestAnimationFrame(draw);
+    }, Math.max(0, Math.ceil(lastFrame + 39 - performance.now())));
   }
 
   function refresh() {
     changed = true;
+    clearTimeout(wakeup);
+    wakeup = 0;
     if (!canAnimate()) {
       if (frame) cancelAnimationFrame(frame);
+      if (idle) cancelIdleCallback(idle);
       frame = 0;
+      idle = 0;
       lastFrame = undefined;
       transition = null;
       scene.dataset.sceneRenderer = "static";
-    } else if (!frame) frame = requestAnimationFrame(draw);
+    } else if (!frame && !idle) frame = requestAnimationFrame(draw);
   }
 
   function followViewport() {
@@ -325,5 +343,10 @@ function installToolkitOverviewScenes() {
     viewObserver.observe(panel, {attributes: true, attributeFilter: ["hidden"]});
   }
   new MutationObserver(refresh).observe(root, {attributes: true, attributeFilter: ["data-motion", "data-theme"]});
+  new MutationObserver((_records, observer) => {
+    if (root.hasAttribute("data-toolkit-booting")) return;
+    observer.disconnect();
+    refresh();
+  }).observe(root, {attributes: true, attributeFilter: ["data-toolkit-booting"]});
   update();
 }

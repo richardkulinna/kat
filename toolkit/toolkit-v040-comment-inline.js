@@ -422,6 +422,7 @@ function toolkitInstallInlineComments() {
   const cache = new Map(), buttons = new Map(), textCache = new WeakMap(), syncingAnchors = new Set();
   const canHighlight = Boolean(globalThis.CSS?.highlights && typeof Highlight === "function");
   let frame = 0, hideTimer = 0, observerTarget, entries = [], reading, editor, restored = false, pointer;
+  let hoverFrame;
   let previousHighlights = new Set();
 
   function schedule() {
@@ -875,7 +876,11 @@ function toolkitInstallInlineComments() {
   document.addEventListener("pointermove", event => {
     if (event.pointerType === "mouse" && portal.classList.contains("toolkit-comment-touch")) portal.classList.remove("toolkit-comment-touch");
     pointer = {clientX:event.clientX, clientY:event.clientY, target:event.target, pointerType:event.pointerType};
-    showHovered(pointer);
+    if (!entries.length || event.pointerType === "touch" || editor || reading?.pinned || hoverFrame !== undefined) return;
+    hoverFrame = requestAnimationFrame(() => {
+      hoverFrame = undefined;
+      if (pointer) showHovered(pointer);
+    });
   }, {passive:true});
   previews.addEventListener("pointerenter", stopHiding);
   previews.addEventListener("pointerleave", startHide);

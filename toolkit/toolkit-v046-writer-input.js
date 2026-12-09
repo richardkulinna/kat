@@ -1,7 +1,7 @@
 const toolkitWriterPreviewKey = new Nr("toolkit-writer-format-preview");
 const toolkitWriterScrollState = new WeakMap();
 const toolkitCodeScrollState = new WeakMap();
-const toolkitWriterDragExclusions = "a, button, input, textarea, select, [contenteditable=false]:not(.writer-page-spacer), .column-resize-handle";
+const toolkitWriterDragExclusions = "a, button, input, textarea, select, [contenteditable]:not(.writer-document, .writer-page-spacer), .column-resize-handle";
 const toolkitWriterCursorKeys = new Set(["Enter", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown"]);
 const toolkitWriterHeadingNames = /^(?:abstract|aufbau|ausblick|bibliografie|discussion|diskussion|einf(?:ü|ue)hrung|einleitung|ergebnisse|fassung|fazit|grundlagen|hintergrund|inhalt|literatur|methoden|methodik|motivation|quellen|schluss(?:folgerung)?|überblick|zusammenfassung|background|conclusions?|findings|introduction|methodology|methods|overview|references|results|summary)$/iu;
 let toolkitWriterViewport;
@@ -21,7 +21,8 @@ function toolkitWriterRememberViewport(current) {
 }
 
 function toolkitCodeRememberViewport(current) {
-  if (toolkitCodeViewport?.current !== current) toolkitRememberEditorScroll(zn.scrollDOM, current, toolkitCodeScrollState);
+  if (!current || toolkitCodeViewport?.current === current || !zn.dom.getClientRects().length) return;
+  toolkitCodeScrollState.set(current, zn.scrollSnapshot());
 }
 
 function toolkitWriterCancelCaretMove() {
@@ -46,21 +47,16 @@ function toolkitWriterAfterLayout(current) {
 }
 
 function toolkitCodeQueueViewport(current) {
-  const saved = toolkitCodeScrollState.get(current) ?? {left: current.scrollLeft, top: current.scrollTop};
-  const pending = {current, ...saved};
-  toolkitCodeViewport = pending;
+  const snapshot = toolkitCodeScrollState.get(current) ?? Dt.scrollIntoView(0, {y: "start", yMargin: 0, x: "start", xMargin: 0});
+  toolkitCodeViewport = {current, snapshot};
   toolkitCodeRestoreViewport();
 }
 
 function toolkitCodeRestoreViewport() {
   const pending = toolkitCodeViewport;
   if (!pending || nt !== pending.current || !zn.dom.getClientRects().length) return;
-  zn.requestMeasure({key: toolkitCodeScrollState, read: () => pending, write: saved => {
-    if (toolkitCodeViewport !== saved || nt !== saved.current) return;
-    zn.scrollDOM.scrollTo({left: saved.left, top: saved.top, behavior: "instant"});
-    toolkitCodeViewport = undefined;
-    toolkitCodeRememberViewport(saved.current);
-  }});
+  toolkitCodeViewport = undefined;
+  zn.dispatch({effects: pending.snapshot});
 }
 
 function toolkitWriterFollowCaret(current) {
@@ -370,7 +366,6 @@ function installToolkitWriterInput() {
   toolkitInstallWriterFormats();
   fC.addEventListener("scroll", () => { if (!aa.hidden) toolkitWriterRememberViewport(De); }, {passive: true});
   fC.addEventListener("wheel", toolkitWriterCancelCaretMove, {passive: true});
-  zn.scrollDOM.addEventListener("scroll", () => toolkitCodeRememberViewport(nt), {passive: true});
   document.addEventListener("kulinna:workspace-changed", () => {
     toolkitEndWriterDrag();
     toolkitWriterCancelCaretMove();

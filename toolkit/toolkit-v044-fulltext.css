@@ -140,7 +140,7 @@
   font-size: .8rem;
   border-block-end: 1px solid var(--studio-rule);
 }
-#home-workspace .toolkit-fulltext-results section + section { margin-block-start: .55rem; }
+#home-workspace .toolkit-fulltext-results section:not([hidden]) + section:not([hidden]) { margin-block-start: .55rem; }
 #home-workspace .toolkit-fulltext-results .home-document-list { margin: 0; }
 #home-workspace .home-library .toolkit-fulltext-row .toolkit-home-path { align-self: start; }
 #home-workspace .toolkit-fulltext-excerpt {

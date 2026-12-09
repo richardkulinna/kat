@@ -3028,11 +3028,16 @@ function createToolkitInvoiceApp() {
       if (await toolkitInvoiceDigest(issue.pdf) !== issue.digest) throw new Error("Die gespeicherte Originaldatei stimmt nicht mit ihrer Prüfsumme überein.");
       Jf(issue.pdf, "Rechnung-" + issue.number + ".pdf");
     }, "primary"));
+    const paymentActions = Po("div", "", "toolkit-inline-actions invoice-payment-actions");
+    paymentActions.setAttribute("role", "group");
+    paymentActions.setAttribute("aria-label", "Zahlungen");
     const exportStatus = action("Zahlungsstatus (PDF)", () => downloadPaymentStatus(record.id));
     exportStatus.prepend(kv("download"));
-    actions.append(exportStatus);
-    if (!record.supersededBy && !paid(record)) actions.append(action("Berichtigung erstellen", () => create(record)));
-    if (!record.supersededBy && paid(record) < issue.gross) actions.append(action("Zahlung erfassen", () => capturePayment(record)));
+    paymentActions.append(exportStatus);
+    if (!record.supersededBy && !paid(record)) actions.append(iconAction("Berichtigung erstellen", "file-pen-line", () => create(record)));
+    if (!record.supersededBy && paid(record) < issue.gross) {
+      paymentActions.prepend(iconAction("Zahlung erfassen", "wallet", () => capturePayment(record)));
+    }
     const payments = Po("ul", "", "home-document-list");
     const events = paymentEvents(record);
     for (const event of events) {
@@ -3050,10 +3055,41 @@ function createToolkitInvoiceApp() {
       payments.append(row);
     }
     if (!payments.children.length) payments.append(Po("li", "Für diese Rechnung wurden noch keine Zahlungen erfasst.", "home-list-empty"));
-    editor.append(Po("h2", "Rechnung " + issue.number),
-      Po("p", record.form.recipientName + " · " + toolkitFormatDate(issue.date)),
-      Po("p", "Rechnungsbetrag " + toolkitInvoiceMoney(issue.gross) + " · " + statusLabel(record)),
-      actions, Po("h3", "Zahlungsverlauf"), payments);
+    const layout = Po("div", "", "invoice-document-layout invoice-issued-layout");
+    const header = Po("header", "", "invoice-draft-header");
+    const heading = Po("h2", "Rechnung " + issue.number);
+    heading.dataset.toolkitCommentInvoiceIssued = "number";
+    header.append(heading, actions);
+    const sidebar = Po("aside", "", "invoice-document-ingredients");
+    sidebar.setAttribute("aria-label", "Rechnungsangaben und Zahlungen");
+    const metadata = Po("dl", "", "invoice-issued-metadata");
+    for (const [key, label, value] of [["recipient", "Kunde", record.form.recipientName], ["date", "Ausgestellt am", toolkitFormatDate(issue.date)],
+      ["total", "Rechnungsbetrag", toolkitInvoiceMoney(issue.gross)], ["status", "Zahlungsstatus", statusLabel(record)]]) {
+      const field = Po("div");
+      const data = Po("dd", value);
+      data.dataset.toolkitCommentInvoiceIssued = key;
+      field.append(Po("dt", label), data);
+      metadata.append(field);
+    }
+    const history = Po("section", "", "invoice-issued-history");
+    history.append(Po("h3", "Zahlungsverlauf"), paymentActions, payments);
+    sidebar.append(metadata, history);
+    const paper = invoicePaper(() => toolkitPreview({workspace: "pdf", filename: "Rechnung-" + issue.number + ".pdf",
+      title: "Rechnung " + issue.number, blob: issue.pdf}));
+    layout.append(header, paper.pane, sidebar);
+    editor.append(layout);
+    (async () => {
+      try {
+        const original = await originalPdf(issue);
+        if (!paper.pane.isConnected) return;
+        const pages = await renderInvoicePaper(original, () => paper.pane.isConnected);
+        if (!pages.length || !paper.pane.isConnected) return;
+        paper.pages.replaceChildren(...pages);
+        paper.enlarge.disabled = false;
+      } catch (error) {
+        if (paper.pane.isConnected) paper.feedback.textContent = error.message || "Die Rechnungsvorschau konnte nicht geladen werden.";
+      }
+    })();
   }
 
   function draftPreviewInput(form) {
@@ -3061,15 +3097,48 @@ function createToolkitInvoiceApp() {
     return toolkitInvoicePreviewInput(form, {corrects: original?.number, correctsDate: original?.date});
   }
 
-  function draftPreview(entry) {
-    const pane = Po("aside", "", "invoice-live-preview");
+  function invoicePaper(showPreview) {
+    const pane = Po("section", "", "invoice-live-preview");
     pane.setAttribute("aria-labelledby", "invoice-live-preview-title");
     const head = Po("header", "", "invoice-live-preview-head");
-    const heading = Po("h3", "Rechnungsvorschau");
+    const heading = Po("h3", "Vorschau");
     heading.id = "invoice-live-preview-title";
     const pages = Po("div", "", "invoice-live-pages");
+    pages.tabIndex = 0;
+    pages.setAttribute("role", "region");
+    pages.setAttribute("aria-label", "Vorschauseiten");
     const feedback = Po("p", "", "invoice-live-feedback");
     feedback.setAttribute("role", "status");
+    const enlarge = iconAction("", "expand", showPreview);
+    enlarge.setAttribute("aria-label", "PDF-Vorschau vergrößern");
+    enlarge.title = "PDF-Vorschau vergrößern";
+    enlarge.disabled = true;
+    const initialPaper = Po("div", "", "invoice-live-paper");
+    initialPaper.setAttribute("aria-hidden", "true");
+    pages.append(initialPaper);
+    head.append(heading, enlarge);
+    pane.append(head, feedback, pages);
+    return {pane, head, pages, feedback, enlarge, initialPaper};
+  }
+
+  async function renderInvoicePaper(pdf, current) {
+    const reader = new Tc();
+    try {
+      const count = await reader.open(pdf);
+      const pages = [];
+      for (let index = 1; index <= count; index++) {
+        if (!current()) return [];
+        const canvas = await reader.renderRegion(index, {x: 0, y: 0, w: 1, h: 1}, 1000);
+        canvas.className = "invoice-live-paper";
+        canvas.setAttribute("role", "img");
+        canvas.setAttribute("aria-label", "Rechnungsvorschau · Seite " + index + " von " + count);
+        pages.push(canvas);
+      }
+      return pages;
+    } finally { reader.close(); }
+  }
+
+  function draftPreview(entry) {
     let committedPdf;
     let committedMissing = "";
     let prepared;
@@ -3086,20 +3155,13 @@ function createToolkitInvoiceApp() {
       prepared = build;
       return build.work;
     }
-    const enlarge = iconAction("", "expand", () => toolkitPreview({workspace: "pdf", filename: "Rechnungsentwurf.pdf",
-      title: "Rechnungsentwurf", blob: committedPdf, previewNotice: committedMissing}));
-    enlarge.setAttribute("aria-label", "PDF-Vorschau vergrößern");
-    enlarge.title = "PDF-Vorschau vergrößern";
-    enlarge.disabled = true;
-    head.append(heading, enlarge);
-    const initialPaper = Po("div", "", "invoice-live-paper");
-    initialPaper.setAttribute("aria-hidden", "true");
-    pages.append(initialPaper);
-    pane.append(head, feedback, pages);
+    const {pane, head, pages, feedback, enlarge, initialPaper} = invoicePaper(() => toolkitPreview({
+      workspace: "pdf", filename: "Rechnungsentwurf.pdf", title: "Rechnungsentwurf", blob: committedPdf,
+      previewNotice: committedMissing,
+    }));
 
     let timer;
     let revision = 0;
-    let reader;
     let rendering = false;
     async function paint() {
       clearTimeout(timer);
@@ -3112,17 +3174,7 @@ function createToolkitInvoiceApp() {
         const draft = draftPreviewInput(form);
         const {pdf} = await documentPdf(form, draft);
         if (version !== revision || !pane.isConnected) return;
-        reader = new Tc();
-        const count = await reader.open(pdf);
-        const next = [];
-        for (let index = 1; index <= count; index++) {
-          if (version !== revision || !pane.isConnected) return;
-          const canvas = await reader.renderRegion(index, {x: 0, y: 0, w: 1, h: 1}, 1000);
-          canvas.className = "invoice-live-paper";
-          canvas.setAttribute("role", "img");
-          canvas.setAttribute("aria-label", "Rechnungsvorschau · Seite " + index + " von " + count);
-          next.push(canvas);
-        }
+        const next = await renderInvoicePaper(pdf, () => version === revision && pane.isConnected);
         if (version === revision && pane.isConnected && next.length) {
           pages.replaceChildren(...next);
           committedPdf = pdf;
@@ -3138,8 +3190,6 @@ function createToolkitInvoiceApp() {
           feedback.textContent = error.message || "Die Rechnungsvorschau konnte nicht geladen werden.";
         }
       } finally {
-        reader?.close();
-        reader = undefined;
         rendering = false;
         if (version !== revision && pane.isConnected && timer === undefined) timer = setTimeout(paint, 140);
       }
@@ -3157,7 +3207,7 @@ function createToolkitInvoiceApp() {
     });
     document.addEventListener("kulinna:account-change", schedule);
     connection.observe(editor, {childList: true, subtree: true});
-    return {pane, schedule, documentPdf};
+    return {pane, head, schedule, documentPdf};
   }
 
   function openDraftLayout(entry, onCommit, trigger) {
@@ -3516,8 +3566,8 @@ function createToolkitInvoiceApp() {
             return true;
           });
           const placeholder = {
-            company: "Unternehmen auswählen", customer: "Kunde oder Unternehmen auswählen",
-            bank: "Bankverbindung auswählen", project: "Ohne Projekt", template: "Standardlayout",
+            company: "Unternehmen wählen", customer: "Kunde oder Firma",
+            bank: "Bankkonto wählen", project: "Ohne Projekt", template: "Standardlayout",
           }[relation];
           select.replaceChildren(new Option(placeholder, ""));
           let value = linked?.id ?? "";
@@ -3690,22 +3740,31 @@ function createToolkitInvoiceApp() {
     }
 
     const relations = draftRelations();
-    const layout = Po("div", "", "invoice-draft-layout");
+    const layout = Po("div", "", "invoice-document-layout invoice-draft-layout");
     const header = Po("header", "", "invoice-draft-header");
     header.append(Po("h2", form.correctsId ? "Rechnungsberichtigung" : "Rechnungsentwurf"), actions);
-    const body = Po("div", "", "invoice-draft-body");
+    const body = Po("aside", "", "invoice-document-ingredients invoice-draft-body");
+    body.setAttribute("aria-label", "Rechnungsangaben");
+
+    const parties = Po("section", "", "invoice-draft-parties");
+    parties.append(Po("h3", "Stammdaten"), relations.selectors, relations.drawer);
     const lineHead = Po("header", "", "invoice-draft-line-head");
     lineHead.append(Po("h3", "Positionen"), add);
     const lineSection = Po("section", "", "invoice-draft-positions");
-    lineSection.append(lineHead, items, totals, tax, noticeFields);
+    lineSection.append(lineHead, items, totals);
     const delivery = Po("section", "", "invoice-draft-delivery");
     const deliveryTitle = Po("h3", "Leistung und Versand");
     deliveryTitle.id = "invoice-draft-delivery-title";
     delivery.append(deliveryTitle, fields, deliveryFields, deliveryHint);
+    const notices = Po("section", "", "invoice-draft-tax");
+    notices.append(Po("h3", "Steuer und Hinweise"), tax, noticeFields);
+
     const editLayout = iconAction("Layout bearbeiten", "layout-template", () => openDraftLayout(entry, change, editLayout));
-    preview.pane.querySelector(".invoice-live-preview-head")?.append(editLayout);
-    body.append(lineSection, delivery, relations.drawer, choices);
-    layout.append(header, relations.selectors, body, preview.pane);
+    editLayout.setAttribute("aria-label", "Layout bearbeiten");
+    editLayout.title = "Layout bearbeiten";
+    preview.head.insertBefore(editLayout, preview.head.lastChild);
+    body.append(parties, lineSection, delivery, notices, choices);
+    layout.append(header, preview.pane, body);
     editor.append(layout);
     syncNoticeFields();
     renderLines();

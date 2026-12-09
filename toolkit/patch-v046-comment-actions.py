@@ -38,6 +38,8 @@ function toolkitCommentMenuItems(items) {''')
     patch('''    const current = {used: false, presentSelection, review:toolkitCommentReviewContextItem(scope,event.target), item: {label: "Kommentieren", icon: "message-square-plus", action: open}};''',
           '''    const current = {used:false, presentSelection, removals, review:toolkitCommentReviewContextItem(scope,event.target),
       item:selection && {label:"Kommentieren", icon:"message-square-plus", action:open}};''')
+    patch('const presentSelection = selection.nativeSelection ??',
+          'const presentSelection = selection?.nativeSelection ??')
     patch('toolkitSpeechSelection(event.target)?.text || anchor.quote;',
           'toolkitSpeechSelection(event.target)?.text || anchor?.quote;')
     patch('items: [copy, current.item, current.review].filter(Boolean), presentSelection',

@@ -169,6 +169,8 @@
 #home-workspace #toolkit-fulltext mark { background: var(--studio-selected); color: var(--studio-action); font-weight: 650; }
 
 @container (max-width: 35rem) {
+  #home-workspace #toolkit-fulltext .toolkit-fulltext-feedback:has([data-fulltext-stop][hidden]) { min-block-size: 1.35rem; }
+  #home-workspace .toolkit-fulltext-results h3 { padding-block: .28rem; }
   #home-workspace .home-library :is(.toolkit-home-file-row, .toolkit-documents-row-head) {
     --documents-file-type: 3rem;
     --documents-file-status: 5.2rem;

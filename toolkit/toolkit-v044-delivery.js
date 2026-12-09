@@ -157,6 +157,39 @@ function toolkitDeliveryMembers(project) {
   return Array.isArray(project?.deliveryFiles) ? project.deliveryFiles.filter(item => item && typeof item.id === "string") : [];
 }
 
+function toolkitDeliveryChecklist(project, items) {
+  const line = value => String(value ?? "").replace(/\s+/gu, " ").trim();
+  const current = items.filter(item => item.state === "current").length;
+  return [
+    "Abgabe · " + line(project),
+    `${current} von ${items.length} Dateien aktuell.`,
+    "",
+    ...items.map(({title, state, receipt}) => {
+      const last = receipt ? ` (${receipt.format.toUpperCase()}, ${toolkitDeliveryDate.format(receipt.at)})` : "";
+      return `- ${line(title)} — ${toolkitDeliveryStates[state][0]}${last}`;
+    }),
+  ].join("\n");
+}
+
+async function toolkitRevealDeliveryTrash(id) {
+  const tab = document.getElementById("home-tab-trash");
+  tab.click();
+  const search = document.getElementById("home-filter");
+  if (search?.value) {
+    search.value = "";
+    search.dispatchEvent(new Event("input", {bubbles:true}));
+  }
+  await toolkitUpdateTrash();
+  const row = [...document.getElementById("home-trash-list").children].find(item => item.dataset.id === id);
+  if (!row) {
+    tab.focus();
+    vhe("Die Datei ist nicht mehr im Papierkorb.");
+    return;
+  }
+  row.querySelector('[data-trash-action="rotate-ccw"]')?.focus({preventScroll:true});
+  row.scrollIntoView({block:"nearest"});
+}
+
 async function toolkitSaveDeliveryMembers(projectId, members) {
   await toolkitDocumentsMutate((entries, folders) => {
     const project = folders.get(projectId);
@@ -174,8 +207,20 @@ async function toolkitOpenDeliveryStatus(explorer, trigger, openFile, initialPro
   projectLabel.append(Po("span", "Projekt"), projectSelect);
   const feedback = Po("p", "Abgabestatus wird geladen …", "toolkit-delivery-feedback");
   feedback.setAttribute("role", "status");
+  const review = Po("div", "", "toolkit-delivery-review");
+  const filter = Po("select");
+  filter.append(new Option("Alle Dateien", "all"), new Option("Offene Punkte", "open"));
+  const filterLabel = Po("label");
+  filterLabel.append(Po("span", "Status"), filter);
+  const copy = toolkitDocumentsControl("Abgabeliste kopieren", "copy", copyChecklist);
+  review.hidden = copy.disabled = true;
+  review.append(filterLabel, copy);
+  const copied = Po("p", "", "toolkit-delivery-copy-feedback");
+  copied.setAttribute("role", "status");
   const rows = Po("ul", "", "toolkit-delivery-list");
   rows.setAttribute("aria-label", "Für die Abgabe erwartete Dateien");
+  const empty = Po("p", "Keine offenen Punkte.", "toolkit-delivery-feedback");
+  empty.hidden = true;
   const edit = toolkitDocumentsControl("Dateien auswählen", "list-checks", () => beginEdit());
   edit.setAttribute("aria-expanded", "false");
   edit.setAttribute("aria-controls", "toolkit-delivery-selection");
@@ -199,10 +244,12 @@ async function toolkitOpenDeliveryStatus(explorer, trigger, openFile, initialPro
   selectionActions.append(cancel, save);
   treePane.append(profilesLabel, choices, selectionActions);
   controls.append(projectLabel, edit, zip);
-  dialog.append(controls, feedback, rows, treePane);
+  dialog.append(controls, feedback, review, rows, empty, copied, treePane);
   let project = initialProject ?? toolkitDocumentsFolderPath(explorer.folders, explorer.folder).findLast(item => item.project)?.id;
   let folders = new Map(), files = new Map(), nativeIds = new Map(), trash = new Map(), savedProfiles = new Map();
-  let activeChecks, pending, editSelection, editing = false, busy = false;
+  let activeChecks, pending, editSelection, editChoices, editing = false, busy = false;
+  let deliveryRows = [];
+  let copiedText;
   const controller = new AbortController();
   const {signal} = controller;
   dialog.addEventListener("close", () => {
@@ -222,13 +269,54 @@ async function toolkitOpenDeliveryStatus(explorer, trigger, openFile, initialPro
     node.replaceChildren(kv(icon), document.createTextNode(label));
   }
 
+  function applyFilter() {
+    const onlyOpen = filter.value === "open";
+    for (const {row, state} of deliveryRows) {
+      row.hidden = onlyOpen && state === "current";
+      if (row.hidden && row.contains(document.activeElement)) filter.focus();
+    }
+    empty.hidden = editing || !onlyOpen || !deliveryRows.length || deliveryRows.some(item => !item.row.hidden);
+  }
+  filter.onchange = applyFilter;
+
+  function clearCopy() {
+    copied.textContent = "";
+    copiedText?.remove();
+    copiedText = undefined;
+  }
+
+  async function copyChecklist() {
+    clearCopy();
+    const sourceProject = project;
+    const text = toolkitDeliveryChecklist(folders.get(project)?.name, deliveryRows);
+    try {
+      await navigator.clipboard.writeText(text);
+      if (dialog.open && !editing && project === sourceProject) copied.textContent = "Abgabeliste kopiert.";
+    } catch {
+      if (!dialog.open || editing || project !== sourceProject) return;
+      copiedText = Po("textarea");
+      copiedText.className = "toolkit-delivery-copy-text";
+      copiedText.readOnly = true;
+      copiedText.setAttribute("aria-label", "Abgabeliste zum Kopieren");
+      copiedText.value = text;
+      copied.after(copiedText);
+      copiedText.focus();
+      copiedText.select();
+      copied.textContent = "Der Text ist ausgewählt. Kopiere ihn in die Zwischenablage.";
+    }
+  }
+
   function beginEdit() {
     if (!project || editing) return;
     editing = true;
     activeChecks?.abort();
+    selectionActions.querySelector("output")?.remove();
     editSelection = new Map(members().map(item => [item.id, item]));
+    editChoices = new Map([...files.values()].filter(inProject).map(record => [record.id, toolkitDeliveryMember(record)]));
+    for (const [id, item] of editSelection) if (!editChoices.has(id)) editChoices.set(id, item);
     edit.setAttribute("aria-expanded", "true");
-    controls.hidden = rows.hidden = feedback.hidden = true;
+    controls.hidden = rows.hidden = feedback.hidden = review.hidden = empty.hidden = true;
+    clearCopy();
     treePane.hidden = false;
     drawChoices();
     (profilesLabel.hidden ? choices.querySelector("input") ?? cancel : profiles).focus();
@@ -237,6 +325,7 @@ async function toolkitOpenDeliveryStatus(explorer, trigger, openFile, initialPro
   function endEdit() {
     editing = false;
     editSelection = undefined;
+    editChoices = undefined;
     edit.setAttribute("aria-expanded", "false");
     controls.hidden = rows.hidden = feedback.hidden = false;
     treePane.hidden = true;
@@ -245,14 +334,10 @@ async function toolkitOpenDeliveryStatus(explorer, trigger, openFile, initialPro
   }
 
   function drawChoices() {
-    const selected = profiles.value;
     profiles.replaceChildren(new Option("Zusammenstellung wählen", ""), ...[...savedProfiles.values()]
       .sort((left, right) => toolkitDocumentsCollator.compare(left.name, right.name)).map(item => new Option(item.name, item.id)));
-    profiles.value = selected;
     profilesLabel.hidden = !savedProfiles.size;
-    const available = new Map([...files.values()].filter(inProject).map(record => [record.id, toolkitDeliveryMember(record)]));
-    for (const [id, item] of editSelection) if (!available.has(id)) available.set(id, item);
-    choices.replaceChildren(Po("legend", "Für die Abgabe erwartete Dateien"), ...[...available.values()]
+    choices.replaceChildren(Po("legend", "Für die Abgabe erwartete Dateien"), ...[...editChoices.values()]
       .sort((left, right) => toolkitDocumentsCollator.compare(left.title ?? "", right.title ?? "")).map(item => {
         const label = Po("label");
         const checkbox = Po("input");
@@ -263,12 +348,12 @@ async function toolkitOpenDeliveryStatus(explorer, trigger, openFile, initialPro
           else editSelection.delete(item.id);
         };
         const record = resolved(item);
-        const deleted = trash.get(item.id);
-        const suffix = record ? "" : trash.has(item.id) ? " · im Papierkorb" : " · Datei fehlt";
+        const deleted = trash.get(item.id)?.record;
+        const suffix = record ? "" : deleted ? " · im Papierkorb" : " · Datei fehlt";
         label.append(checkbox, Po("span", (record || deleted ? toolkitHomeName(record ?? deleted, true) : item.title || "Unbenannt") + suffix));
         return label;
       }));
-    if (!available.size) choices.append(Po("p", "In diesem Projekt liegen noch keine Dateien."));
+    if (!editChoices.size) choices.append(Po("p", "In diesem Projekt liegen noch keine Dateien."));
   }
 
   profiles.onchange = () => {
@@ -277,7 +362,10 @@ async function toolkitOpenDeliveryStatus(explorer, trigger, openFile, initialPro
     for (const item of profile.files) {
       if (!item || typeof item.id !== "string") continue;
       const record = files.get(item.id);
-      editSelection.set(item.id, record ? toolkitDeliveryMember(record) : {id: item.id, title: item.name || "Datei aus ZIP-Zusammenstellung"});
+      const candidate = record ? toolkitDeliveryMember(record)
+        : editChoices.get(item.id) ?? {id: item.id, title: item.name || "Datei aus ZIP-Zusammenstellung"};
+      editChoices.set(item.id, candidate);
+      editSelection.set(item.id, candidate);
     }
     profiles.value = "";
     drawChoices();
@@ -303,21 +391,22 @@ async function toolkitOpenDeliveryStatus(explorer, trigger, openFile, initialPro
     const checks = activeChecks.signal;
     const expected = members();
     const liveDocs = new Map(sp(Ls).map(record => [record.workspace + ":" + record.id, record]));
-    const work = [];
     edit.hidden = !project;
+    review.hidden = !expected.length;
+    copy.disabled = true;
     zip.hidden = !project;
     zip.disabled = !expected.some(resolved);
     zip.querySelector(".toolkit-documents-control-label").textContent = expected.every(resolved)
       ? "ZIP vorbereiten" : "Verfügbare Dateien als ZIP";
     feedback.textContent = !project ? "Lege im Explorer ein Projekt an."
-      : !expected.length ? "Wähle die Dateien aus, die zu dieser Abgabe gehören." : "";
-    rows.replaceChildren(...expected.map(item => {
+      : !expected.length ? "Wähle die Dateien aus, die zu dieser Abgabe gehören." : "Abgabestatus wird geprüft …";
+    const work = expected.map(item => {
       const record = resolved(item);
       const deleted = trash.get(item.id);
       const row = Po("li", "", "toolkit-delivery-row");
       row.dataset.deliveryId = item.id;
       const identity = Po("div", "", "toolkit-delivery-identity");
-      const title = record || deleted ? toolkitHomeName(record ?? deleted, true) : item.title || "Unbenannt";
+      const title = record || deleted ? toolkitHomeName(record ?? deleted.record, true) : item.title || "Unbenannt";
       if (record) {
         const open = toolkitDocumentsControl(title, "file-text", async () => {
           dialog.close("selected");
@@ -325,38 +414,45 @@ async function toolkitOpenDeliveryStatus(explorer, trigger, openFile, initialPro
         });
         open.dataset.deliveryFocus = "open:" + item.id;
         identity.append(open);
-      } else identity.append(Po("strong", title));
+      } else {
+        identity.append(Po("strong", title));
+        if (deleted) {
+          identity.append(Po("small", "Wiederherstellbar bis " + IG.format(deleted.deletedAt + toolkitTrashLifetime),
+            "toolkit-delivery-last"));
+        }
+      }
       const status = Po("span", "Wird geprüft …", "toolkit-delivery-state");
       const last = Po("small", "", "toolkit-delivery-last");
       row.append(identity, status, last);
-      if (!record) {
-        setStatus(status, deleted ? "trash" : "missing");
-        if (trash.has(item.id)) {
-          const reveal = toolkitDocumentsControl("Papierkorb öffnen", "trash-2", () => {
-            dialog.close("selected");
-            document.getElementById("home-tab-trash").click();
-          }, true);
-          reveal.dataset.deliveryFocus = "trash:" + item.id;
-          row.append(reveal);
-        }
+      const state = record ? null : deleted ? "trash" : "missing";
+      if (state) setStatus(status, state);
+      if (state === "trash") {
+        const reveal = toolkitDocumentsControl("Im Papierkorb anzeigen · " + title, "trash-2", () => {
+          dialog.close("selected");
+          toolkitRevealDeliveryTrash(item.id).catch(error => vhe(error.message));
+        }, true);
+        reveal.dataset.deliveryFocus = "trash:" + item.id;
+        row.append(reveal);
       }
-      work.push({record:record ?? deleted ?? item, missing:!record, row, status, last, key:item.id});
-      return row;
-    }));
+      return {record:record ?? deleted?.record ?? item, state, row, status, last, key:item.id, title, receipt:null};
+    });
+    deliveryRows = work;
+    rows.replaceChildren(...work.map(item => item.row));
+    applyFilter();
     let remaining = 0, current = 0;
     async function inspect() {
       while (remaining < work.length && !checks.aborted) {
-        const {record, missing, row, status, last, key} = work[remaining++];
+        const item = work[remaining++];
+        const {record, row, status, last, key} = item;
         const live = liveDocs.get(record.workspace + ":" + record.documentId);
         try {
           const receipt = await toolkitDeliveryLast(record);
-          if (!missing) {
-            const state = await toolkitDeliveryCompare(record, live, receipt, checks);
-            if (checks.aborted) return;
-            setStatus(status, state);
-            if (state === "current") current++;
-          }
+          const state = item.state ?? await toolkitDeliveryCompare(record, live, receipt, checks);
           if (checks.aborted) return;
+          item.state = state;
+          item.receipt = receipt;
+          setStatus(status, state);
+          if (state === "current") current++;
           if (!receipt) continue;
           last.textContent = `${receipt.format.toUpperCase()} · ${toolkitDeliveryDate.format(receipt.at)}`;
           last.title = receipt.filename;
@@ -366,11 +462,19 @@ async function toolkitOpenDeliveryStatus(explorer, trigger, openFile, initialPro
             reveal.dataset.deliveryFocus = "export:" + key;
             row.append(reveal);
           }
-        } catch { if (!checks.aborted && !missing) setStatus(status, "unknown"); }
+        } catch {
+          if (!checks.aborted && !item.state) {
+            item.state = "unknown";
+            setStatus(status, item.state);
+          }
+        }
       }
     }
     if (expected.length) void Promise.all(Array.from({length: Math.min(4, work.length)}, inspect)).then(() => {
-      if (!checks.aborted) feedback.textContent = `${current} von ${expected.length} Dateien aktuell.`;
+      if (checks.aborted) return;
+      feedback.textContent = `${current} von ${expected.length} Dateien aktuell.`;
+      applyFilter();
+      copy.disabled = false;
     });
   }
 
@@ -385,10 +489,15 @@ async function toolkitOpenDeliveryStatus(explorer, trigger, openFile, initialPro
       const records = toolkitHomeArchiveRecords(entries, Ls);
       files = new Map(records.map(record => [record.id, record]));
       nativeIds = new Map(records.filter(record => record.nativeFileId).map(record => [record.nativeFileId, record]));
-      trash = new Map(deleted.filter(item => item.record?.id).map(item => [item.record.id, item.record]));
+      const now = Date.now();
+      trash = new Map(deleted.filter(item => item.record?.id && item.deletedAt + toolkitTrashLifetime > now)
+        .map(item => [item.record.id, item]));
       savedProfiles = new Map(saved.filter(item => item?.id && Array.isArray(item.files)).map(item => [item.id, item]));
       const projects = toolkitDocumentsFolderOrder(folders).map(item => item.folder).filter(folder => folder.project);
-      if (!projects.some(folder => folder.id === project)) project = projects[0]?.id;
+      if (!projects.some(folder => folder.id === project)) {
+        project = projects[0]?.id;
+        clearCopy();
+      }
       projectSelect.replaceChildren(...projects.map(folder => new Option(folder.name, folder.id)));
       projectSelect.value = project ?? "";
       projectLabel.hidden = !projects.length;
@@ -399,7 +508,7 @@ async function toolkitOpenDeliveryStatus(explorer, trigger, openFile, initialPro
     } catch (error) { if (!signal.aborted) feedback.textContent = error.message; }
   }
 
-  projectSelect.onchange = () => { project = projectSelect.value; drawRows(); };
+  projectSelect.onchange = () => { project = projectSelect.value; clearCopy(); drawRows(); };
   function schedule() {
     clearTimeout(pending);
     pending = setTimeout(refresh, 220);

@@ -8,6 +8,7 @@
 #home-workspace #home-delivery-status { display: inline-flex; align-items: center; gap: .35rem; }
 #home-workspace #home-delivery-status svg { inline-size: 1rem; block-size: 1rem; flex: none; }
 .toolkit-delivery-controls,
+.toolkit-delivery-review,
 .toolkit-delivery-selection > .toolkit-inline-actions {
   display: flex;
   flex-wrap: wrap;
@@ -19,9 +20,14 @@
 .toolkit-delivery-dialog button:not(.toolkit-icon-only) { display: inline-flex; align-items: center; gap: .4rem; }
 .toolkit-delivery-dialog button:not(.toolkit-icon-only) > svg { inline-size: 1rem; block-size: 1rem; flex: none; }
 .toolkit-delivery-controls label,
+.toolkit-delivery-review label,
 .toolkit-delivery-selection > label { display: grid; gap: .25rem; }
 .toolkit-delivery-controls select { inline-size: 100%; }
 .toolkit-delivery-feedback { margin: .55rem 0 0; color: var(--studio-muted); }
+.toolkit-delivery-review { justify-content: space-between; margin-block: .55rem .35rem; }
+.toolkit-delivery-copy-feedback { margin: .5rem 0 0; color: var(--studio-muted); }
+.toolkit-delivery-copy-feedback:empty { margin: 0; }
+.toolkit-delivery-copy-text { display: block; inline-size: 100%; min-block-size: 7rem; }
 .toolkit-delivery-list { margin: 0; padding: 0; list-style: none; }
 .toolkit-delivery-row {
   display: grid;
@@ -32,6 +38,7 @@
   border-block-start: 1px solid var(--studio-rule);
 }
 .toolkit-delivery-identity { min-inline-size: 0; overflow-wrap: anywhere; }
+.toolkit-delivery-identity > small { display: block; }
 .toolkit-delivery-identity > button { inline-size: 100%; justify-content: flex-start; text-align: start; }
 .toolkit-delivery-identity .toolkit-documents-control-label { white-space: normal; overflow-wrap: anywhere; }
 .toolkit-delivery-state { display: inline-flex; align-items: center; gap: .35rem; font-size: .85rem; }

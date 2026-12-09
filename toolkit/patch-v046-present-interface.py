@@ -17,6 +17,19 @@ def apply(header, bundle):
     end = bundle.index("no();var S3=", start)
     sorter = (ROOT / "toolkit-v046-slide-sorter.js").read_text(encoding="utf-8")
     bundle = bundle[:start] + sorter + "\n" + bundle[end:]
+    menu_anchor = (ROOT / "toolkit-v047-menu-anchor.js").read_text(encoding="utf-8")
+    bundle = change(bundle, 'function XCt(t,e){', menu_anchor + '\nfunction XCt(t,e){')
+    bundle = change(bundle, '"content"}function i(){let o=Object.entries($oe)',
+                    '"content"}function i(event){let o=Object.entries($oe)')
+    bundle = change(bundle, 'n.showModal(),o.find(a=>a.autofocus)?.focus()',
+                    'n.showModal(),toolkitPositionLinkedMenu(n,event.currentTarget),o.find(a=>a.autofocus)?.focus({preventScroll:true})')
+    bundle = change(bundle, 'if((spelling?.host??document.body).append(o),n&&!t&&!e){let h=n.getBoundingClientRect();t=h.left,e=h.bottom+3}',
+                    '''(spelling?.host??document.body).append(o);
+    const buttonAnchor = toolkitLinkedMenuAnchor(n);
+    if (n && ((!t && !e) || buttonAnchor !== n)) {
+      const bounds = buttonAnchor.getBoundingClientRect();
+      t = bounds.left; e = bounds.bottom + 3;
+    }''')
     styles = (ROOT / "toolkit-v046-present-interface.css").read_text(encoding="utf-8")
     header = change(header, "</head>", "<style>\n" + styles + "</style>\n</head>")
     header = change(header, 'Folien <span id="slides-nav-count"></span></h2>', '''<span>Folien</span> <span id="slides-nav-count"></span>
@@ -40,7 +53,7 @@ t("slides-open-sorter",()=>je("slides-sorter").click());for''')
     bundle = change(bundle, 'Math.min(rect.right - width, widthAvailable - width - padding)',
                     'Math.min(rect.left, widthAvailable - width - padding)')
     bundle = change(bundle, 'let{left:T,top:M,bottom:P}=e.getBoundingClientRect(),I=document.documentElement.clientWidth,B=document.documentElement.clientHeight,z=8,N=7,H=Math.max(z,Math.min(T,I-i.offsetWidth-z)),L=P+N+i.offsetHeight<=B-z?P+N:Math.max(z,Math.min(M-N-i.offsetHeight,B-z-i.offsetHeight));i.style.left=H+"px",i.style.top=L+"px"', '''
-const {left, top, bottom} = toolkitInterfaceRect(e);
+const {left, top, bottom} = toolkitInterfaceRect(toolkitLinkedMenuAnchor(e));
 const scale = toolkitInterfaceScale();
 const width = innerWidth / scale;
 const height = innerHeight / scale;

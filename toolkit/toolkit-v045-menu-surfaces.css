@@ -5,7 +5,6 @@
 }
 :root[data-theme="dark"] {
   --toolkit-menu-shadow: 0 4px 12px #080a0f4d, 0 16px 40px #080a0f66;
-  --toolkit-menu-glass: color-mix(in srgb, var(--toolkit-menu-surface) 94%, transparent);
 }
 
 /* Paint the existing menu surfaces without replacing their focus and dismissal behavior. */
@@ -80,7 +79,7 @@
 @media (forced-colors: active) {
   :root[data-theme] body :is(.toolkit-context-menu, .workspace-menu, .studio-popover,
     .present-ribbon-popup, .home-create-grid, .toolkit-comment-color-menu, [role="menu"],
-    [role="listbox"]:not(select), [popover]) {
+    [role="listbox"]:not(select), [popover]:not(#toolkit-spelling-layer)) {
     background: Canvas;
     color: CanvasText;
     border: 1px solid CanvasText;

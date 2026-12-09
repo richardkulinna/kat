@@ -2,9 +2,9 @@
 #home-workspace .home-library {
   container-type: inline-size;
   --documents-file-icon: 1.5rem;
-  --documents-file-type: 5.2rem;
+  --documents-file-type: 3.65rem;
   --documents-file-status: 6rem;
-  --documents-file-path: clamp(7rem, 24%, 17rem);
+  --documents-file-path: clamp(8rem, 30%, 21rem);
   --documents-file-action: var(--toolkit-control-size);
   --documents-file-gap: .55rem;
 }
@@ -78,6 +78,19 @@
   text-align: left;
   box-sizing: border-box;
   padding-inline: 0;
+}
+#home-workspace .home-library .toolkit-home-file-row button.toolkit-home-path {
+  appearance: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  min-inline-size: 0;
+  min-block-size: var(--toolkit-control-size);
+}
+#home-workspace .home-library .toolkit-home-file-row button.toolkit-home-path:is(:hover, :focus-visible) {
+  color: var(--studio-action);
+  text-decoration: underline;
 }
 #home-workspace .home-library .toolkit-home-file-row .toolkit-documents-file-menu { grid-column: 3; grid-row: 1; }
 #home-workspace .home-library .toolkit-home-file-row .toolkit-file-app-icon { justify-self: center; }
@@ -157,7 +170,7 @@
 
 @container (max-width: 35rem) {
   #home-workspace .home-library :is(.toolkit-home-file-row, .toolkit-documents-row-head) {
-    --documents-file-type: 3.6rem;
+    --documents-file-type: 3rem;
     --documents-file-status: 5.2rem;
     --documents-file-gap: .32rem;
     grid-template-columns: minmax(0, 1fr) var(--documents-file-action);

@@ -15,6 +15,14 @@ def replace(source, old, new):
 def apply(header, bundle):
     edit_tab = '<section id="toolkit-pref-panel-edit" role="tabpanel" aria-labelledby="toolkit-pref-tab-edit" hidden>'
     header = replace(header, edit_tab, edit_tab + '''
+      <fieldset id="toolkit-typing-settings">
+        <legend>Automatische Texteingabe</legend>
+        <label><input type="checkbox" class="toolkit-setting-switch" role="switch" data-toolkit-typing-setting="capitalize">
+          Satzanfänge großschreiben</label>
+        <label><input type="checkbox" class="toolkit-setting-switch" role="switch" data-toolkit-typing-setting="arrows" checked>
+          Zeichenfolgen durch Pfeile ersetzen</label>
+        <p class="toolkit-text-pair-settings-hint">Gilt beim Tippen in allen Apps. Programmcode, LaTeX-Quelltext und Tabellenformeln bleiben unverändert.</p>
+      </fieldset>
       <fieldset id="toolkit-text-pairs-settings">
         <legend>Automatische Zeichenpaare</legend>
         <label for="toolkit-text-pair-settings-scope">Geltungsbereich</label>
@@ -36,6 +44,7 @@ def apply(header, bundle):
     bundle = replace(bundle, '''jf.closeBrackets ? [toolkitCodeAutoClosers, toolkitCodeAutoPairInput,
       Vf.high(a2.of([{key: 'Backspace', run: toolkitCodeDeleteAutoPair}]))] : [],''',
                      '''toolkitCodeAutoClosers, toolkitCodeAutoPairInput,
+    toolkitCodeTypingFeedback,
     Vf.high(a2.of([{key: 'Backspace', run: toolkitCodeDeleteAutoPair}])),''')
     bundle = replace(bundle, "        ['closeBrackets', 'Klammern automatisch schließen'],\n", '')
     bundle = replace(bundle, 'function hot(){return[_it.configure',

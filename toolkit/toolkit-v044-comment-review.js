@@ -282,9 +282,13 @@ function toolkitInstallCommentReview() {
   }
   const status = Po("p", "", "toolkit-comment-review-status");
   status.setAttribute("role", "status");
+  const search = Po("input", "", "toolkit-comment-review-search");
+  search.type = "search";
+  search.placeholder = "Kommentare durchsuchen";
+  search.setAttribute("aria-label", "Kommentare und verankerte Stellen durchsuchen");
   const list = Po("ul", "", "toolkit-comment-review-list");
   list.setAttribute("aria-label", "Kommentare");
-  dialog.append(heading,filters,status,list);
+  dialog.append(heading,filters,search,status,list);
   document.body.append(dialog);
 
   let session;
@@ -292,12 +296,20 @@ function toolkitInstallCommentReview() {
   let records = [];
   let switching;
   let filter = "open";
+  const recentFilters = new Map();
+  const normalized = value => String(value ?? "").toLocaleLowerCase("de").normalize("NFC");
 
   function render() {
     const completed = records.filter(record => record.resolved === true).length;
     labels.get("open").textContent = "Offen " + (records.length - completed);
     labels.get("resolved").textContent = "Erledigt " + completed;
-    const visible = records.filter(record => (record.resolved === true) === (filter === "resolved"));
+    const terms = normalized(search.value).trim().split(/\s+/u).filter(Boolean);
+    const visible = records.filter(record => {
+      if ((record.resolved === true) !== (filter === "resolved")) return false;
+      if (!terms.length) return true;
+      const contents = normalized([record.text, record.anchor.label, record.anchor.quote].filter(Boolean).join(" "));
+      return terms.every(term => contents.includes(term));
+    });
     const focused = document.activeElement?.closest?.("[data-comment-review-id]");
     const index = focused ? [...list.children].indexOf(focused) : -1;
     const mode = focused && document.activeElement.classList.contains("toolkit-comment-status-action") ? "status" : "jump";
@@ -350,7 +362,8 @@ function toolkitInstallCommentReview() {
       item.append(jump,state);
       return item;
     }));
-    if (!visible.length) list.append(Po("li", filter === "open" ? "Keine offenen Kommentare." : "Keine erledigten Kommentare.", "toolkit-comment-review-empty"));
+    if (!visible.length) list.append(Po("li", terms.length ? "Keine passenden Kommentare in dieser Ansicht." :
+      filter === "open" ? "Keine offenen Kommentare." : "Keine erledigten Kommentare.", "toolkit-comment-review-empty"));
     if (index >= 0 && dialog.open) {
       const same = [...list.children].find(item => item.dataset.commentReviewId === focused.dataset.commentReviewId);
       const next = same ?? list.children[Math.min(index, visible.length - 1)];
@@ -375,9 +388,13 @@ function toolkitInstallCommentReview() {
   filters.addEventListener("change", event => {
     if (!session || !inputs.has(event.target.value)) return;
     filter = event.target.value;
+    recentFilters.delete(session.scope.key);
+    recentFilters.set(session.scope.key, filter);
+    if (recentFilters.size > 40) recentFilters.delete(recentFilters.keys().next().value);
     status.textContent = "";
     render();
   });
+  search.addEventListener("input", () => { if (session) render(); });
   document.addEventListener("kulinna:comments", event => {
     if (dialog.open && event.detail === session?.scope.key) void load();
   });
@@ -392,15 +409,16 @@ function toolkitInstallCommentReview() {
   toolkitCommentReviewOpen = (scope, trigger) => {
     if (!scope || !toolkitCommentReviewCurrent(scope) || document.querySelector("dialog:modal")) return false;
     session = {scope,trigger};
-    filter = "open";
-    inputs.get("open").checked = true;
+    filter = recentFilters.get(scope.key) ?? "open";
+    inputs.get(filter).checked = true;
+    search.value = "";
     records = [];
     subtitle.textContent = scope.title;
     status.textContent = "Kommentare werden geladen …";
     dialog.returnValue = "";
     list.replaceChildren();
     dialog.showModal();
-    inputs.get("open").focus({preventScroll:true});
+    inputs.get(filter).focus({preventScroll:true});
     void load().finally(() => {
       if (status.textContent === "Kommentare werden geladen …") status.textContent = "";
     });

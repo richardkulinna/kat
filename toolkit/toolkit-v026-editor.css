@@ -138,6 +138,7 @@
 
 :root[data-theme] body {
   --toolkit-selection-accent: var(--workspace-ink, #fb0c7f);
+  --toolkit-selection-overlay: color-mix(in srgb, var(--toolkit-selection-accent) 25%, transparent);
   --toolkit-editor-scroll: color-mix(in srgb, var(--toolkit-selection-accent) 72%, var(--studio-ink));
 }
 :root[data-theme] body :is(#writer-workspace, #slides-workspace, #data-workspace, #design-workspace, #motion-workspace, #pdf-workspace, #text-workspace, #references-workspace, #invoice-workspace),
@@ -145,16 +146,37 @@
   scrollbar-color: var(--toolkit-editor-scroll) transparent;
 }
 ::selection {
-  background-color: var(--toolkit-selection-background, color-mix(in srgb, var(--toolkit-selection-accent) 33%, transparent));
-  color: var(--toolkit-selection-ink, currentColor);
+  background-color: var(--toolkit-selection-overlay);
+  color: color-mix(in srgb, currentColor 75%, var(--toolkit-selection-accent) 25%);
 }
 :root[data-theme] #editor :is(.cm-selectionLayer .cm-selectionBackground, .cm-editor.cm-focused .cm-selectionBackground) {
-  background: var(--toolkit-selection-background, color-mix(in srgb, var(--toolkit-selection-accent) 54%, transparent));
+  background: var(--toolkit-selection-overlay);
 }
-/* CodeMirror paints selection behind the text layer, including the active line. */
+:root[data-theme] #editor .cm-selectionLayer { z-index: 1 !important; }
+#editor .cm-content::selection,
+#editor .cm-content *::selection { background: transparent; color: currentColor; }
+
+:root[data-theme] .writer-document .selectedCell::after { background: var(--toolkit-selection-overlay); z-index: 1; }
+:root[data-theme] .writer-image-object.ProseMirror-selectednode { position: relative; }
+:is(.writer-image-object.ProseMirror-selectednode, .slide-object[data-type="image"].selected,
+  .pdf-mark[data-kind="image"][aria-pressed="true"])::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  background: var(--toolkit-selection-overlay);
+  pointer-events: none;
+}
+:root[data-theme] .design-selection { fill: var(--toolkit-selection-overlay); stroke: var(--toolkit-selection-accent); }
+
 :root[data-theme] #editor .cm-line.cm-activeLine {
   background: color-mix(in srgb, var(--studio-ink) 8%, transparent);
 }
 @media (forced-colors: active) {
   ::selection { background-color: Highlight; color: HighlightText; }
+  :root[data-theme] #editor .cm-selectionLayer { z-index: initial !important; }
+  :root[data-theme] #editor :is(.cm-selectionLayer .cm-selectionBackground, .cm-editor.cm-focused .cm-selectionBackground) {
+    background: Highlight;
+  }
 }

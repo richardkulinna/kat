@@ -253,9 +253,9 @@ function toolkitInstallFullText({apps, catalog, openArchive, go}) {
     const type = Po("span", extension || "–", "toolkit-file-extension");
     type.title = extension;
     const state = Po("span", entry.archived ? "Lokal" : "Geöffnet", "toolkit-home-file-status");
-    const path = entry.path || entry.record.path || (entry.archived ? "Lokale Ablage" : "–");
-    const pathLabel = Po("span", path, "toolkit-home-path");
-    pathLabel.title = path;
+    const path = entry.path || entry.record.path;
+    const pathLabel = path ? toolkitPathControl(path, message => { status.textContent = message; }) :
+      Po("span", entry.archived ? "Lokale Ablage" : "–", "toolkit-home-path");
     const location = toolkitSearchLocationLabel(match?.section.location);
     button.setAttribute("aria-label", [entry.filename, entry.label, state.textContent, location].filter(Boolean).join(" · "));
     button.append(icon, title, type, state);
@@ -268,6 +268,20 @@ function toolkitInstallFullText({apps, catalog, openArchive, go}) {
       button.append(excerpt);
     }
     button.onclick = () => activate(entry, match);
+    const forceClose = !entry.archived && toolkitForceDocumentItem(entry.record, button, apps);
+    if (forceClose) {
+      const menu = event => {
+        event.preventDefault();
+        const bounds = button.getBoundingClientRect();
+        sd({x:event.clientX || bounds.left, y:event.clientY || bounds.bottom, anchor:button,
+          items:[{icon:"folder-open", label:"Öffnen", action:button.onclick}, forceClose]});
+      };
+      button.setAttribute("aria-haspopup", "menu");
+      item.addEventListener("contextmenu", menu);
+      button.addEventListener("keydown", event => {
+        if (event.key === "ContextMenu" || event.shiftKey && event.key === "F10") menu(event);
+      });
+    }
     item.append(button, pathLabel);
     const list = match ? contentList : namesList;
     list.parentElement.hidden = false;

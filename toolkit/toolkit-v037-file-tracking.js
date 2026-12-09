@@ -4,6 +4,17 @@ const toolkitTrackingLiveRows = new Set();
 let toolkitTrackQueue = Promise.resolve();
 let toolkitLinkedNativeSupported = false;
 let toolkitNativeRecoverySupported = false;
+let toolkitNativeRenameSupported = false;
+
+function toolkitPreferredSaveDestination(destinations) {
+  let value;
+  try { value = localStorage.getItem("toolkit:last-save-destination"); } catch {}
+  return destinations.some(destination => destination.value === value) ? value : "library";
+}
+
+function toolkitRememberSaveDestination(value) {
+  try { localStorage.setItem("toolkit:last-save-destination", value); } catch {}
+}
 
 const toolkitNativeLocationLabels = {
   "missing": "Original nicht erreichbar",
@@ -145,6 +156,67 @@ function toolkitNativeLinkChanged(item) {
   document.dispatchEvent(new Event("kulinna:archive-changed"));
 }
 
+async function toolkitRememberNativeRename(item) {
+  toolkitRememberNativeLink(item);
+  for (const [key, record] of yhe) {
+    if (record.nativeFileId === item.id) yhe.set(key, {...record, path:item.path, filename:item.filename});
+  }
+  const db = await Kv();
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction(["documents", "fileLocations"], "readwrite");
+    for (const table of ["documents", "fileLocations"]) {
+      const request = tx.objectStore(table).openCursor();
+      request.onsuccess = () => {
+        const row = request.result;
+        if (!row) return;
+        if (row.value.nativeFileId === item.id) {
+          const value = {...row.value, path:item.path, filename:item.filename};
+          if (table === "documents") value.title = toolkitDocumentNameParts(item.filename).name;
+          row.update(value);
+        }
+        row.continue();
+      };
+    }
+    tx.oncomplete = resolve;
+    tx.onabort = tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function toolkitRenameNativeOriginal(id) {
+  const item = await toolkitResolveNativeLink(id, true);
+  if (!item?.canRename) throw new Error("Das Original ist zum Umbenennen nicht verfügbar. Prüfe die Verknüpfung und deine Windows-Dateiberechtigungen.");
+  const parts = toolkitDocumentNameParts(item.filename);
+  const choice = await Kt("Datei umbenennen", [
+    {name:"name", label:"Dateiname ohne Endung", value:parts.name, required:true, maxLength:180},
+  ], "Umbenennen");
+  if (!choice) return null;
+  const filename = choice.name.trim() + parts.extension;
+  if (filename === item.filename) return null;
+  const response = await qU("native-rename", {fileId:id, filename});
+  const renamed = response.state === "renamed" && response.items?.[0];
+  if (!renamed) return null;
+  let updated = true;
+  try { await toolkitRememberNativeRename(renamed); }
+  catch { updated = false; }
+  toolkitNativeLinkChanged(renamed);
+  document.dispatchEvent(new Event("kulinna:documents"));
+  P1(updated ? "Datei umbenannt." : "Datei umbenannt. Die lokale Ablage konnte gerade nicht aktualisiert werden.");
+  return renamed;
+}
+
+async function toolkitRenameBoundFromTab(record) {
+  if (!toolkitNativeRenameSupported || record.nativeWindow) return false;
+  const location = await toolkitRecordedFileLocation(record);
+  const id = location?.nativeFileId ?? toolkitNativeLinkId(record);
+  if (!id) return false;
+  try {
+    const item = await toolkitRenameNativeOriginal(id);
+    if (item) Ls[record.workspace]?.renameDocument?.(record.id,
+      record.workspace === "text" ? item.filename : toolkitDocumentNameParts(item.filename).name);
+  } catch (error) { e4(error.message); }
+  return true;
+}
+
 async function toolkitRestoreNativeOriginal(id) {
   const response = await qU("native-trash-restore", {fileId:id});
   if (response.state !== "restored") return;
@@ -163,6 +235,9 @@ function toolkitNativeOriginalActions(record, status) {
     return [action("rotate-ccw", "Original wiederherstellen", () => toolkitRestoreNativeOriginal(id))];
   if (linked?.locationState === "removed") return [];
   const items = [];
+  if (toolkitNativeRenameSupported && (linked?.canRename === true || !linked && record.exists !== false)) {
+    items.push(action("pencil", "Datei umbenennen", () => toolkitRenameNativeOriginal(id)));
+  }
   if (linked?.locationState === "windows-trash") items.push(action("external-link", "Windows-Papierkorb öffnen",
     () => qU("windows-recycle-bin")));
   if (!linked || linked.canTrash === true) items.push(action("trash-2", "Original in den Papierkorb verschieben", async () => {
@@ -175,9 +250,12 @@ function toolkitNativeOriginalActions(record, status) {
     toolkitNativeLinkChanged(response.items?.[0]);
     P1("Original in den Toolkit-Papierkorb verschoben.");
   }));
-  items.push(action("unlink", "Dateiverknüpfung entfernen", async () => {
-    if (!await Kt("Dateiverknüpfung entfernen", [{message:
-      "Die Verknüpfung aus Toolkit entfernen? Das Original und gespeicherte Kopien bleiben erhalten."}], "Verknüpfung entfernen")) return;
+  const disconnected = linked ? linked.exists === false : record.exists === false;
+  const removeTitle = disconnected ? "Eintrag löschen" : "Dateiverknüpfung entfernen";
+  items.push(action("unlink", removeTitle, async () => {
+    if (!await Kt(removeTitle, [{message:
+      "Die Verknüpfung aus Toolkit entfernen? Das Original und gespeicherte Kopien bleiben erhalten."}],
+      disconnected ? "Eintrag löschen" : "Verknüpfung entfernen")) return;
     const response = await qU("native-unlink", {fileId:id});
     if (response.state !== "removed") return;
     toolkitNativeLinkChanged(response.items?.[0]);

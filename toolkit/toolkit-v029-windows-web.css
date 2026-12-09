@@ -117,7 +117,8 @@ html[data-theme] body .document-strip #toolkit-open-documents:is(:hover, :focus-
   --toolkit-new-tab-gap: calc(var(--toolkit-new-tab-width) + var(--toolkit-tab-gap));
   --toolkit-tab-width: max(var(--toolkit-tab-min, 88px),
     (100cqi - var(--toolkit-new-tab-gap) - (var(--toolkit-tab-columns, 10) - 1) * var(--toolkit-tab-gap)) / var(--toolkit-tab-columns, 10));
-  position: relative;
+  display: flex;
+  align-items: center;
   container-type: inline-size;
   flex: 1 1 0;
   min-inline-size: 0;
@@ -127,21 +128,18 @@ html[data-theme] body .document-strip #toolkit-open-documents:is(:hover, :focus-
 }
 .document-strip #toolkit-document-rail #global-document-tabs {
   flex: none;
+  inline-size: max-content;
   column-gap: var(--toolkit-tab-gap);
   container-type: normal;
   overflow: visible;
 }
-#toolkit-document-rail #global-document-tabs .global-document-tab:first-child { margin-inline-end: var(--toolkit-new-tab-gap); }
 .document-strip #toolkit-document-rail #toolkit-new-window {
-  position: absolute;
-  inset-inline-start: 0;
-  inset-block-start: 50%;
-  transform: translateY(-50%);
+  flex: 0 0 var(--toolkit-new-tab-width);
   inline-size: var(--toolkit-new-tab-width);
   margin: 0;
 }
 .document-strip #toolkit-document-rail:has(.global-document-tab) #toolkit-new-window {
-  inset-inline-start: calc(var(--toolkit-tab-width) + var(--toolkit-tab-gap));
+  margin-inline-start: var(--toolkit-tab-gap);
 }
 #toolkit-document-rail #global-document-tabs .global-document-tab > [role="tab"] > .toolkit-tab-label {
   display: flex;

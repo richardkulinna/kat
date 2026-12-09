@@ -38,3 +38,18 @@
   margin-block-end: .65rem;
 }
 .toolkit-quote-style select { inline-size: min(100%, 22rem) }
+
+.toolkit-typing-feedback {
+  position: fixed;
+  width: 3px;
+  border-radius: 2px;
+  z-index: 20;
+  pointer-events: none;
+  background: var(--toolkit-selection-accent);
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .toolkit-typing-feedback { display: none; }
+}
+:root[data-motion="reduce"] .toolkit-typing-feedback { display: none; }

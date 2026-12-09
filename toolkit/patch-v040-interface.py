@@ -30,14 +30,17 @@ def slider(form, control_id, caption, stops, default, *, named=False, legacy=Fal
     options = [(value, label) for value, label in re.findall(r'<option value="([^"]+)">([^<]+)</option>', select[0]) if value != '0']
     ticks = ''.join(f'<span data-setting-value="{value}" data-setting-text="{label}" style="--toolkit-tick-position: {position / (len(options)-1):.2%}">{tick}</span>'
                     for position, ((value, label), tick) in enumerate(zip(options, stops, strict=True)))
+    dots = ''.join(f'<i class="toolkit-setting-slider-dot" style="--toolkit-tick-position: {position / (len(options)-1):.2%}"></i>'
+                   for position in range(len(options)))
     index = [value for value, _ in options].index(default)
     use_name = ' name="uiZoom"' if named else ''
     previous_setting = f'''<p id="{control_id}-legacy" class="toolkit-interface-help" data-setting-legacy hidden>Automatische Sicherungen sind bisher ausgeschaltet. Wähle ein Intervall, um sie einzuschalten.</p>
         <button type="button" data-setting-enable data-ui-icon="clock" hidden>Stündliches Sichern einstellen</button>''' if legacy else ''
+    reset = '' if named else f'<button type="button" data-setting-reset data-ui-icon="rotate-ccw" aria-label="{caption} zurücksetzen" title="{caption} zurücksetzen" disabled></button>'
     markup = f'''<div class="toolkit-setting-slider">
-        <div class="toolkit-setting-slider-label"><label for="{control_id}">{caption}</label><span id="{control_id}-current" aria-hidden="true">{options[index][1]}</span></div>
+        <div class="toolkit-setting-slider-label"><label for="{control_id}">{caption}</label><div class="toolkit-setting-slider-current"><span id="{control_id}-current" aria-hidden="true">{options[index][1]}</span>{reset}</div></div>
         <div class="toolkit-setting-slider-track">
-          <div class="toolkit-setting-slider-rail" aria-hidden="true"><span class="toolkit-setting-slider-fill"></span><span class="toolkit-setting-slider-thumb"></span></div>
+          <div class="toolkit-setting-slider-rail" aria-hidden="true"><span class="toolkit-setting-slider-fill"></span>{dots}<span class="toolkit-setting-slider-thumb"></span></div>
           <input id="{control_id}" type="range" min="0" max="{len(options) - 1}" step="1" value="{index}" data-toolkit-setting-range aria-valuetext="{options[index][1]}">
         </div>
         <div class="toolkit-setting-slider-ticks" aria-hidden="true">{ticks}</div>

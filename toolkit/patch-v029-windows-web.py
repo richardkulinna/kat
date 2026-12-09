@@ -66,6 +66,8 @@ const tabStop=f??records[0]?.documentKey;''')
     patch('p.dataset.appAppearance=h.workspace,p.dataset.documentId=h.id;',
           'p.dataset.appAppearance=h.workspace,p.dataset.documentId=h.id,p.dataset.documentKey=h.documentKey;')
     patch('return i.insertBefore(p,f),w}', 'return toolkitBindDocumentTab(m,()=>w.record),i.insertBefore(p,f),w}')
+    patch('function d(h){let{record:f,button:p,node:m}=h;if(!f.app.renameDocument||m.querySelector("input"))return;',
+          'async function d(h){let{record:f,button:p,node:m}=h;if(!f.app.renameDocument||m.querySelector("input")||await toolkitRenameBoundFromTab(f)||!p.isConnected)return;')
     patch('if(a.nativeWindow){o.preventDefault();return}n=!0,r={x:o.clientX,y:o.clientY}',
           'if(a.nativeWindow)return;n=!0,r={x:o.clientX,y:o.clientY}')
     patch('let a=o.target.closest(".global-document-tab");if(r(),!a)return{};',
@@ -90,6 +92,11 @@ const tabStop=f??records[0]?.documentKey;''')
     patch('h.type==="kulinna.bye"?(UF.delete(h.owner),_F())',
           'h.type==="kulinna.bye"?(toolkitClearBrowserAppClosePeer(h.owner),UF.delete(h.owner),_F())')
     patch('Fm(d,t,r),toolkitFlashDocumentWindow()', 'Fm(d,t,r),toolkitFlashDocumentWindow(d.workspace)')
+    patch('if(e==="select"||e==="close"){let i=UF.get(t.owner)?.windowName;',
+          'if(e==="select"||e==="close"||e==="force-close"){let i=UF.get(t.owner)?.windowName;')
+    patch('d.action==="rename"&&h.renameDocument?.(d.id,d.title)',
+          '''d.action==="force-close"&&toolkitCloseDocument(d,t,document.querySelector('#global-document-tabs [aria-selected="true"]'),{force:true}),
+          d.action==="rename"&&h.renameDocument?.(d.id,d.title)''')
     patch('if(t.nativeWindow)return kE(t,"select");n(t.workspace,{focus:!1})',
           'if(t.nativeWindow){kE(t,"select");toolkitDismissWorkspaceOverview();return}n(t.workspace,{focus:!1})')
 

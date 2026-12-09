@@ -8,12 +8,13 @@ const source = (await Promise.all(["toolkit-v042-quote-language.js", "toolkit-v0
 
 function fixture(stored = {}, legacy = false) {
   return vm.runInNewContext(`${source}\n;({action: toolkitTextPairAction, settings: toolkitTextPairSettings, targets: toolkitTextPairTargets, quoteStyle: toolkitTextPairQuoteStyle,
-      detect: toolkitQuoteLanguage, samples: toolkitQuoteSamples, markdown: toolkitQuoteMarkdownText});`, {
+      detect: toolkitQuoteLanguage, samples: toolkitQuoteSamples, markdown: toolkitQuoteMarkdownText, correction: toolkitTypingCorrection,
+      typingSettings: toolkitTypingSettings});`, {
     localStorage: {getItem: key => JSON.stringify(stored[key.split(".").at(-1)] ?? null)},
     jf: {closeBrackets: legacy},
     or: {define: () => {}},
     Oa: {define: () => {}},
-    Dt: {inputHandler: {of: () => {}}},
+    Dt: {inputHandler: {of: () => {}}, updateListener: {of: () => {}}},
     queueMicrotask: () => {},
   });
 }
@@ -35,6 +36,46 @@ test("Pair insertion is scoped and checks the text before and after the caret", 
   assert.equal(action("writer", "„", "", "", "")?.pair.close, "“");
   assert.equal(action("writer", "`", " ", "", "")?.pair.close, "`");
   assert.equal(action("slides", "(", "", "", ""), null);
+});
+
+test("A closer is reused without removing the closer of a surrounding pair", () => {
+  const {action} = fixture({writer: ["round", "curly", "square", "double", "smartDouble"]});
+  const input = (char, before, following, selected = "") =>
+    action("writer", char, before, selected, following[0], null, true, () => "de-DE", following);
+  assert.equal(input("(", "", "ein Wort)"), null);
+  assert.equal(input("(", "", " später)"), null);
+  assert.equal(input("(", "(", ")")?.pair.close, ")");
+  assert.equal(input("[", "", " [innen]")?.pair.close, "]");
+  assert.equal(input("{", "", " \n bereits da}"), null);
+  assert.equal(input("(", "", " \\)")?.pair.close, ")");
+  assert.equal(input("(", "", ' ")"')?.pair.close, ")");
+  assert.equal(input('"', "Satz: ", " etwas“")?.insert, "„");
+  assert.equal(input('"', "Satz: ", " „etwas“")?.pair.close, "“");
+  assert.equal(input("(", "", " )", "gewählt")?.pair.close, ")");
+});
+
+test("Typing corrections are optional, local to the insertion and conservative about sentence boundaries", () => {
+  const {correction, typingSettings} = fixture();
+  assert.equal(typingSettings().capitalize, false);
+  assert.equal(typingSettings().arrows, true);
+  assert.equal(correction("x -", ">")?.insert, "→");
+  assert.equal(correction("x --", ">")?.insert, "⟶");
+  assert.equal(correction("x =", ">")?.insert, "⇒");
+  assert.equal(correction("https://example.test/a-", ">"), null);
+  assert.equal(correction("x ---", ">"), null);
+  assert.equal(correction("fertig. weiter", " "), null);
+  const options = {capitalize: true, arrows: false};
+  assert.equal(correction("fertig. weiter", " ", options)?.insert, "Weiter ");
+  assert.equal(correction("startet", "!", options)?.insert, "Startet!");
+  assert.equal(correction("fertig? „weiter", " ", options)?.insert, "Weiter ");
+  for (const before of ["fertig. wei", "z. B. weiter", "Dr. meier", "wir zeigen", "adresse.test", "abc... weiter", "auf 3. weiter"]) {
+    assert.equal(correction(before, "x", options), null, before);
+  }
+  for (const before of ["z. B. weiter", "Dr. meier", "wir zeigen", "adresse.test", "abc... weiter", "auf 3. weiter"]) {
+    assert.equal(correction(before, " ", options), null, before);
+  }
+  assert.equal(correction("anfang", " ", options, false), null);
+  assert.equal(correction("x -", ">", options), null);
 });
 
 test("Typing a closing character skips only a tracked, enabled and unescaped one", () => {

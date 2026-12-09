@@ -69,7 +69,7 @@
  	}
  
  	private static readonly JavaScriptSerializer Json = new JavaScriptSerializer
-@@ -32,12 +57,16 @@
+@@ -32,12 +57,17 @@
  	private static readonly string Root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Kulinna", "Toolkit");
  
  	private static readonly string HistoryFile = Path.Combine(Root, "download-history.json");
@@ -77,6 +77,7 @@
 -	private static List<Entry>? history;
 +	private static readonly string FoldersFile = Path.Combine(Root, "tracking-folders.json");
 +	private static readonly string RecoveryFile = Path.Combine(Root, "advanced-file-recovery.json");
++	private static readonly string SaveFolderFile = Path.Combine(Root, "last-save-folder.json");
 +
 +	private static readonly Mutex HistoryAccess = new Mutex(false, "Local\\Kulinna.Toolkit.FileHistory." +
 +		WindowsIdentity.GetCurrent().User?.Value);
@@ -84,12 +85,12 @@
  	private static readonly HashSet<string> Reserved = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
  
 -	private readonly Dictionary<string, (string Id, string Path, DateTime Created, bool Replace)> prepared = new Dictionary<string, (string, string, DateTime, bool)>();
-+	private readonly Dictionary<string, (string Id, string Path, DateTime Created, bool Replace, Entry? Binding)> prepared =
-+		new Dictionary<string, (string, string, DateTime, bool, Entry?)>();
++	private readonly Dictionary<string, (string Id, string Path, DateTime Created, bool Replace, Entry? Binding, bool RememberFolder)> prepared =
++		new Dictionary<string, (string, string, DateTime, bool, Entry?, bool)>();
  
  	private readonly CoreWebView2 view;
  
-@@ -45,23 +74,41 @@
+@@ -45,23 +75,41 @@
  
  	private bool dialogOpen;
  
@@ -148,7 +149,7 @@
  	}
  
  	internal DocumentFiles(Window owner, CoreWebView2 view)
-@@ -79,12 +126,372 @@
+@@ -79,12 +127,412 @@
  		};
  	}
  
@@ -520,10 +521,50 @@
 +			return current;
 +		});
 +		Reply(requestId, "linked", "", new object[] { Describe(next) });
++	}
++
++	private static Entry RenameNative(Entry entry, string filename)
++	{
++		string extension = Path.GetExtension(entry.path);
++		if (!ValidName(filename) || !Path.GetExtension(filename).Equals(extension, StringComparison.OrdinalIgnoreCase))
++			throw new IOException("Wähle einen gültigen Dateinamen mit der bisherigen Endung " + extension + ".");
++		return WithRegistryLock(() =>
++		{
++			var records = ReadHistory();
++			Entry? current = records.Find(item => SameBinding(item, entry));
++			if (current == null || entry.recycled || !CanModifyOriginal(current))
++				throw new IOException("Das verknüpfte Original ist nicht eindeutig erreichbar.");
++			string source = current.path;
++			string target = Path.Combine(Path.GetDirectoryName(source), filename);
++			if (string.Equals(source, target, StringComparison.Ordinal)) return current;
++			if (Reserved.Contains(source) || Reserved.Contains(target)) throw new IOException("Die Datei wird gerade gespeichert.");
++			if ((!string.Equals(source, target, StringComparison.OrdinalIgnoreCase) && File.Exists(target)) || Directory.Exists(target))
++				throw new IOException("In diesem Ordner existiert der Dateiname bereits.");
++			LinkedFileMoves.MoveByIdentity(source, target, current.identity);
++			current.path = target;
++			SaveRegistry(HistoryFile, records);
++			return current;
++		});
++	}
++
++	private static bool CanModifyOriginal(Entry item) => Available(item) && !item.inferredIdentity && !string.IsNullOrEmpty(item.identity);
++
++	private static string SuggestedSaveFolder(string? previousPath)
++	{
++		string? remembered = ReadRegistry<string>(SaveFolderFile).FirstOrDefault();
++		if (Directory.Exists(remembered)) return remembered!;
++		string? previous = string.IsNullOrEmpty(previousPath) ? null : Path.GetDirectoryName(previousPath);
++		return Directory.Exists(previous) ? previous! : Folder("Documents");
++	}
++
++	private static void RememberSaveFolder(string savedPath)
++	{
++		string folder = Path.GetDirectoryName(savedPath);
++		if (Directory.Exists(folder)) SaveRegistry(SaveFolderFile, new List<string> { folder });
  	}
  
  	private static bool ValidName(string filename)
-@@ -107,7 +514,7 @@
+@@ -107,7 +555,7 @@
  		return text;
  	}
  
@@ -532,7 +573,7 @@
  	{
  		if (!Guid.TryParseExact(requestId, "D", out var result))
  		{
-@@ -115,7 +522,20 @@
+@@ -115,7 +563,20 @@
  		}
  		try
  		{
@@ -549,12 +590,12 @@
 +			}
 +			var history = ReadHistory();
 +			Entry? entry = Guid.TryParseExact(fileId, "D", out _) ? history.Find(item => item.id == fileId) : null;
-+			if (entry != null && (action is "locate" or "open" or "reveal" or "native-trash" || action == "prepare" && destination == "existing"))
++			if (entry != null && (action is "locate" or "open" or "reveal" or "native-trash" or "native-rename" || action == "prepare" && destination == "existing"))
 +				entry = await Task.Run(() => Resolve(fileId));
  			switch (action)
  			{
  			case "prepare":
-@@ -125,27 +545,54 @@
+@@ -125,27 +586,59 @@
  				}
  				break;
  			case "list":
@@ -570,6 +611,11 @@
 +				if (entry == null) throw new IOException("Die Verknüpfung ist nicht erreichbar.");
 +				Reply(requestId, action == "native-trash" ? "trashed" : "restored", "",
 +					new[] {Describe(ChangeNativeTrash(entry, action == "native-trash-restore"))});
++				break;
++			case "native-rename":
++				if (entry == null) throw new IOException("Die Verknüpfung ist nicht erreichbar.");
++				Entry bound = entry;
++				Reply(requestId, "renamed", "", new[] { Describe(RenameNative(bound, filename)) });
 +				break;
 +			case "native-unlink":
 +				if (entry == null) throw new IOException("Die Verknüpfung ist nicht erreichbar.");
@@ -615,7 +661,7 @@
  				{
  					Reply(requestId, "missing", "Die Datei wurde verschoben oder gelöscht.");
  					break;
-@@ -166,9 +613,9 @@
+@@ -166,9 +659,9 @@
  
  	private void Prepare(string requestId, string filename, string url, string destination, Entry? entry)
  	{
@@ -628,7 +674,7 @@
  			prepared.Remove(item.Key);
  		}
  		if (prepared.Count >= 16 || prepared.ContainsKey(url) || dialogOpen)
-@@ -178,9 +625,18 @@
+@@ -178,17 +671,25 @@
  		}
  		string extension = Path.GetExtension(filename);
  		string text;
@@ -642,33 +688,42 @@
 +				return;
 +			}
  			text = entry.path;
-+		}
+ 		}
 +		else if (destination == "downloads")
 +		{
 +			text = NextAvailable(WindowsDownloads(), filename);
- 		}
++		}
  		else if (destination == "file")
  		{
-@@ -229,7 +685,8 @@
+-			string text2 = ((entry == null) ? Folder("Documents") : Path.GetDirectoryName(entry.path));
+ 			SaveFileDialog saveFileDialog = new SaveFileDialog
+ 			{
+ 				FileName = filename,
+-				InitialDirectory = (Directory.Exists(text2) ? text2 : Folder("Documents")),
++				InitialDirectory = SuggestedSaveFolder(entry?.path),
+ 				DefaultExt = extension,
+ 				Filter = "Datei (*" + extension + ")|*" + extension,
+ 				AddExtension = true,
+@@ -229,7 +730,8 @@
  			Reply(requestId, "error", "Diese Datei wird bereits gespeichert.");
  			return;
  		}
 -		prepared.Add(url, (requestId, text, DateTime.UtcNow, destination != "library" && File.Exists(text)));
 +		prepared.Add(url, (requestId, text, DateTime.UtcNow, (destination == "existing" || destination == "file") && File.Exists(text),
-+			destination == "existing" ? entry : null));
++			destination == "existing" ? entry : null, destination == "file"));
  		Reply(requestId, "ready");
  	}
  
-@@ -242,7 +699,7 @@
+@@ -242,7 +744,7 @@
  			return;
  		}
  		CoreWebView2DownloadOperation download = args.DownloadOperation;
 -		(string Id, string Path, DateTime Created, bool Replace) request;
-+		(string Id, string Path, DateTime Created, bool Replace, Entry? Binding) request;
++		(string Id, string Path, DateTime Created, bool Replace, Entry? Binding, bool RememberFolder) request;
  		bool explicitSave = prepared.TryGetValue(download.Uri, out request);
  		string id = (explicitSave ? request.Id : Guid.NewGuid().ToString("D"));
  		string path;
-@@ -288,54 +745,27 @@
+@@ -288,54 +790,33 @@
  				Reserved.Remove(path);
  				if (download.State == CoreWebView2DownloadState.Completed)
  				{
@@ -722,7 +777,13 @@
 +							if (explicitSave && request.Replace && File.Exists(path)) File.Replace(staging, path, null);
 +							else File.Move(staging, path);
 +							written = true;
-+							return Track(path, File.GetLastWriteTimeUtc(path), request.Binding);
++							Entry saved = Track(path, File.GetLastWriteTimeUtc(path), request.Binding);
++							if (explicitSave && request.RememberFolder)
++							{
++								try { RememberSaveFolder(path); }
++								catch (Exception error) when (error is IOException || error is UnauthorizedAccessException) { }
++							}
++							return saved;
 +						});
  						Reply(id, "saved", "", new object[1] { Describe(item) });
  						return;
@@ -737,7 +798,7 @@
  						return;
  					}
  				}
-@@ -358,6 +788,8 @@
+@@ -358,6 +839,8 @@
  
  	private static object Describe(Entry item)
  	{
@@ -746,7 +807,7 @@
  		return new
  		{
  			id = item.id,
-@@ -365,7 +797,11 @@
+@@ -365,7 +848,12 @@
  			modified = item.modified,
  			filename = Path.GetFileName(item.path),
  			workspace = FileKinds.Find(item.path)?.Area,
@@ -755,7 +816,8 @@
 +			managedDocuments = IsManagedDocument(item.path),
 +			locationState = item.removed ? "removed" : item.recycled ? "windows-trash" : inTrash ? "toolkit-trash" :
 +				available ? "available" : "missing",
-+			canTrash = available && !item.inferredIdentity && !string.IsNullOrEmpty(item.identity)
++			canTrash = available && !item.inferredIdentity && !string.IsNullOrEmpty(item.identity),
++			canRename = available && !item.inferredIdentity && !string.IsNullOrEmpty(item.identity)
  		};
  	}
  
@@ -1247,7 +1309,7 @@
  			}
  			switch (text.Length)
  			{
-@@ -488,11 +830,17 @@
+@@ -488,11 +830,18 @@
  					if (text == "kulinna.ready")
  					{
  						ready = true;
@@ -1262,11 +1324,12 @@
 +							files = true,
 +							downloads = true,
 +							linkedFileTracking = true,
-+							linkedFileRecovery = true
++							linkedFileRecovery = true,
++							linkedFileRename = true
  						});
  						PublishWindows();
  						while (pending.Count > 0)
-@@ -527,7 +875,9 @@
+@@ -527,7 +876,9 @@
  					{
  						foreach (Dictionary<string, object> item in source.OfType<Dictionary<string, object>>())
  						{
@@ -1277,7 +1340,7 @@
  							{
  								item["owner"] = ownerId;
  								item["documentKey"] = ownerId + ":" + text2 + ":" + value7;
-@@ -535,6 +885,9 @@
+@@ -535,6 +886,9 @@
  							}
  						}
  					}
@@ -1287,7 +1350,7 @@
  					documentTitle = Field("title");
  					if (documentTitle.Length > 180)
  					{
-@@ -582,9 +935,36 @@
+@@ -582,9 +936,36 @@
  					suiteWindow3.activeDirty = (byte)((uint)num4 & (flag5 ? 1u : 0u)) != 0;
  					unsavedNames = Field("dirtyNames");
  					unsavedCount = ((message.TryGetValue("dirtyCount", out object value11) && value11 is int num5) ? num5 : 0);
@@ -1327,7 +1390,7 @@
  					PublishWindows();
  					break;
  				}
-@@ -596,13 +976,16 @@
+@@ -596,13 +977,16 @@
  				{
  					break;
  				}
@@ -1338,16 +1401,19 @@
 +					w.documents.Any(d => (string)d["id"] == documentId && (string)d["workspace"] == documentArea));
  				string text6 = Field("action");
 -				if (suiteWindow4 != null && new string[4] { "select", "close", "rename", "archive" }.Contains(text6) && suiteWindow4.documents.Any((Dictionary<string, object> d) => (string)d["id"] == Field("id") && (string)d["workspace"] == Field("workspace")))
-+				if (suiteWindow4 != null && new[] { "select", "close", "rename", "archive" }.Contains(text6))
- 				{
- 					if (text6 == "select" || text6 == "close")
- 					{
+-				{
+-					if (text6 == "select" || text6 == "close")
+-					{
 -						suiteWindow4.BringForward();
++				if (suiteWindow4 != null && new[] { "select", "close", "force-close", "rename", "archive" }.Contains(text6))
++				{
++					if (text6 is "select" or "close" or "force-close")
++					{
 +						suiteWindow4.BringForward(flash: text6 == "select", area: Field("workspace"));
  					}
  					suiteWindow4.Send(new
  					{
-@@ -670,7 +1053,7 @@
+@@ -670,7 +1054,7 @@
  				}
  				else if (Guid.TryParse(Field("instance"), out result2))
  				{
@@ -1356,7 +1422,7 @@
  				}
  				break;
  			}
-@@ -681,7 +1064,8 @@
+@@ -681,7 +1065,8 @@
  					break;
  				}
  				string area = Field("workspace");
@@ -1366,7 +1432,7 @@
  				{
  					break;
  				}
-@@ -703,7 +1087,11 @@
+@@ -703,7 +1088,11 @@
  				{
  					num = 0;
  				}
@@ -1379,7 +1445,7 @@
  				bool flag2 = default(bool);
  				int num2;
  				if (message.TryGetValue("background", out object value3))
-@@ -730,6 +1118,7 @@
+@@ -730,6 +1119,7 @@
  					workspace = area,
  					instance = result.ToString("D"),
  					browse = browse,
@@ -1387,7 +1453,7 @@
  					template = Field("template"),
  					archive = Field("archive"),
  					handoff = Field("handoff"),
-@@ -739,18 +1128,20 @@
+@@ -739,18 +1129,20 @@
  					caller = workspace,
  					project = ((workspace == "home" && (area == "writer" || area == "slides") && message.TryGetValue("project", out value4)) ? value4 : null)
  				};
@@ -1411,7 +1477,7 @@
  				}
  				break;
  			}
-@@ -772,11 +1163,50 @@
+@@ -772,11 +1164,50 @@
  		}
  	}
  
@@ -1467,7 +1533,7 @@
  		};
  		if (command != null)
  		{
-@@ -785,45 +1215,182 @@
+@@ -785,45 +1216,182 @@
  		try
  		{
  			child.Show();
@@ -1674,7 +1740,7 @@
  
  	private static SuiteWindow[] Windows()
  	{
-@@ -832,17 +1399,93 @@
+@@ -832,17 +1400,93 @@
  			select w).ToArray();
  	}
  
@@ -1773,7 +1839,7 @@
  			});
  		}
  	}
-@@ -861,12 +1504,16 @@
+@@ -861,12 +1505,16 @@
  				view.CoreWebView2.PostWebMessageAsJson(Json.Serialize(new
  				{
  					type = "kulinna.explorer-file",
@@ -1791,7 +1857,7 @@
  				Program.StartupError(error);
  				return;
  			}
-@@ -874,14 +1521,18 @@
+@@ -874,14 +1522,18 @@
  		view.CoreWebView2.PostWebMessageAsJson(Json.Serialize(message));
  	}
  
@@ -1817,7 +1883,7 @@
  	}
  
  	private void ApplyCaptionColor(string area)
-@@ -945,13 +1596,16 @@
+@@ -945,13 +1597,16 @@
  		{
  			view.Margin = new Thickness(0.0);
  		}
@@ -1841,7 +1907,7 @@
  		}
  	}
  
-@@ -968,13 +1622,28 @@
+@@ -968,13 +1623,28 @@
  		}
  	}
  
@@ -1877,7 +1943,7 @@
  	}
  
  	private void DisplaysChanged(object? sender, EventArgs args)
-@@ -1139,7 +1808,13 @@
+@@ -1139,7 +1809,13 @@
  
  	private void OnClosing(object? sender, CancelEventArgs args)
  	{

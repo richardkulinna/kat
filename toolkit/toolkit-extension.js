@@ -545,16 +545,23 @@ function toolkitIsEmptyNewDocument(record, app) {
 
 let toolkitPendingClose;
 
-async function toolkitCloseDocument(record, apps, anchor, {discard = false, grouped = false} = {}) {
+function toolkitForceDocumentItem(record, anchor, apps = Ls) {
+  if (!apps[record.workspace]?.closeDocument) return null;
+  return {icon: "power", label: "Schließen erzwingen",
+    action: () => toolkitCloseDocument(record, apps, anchor, {force:true})};
+}
+
+async function toolkitCloseDocument(record, apps, anchor, {discard = false, grouped = false, force = false} = {}) {
   if (record.nativeWindow) {
-    a7e(record, apps);
+    if (force) kE(record, "force-close");
+    else a7e(record, apps);
     return;
   }
   const app = apps[record.workspace];
   const live = app?.documents().find(item => item.id === record.id);
   if (!live) return true;
   const key = toolkitDocumentKey(record.workspace, record.id);
-  if (toolkitPendingClose?.key === key && toolkitPendingClose.menu?.isConnected) {
+  if (!force && toolkitPendingClose?.key === key && toolkitPendingClose.menu?.isConnected) {
     if (grouped) return toolkitPendingClose.result;
     toolkitPendingClose.resolve("discard");
     return;
@@ -565,13 +572,18 @@ async function toolkitCloseDocument(record, apps, anchor, {discard = false, grou
     const afterClose = toolkitEditorControls?.beforeClose(record);
     toolkitClosing.add(key);
     try {
-      if (action === "save") {
+      if (action === "force") {
+        await toolkitDocumentVersions.cancel(record.workspace, record.id);
+        document.dispatchEvent(new CustomEvent("kulinna:document-force-close", {
+          detail: {workspace:record.workspace, id:record.id}
+        }));
+      } else if (action === "save") {
         if (app.saveLocal) await app.saveLocal(record.id);
         else await toolkitSaveClosedDocument({...record, dirty: live.dirty}, app);
       } else if (live.dirty && !empty) {
         await toolkitTrashClosedDocument(record, app);
       }
-      if (await app.closeDocument(record.id, {transferred: true, discardChanges: action === "discard"}) === false) return false;
+      if (await app.closeDocument(record.id, {transferred: true, discardChanges: action !== "save"}) === false) return false;
       toolkitNewDocuments.delete(key);
       toolkitEditorControls?.closed(record, afterClose);
       toolkitAfterClosing?.(record.workspace);
@@ -583,6 +595,15 @@ async function toolkitCloseDocument(record, apps, anchor, {discard = false, grou
       return false;
     }
     finally { toolkitClosing.delete(key); }
+  }
+  if (force) {
+    if (live.dirty && !empty && !toolkitDocumentVersions.isSaved(record.workspace, record.id, live)) {
+      const confirmed = await Kt("Schließen erzwingen", [{message:
+        "„" + record.title + "“ wird geschlossen. Ungespeicherte Änderungen gehen verloren."}], "Schließen erzwingen");
+      if (!confirmed) return false;
+    }
+    if (toolkitPendingClose?.key === key) toolkitPendingClose.resolve();
+    return finish("force");
   }
   if (discard || !live.dirty || empty) {
     return finish(discard || empty || app.saveLocal ? "discard" : "save");

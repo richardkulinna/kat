@@ -3,6 +3,38 @@ const toolkitTrackedNativeFiles = new Map();
 const toolkitTrackingLiveRows = new Set();
 let toolkitTrackQueue = Promise.resolve();
 let toolkitLinkedNativeSupported = false;
+let toolkitNativeRecoverySupported = false;
+
+const toolkitNativeLocationLabels = {
+  "missing": "Original nicht erreichbar",
+  "removed": "Verknüpfung entfernt",
+  "toolkit-trash": "Original im Toolkit-Papierkorb",
+  "windows-trash": "Original im Windows-Papierkorb",
+};
+
+function toolkitNativeLinkId(record) {
+  return record.nativeFileId ?? (record.path && typeof record.exists === "boolean" ? record.id : null);
+}
+
+function toolkitConfigureNativeRecovery() {
+  if (!toolkitNativeRecoverySupported) return;
+  document.getElementById("toolkit-file-recovery").hidden = false;
+  document.dispatchEvent(new Event("kulinna:archive-changed"));
+}
+
+async function toolkitFileRecoverySettings(request = "tracking-settings", advanced) {
+  const control = document.getElementById("toolkit-file-recovery-advanced");
+  if (!toolkitNativeRecoverySupported || control.disabled) return;
+  control.disabled = true;
+  try {
+    const response = await qU(request, {destination:advanced ? "on" : "off"});
+    control.checked = response.items?.[0]?.advanced === true;
+    toolkitRefreshTrackedFiles(true);
+  } catch (error) {
+    if (typeof advanced === "boolean") control.checked = !advanced;
+    e4(error.message);
+  } finally { control.disabled = false; }
+}
 
 function toolkitCanTrackLinkedFiles() {
   return gy() ? toolkitLinkedNativeSupported : typeof showDirectoryPicker === "function";
@@ -88,6 +120,7 @@ function toolkitRefreshTrackedFiles(explicit = false) {
   const before = batch.map(id => toolkitTrackedNativeFiles.get(id)?.value);
   Promise.all(batch.map(id => toolkitResolveNativeLink(id, true))).then(results => {
     if (results.some((item, index) => item?.path !== before[index]?.path || item?.exists !== before[index]?.exists ||
+      item?.locationState !== before[index]?.locationState ||
       item?.filename !== before[index]?.filename)) document.dispatchEvent(new Event("kulinna:archive-changed"));
   });
 }
@@ -95,6 +128,94 @@ function toolkitRefreshTrackedFiles(explicit = false) {
 function toolkitInstallFileTracking() {
   window.addEventListener("focus", () => toolkitRefreshTrackedFiles());
   if (go) setInterval(toolkitRefreshTrackedFiles, 15000);
+  const settings = document.getElementById("toolkit-preferences");
+  const advanced = document.getElementById("toolkit-file-recovery-advanced");
+  new MutationObserver(() => {
+    if (!settings.hidden) toolkitFileRecoverySettings();
+  }).observe(settings, {attributes:true, attributeFilter:["hidden"]});
+  advanced.addEventListener("change", () => toolkitFileRecoverySettings("tracking-settings-set", advanced.checked));
+  document.getElementById("toolkit-file-recovery-bin").addEventListener("click", () => {
+    qU("windows-recycle-bin").catch(error => e4(error.message));
+  });
+}
+
+function toolkitNativeLinkChanged(item) {
+  if (item) toolkitRememberNativeLink(item);
+  document.dispatchEvent(new Event("kulinna:downloads"));
+  document.dispatchEvent(new Event("kulinna:archive-changed"));
+}
+
+async function toolkitRestoreNativeOriginal(id) {
+  const response = await qU("native-trash-restore", {fileId:id});
+  if (response.state !== "restored") return;
+  toolkitNativeLinkChanged(response.items?.[0]);
+  P1("Original am bisherigen Speicherort wiederhergestellt.");
+}
+
+function toolkitNativeOriginalActions(record, status) {
+  const id = toolkitNativeLinkId(record);
+  if (!toolkitNativeRecoverySupported || !id) return [];
+  const linked = toolkitTrackedNativeFiles.get(id)?.value;
+  const action = (icon, label, run) => ({icon, label, action:async () => {
+    try { await run(); } catch (error) { status(error.message); }
+  }});
+  if (linked?.locationState === "toolkit-trash")
+    return [action("rotate-ccw", "Original wiederherstellen", () => toolkitRestoreNativeOriginal(id))];
+  if (linked?.locationState === "removed") return [];
+  const items = [];
+  if (linked?.locationState === "windows-trash") items.push(action("external-link", "Windows-Papierkorb öffnen",
+    () => qU("windows-recycle-bin")));
+  if (!linked || linked.canTrash === true) items.push(action("trash-2", "Original in den Papierkorb verschieben", async () => {
+    const current = await toolkitResolveNativeLink(id, true);
+    if (!current?.canTrash) throw new Error("Das verknüpfte Original ist nicht mehr erreichbar.");
+    if (!await Kt("Original in den Papierkorb verschieben", [{message:
+      "„" + current.path + "“ wird in den Toolkit-Papierkorb verschoben. Gespeicherte Kopien bleiben erhalten."}], "In den Papierkorb")) return;
+    const response = await qU("native-trash", {fileId:id});
+    if (response.state !== "trashed") return;
+    toolkitNativeLinkChanged(response.items?.[0]);
+    P1("Original in den Toolkit-Papierkorb verschoben.");
+  }));
+  items.push(action("unlink", "Dateiverknüpfung entfernen", async () => {
+    if (!await Kt("Dateiverknüpfung entfernen", [{message:
+      "Die Verknüpfung aus Toolkit entfernen? Das Original und gespeicherte Kopien bleiben erhalten."}], "Verknüpfung entfernen")) return;
+    const response = await qU("native-unlink", {fileId:id});
+    if (response.state !== "removed") return;
+    toolkitNativeLinkChanged(response.items?.[0]);
+    P1("Dateiverknüpfung entfernt.");
+  }));
+  return items;
+}
+
+async function toolkitNativeTrashRows(filter) {
+  if (!toolkitNativeRecoverySupported) return {rows:[], total:0};
+  const items = (await qU("native-trash-list")).items ?? [];
+  const rows = items.filter(item => !filter || item.filename.toLocaleLowerCase("de").includes(filter)).map(item => {
+    const row = Po("li", "", "home-document");
+    row.dataset.id = item.id;
+    const caption = Po("span", "", "home-document-name");
+    caption.append(Po("strong", item.filename), Po("small", item.path));
+    row.append(caption);
+    toolkitHomeDocumentVisual(caption, {...item, title:item.filename}, true);
+    caption.classList.add("toolkit-trash-file-label");
+    function action(icon, label, run) {
+      const button = Frn(icon, label + " · " + item.filename, async () => {
+        button.disabled = true;
+        try { await run(); } catch (error) { e4(error.message); }
+        finally { button.disabled = false; }
+      });
+      button.dataset.trashAction = icon;
+      row.append(button);
+    }
+    action("eye", "Original in Vorschau öffnen", async () => {
+      const response = await qU("native-trash-open", {fileId:item.id});
+      const handle = response.objects?.[0];
+      if (!handle) throw new Error("Das Original ist im Papierkorb nicht erreichbar.");
+      return toolkitPreview({...item, id:undefined, title:item.filename, blob:await handle.getFile()});
+    });
+    action("rotate-ccw", "Original wiederherstellen", () => toolkitRestoreNativeOriginal(item.id));
+    return row;
+  });
+  return {rows, total:items.length};
 }
 
 async function toolkitResolveBrowserLink(record) {
@@ -127,7 +248,7 @@ async function toolkitResolveLinkedLocation(record, original) {
   const base = await original;
   if (gy()) {
     if (!toolkitLinkedNativeSupported) return base;
-    const id = base?.nativeFileId ?? record.nativeFileId ?? (record.path && typeof record.exists === "boolean" ? record.id : null);
+    const id = base?.nativeFileId ?? toolkitNativeLinkId(record);
     if (!id) return base;
     toolkitTrackingLiveRows.add(id);
     if (toolkitTrackingLiveRows.size > 200) toolkitTrackingLiveRows.delete(toolkitTrackingLiveRows.values().next().value);
@@ -141,7 +262,7 @@ async function toolkitResolveLinkedLocation(record, original) {
 }
 
 function toolkitLinkedFileMenu(record, status) {
-  const nativeId = record.nativeFileId ?? (record.path && typeof record.exists === "boolean" ? record.id : null);
+  const nativeId = toolkitNativeLinkId(record);
   if (gy() && toolkitLinkedNativeSupported && nativeId) return {icon:"link", label:"Datei neu verknüpfen", action:async () => {
     try {
       const response = await qU("relink", {fileId:nativeId});

@@ -14,6 +14,23 @@ def apply(header, bundle):
             raise ValueError(f'Expected one linked-file anchor for {old[:90]!r}, found {count}')
         bundle = bundle.replace(old, new, 1)
 
+    start = header.index('<section id="toolkit-pref-panel-files"')
+    end = header.index('</section>', start)
+    header = header[:end] + '''
+      <fieldset id="toolkit-file-recovery" hidden>
+        <legend>Dateiverfolgung und Wiederherstellung</legend>
+        <label class="kit-setting-inline">
+          <input type="checkbox" role="switch" class="toolkit-setting-switch" id="toolkit-file-recovery-advanced"
+                 aria-describedby="toolkit-file-recovery-help"> Auf dem ursprünglichen Laufwerk suchen
+        </label>
+        <p class="toolkit-interface-help" id="toolkit-file-recovery-help">Erlaube Toolkit, verknüpfte Originale anhand ihrer
+          Windows-Datei-ID auch außerhalb ausgewählter Ordner zu finden. Das gilt für erreichbare Dateien auf dem
+          ursprünglichen NTFS- oder ReFS-Laufwerk und verwendet deine Windows-Dateiberechtigungen.</p>
+        <div class="kit-setting-links">
+          <button type="button" id="toolkit-file-recovery-bin" data-ui-icon="trash-2">Windows-Papierkorb öffnen</button>
+        </div>
+      </fieldset>
+    ''' + header[end:]
     home = 'function toolkitHomeFileLocation(record) {'
     patch(home, (ROOT / 'toolkit-v037-file-tracking.js').read_text(encoding='utf-8') + '''
 function toolkitHomeFileLocation(record) {
@@ -23,21 +40,33 @@ function toolkitRecordedFileLocation(record) {''')
     patch('function installToolkitHomeExtras(openHome) {',
           'function installToolkitHomeExtras(openHome) {\n  toolkitInstallFileTracking();')
     patch('toolkitDownloadsDirectory=t.downloads===true,document.dispatchEvent(new Event("kulinna:downloads"))',
-          'toolkitDownloadsDirectory=t.downloads===true,toolkitLinkedNativeSupported=t.linkedFileTracking===true,document.dispatchEvent(new Event("kulinna:downloads"))')
+          'toolkitDownloadsDirectory=t.downloads===true,toolkitLinkedNativeSupported=t.linkedFileTracking===true,'
+          'toolkitNativeRecoverySupported=t.linkedFileRecovery===true,toolkitConfigureNativeRecovery(),'
+          'document.dispatchEvent(new Event("kulinna:downloads"))')
     patch('  function showMenu(event) {\n', '''  const linkedFileAction = toolkitLinkedFileMenu(record, status);
   if (linkedFileAction) items.push(linkedFileAction);
   function showMenu(event) {
 ''')
+    patch('items: [{icon: "folder-open", label: "Öffnen", action: () => main.click()}, ...items,',
+          'items: [{icon: "folder-open", label: "Öffnen", action: () => main.click()}, ...items, ...toolkitNativeOriginalActions(record, status),')
     original_menu = '  if (actions.length) {\n    main.setAttribute("aria-haspopup", "menu");'
     if original_menu in bundle:
         patch(original_menu, original_menu.replace('actions.length', 'items.length'))
     patch('    const recorded = toolkitRecordedDocumentFilename(record);\n', '''    const originalStatus = main.querySelector(".toolkit-home-file-status");
     if (originalStatus && (location.nativeFileId || record.browserFileHandle) && location.exists === false) {
-      originalStatus.textContent = "Original nicht erreichbar";
-      originalStatus.dataset.fileStatus = "missing";
+      originalStatus.textContent = toolkitNativeLocationLabels[location.locationState] ?? "Original nicht erreichbar";
+      originalStatus.dataset.fileStatus = ["toolkit-trash", "windows-trash"].includes(location.locationState) ? "trash" : "missing";
     }
     const recorded = toolkitRecordedDocumentFilename(record);
 ''')
+    patch('if (record.nativeFileId) keys.push("id:" + record.nativeFileId);',
+          'if (record.nativeFileId) return ["id:" + record.nativeFileId];')
+    patch('    list.replaceChildren(...(rows.length ? rows : [Po("li", filter ?', '''
+    const nativeTrash = await toolkitNativeTrashRows(filter).catch(() => ({rows:[], total:0}));
+    rows.push(...nativeTrash.rows);
+    list.replaceChildren(...(rows.length ? rows : [Po("li", filter ?''')
+    patch('document.getElementById("home-trash-count").textContent = recent.length;',
+          'document.getElementById("home-trash-count").textContent = recent.length + nativeTrash.total;')
     patch('if (!gy() || !fileId || record.exists === false) return;',
           'if (!gy() || !fileId || (location.exists ?? record.exists) === false) return;')
     patch('async function toolkitArchivedDocumentFile(record) {', '''async function toolkitArchivedDocumentFile(record) {

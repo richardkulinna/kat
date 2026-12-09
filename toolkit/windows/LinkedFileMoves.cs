@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Security.Principal;
 using System.Text;
 using Microsoft.Win32.SafeHandles;
 
@@ -14,6 +16,7 @@ internal static class LinkedFileMoves
 {
     private const FileAttributes UnsafeFile = FileAttributes.ReparsePoint | FileAttributes.Offline;
     private const uint ReadAttributes = 0x80;
+    private const uint DeleteAccess = 0x10000;
     private const uint BackupSemantics = 0x02000000;
     private const int ScanLimit = 1600;
 
@@ -23,6 +26,15 @@ internal static class LinkedFileMoves
         internal uint Size;
         internal int Kind;
         internal ulong Low, High;
+    }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct FileRenameInformation
+    {
+        internal byte Replace;
+        internal IntPtr Root;
+        internal uint NameSize;
+        internal char FirstCharacter;
     }
 
     [DllImport("kernel32.dll", EntryPoint = "CreateFileW", CharSet = CharSet.Unicode, SetLastError = true)]
@@ -35,6 +47,10 @@ internal static class LinkedFileMoves
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern uint GetFinalPathNameByHandle(SafeFileHandle handle, StringBuilder path, uint length, uint flags);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetFileInformationByHandle(SafeFileHandle file, int informationClass, IntPtr information, uint length);
 
     private static bool IsUnavailable(Exception error) => error is IOException ||
         error is UnauthorizedAccessException || error is ArgumentException || error is NotSupportedException;
@@ -82,6 +98,59 @@ internal static class LinkedFileMoves
         return file.IsInvalid ? null : NormalizedPath(file);
     }
 
+    internal static string? FindOnVolume(string identity, string oldPath)
+    {
+        string? volume = LocalDirectory(Path.GetPathRoot(oldPath));
+        if (volume == null) return null;
+        string? found = ByIdentity(identity, volume);
+        if (found != null && Capture(found) == identity) return found;
+
+        // The only fallback outside configured folders is the current user's own Windows bin.
+        string? user = WindowsIdentity.GetCurrent().User?.Value;
+        string? bin = user == null ? null : LocalDirectory(Path.Combine(volume, "$Recycle.Bin", user));
+        if (bin == null) return null;
+        var pending = new Queue<(string Path, bool Subfolders)>();
+        pending.Enqueue((bin, true));
+        return Scan(identity, pending, includeRecycled: true);
+    }
+
+    internal static bool IsRecycled(string path)
+    {
+        string volume = Path.GetPathRoot(path);
+        return Within(path, Path.Combine(volume, "$Recycle.Bin"));
+    }
+
+    internal static bool IsToolkitTrash(string path) => path.Split('\\').Any(segment =>
+        segment.StartsWith(".kulinna-papierkorb-", StringComparison.OrdinalIgnoreCase));
+
+    internal static void MoveByIdentity(string source, string destination, string identity)
+    {
+        if (string.IsNullOrEmpty(identity) || Capture(source) != identity ||
+            LocalDirectory(Path.GetDirectoryName(destination)) == null)
+            throw new IOException("Die verknüpfte Originaldatei oder der Zielordner ist nicht erreichbar.");
+
+        // Deny other readers the ability to replace this pathname while the exact file is being moved.
+        using var file = OpenPath(source, ReadAttributes | DeleteAccess, 3, IntPtr.Zero, 3, 0, IntPtr.Zero);
+        if (file.IsInvalid) throw new Win32Exception(Marshal.GetLastWin32Error());
+        if (DocumentFiles.PhysicalIdentity(file) != identity ||
+            !source.Equals(NormalizedPath(file), StringComparison.OrdinalIgnoreCase))
+            throw new IOException("Die Datei hat sich seit der Auswahl geändert.");
+
+        byte[] name = Encoding.Unicode.GetBytes(destination);
+        int nameStart = Marshal.OffsetOf<FileRenameInformation>(nameof(FileRenameInformation.FirstCharacter)).ToInt32();
+        int size = nameStart + name.Length + sizeof(char);
+        IntPtr information = Marshal.AllocHGlobal(size);
+        try
+        {
+            Marshal.StructureToPtr(new FileRenameInformation { NameSize = (uint)name.Length }, information, false);
+            Marshal.Copy(name, 0, IntPtr.Add(information, nameStart), name.Length);
+            Marshal.WriteInt16(information, size - sizeof(char), 0);
+            if (!SetFileInformationByHandle(file, 3, information, (uint)size))
+                throw new Win32Exception(Marshal.GetLastWin32Error());
+        }
+        finally { Marshal.FreeHGlobal(information); }
+    }
+
     internal static string? Find(string identity, string origin, IEnumerable<string> selectedFolders)
     {
         var folders = selectedFolders.Select(LocalDirectory).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
@@ -90,7 +159,8 @@ internal static class LinkedFileMoves
         foreach (string candidate in candidates)
         {
             string? found = ByIdentity(identity, candidate);
-            if (found != null && IsAllowed(found, nearby, folders) && Capture(found) == identity) return found;
+            if (found != null && !IsToolkitTrash(found) && !IsRecycled(found) &&
+                IsAllowed(found, nearby, folders) && Capture(found) == identity) return found;
         }
 
         // The volume API can be unavailable to a standard user. Scan only explicitly allowed paths.
@@ -98,6 +168,11 @@ internal static class LinkedFileMoves
         if (nearby != null && !folders.Any(root => string.Equals(root, nearby, StringComparison.OrdinalIgnoreCase)))
             pending.Enqueue((nearby, false));
         foreach (string folder in folders) pending.Enqueue((folder, true));
+        return Scan(identity, pending, includeRecycled: false);
+    }
+
+    private static string? Scan(string identity, Queue<(string Path, bool Subfolders)> pending, bool includeRecycled)
+    {
         var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var clock = Stopwatch.StartNew();
         int left = ScanLimit;
@@ -113,7 +188,7 @@ internal static class LinkedFileMoves
                     FileAttributes attributes;
                     try { attributes = File.GetAttributes(path); }
                     catch (Exception error) when (IsUnavailable(error)) { continue; }
-                    if ((attributes & UnsafeFile) != 0) continue;
+                    if ((attributes & UnsafeFile) != 0 || IsToolkitTrash(path) || !includeRecycled && IsRecycled(path)) continue;
                     if ((attributes & FileAttributes.Directory) != 0)
                     {
                         if (next.Subfolders) pending.Enqueue((path, true));
@@ -139,7 +214,11 @@ internal static class LinkedFileMoves
         if (root.IsInvalid) return null;
         var id = new FileIdDescriptor { Size = (uint)Marshal.SizeOf<FileIdDescriptor>(), Kind = 2, Low = low, High = high };
         using var target = OpenFileById(root, ref id, ReadAttributes, 7, IntPtr.Zero, 0);
-        return target.IsInvalid ? null : NormalizedPath(target);
+        if (!target.IsInvalid) return NormalizedPath(target);
+        if (high != 0) return null;
+        id.Kind = 0; // Older NTFS volumes can use the 64-bit FileIdType form.
+        using var legacy = OpenFileById(root, ref id, ReadAttributes, 7, IntPtr.Zero, 0);
+        return legacy.IsInvalid ? null : NormalizedPath(legacy);
     }
 
     private static string? NormalizedPath(SafeFileHandle file)

@@ -16,6 +16,7 @@ function toolkitWindowWorkspace(activeWorkspace, documents) {
   }
   const visible = document.body.dataset.overview || toolkitBorrowedDocumentsOverview || activeWorkspace;
   const activeDocumentArea = documents.some(record => record.workspace === visible);
+  if (!documents.length && toolkitWindowHadDocument && !toolkitIsNativeDocumentsStartup()) return toolkitAssignedWindowWorkspace;
   if (!documents.length || activeDocumentArea) toolkitAssignedWindowWorkspace = visible;
   return toolkitAssignedWindowWorkspace;
 }
@@ -61,6 +62,13 @@ function toolkitWorkspaceIsOpen(workspace) {
     (!go && [...UF.values()].some(peer => peer.workspace === workspace));
 }
 
+async function toolkitSaveReferenceDraft() {
+  const event = new Event("submit", {cancelable: true});
+  if (Nu) await Dtn(event);
+  if (!Nu && (li || el) && Ne("refs-form").reportValidity()) await Atn(event);
+  return !vC();
+}
+
 async function toolkitCloseReferenceDraft() {
   if (!vC()) return true;
   const id = Ah()?.id;
@@ -71,12 +79,7 @@ async function toolkitCloseReferenceDraft() {
   const ask = toolkitMenuExit({
     dirty: vC,
     name: () => "References",
-    save: async () => {
-      const event = new Event("submit", {cancelable: true});
-      if (Nu) await Dtn(event);
-      if (!Nu && (li || el) && Ne("refs-form").reportValidity()) await Atn(event);
-      return !vC();
-    },
+    save: toolkitSaveReferenceDraft,
     discard: () => { li = null; el = Nu = false; xh(); },
   });
   return new Promise(resolve => ask(() => resolve(true), undefined, () => resolve(false)));
@@ -122,9 +125,79 @@ function toolkitClearBrowserAppClosePeer(owner) {
   }
 }
 
+let toolkitSuiteInert;
+let toolkitWindowHadDocument = false;
+let toolkitEmptyWindowCheck = 0;
+
+function toolkitInstallWindowLifecycle() {
+  if (!go && !toolkitIsIntegratedPopup() && !toolkitIsolationArea()) return;
+  const watch = () => {
+    const attempt = ++toolkitEmptyWindowCheck;
+    if (ure(Ls).length) { toolkitWindowHadDocument = true; return; }
+    if (!toolkitWindowHadDocument || vC()) return;
+    if (go && toolkitIsNativeDocumentsStartup()) return;
+    void hk().then(() => {
+      if (attempt !== toolkitEmptyWindowCheck || ure(Ls).length || vC()) return;
+      if (go) bE({type: "kulinna.close-empty"});
+      else if (window.opener) window.close();
+    }).catch(error => e4("Die Sitzung konnte nicht gespeichert werden. " + error.message));
+  };
+  document.addEventListener("kulinna:documents", watch);
+  void kL.then(watch);
+}
+
+async function toolkitCloseIncomingDocument(record, apps, goTo) {
+  const anchor = document.querySelector('#global-document-tabs [aria-selected="true"]');
+  if (record.background !== true) {
+    if (record.action !== "force-close") goTo(record.workspace, {focus: false});
+    return toolkitCloseDocument(record, apps, anchor, {force: record.action === "force-close"});
+  }
+  const closed = await toolkitCloseDocument(record, apps, anchor, {background: true, grouped: true});
+  if (!closed && record.requester) {
+    const response = {type: "kulinna.document-close-failed", target: record.requester};
+    if (go) bE(response);
+    else Q8?.postMessage(response);
+  }
+  return closed;
+}
+
+async function toolkitSaveWindowForSuiteExit() {
+  await kL;
+  if (document.querySelector("dialog:modal") || !await document.getElementById("toolkit-preferences").toolkitSaveSettingsForExit()) return false;
+  toolkitSuiteInert = document.body.inert;
+  document.activeElement?.blur();
+  document.body.inert = true;
+  if (vC() && !await toolkitSaveReferenceDraft()) return false;
+  for (const record of ure(Ls)) {
+    const app = Ls[record.workspace];
+    if (!record.dirty || toolkitIsEmptyNewDocument(record, app)) continue;
+    if (app.saveLocal) await app.saveLocal(record.id);
+    else if (!await toolkitDocumentVersions.flush(record.workspace, record.id) || record.nativeFileId) {
+      await toolkitSaveClosedDocument(record, app);
+    }
+  }
+  await hk();
+  return true;
+}
+
+function toolkitReleaseSuiteExit() {
+  if (typeof toolkitSuiteInert !== "boolean") return;
+  document.body.inert = toolkitSuiteInert;
+  toolkitSuiteInert = undefined;
+}
+
 function toolkitHandleAppCloseMessage(message) {
   if (!message) return false;
-  const {type, owner, target, requestId, workspace} = message;
+  const {type, owner, target, requestId, workspace, mode} = message;
+  if (type === "kulinna.document-close-failed") {
+    if (target === nb) e4("Das Dokument konnte im anderen Fenster nicht gespeichert und geschlossen werden.");
+    return true;
+  }
+  if (type === "kulinna.app-close-release") {
+    toolkitReleaseSuiteExit();
+    if (message.failed) e4("Das Toolkit bleibt geöffnet. Prüfe offene Dialoge und speichere Änderungen, die noch ausstehen.");
+    return true;
+  }
   if (type === "kulinna.app-close-started" || type === "kulinna.app-close-result") {
     if (!go && target === nb) {
       const request = toolkitBrowserAppCloseRequests.get(requestId);
@@ -145,6 +218,22 @@ function toolkitHandleAppCloseMessage(message) {
     if (go) bE(response);
     else Q8?.postMessage(response);
   };
+  if (go && suite && mode) {
+    if (!["confirm", "save-session", "record-session"].includes(mode)) return true;
+    const operation = mode === "confirm" ? async () => {
+      if (document.querySelector("dialog:modal")) return false;
+      return Boolean(await Kt("Toolkit beenden?", [{
+        message: "Alle geöffneten Dokumente werden gespeichert und geschlossen. Beim nächsten Start werden sie wieder geöffnet.",
+      }], "Speichern und beenden"));
+    } : mode === "save-session" ? toolkitSaveWindowForSuiteExit :
+      () => toolkitRememberNativeSession(message.slots);
+    void operation().then(closed => reply("kulinna.app-close-result", {closed}), error => {
+      toolkitReleaseSuiteExit();
+      e4("Dokumente konnten nicht gespeichert werden. " + error.message);
+      reply("kulinna.app-close-result", {closed: false});
+    });
+    return true;
+  }
   if (!go) reply("kulinna.app-close-started");
   const requestAttention = () => {
     if (go) reply("kulinna.app-close-attention");
@@ -346,7 +435,27 @@ function toolkitMoveDocumentTab(apps, sourceKey, targetKey, after) {
   document.dispatchEvent(new Event("kulinna:documents"));
 }
 
+function toolkitIsPrimaryDocumentWindow() {
+  return vh === undefined || vh === "main" || vh === "home" || vh === toolkitIsolationPrefix();
+}
+
+function toolkitRemoteDocumentRecallItem(record) {
+  if (!US || !record.nativeWindow || !record.owner ||
+      !(record.detachedFromMain ?? (go && record.owner !== "home"))) return null;
+  return {icon:"arrow-down-left", label:"Ins Hauptfenster zurückholen", action:() => {
+    const here = toolkitIsPrimaryDocumentWindow();
+    const target = toolkitIsolationPrefix() || "main";
+    if (!here && !JGt(record.workspace, target, true)) {
+      P1("Das Hauptfenster konnte nicht geöffnet werden. Prüfe die Pop-up-Einstellung.");
+      return;
+    }
+    sB({type:"pull", from:here ? Uh : go ? "home" : null, target, owner:record.owner,
+      workspace:record.workspace, id:record.id});
+  }};
+}
+
 function toolkitBindDocumentTab(button, record) {
+  toolkitBindOpenDocumentPeek(button, record);
   button.addEventListener("dragstart", event => {
     toolkitDraggedDocumentTab = record().documentKey;
     event.dataTransfer.setData(toolkitDocumentDragType, toolkitDraggedDocumentTab);
@@ -456,10 +565,11 @@ function toolkitBrowserFileKey(file) {
 }
 
 function toolkitPublishBrowserFileKeys(records) {
-  if (go) return records;
+  const detachedFromMain = !toolkitIsPrimaryDocumentWindow();
+  if (go) return records.map(record => ({...record, detachedFromMain}));
   const live = new Set(records.map(record => record.documentKey));
   for (const key of toolkitBrowserFileKeys.keys()) if (!live.has(key)) toolkitBrowserFileKeys.delete(key);
-  return records.map(record => ({...record, browserFileKey:toolkitBrowserFileKeys.get(record.documentKey)}));
+  return records.map(record => ({...record, detachedFromMain, browserFileKey:toolkitBrowserFileKeys.get(record.documentKey)}));
 }
 
 function toolkitInstallBrowserFileReuse(apps, goTo) {

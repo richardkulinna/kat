@@ -152,11 +152,7 @@
   background: var(--toolkit-selection-overlay);
 }
 :root[data-theme] #editor .cm-selectionLayer { z-index: 1 !important; }
-html:not([data-selection-contrast="system"]) :is(input,textarea)[data-toolkit-selection-contrast="dark"] { --toolkit-selection-field-ink: #0f1728; }
-html:not([data-selection-contrast="system"]) :is(input,textarea)[data-toolkit-selection-contrast="light"] { --toolkit-selection-field-ink: #fff; }
 html:not([data-selection-contrast="system"]) [data-toolkit-selection-contrast]::selection { color: var(--toolkit-selection-field-ink); }
-::highlight(toolkit-selection-dark) { color: #0f1728; }
-::highlight(toolkit-selection-light) { color: #fff; }
 
 #editor .cm-content::selection,
 #editor .cm-content *::selection { background: transparent; }

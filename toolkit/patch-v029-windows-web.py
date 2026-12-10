@@ -34,7 +34,9 @@ def apply(header, bundle):
     patch(definitions, '\n'.join((ROOT / module).read_text() for module in
         ('toolkit-v029-windows-web.js', 'toolkit-v042-document-tabs.js')) + '\n' + definitions)
     install = 'installToolkitRibbonSizing();'
-    patch(install, install + 'installToolkitWindowDocuments(Ls,us,()=>_u);')
+    patch(install, install + 'installToolkitWindowDocuments(Ls,us,()=>_u);toolkitInstallWindowLifecycle();')
+    settings_guard = 'const requestExit = toolkitMenuExit({dirty:dirtySettings,save:saveSettings,name:()=>"Einstellungen"});'
+    patch(settings_guard, settings_guard + '\nn.toolkitSaveSettingsForExit = () => n.hidden || !dirtySettings() || saveSettings();')
     patch('let h=new Map(sp(t).filter(m=>!m.nativeWindow).map(m=>[m.documentKey,{...m,app:t[m.workspace]}])),f;',
           '''const records=toolkitStripDocuments(t);
 const h=new Map(records.map(record=>[record.documentKey,{...record,app:t[record.workspace]}]));
@@ -93,10 +95,12 @@ const tabStop=f??records[0]?.documentKey;''')
           'h.type==="kulinna.bye"?(toolkitClearBrowserAppClosePeer(h.owner),UF.delete(h.owner),_F())')
     patch('Fm(d,t,r),toolkitFlashDocumentWindow()', 'Fm(d,t,r),toolkitFlashDocumentWindow(d.workspace)')
     patch('if(e==="select"||e==="close"){let i=UF.get(t.owner)?.windowName;',
-          'if(e==="select"||e==="close"||e==="force-close"){let i=UF.get(t.owner)?.windowName;')
+          'if(e==="select"){let i=UF.get(t.owner)?.windowName;')
+    patch('action:e,title:n};if(go)bE(r)', 'action:e,title:n,requester:nb,background:!go&&(e==="close"||e==="force-close")};if(go)bE(r)')
+    patch("""d.action==="close"&&(r(d.workspace,{focus:!1}),toolkitCloseDocument(d,t,document.querySelector('#global-document-tabs [aria-selected="true"]')))""",
+          '(d.action==="close"||d.action==="force-close")&&toolkitCloseIncomingDocument(d,t,r)')
     patch('d.action==="rename"&&h.renameDocument?.(d.id,d.title)',
-          '''d.action==="force-close"&&toolkitCloseDocument(d,t,document.querySelector('#global-document-tabs [aria-selected="true"]'),{force:true}),
-          d.action==="trash-document"&&toolkitTrashLiveDocument(d,true).catch(error=>e4(error.message)),
+          '''d.action==="trash-document"&&toolkitTrashLiveDocument(d,true).catch(error=>e4(error.message)),
           d.action==="rename"&&h.renameDocument?.(d.id,d.title)''')
     patch('if(t.nativeWindow)return kE(t,"select");n(t.workspace,{focus:!1})',
           'if(t.nativeWindow){kE(t,"select");toolkitDismissWorkspaceOverview();return}n(t.workspace,{focus:!1})')
@@ -112,9 +116,11 @@ const tabStop=f??records[0]?.documentKey;''')
     patch('function JGt(t,e,n=!1){if(go)return window.chrome.webview.postMessage({type:"kulinna.detach-window",workspace:t,instance:e,main:n})',
           'function JGt(t,e,n=!1,placement){if(go)return window.chrome.webview.postMessage({type:"kulinna.detach-window",workspace:t,instance:e,main:n,placement})')
     patch('let n=!1,r,i=(o=!1)=>{let a=e();if(a.nativeWindow||!US)return;let s=o?"main":$e();if(!JGt(a.workspace,s,o))',
-          'let n=!1,r,i=(o=!1,placement)=>{let a=e();if(a.nativeWindow||!US)return;let s=o?"main":$e();if(!JGt(a.workspace,s,o,placement))')
-    patch('return vh!=="main"&&a.unshift({icon:"arrow-down-left"',
-          'return go&&a.splice(1,0,{icon:"columns-2",label:"Rechts im geteilten Fenster öffnen",action:()=>i(false,"right")}),vh!=="main"&&a.unshift({icon:"arrow-down-left"')
+          'let n=!1,r,i=(o=!1,placement)=>{let a=e();if(a.nativeWindow||!US)return;let s=o?(toolkitIsolationPrefix()||"main"):$e();if(!JGt(a.workspace,s,o,placement))')
+    patch('let o=e();if(o.nativeWindow||!US)return[];let a=[{icon:"external-link",label:"In eigenes Fenster verschieben"',
+          'let o=e();if(o.nativeWindow)return [toolkitRemoteDocumentRecallItem(o)].filter(Boolean);if(!US)return[];let a=[{icon:"external-link",label:"In eigenes Fenster verschieben"')
+    patch(r'return vh!=="main"&&a.unshift({icon:"arrow-down-left",label:"Ins Hauptfenster zur\xFCckholen",action:()=>i(!0)}),a',
+          r'return !toolkitIsPrimaryDocumentWindow()&&(a[0]={icon:"arrow-down-left",label:"Ins Hauptfenster zur\xFCckholen",action:()=>i(!0)}),a')
     patch('await n.closeDocument(e.id,{transferred:!0}),await hk(),P1("Dokument im Zielfenster ge\\xF6ffnet."),vh!=="main"&&!Iet?.()&&!Object.values(z5).some(i=>i.documents().length)&&(go?window.chrome.webview.postMessage({type:"kulinna.close-empty"}):window.close())',
           'await n.closeDocument(e.id,{transferred:!0}),await hk(),P1("Dokument im Zielfenster ge\\xF6ffnet.")')
 

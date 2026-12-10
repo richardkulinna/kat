@@ -19,10 +19,19 @@ function toolkitInstallDocumentSwitcher(apps, goTo, current) {
   search.setAttribute("aria-label", search.placeholder);
   search.autocomplete = "off";
   searchFrame.append(kv("search"), search);
+  const column = Po("div", "", "toolkit-switcher-list");
+  const pane = Po("aside", "", "toolkit-switcher-preview");
+  pane.setAttribute("aria-label", "Dokumentvorschau");
+  const previewName = Po("strong", "Vorschau");
+  const previewViewport = Po("div", "", "toolkit-document-peek-content");
+  previewViewport.inert = true;
+  const previewStatus = Po("p", "Wähle ein Dokument für die Vorschau.", "toolkit-document-peek-status");
+  pane.append(previewName, previewViewport, previewStatus);
   const list = Po("ul", "", "toolkit-open-documents-group-list");
   const rows = new Map();
   entries.append(list);
-  panel.prepend(searchFrame);
+  column.append(searchFrame, entries, empty);
+  panel.append(column, pane);
   empty.setAttribute("role", "status");
   let previousArea;
   let previousCount = 0;
@@ -30,6 +39,46 @@ function toolkitInstallDocumentSwitcher(apps, goTo, current) {
   let matches = [];
   let orderedRows = [];
   let focusSearch = true;
+  let preview;
+
+  function clearPreview() {
+    preview?.controller.abort();
+    clearTimeout(preview?.timer);
+    preview?.row.node.removeAttribute("data-previewed");
+    preview = undefined;
+    previewViewport.replaceChildren();
+    previewName.textContent = "Vorschau";
+    previewStatus.hidden = false;
+    previewStatus.textContent = "Wähle ein Dokument für die Vorschau.";
+  }
+
+  function showPreview(row, delay = 150) {
+    if (!row || row.node.hidden || preview?.row === row || !panel.matches(":popover-open")) return;
+    clearPreview();
+    const controller = new AbortController();
+    const {signal} = controller;
+    const request = preview = {row, controller};
+    row.node.setAttribute("data-previewed", "");
+    const filename = toolkitHomeName(row.record, true);
+    previewName.textContent = filename;
+    previewStatus.textContent = "Vorschau wird geladen …";
+    const inner = Po("div", "", "toolkit-document-peek-scroll");
+    request.timer = setTimeout(async () => {
+      try {
+        const available = await toolkitFillDocumentPeek(row.record, filename, inner,
+          AbortSignal.any([signal, AbortSignal.timeout(12000)]));
+        signal.throwIfAborted();
+        previewStatus.hidden = available;
+        previewStatus.textContent = available ? "" : "Keine Vorschau verfügbar.";
+        if (available) {
+          previewViewport.append(inner);
+          toolkitAnimateDocumentPeek(inner, signal);
+        }
+      } catch {
+        if (!signal.aborted) previewStatus.textContent = "Die Vorschau konnte nicht geladen werden.";
+      }
+    }, delay);
+  }
 
   function createRow(record) {
     const node = Po("li");
@@ -43,8 +92,14 @@ function toolkitInstallDocumentSwitcher(apps, goTo, current) {
     const dirty = Po("span", "", "toolkit-open-document-dirty");
     dirty.setAttribute("aria-hidden", "true");
     button.append(name, type, dirty);
-    node.append(button);
-    const row = {node, button, name, type, record, words:""};
+    const peek = Po("button", "", "toolkit-switcher-peek-button");
+    peek.type = "button";
+    peek.append(kv("eye"));
+    node.append(button, peek);
+    const row = {node, button, peek, name, type, record, words:""};
+    button.addEventListener("pointerenter", event => { if (event.pointerType !== "touch") showPreview(row); });
+    button.addEventListener("focus", () => showPreview(row));
+    peek.addEventListener("click", () => showPreview(row, 0));
     button.onclick = () => {
       const target = row.record;
       panel.hidePopover();
@@ -58,7 +113,8 @@ function toolkitInstallDocumentSwitcher(apps, goTo, current) {
         const box = button.getBoundingClientRect();
         panel.hidePopover();
         const item = toolkitForceDocumentItem(row.record, trigger, apps);
-        sd({x:event.clientX || box.left, y:event.clientY || box.bottom, anchor:trigger, items:[item]});
+        const recall = toolkitRemoteDocumentRecallItem(row.record);
+        sd({x:event.clientX || box.left, y:event.clientY || box.bottom, anchor:trigger, items:[item, recall].filter(Boolean)});
       };
       button.addEventListener("contextmenu", menu);
       button.addEventListener("keydown", event => {
@@ -79,6 +135,7 @@ function toolkitInstallDocumentSwitcher(apps, goTo, current) {
       row.filename = filename;
       row.label = fullName + " · " + app;
       row.button.title = row.label;
+      row.peek.setAttribute("aria-label", "Vorschau für " + fullName);
       row.name.textContent = name;
       row.type.textContent = extension;
       row.type.hidden = !extension;
@@ -113,6 +170,7 @@ function toolkitInstallDocumentSwitcher(apps, goTo, current) {
     const message = rows.size ? "Keine passenden offenen Dokumente." : "Keine Dokumente geöffnet.";
     if (empty.textContent !== message) empty.textContent = message;
     if (empty.hidden !== Boolean(matches.length)) empty.hidden = Boolean(matches.length);
+    if (preview?.row.node.hidden || preview && !rows.has(preview.row.record.documentKey)) clearPreview();
   }
 
   function update(opening = false) {
@@ -183,13 +241,13 @@ function toolkitInstallDocumentSwitcher(apps, goTo, current) {
     }
   });
   panel.addEventListener("beforetoggle", event => {
-    if (event.newState === "open") { position(); update(true); }
+    if (event.newState === "open") { toolkitStopDocumentPeek(); position(); update(true); }
   });
   panel.addEventListener("toggle", event => {
     const open = event.newState === "open";
     trigger.setAttribute("aria-expanded", String(open));
     if (open && focusSearch) search.focus({preventScroll:true});
-    if (!open) search.value = "";
+    if (!open) { search.value = ""; clearPreview(); }
     focusSearch = true;
   });
   trigger.addEventListener("keydown", event => {

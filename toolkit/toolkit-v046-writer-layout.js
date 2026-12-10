@@ -1,5 +1,22 @@
 const toolkitWriterFormatKeys = ["p", "1", "2", "3", "4", "5", "6", "quote"];
 
+function toolkitWriterInstallStandardFormats() {
+  const panel = document.getElementById("standards-formats-pane");
+  if (!panel) return;
+  const choices = [...panel.querySelectorAll("[data-writer-format-choice]")];
+  const formats = [...panel.querySelectorAll("[data-writer-format-panel]")];
+  function show(key) {
+    for (const choice of choices) choice.setAttribute("aria-pressed", String(choice.dataset.writerFormatChoice === key));
+    for (const format of formats) format.hidden = format.dataset.writerFormatPanel !== key;
+  }
+  for (const choice of choices) choice.addEventListener("click", () => show(choice.dataset.writerFormatChoice));
+  // Browser constraint validation has to expose the selected format before focusing it.
+  panel.addEventListener("invalid", event => {
+    const format = event.target.closest("[data-writer-format-panel]");
+    if (format?.hidden) show(format.dataset.writerFormatPanel);
+  }, {capture:true});
+}
+
 function toolkitWriterStandardFormats(saved) {
   return Object.fromEntries(toolkitWriterFormatKeys.map(key => {
     const row = saved?.[key];
@@ -80,7 +97,7 @@ function toolkitWriterNextBlock(view, position) {
   if (!(element instanceof HTMLElement)) return null;
   const bounds = element.getBoundingClientRect();
   const scale = bounds.height / element.offsetHeight || 1;
-  return {top: bounds.top, line: (parseFloat(getComputedStyle(element).lineHeight) || 16) * scale};
+  return {top: bounds.top, height:bounds.height, line: (parseFloat(getComputedStyle(element).lineHeight) || 16) * scale};
 }
 
 function toolkitWriterHeadingSpacing(value) {

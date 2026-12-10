@@ -20,9 +20,59 @@ def apply(header, bundle):
     header = replace(header, '<label>Sprache <select id="writer-language">', '''<button type="button" id="toolkit-writer-autoheadings" data-ui-icon="heading" aria-pressed="false" title="Erkennt kurze Abschnittstitel beim Absatzwechsel">Überschriften erkennen</button>
       <label>Sprache <select id="writer-language">''')
     anchor = 'function jot(t){'
-    bundle = replace(bundle, anchor, (ROOT / 'toolkit-v046-writer-input.js').read_text(encoding='utf-8') + '\n' + anchor)
+    bundle = replace(bundle, anchor, '\n'.join((ROOT / file).read_text(encoding='utf-8') for file in (
+        'toolkit-v046-writer-input.js', 'toolkit-v050-writer-interaction.js')) + '\n' + anchor)
+    header = replace(header, '<label>Textumbruch <select id="writer-image-wrap">', '''<div class="toolkit-writer-wrap-control">
+      <button type="button" id="toolkit-writer-wrap" aria-haspopup="menu" aria-expanded="false" aria-controls="toolkit-writer-wrap-menu">
+        <span data-ui-icon="wrap-text" aria-hidden="true"></span><span>Textumbruch</span><span data-ui-icon="chevron-down" aria-hidden="true"></span>
+      </button>
+      <select id="writer-image-wrap" aria-label="Textumbruch" hidden>''')
+    header = replace(header, '</select></label>\n      <label>Drehung <input id="writer-image-rotation"', '</select></div>\n      <label>Drehung <input id="writer-image-rotation"')
+    bundle = replace(bundle, '.map(t=>[t,{default:null,rendered:!1}]))}]}),ir.create({name:"writerDataLink"',
+        '.map(t=>[t,toolkitWriterSourceAttributes(t)]))}]}),ir.create({name:"writerDataLink"')
+    bundle = replace(bundle, 'r.dataset.imageWrap=u.wrap||"flow"}s(e.attrs);',
+        '''r.dataset.imageWrap=u.wrap||"flow";
+          const identity = toolkitWriterSourceIdent(u.objectId);
+          if (identity) {
+            r.dataset.writerObject = identity;
+            r.style.setProperty("anchor-name", "--writer-source-" + identity);
+          } else delete r.dataset.writerObject;
+          if (u.group) r.dataset.writerGroup = u.group;
+          else delete r.dataset.writerGroup;
+        }s(e.attrs);
+        r.addEventListener("toolkit:writer-image-preview", event => {
+          if (a) return;
+          const position = n();
+          if (position == null) return;
+          s(event.detail ? toolkitWriterImageAttrs(t.view, e, position, event.detail) : e.attrs);
+        });''')
+    bundle = replace(bundle, 'contextmenu:(l,c)=>Uen(a,l,c),dblclick:(l,c)=>{',
+        'contextmenu:(l,c)=>Uen(a,l,c),dblclick:(l,c)=>{if(toolkitWriterSourceInteraction(a,l,c))return!0;')
+    bundle = replace(bundle, 'function s(){i.matches(":popover-open")&&i.hidePopover(),t.setAttribute("aria-expanded","false"),t.removeAttribute("aria-activedescendant"),o=-1}',
+        'function s(){toolkitWriterPreviewTypography(t,"");i.matches(":popover-open")&&i.hidePopover(),t.setAttribute("aria-expanded","false"),t.removeAttribute("aria-activedescendant"),o=-1}')
+    bundle = replace(bundle, 'a.length&&l((o+(d.key==="ArrowDown"?1:-1)+a.length)%a.length)',
+        'a.length&&(l((o+(d.key==="ArrowDown"?1:-1)+a.length)%a.length),toolkitWriterPreviewTypography(t,a[o]?.value))')
+    bundle = replace(bundle, 'return i.addEventListener("pointerdown",d=>d.preventDefault()),i.addEventListener("click",d=>{let h=d.target.closest("[data-type-index]")',
+        '''return i.addEventListener("pointerover",event=>{
+          const choice=event.target.closest("[data-type-index]");
+          if(choice&&!choice.contains(event.relatedTarget))toolkitWriterPreviewTypography(t,a[Number(choice.dataset.typeIndex)]?.value);
+        }),i.addEventListener("pointerleave",()=>toolkitWriterPreviewTypography(t,"")),
+        i.addEventListener("pointerdown",d=>d.preventDefault()),i.addEventListener("click",d=>{let h=d.target.closest("[data-type-index]")''')
+    bundle = replace(bundle, 'function iA(t){kh=Math.round(ra(t,100,35,200)),TZ()}', 'function iA(t,point){toolkitWriterZoomAt(Math.round(ra(t,100,35,200)),point)}')
+    bundle = replace(bundle, 'iA(o.direction===0?100:kh+o.direction*10)', 'iA(o.direction===0?100:kh+o.direction*10,o.point)')
+    bundle = replace(bundle, 'function Wke(t){let e=act();', 'function Wke(t,point){let e=act();')
+    bundle = replace(bundle, 'new CustomEvent("kulinna:zoom",{detail:{direction:t},cancelable:!0}))}function sct',
+        'new CustomEvent("kulinna:zoom",{detail:{direction:t,point},cancelable:!0}))}function sct')
+    bundle = replace(bundle, 'Wke(e.deltaY<0?1:-1)&&(e.preventDefault(),t=n)',
+        'Wke(e.deltaY<0?1:-1,{x:e.clientX,y:e.clientY})&&(e.preventDefault(),t=n)')
     bundle = replace(bundle, 'n.style.backgroundColor=t.value,e.disabled=t.disabled',
                      'toolkitWriterPaintColorIcon(t,n),e.disabled=t.disabled')
+    bundle = replace(bundle, 'let p=document.createElement("div");p.className="palette-tones",i.append(a,p,s);',
+        'let p=document.createElement("div");p.className="palette-tones",i.append(a,p,s);const paletteHover=toolkitBindPaletteHover(i,a,p,t,j);')
+    bundle = replace(bundle, 'k=T=>{e.setAttribute("aria-expanded",String(T));',
+        'k=T=>{paletteHover(T);e.setAttribute("aria-expanded",String(T));')
+    bundle = replace(bundle, 'for(let T of["pointerover","focusin"])a.addEventListener(T,M=>{let P=M.target.closest(".palette-swatch");P&&j(P.dataset.color)});',
+        '')
     bundle = replace(bundle, 'let f=s===1?a.accent:s?a.secondary??a.accent:a.color;',
                      'let f=toolkitWriterFormatColor(De.settings,s?String(s):De.editor.isActive("blockquote")?"quote":"p",s===1?a.accent:s?a.secondary??a.accent:a.color);')
     bundle = replace(bundle, 'installToolkitDocumentRowPreviews();', 'installToolkitWriterInput();installToolkitDocumentRowPreviews();')

@@ -11,12 +11,12 @@ html[data-theme] body .document-strip #toolkit-open-documents {
   font-weight: 500;
   color: var(--studio-muted);
   background: transparent;
-  border: 1px solid transparent;
+  border: 0;
+  box-shadow: none;
 }
 html[data-theme] body .document-strip #toolkit-open-documents:is(:hover, :focus-visible, [aria-expanded="true"]) {
   color: var(--studio-ink);
   background: var(--studio-selected);
-  border-color: var(--studio-rule);
 }
 .toolkit-open-documents .lucide {
   order: 2;
@@ -25,11 +25,12 @@ html[data-theme] body .document-strip #toolkit-open-documents:is(:hover, :focus-
 }
 .toolkit-open-documents[aria-expanded="true"] .lucide { transform: rotate(180deg); }
 #toolkit-open-documents-panel {
+  --open-documents-width: min(49rem, var(--toolkit-interface-width, 100vw) - 1rem);
   position: fixed;
   inset: auto;
   inset-block-start: var(--open-documents-y, 5rem);
-  inset-inline-start: clamp(.5rem, var(--open-documents-x, .5rem), calc(var(--toolkit-interface-width, 100vw) - min(27rem, var(--toolkit-interface-width, 100vw) - 1rem) - .5rem));
-  inline-size: min(27rem, var(--toolkit-interface-width, 100vw) - 1rem);
+  inset-inline-start: clamp(.5rem, var(--open-documents-x, .5rem), calc(var(--toolkit-interface-width, 100vw) - var(--open-documents-width) - .5rem));
+  inline-size: var(--open-documents-width);
   max-block-size: min(28rem, calc(var(--toolkit-interface-height, 100dvh) - var(--open-documents-y, 5rem) - 1rem));
   box-sizing: border-box;
   margin: 0;
@@ -57,8 +58,8 @@ html[data-theme] body .document-strip #toolkit-open-documents:is(:hover, :focus-
 }
 #toolkit-open-documents-panel button:is(:hover, :focus-visible, [aria-current="true"]) {
   color: var(--studio-action);
-  background: var(--studio-selected);
-  border-color: var(--studio-rule);
+  background: transparent;
+  border-color: transparent;
 }
 #toolkit-open-documents-panel button > .module-mark {
   flex: 0 0 1.25rem;
@@ -115,7 +116,7 @@ html[data-theme] body .document-strip #toolkit-open-documents:is(:hover, :focus-
   --toolkit-new-tab-width: 29px;
   --toolkit-new-tab-gap: calc(var(--toolkit-new-tab-width) + var(--toolkit-tab-gap));
   --toolkit-tab-width: max(88px,
-    (100cqi - var(--toolkit-new-tab-gap) - (var(--toolkit-tab-columns, 10) - 1) * var(--toolkit-tab-gap)) / var(--toolkit-tab-columns, 10));
+    (100cqi - var(--toolkit-new-tab-gap) - (var(--toolkit-tab-columns, 8) - 1) * var(--toolkit-tab-gap)) / var(--toolkit-tab-columns, 8));
   display: flex;
   align-items: center;
   container-type: inline-size;

@@ -222,26 +222,106 @@
 }
 
 
-#standards-type-pane .standards-writer-formats {
+#team-standards .standards-section-heading,
+#team-standards .standards-formats-title h3 {
+  margin: 0 0 .85rem;
+  font-size: 1.08rem;
+  font-weight: 720;
+  line-height: 1.23;
+}
+#team-standards .standards-tabs {
+  gap: .22rem .65rem;
+  margin-block-end: 1rem;
+}
+#team-standards .standards-tabs button {
+  gap: .38rem;
+  padding-inline: .62rem;
+}
+#team-standards .standards-tabs button > svg {
+  flex: none;
+  inline-size: .95rem;
+  block-size: .95rem;
+}
+#team-standards .standards-tabs button[aria-selected="true"] { font-weight: 750; }
+#team-standards .standards-body :is(.standards-state,.standards-guidance) { margin-block: 0 .5rem; }
+#team-standards .standards-state { font-weight: 720; }
+#team-standards .standards-guidance { color: var(--studio-muted); }
+#team-standards .standards-library { align-items: end; gap: .6rem; }
+#team-standards .standards-identity { margin-block-end: 1.2rem; }
+#standards-type-pane[hidden], #standards-formats-pane[hidden], #standards-formats-pane [hidden] { display: none; }
+#standards-type-pane fieldset,
+#standards-formats-pane .standards-format-flow {
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+}
+#standards-formats-pane .standards-writer-formats {
   display: grid;
-  gap: var(--space, .5rem);
-  margin-block-start: 1.15rem;
+  grid-template-columns: minmax(8.35rem, 11rem) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(.85rem, 2.5vw, 2rem);
 }
-#standards-type-pane .standards-writer-format {
+#standards-formats-pane .standards-format-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
-  align-items: end;
-  gap: .45rem .7rem;
-  padding-block: .35rem;
-}
-#standards-type-pane .standards-writer-format strong { grid-column: 1 / -1; }
-#standards-type-pane .standards-writer-format label:has(input[type="checkbox"]) {
-  display: flex;
-  align-items: center;
-  align-self: center;
-  gap: .42rem;
-}
-#standards-type-pane .standards-writer-format label > :is(select, input[type="number"]) {
+  gap: .18rem;
   min-inline-size: 0;
-  inline-size: 100%;
 }
+#standards-formats-pane .standards-format-choice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: .44rem;
+  padding: .3rem .56rem;
+  min-block-size: 31px;
+  min-inline-size: 0;
+  text-align: start;
+  border-color: transparent;
+  background: transparent;
+}
+#standards-formats-pane .standards-format-choice:is(:hover, :focus-visible,[aria-pressed=true]) {
+  color: var(--studio-action);
+  background: var(--studio-selected);
+}
+#standards-formats-pane .standards-format-choice[aria-pressed=true] { font-weight: 720; }
+#standards-formats-pane .standards-writer-format h4 {
+  margin: 0 0 .6rem;
+  font-size: 1.19rem;
+  font-weight: 730;
+  line-height: 1.2;
+}
+#standards-formats-pane :is(.standards-format-appearance,.standards-format-flow) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,8.6rem),1fr));
+  gap: .6rem .8rem;
+  align-items: end;
+}
+#standards-formats-pane .standards-format-flow { margin-block-start: 1.15rem; }
+#standards-formats-pane .standards-format-flow legend {
+  margin-block-end: .45rem;
+  color: var(--studio-ink);
+  font-size: .9rem;
+  font-weight: 720;
+}
+#standards-formats-pane .standards-format-flow > label { grid-column: 1 / -1; }
+#standards-formats-pane .standards-format-flow label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: flex-start;
+  gap: .5rem;
+}
+#standards-formats-pane .standards-format-flow input[type="checkbox"] {
+  flex: none;
+  margin: .15em 0 0;
+  accent-color: var(--studio-action);
+}
+#standards-formats-pane label > :is(select,input[type="number"]) { min-inline-size: 0; inline-size: 100%; }
+@media (max-width: 580px) {
+  #standards-formats-pane .standards-writer-formats { grid-template-columns: 1fr; }
+  #standards-formats-pane .standards-format-list { grid-template-columns: repeat(auto-fit,minmax(7.5rem,1fr)); }
+  #standards-formats-pane .standards-format-choice { min-block-size: 36px; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  :root[data-motion="full"] #team-standards :is([data-standard-pane], [data-writer-format-panel]):not([hidden]) {
+    animation: toolkit-standard-pane-in 150ms ease-out both;
+  }
+}
+@keyframes toolkit-standard-pane-in { from {opacity:.72;translate:0 2px;} to {opacity:1;translate:none;} }

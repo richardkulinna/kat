@@ -97,3 +97,55 @@
   -webkit-text-stroke: .6px color-mix(in srgb, var(--studio-ink) 65%, transparent);
   paint-order: stroke fill;
 }
+
+#writer-image-wrap[hidden] { display: none; }
+#toolkit-writer-wrap,
+#toolkit-writer-wrap-menu button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: .45rem;
+}
+#toolkit-writer-wrap > :is(:first-child,:last-child) { display: inline-flex; flex: none; }
+#toolkit-writer-wrap-menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  inline-size: max-content;
+  max-inline-size: calc(var(--toolkit-interface-width, 100vw) - 16px);
+  overflow: auto;
+}
+#toolkit-writer-wrap-menu button { inline-size: 100%; }
+#toolkit-writer-wrap-menu:not(:popover-open) { display:none; }
+
+:is(.writer-document, .writer-print-content) p[data-writer-source][data-writer-group].ProseMirror-selectednode {
+  outline: 1px solid var(--workspace-ink, #0c7ffb);
+  background: var(--toolkit-selection-overlay);
+}
+
+.writer-document [data-toolkit-writer-inline-preview][style*="--writer-preview-ink"],
+.writer-document [data-toolkit-writer-inline-preview][style*="--writer-preview-ink"] :is(span,mark,a) {
+  color: var(--writer-preview-ink, inherit) !important;
+}
+.writer-document [data-toolkit-writer-inline-preview][style*="--writer-preview-marker"] {
+  background: var(--writer-preview-marker);
+}
+.writer-document .toolkit-writer-inline-caret-preview {
+  margin-inline: .12em;
+  border-bottom: 1px dotted currentColor;
+  pointer-events: none;
+  user-select: none;
+}
+.writer-document [data-toolkit-writer-inline-preview][style*="--writer-preview-font"],
+.writer-document [data-toolkit-writer-inline-preview][style*="--writer-preview-font"] :is(span,mark,a) {
+  font-family: var(--writer-preview-font) !important;
+}
+.writer-document [data-toolkit-writer-inline-preview][style*="--writer-preview-size"],
+.writer-document [data-toolkit-writer-inline-preview][style*="--writer-preview-size"] :is(span,mark,a) {
+  font-size: var(--writer-preview-size) !important;
+}
+@media (prefers-reduced-motion:no-preference) {
+  :root[data-motion="full"] body .palette-current {
+    transition: color 125ms ease-out, background-color 125ms ease-out;
+  }
+}

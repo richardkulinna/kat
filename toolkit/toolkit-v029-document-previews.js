@@ -319,18 +319,57 @@ function toolkitPositionDocumentPeek() {
   const gap = 9;
   const fitsRight = bounds.right + gap + width <= viewportWidth - gap;
   const fitsLeft = bounds.left - gap >= width + gap;
-  const x = fitsRight ? bounds.right + gap : fitsLeft ? bounds.left - width - gap : bounds.left;
-  const y = fitsRight || fitsLeft ? bounds.top
+  const upright = preview.tab || !fitsRight && !fitsLeft;
+  const x = upright ? bounds.left : fitsRight ? bounds.right + gap : bounds.left - width - gap;
+  const y = !upright ? bounds.top
     : bounds.bottom + height + 2 * gap <= viewportHeight ? bounds.bottom + gap : bounds.top - height - gap;
   panel.style.left = Math.max(gap, Math.min(x, viewportWidth - width - gap)) + "px";
   panel.style.top = Math.max(gap, Math.min(y, viewportHeight - height - gap)) + "px";
 }
 
-function toolkitShowDocumentPeek(anchor, record, readBlob, delay) {
+async function toolkitFillDocumentPeek(record, filename, content, signal, readBlob) {
+  const live = record.documentKey ? record : record.documentId && !record.snapshotId && sp(Ls).find(item =>
+    item.workspace === record.workspace && item.id === record.documentId);
+  const remote = live?.nativeWindow ? live : record.nativeWindow ? record : null;
+  const current = remote ? await toolkitReadRemoteDocumentPreview(remote, signal)
+    : live ? await toolkitOpenDocumentPreviewFile(live) : null;
+  const blob = current ?? record.blob ?? await readBlob?.();
+  signal.throwIfAborted();
+  return blob instanceof Blob && await toolkitRenderDocumentPreview({...record,
+    filename: blob.name || (blob.type === "application/pdf" ? "Vorschau.pdf" : filename), blob
+  }, content, signal, true);
+}
+
+function toolkitAnimateDocumentPeek(content, signal) {
+  const viewport = content.parentElement;
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const appMotion = document.documentElement;
+  let animation;
+  function update() {
+    animation?.cancel();
+    const travel = content.offsetHeight - viewport.clientHeight;
+    if (travel <= 2 || motion.matches || appMotion.dataset.motion === "reduce") return;
+    const end = `translateY(${-travel}px)`;
+    animation = content.animate([
+      {transform:"none", offset:0}, {transform:"none", offset:.12},
+      {transform:end, offset:.48}, {transform:end, offset:.64}, {transform:"none", offset:1}
+    ], {duration:Math.min(14000, Math.max(4500, travel * 30)), iterations:Infinity, easing:"ease-in-out"});
+  }
+  const resize = new ResizeObserver(update);
+  resize.observe(content);
+  resize.observe(viewport);
+  const preference = new MutationObserver(update);
+  preference.observe(appMotion, {attributes:true, attributeFilter:["data-motion"]});
+  motion.addEventListener("change", update, {signal});
+  signal.addEventListener("abort", () => { resize.disconnect(); preference.disconnect(); animation?.cancel(); }, {once:true});
+  update();
+}
+
+function toolkitShowDocumentPeek(anchor, record, readBlob, delay, tab = false) {
   if (record.exists === false || toolkitActiveDocumentPeek?.anchor === anchor) return;
   toolkitStopDocumentPeek();
   const controller = new AbortController();
-  const preview = {anchor, controller};
+  const preview = {anchor, controller, tab};
   toolkitActiveDocumentPeek = preview;
   preview.timer = setTimeout(async () => {
     if (!anchor.isConnected || !anchor.getClientRects().length) { toolkitStopDocumentPeek(anchor); return; }
@@ -341,9 +380,10 @@ function toolkitShowDocumentPeek(anchor, record, readBlob, delay) {
     panel.inert = true;
     const filename = toolkitDocumentRowNames.get(anchor)?.filename ?? toolkitHomeName(record, true);
     const heading = Po("strong", filename);
-    const content = Po("div", "", "toolkit-document-peek-content");
+    const viewport = Po("div", "", "toolkit-document-peek-content");
+    const content = tab ? Po("div", "", "toolkit-document-peek-scroll") : viewport;
     const status = Po("p", "Vorschau wird geladen …", "toolkit-document-peek-status");
-    panel.append(heading, content, status);
+    panel.append(heading, viewport, status);
     document.body.append(panel);
     panel.showPopover();
     toolkitPositionDocumentPeek();
@@ -357,23 +397,37 @@ function toolkitShowDocumentPeek(anchor, record, readBlob, delay) {
     }, {once:true});
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]);
     try {
-      const live = record.documentId && !record.snapshotId && sp(Ls).find(item =>
-        item.workspace === record.workspace && item.id === record.documentId);
-      const remote = live?.nativeWindow ? live : record.nativeWindow ? record : null;
-      const current = remote ? await toolkitReadRemoteDocumentPreview(remote, signal)
-        : live ? await toolkitOpenDocumentPreviewFile(live) : null;
-      const blob = current ?? record.blob ?? await readBlob?.();
-      signal.throwIfAborted();
-      const available = blob instanceof Blob && await toolkitRenderDocumentPreview({...record,
-        filename: blob.name || (blob.type === "application/pdf" ? "Vorschau.pdf" : filename), blob
-      }, content, signal, true);
+      const available = await toolkitFillDocumentPeek(record, filename, content, signal, readBlob);
       signal.throwIfAborted();
       status.textContent = available ? "" : "Keine Vorschau verfügbar.";
       status.hidden = Boolean(available);
+      if (available && tab) {
+        viewport.append(content);
+        toolkitAnimateDocumentPeek(content, controller.signal);
+      }
     } catch {
       if (!controller.signal.aborted) status.textContent = "Die Vorschau konnte nicht geladen werden.";
     }
   }, delay);
+}
+
+function toolkitBindOpenDocumentPeek(button, getRecord) {
+  let hover = false;
+  const show = delay => toolkitShowDocumentPeek(button, getRecord(), null, delay, true);
+  button.addEventListener("pointerenter", event => {
+    if (event.pointerType === "touch" || va("toolkit-open-documents-panel").matches(":popover-open")) return;
+    hover = true;
+    show(230);
+  });
+  button.addEventListener("pointerleave", () => {
+    hover = false;
+    if (!button.matches(":focus-visible")) toolkitStopDocumentPeek(button);
+  });
+  button.addEventListener("focus", () => { if (button.matches(":focus-visible")) show(150); });
+  button.addEventListener("blur", () => { if (!hover) toolkitStopDocumentPeek(button); });
+  for (const event of ["click", "contextmenu", "dragstart"]) {
+    button.addEventListener(event, () => toolkitStopDocumentPeek(button), true);
+  }
 }
 
 function installToolkitDocumentRowPreviews() {

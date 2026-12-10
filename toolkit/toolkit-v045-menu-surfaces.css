@@ -4,6 +4,7 @@
   --toolkit-menu-shadow: 0 3px 8px #11162918, 0 12px 32px #11162930;
   --toolkit-menu-edge: #fff7;
   --toolkit-menu-direction: 1;
+  --toolkit-select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 :root[data-theme="dark"] {
   --toolkit-menu-shadow: 0 4px 12px #080a0f4d, 0 16px 40px #080a0f66;
@@ -120,6 +121,50 @@ dialog .toolkit-context-menu[popover="manual"] {
   :root[data-theme] body select:not([multiple], [size]:not([size="1"])) option:is(:hover, :focus-visible, :checked) {
     background: var(--studio-selected);
   }
+  :root[data-theme] body select:not([multiple], [size]:not([size="1"]))::picker-icon {
+    content: "";
+    flex: none;
+    inline-size: 1em;
+    block-size: 1em;
+    background: currentColor;
+    mask: var(--toolkit-select-chevron) center / contain no-repeat;
+  }
+  :root[data-theme] body :is(#code-language, #template-area) {
+    position: relative;
+    justify-content: center;
+    padding-inline: 1.65rem;
+  }
+  :root[data-theme] body :is(#code-language, #template-area)::picker-icon {
+    position: absolute;
+    inset-inline-end: .45rem;
+    inset-block-start: 50%;
+    translate: 0 -50%;
+  }
+  :root[data-theme] body #template-area::picker(select) {
+    position-area: block-end;
+    justify-self: anchor-center;
+    position-try-fallbacks: flip-block;
+  }
+}
+
+:root[data-theme] body :is(#code-language, #template-area) { text-align: center; text-align-last: center; }
+:root[data-theme] body .frame-split-arrow::before {
+  inline-size: .9rem;
+  block-size: .9rem;
+  border: 0;
+  transform: none;
+  background: currentColor;
+  mask: var(--toolkit-select-chevron) center / contain no-repeat;
+}
+:root[data-theme] body #template-library > header > [data-close] {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: var(--toolkit-control-size);
+  min-inline-size: 0;
+  block-size: var(--toolkit-control-size);
+  min-block-size: 0;
+  padding: 0;
 }
 
 @supports (anchor-scope: --toolkit-menu-source) and (position-area: block-end span-inline-end) and selector(::picker(select)) {

@@ -12,14 +12,6 @@
   text-overflow: ellipsis;
 }
 
-#writer-workspace .writer-status:not([data-toolkit-status-editing]) {
-  --writer-status-height: calc(var(--toolkit-control-size, 30px) + 3px);
-  block-size: var(--writer-status-height);
-  min-block-size: var(--writer-status-height);
-  max-block-size: var(--writer-status-height);
-  flex-shrink: 0;
-  flex-wrap: nowrap;
-}
 #writer-workspace .writer-status #writer-feedback {
   min-inline-size: 0;
   overflow: hidden;

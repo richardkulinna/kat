@@ -84,8 +84,11 @@ const toolkitCodeMatchInk = uc.fromClass(class {
   }
   update(update) {
     const state = update.state.field(mk, false);
-    if (state !== update.startState.field(mk, false) || update.docChanged ||
-        update.viewportChanged || update.selectionSet || update.geometryChanged) this.schedule();
+    const previous = update.startState.field(mk, false);
+    if (state?.panel !== previous?.panel || !toolkitSameCodeQuery(state?.query.spec, previous?.query.spec) ||
+        state?.panel && (update.docChanged || update.viewportChanged || update.selectionSet || update.geometryChanged)) {
+      this.schedule();
+    }
   }
   schedule() {
     this.frame ??= requestAnimationFrame(() => this.paint());

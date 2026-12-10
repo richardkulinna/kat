@@ -222,6 +222,19 @@ function toolkitInstallEditorStatusBar(area, config) {
     const host = Po("div", "", "toolkit-status-editor");
     host.setAttribute("role", "group");
     host.setAttribute("aria-label", "Statusleiste bearbeiten");
+    host.setAttribute("popover", "manual");
+    const place = () => {
+      const rowBox = toolkitInterfaceRect(row);
+      const zoom = toolkitInterfaceScale();
+      const available = document.documentElement.clientWidth / zoom;
+      const width = Math.min(rowBox.right - rowBox.left, available - 16, 580);
+      host.style.inlineSize = Math.max(0, width) + "px";
+      host.style.left = Math.max(8, Math.min(rowBox.left, available - width - 8)) + "px";
+      host.style.bottom = Math.max(8, document.documentElement.clientHeight / zoom - rowBox.top + 6) + "px";
+    };
+    const closeOnSwitch = () => {
+      if (editor.hidden || row.getClientRects().length === 0) close(false);
+    };
     const controls = Po("div", "", "toolkit-status-editor-controls");
     const switcher = Po("div", "", "toolkit-status-profiles");
     switcher.setAttribute("role", "group");
@@ -239,14 +252,17 @@ function toolkitInstallEditorStatusBar(area, config) {
     done.setAttribute("aria-label", "Leistenbearbeitung schließen");
     done.title = "Leistenbearbeitung schließen";
     done.append(kv("x"));
-    const close = () => {
+    const close = (refocus = true) => {
+      window.removeEventListener("resize", place);
+      document.removeEventListener("kulinna:workspace-changed", closeOnSwitch);
+      if (host.matches(":popover-open")) host.hidePopover();
       host.remove();
       row.removeAttribute("data-toolkit-status-editing");
       editorBar = undefined;
       dragged = undefined;
-      row.focus({preventScroll:true});
+      if (refocus) row.focus({preventScroll:true});
     };
-    done.onclick = close;
+    done.onclick = () => close();
     controls.append(switcher, done);
     const list = Po("div", "", "toolkit-status-edit-items");
     const announcement = Po("span", "", "toolkit-status-announcement");
@@ -324,6 +340,10 @@ function toolkitInstallEditorStatusBar(area, config) {
     host.append(controls, list, announcement);
     row.append(host);
     row.dataset.toolkitStatusEditing = "";
+    place();
+    host.showPopover();
+    window.addEventListener("resize", place, {passive:true});
+    document.addEventListener("kulinna:workspace-changed", closeOnSwitch);
     editorBar = {host, list, chips, modes, announcement, order:undefined};
     host.addEventListener("keydown", event => {
       if (event.key !== "Escape") return;

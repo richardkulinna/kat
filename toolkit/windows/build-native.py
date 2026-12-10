@@ -7,6 +7,7 @@ import json
 from io import BytesIO
 from pathlib import Path
 import re
+import runpy
 import shutil
 import subprocess
 import sys
@@ -206,7 +207,8 @@ def main():
         patch = (HERE / "host-v8.patch").read_text(encoding="utf-8").encode("utf-8")
         subprocess.run(["git", "-c", "core.autocrlf=false", "apply", "--unsafe-paths", "-"],
                        input=patch, cwd=working, check=True)
-        for source in ("TaskbarDocuments.cs", "LinkedFileMoves.cs"):
+        runpy.run_path(str(HERE / "update-integration.py"))["apply"](host_source)
+        for source in ("TaskbarDocuments.cs", "LinkedFileMoves.cs", "ClipboardFiles.cs", "ComponentUpdates.cs", "StartupPreference.cs"):
             shutil.copyfile(HERE / source, host_source / source)
         icon_handler = build_explorer_icon_handler(args.zig, working, formats,
                                                    setup_source / "Kulinna.Toolkit.Explorer" / "FileKinds.cs")

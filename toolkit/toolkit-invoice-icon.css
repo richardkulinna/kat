@@ -500,6 +500,17 @@ html[data-theme] :is(#invoice-workspace .toolkit-overview-feature,
 }
 .invoice-editorial-box[aria-pressed="true"] { stroke-dasharray: none; }
 .invoice-editorial-box:focus-visible { fill: #ffcf4624; }
+.invoice-editorial-group-outline {
+  fill: none;
+  pointer-events: none;
+  stroke: #896900;
+  stroke-width: 1.4;
+  vector-effect: non-scaling-stroke;
+}
+.invoice-editorial-group-outline.invoice-editorial-isolated-group {
+  stroke-dasharray: 1 4;
+  stroke-linecap: round;
+}
 .invoice-editorial-grip {
   fill: #ffcf46;
   stroke: #735300;

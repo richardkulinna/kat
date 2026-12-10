@@ -30,18 +30,24 @@ function installToolkitViewZoom() {
       const level = status?.textContent.trim() || zoom + " %";
       if (output.value !== level) output.value = level;
     }
+    function setPageZoom(detail) {
+      zoom = toolkitZoomPercent(zoom, detail, 70, 160);
+      page.style.zoom = zoom === 100 ? "" : String(zoom / 100);
+      controls.querySelector('[data-view-step="-1"]').disabled = zoom === 70;
+      controls.querySelector('[data-view-step="1"]').disabled = zoom === 160;
+      update();
+    }
     controls.addEventListener("click", event => {
       const button = event.target.closest("[data-view-step]");
       if (!button) return;
       const direction = Number(button.dataset.viewStep);
       if (editor) editor.dispatchEvent(new CustomEvent("kulinna:zoom", {detail: {direction}, cancelable: true}));
-      else {
-        zoom = direction ? Math.max(70, Math.min(160, zoom + direction * 10)) : 100;
-        page.style.zoom = zoom === 100 ? "" : String(zoom / 100);
-        controls.querySelector('[data-view-step="-1"]').disabled = zoom === 70;
-        controls.querySelector('[data-view-step="1"]').disabled = zoom === 160;
-      }
-      update();
+      else setPageZoom({direction});
+    });
+    if (page) page.closest("[id$='-workspace']")?.addEventListener("kulinna:zoom", event => {
+      if (event.defaultPrevented) return;
+      event.preventDefault();
+      setPageZoom(event.detail);
     });
     if (status) new MutationObserver(update).observe(status, {childList: true, subtree: true, characterData: true});
     update();

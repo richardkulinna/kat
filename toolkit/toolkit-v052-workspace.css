@@ -1,0 +1,55 @@
+.toolkit-editor-ground {
+  isolation: isolate;
+  background-image:
+    radial-gradient(ellipse at 18% 0%, color-mix(in srgb, var(--workspace-ink, var(--toolkit-workspace-ground-ink)) 6%, transparent), transparent 62%),
+    radial-gradient(ellipse at 87% 76%, color-mix(in srgb, var(--workspace-ink, var(--toolkit-workspace-ground-ink)) 5%, transparent), transparent 60%),
+    radial-gradient(circle, color-mix(in srgb, var(--workspace-ink, var(--toolkit-workspace-ground-ink)) 12%, transparent) .8px, transparent 1.15px);
+  background-size: 100% 100%, 100% 100%, 28px 28px;
+  background-attachment: local, local, local;
+}
+.toolkit-editor-ground-position { position: relative; }
+.toolkit-editor-sparks {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: clip;
+  contain: strict;
+  pointer-events: none;
+  user-select: none;
+}
+.toolkit-editor-sparks > i {
+  position: absolute;
+  inset: -12px;
+  opacity: .63;
+  background:
+    radial-gradient(circle at 8% 15%, var(--workspace-ink, var(--toolkit-workspace-ground-ink)) 0, transparent 1.8px),
+    radial-gradient(circle at 32% 67%, var(--workspace-ink, var(--toolkit-workspace-ground-ink)) 0, transparent 1.25px),
+    radial-gradient(circle at 68% 28%, var(--workspace-ink, var(--toolkit-workspace-ground-ink)) 0, transparent 1.25px),
+    radial-gradient(circle at 92% 78%, var(--workspace-ink, var(--toolkit-workspace-ground-ink)) 0, transparent 2px),
+    radial-gradient(circle at 15% 89%, var(--workspace-ink, var(--toolkit-workspace-ground-ink)) 0, transparent 1.45px),
+    radial-gradient(circle at 80% 6%, var(--workspace-ink, var(--toolkit-workspace-ground-ink)) 0, transparent 1.2px);
+  animation: toolkit-workspace-drift 19s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+@keyframes toolkit-workspace-drift {
+  0% { transform: translate(-2px, -2px); opacity: .43; }
+  45% { transform: translate(4px, 3px); opacity: .62; }
+  100% { transform: translate(-4px, 7px); opacity: .46; }
+}
+:root[data-motion="reduce"] .toolkit-editor-sparks > i,
+body[data-ambient-motion="off"] .toolkit-editor-sparks > i {
+  animation: none;
+  will-change: auto;
+  opacity: .42;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) .toolkit-editor-sparks > i {
+    animation: none;
+    will-change: auto;
+    opacity: .42;
+  }
+}
+@media print, (forced-colors: active) {
+  .toolkit-editor-sparks { display: none; }
+  .toolkit-editor-ground { background-image: none; }
+}

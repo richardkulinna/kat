@@ -28,6 +28,7 @@ function toolkitInstallDocumentSwitcher(apps, goTo, current) {
   let previousCount = 0;
   let frame;
   let matches = [];
+  let orderedRows = [];
   let focusSearch = true;
 
   function createRow(record) {
@@ -81,6 +82,8 @@ function toolkitInstallDocumentSwitcher(apps, goTo, current) {
       row.name.textContent = name;
       row.type.textContent = extension;
       row.type.hidden = !extension;
+      row.basename = toolkitDocumentQueryWords(name);
+      row.fullname = toolkitDocumentQueryWords(fullName);
       row.words = toolkitDocumentSearchWords([fullName, filename, app, record.workspace, extension].join(" "));
     }
     const accessibleName = row.label + (record.dirty ? " · Ungespeicherte Änderungen" : "");
@@ -92,13 +95,20 @@ function toolkitInstallDocumentSwitcher(apps, goTo, current) {
   }
 
   function filter() {
-    const terms = toolkitDocumentQueryWords(search.value).trim().split(/\s+/u).filter(Boolean);
-    matches = [];
-    for (const node of list.children) {
-      const row = rows.get(node.firstElementChild.dataset.documentKey);
+    const query = toolkitDocumentQueryWords(search.value).trim();
+    const terms = query.split(/\s+/u).filter(Boolean);
+    const ordered = orderedRows.map(row => {
       const shown = terms.every(term => row.words.includes(term));
-      if (node.hidden === shown) node.hidden = !shown;
-      if (shown) matches.push(row.button);
+      const rank = row.fullname === query || row.basename === query ? 3 :
+        row.basename.startsWith(query) ? 2 : row.basename.includes(query) ? 1 : 0;
+      row.node.hidden = !shown;
+      return {row, rank: shown ? rank : -1};
+    });
+    if (query) ordered.sort((left, right) => right.rank - left.rank);
+    matches = [];
+    for (const [index, {row, rank}] of ordered.entries()) {
+      if (list.children[index] !== row.node) list.insertBefore(row.node, list.children[index] ?? null);
+      if (rank >= 0) matches.push(row.button);
     }
     const message = rows.size ? "Keine passenden offenen Dokumente." : "Keine Dokumente geöffnet.";
     if (empty.textContent !== message) empty.textContent = message;
@@ -129,13 +139,12 @@ function toolkitInstallDocumentSwitcher(apps, goTo, current) {
       row.node.remove();
       rows.delete(key);
     }
-    for (const [index, record] of records.entries()) {
+    orderedRows = records.map(record => {
       const row = rows.get(record.documentKey) ?? createRow(record);
       rows.set(record.documentKey, row);
       updateRow(row, record, area);
-      const existing = list.children[index];
-      if (existing !== row.node) list.insertBefore(row.node, existing ?? null);
-    }
+      return row;
+    });
     filter();
     if (focused && document.activeElement === document.body) (rows.get(focused)?.button ?? search).focus({preventScroll:true});
   }

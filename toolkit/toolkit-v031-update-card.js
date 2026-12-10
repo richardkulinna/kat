@@ -60,7 +60,11 @@ function gct() {
       banner.hidden = release.version === dismissed;
     } else banner.hidden = true;
     checkButton.disabled = busy;
-    settingsStatus.textContent = noticeText || (offer ? "Version " + release.version + " ist verfügbar." : "");
+    const confirmedAt = Number(read("confirmed"));
+    const checked = confirmedAt > 0 && confirmedAt < 8.64e15 ?
+      "Zuletzt geprüft " + new Intl.DateTimeFormat("de", {dateStyle:"short", timeStyle:"short"}).format(confirmedAt) + "." : "";
+    const status = noticeText || (offer ? "Version " + release.version + " ist verfügbar." : "");
+    settingsStatus.textContent = [status, checked].filter(Boolean).join(" ");
     for (const button of actions) {
       button.hidden = !offer?.[0];
       button.disabled = busy;
@@ -119,6 +123,7 @@ function gct() {
         throw new Error(result.message || "Die Update-Abfrage konnte nicht abgeschlossen werden.");
       }
       release = {state:result.state, version:result.version || installed};
+      write("confirmed", String(Date.now()));
       write("result", JSON.stringify(release));
       noticeText = manual && release.state === "current" ? "Du verwendest die aktuelle Version." : "";
     } catch (error) {
@@ -164,7 +169,7 @@ function gct() {
     dismissed = release.version;
     write("dismissed", dismissed);
     render();
-    document.getElementById("workspace-title").focus();
+    document.getElementById("home-create-toggle").focus({preventScroll:true});
   });
   checkButton.addEventListener("click", () => request("check", true));
   for (const button of actions) button.addEventListener("click", activate);

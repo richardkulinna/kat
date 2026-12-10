@@ -1,6 +1,12 @@
-# Kulinna Toolkit 0.48.0
+# Kulinna Toolkit 0.49.0
 
 Das Toolkit gibt es als eigenständige HTML-Datei und als Windows-x64-Setup. [Im Browser öffnen](https://tools.kulinna.art/toolkit/studio/) · [Downloads](https://tools.kulinna.art/toolkit/updates/)
+
+## Änderungen in 0.49.0
+
+- Windows stellt mehrere App-Fenster nach einem Kaltstart wieder her. Documents öffnet zuerst. Danach sind die App-Fenster mit ihren jeweiligen Dokumenten verfügbar.
+- Die Web-App bietet Vollbild über die Titelleiste. Die Befehlssuche öffnet mit „Toolkit-Status anzeigen“ eine kopierbare Diagnoseübersicht mit Version, Arbeitsbereich, Sicherung und Verbindung.
+- „Offene Docs“ stellt exakte Dateinamen vor ähnliche Treffer. In der Dokumentleiste verschiebt Alt+Umschalt+Pfeil den fokussierten Tab. Die Einstellungen zeigen, wann die letzte erfolgreiche Update-Abfrage stattfand.
 
 ## Änderungen in 0.48.0
 

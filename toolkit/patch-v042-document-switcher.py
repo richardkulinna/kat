@@ -19,6 +19,8 @@ def apply(header, bundle):
     if bundle.count(settings) != 1:
         raise ValueError('Document switcher command anchor changed')
     bundle = bundle.replace(settings, settings +
+        '{label:"Toolkit-Status anzeigen",icon:"info",category:"Toolkit",terms:"diagnose version hilfe problem",run:toolkitOpenDiagnosticSummary},'
+        'f(document.getElementById("toolkit-browser-fullscreen"),"vollbild fullscreen ansicht","Toolkit"),'
         'f(document.getElementById("toolkit-open-documents"),"offene dokumente durchsuchen wechseln datei dateien format","Toolkit","Offene Dokumente durchsuchen"),'
         'typeof toolkitSuiteClose!=="undefined"&&!toolkitIsolationArea()&&{label:"Toolkit beenden",icon:"power",category:"Toolkit",terms:"quit schließen strg umschalt q",run:()=>toolkitCloseWorkspace(toolkitSuiteClose)},', 1)
     styles = (ROOT / 'toolkit-v042-document-switcher.css').read_text(encoding='utf-8')

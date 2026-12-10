@@ -1,0 +1,39 @@
+name: Publish the verified Toolkit 0.53.0 assets
+on:
+  push:
+    branches: [toolkit/upload-v0.53.0]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERIFIED_RUN: '48643717272'
+    steps:
+      - name: Publish the assets from the successful Windows run
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh run view "$VERIFIED_RUN" -R "$GITHUB_REPOSITORY" --json conclusion,headSha --jq '[.conclusion,.headSha] | join(" ")')" = 'success cae4c836094cdde4647f350ef5d1b6dec807a03e'
+          mkdir assets
+          gh run download "$VERIFIED_RUN" -R "$GITHUB_REPOSITORY" -n Kulinna-Toolkit-0.53.0-verified-Windows --dir assets
+          gh run download "$VERIFIED_RUN" -R "$GITHUB_REPOSITORY" -n Kulinna-Toolkit-0.53.0-verified-HTML --dir assets
+          cd assets
+          sha256sum -c <<'HASHES'
+          27970bbedaae0d49bddad7a6cdc6153ea1ed52501fb3a2d2533a71614f32ea08  Kulinna-Toolkit-0.53.0-Setup-win-x64.exe
+          30c766185145553aec05c32ee7ddc482440d561e01c3b02cbe107c96911a770b  Kulinna-Toolkit-0.53.0-Portable-win-x64.zip
+          12b18560ed60332f1e1f59d8e4f935630c785d4c5e488ba46d4f4e184fb0ac87  kulinna-toolkit.html
+          465d0b891d0c2ff47947c4e2d473618e61e9b38e1d19535e3f1289f3bba0dc98  kulinna-ui-v8.html.gz
+          HASHES
+          sha256sum -c SHA256SUMS.txt
+          cat > release.md <<'NOTES'
+          Write, Present und die übrigen Apps lassen sich als Teil des gemeinsamen Toolkits separat an die Windows-Taskleiste anheften. Die Einträge heißen im Startmenü „Kulinna [App] im Toolkit“.
+
+          Dokumentvorschauen öffnen nach kurzem Hover, laden schneller und halten die Liste stabil. Die Website bietet eine editierbare Vorschau mit Weiterarbeiten im Web-Toolkit. Rechnungen behält den Entwurf beim Wechsel in die Kunden- oder Projektübersicht. Die Browser-Code-Anmeldung verbindet Windows wieder mit dem persönlichen Konto.
+
+          Das Update von 0.52.0 aktualisiert die Oberfläche direkt. Das Windows-Setup richtet die neuen Startmenü-Einträge ein.
+          NOTES
+          gh release create toolkit-v0.53.0 -R "$GITHUB_REPOSITORY" --title 'Kulinna Toolkit 0.53.0' --target 28918ded4854a7558135a1ab6cbf4dca9db84a39 --latest --notes-file release.md Kulinna-Toolkit-0.53.0-Setup-win-x64.exe Kulinna-Toolkit-0.53.0-Portable-win-x64.zip kulinna-toolkit.html kulinna-ui-v8.html.gz SHA256SUMS.txt

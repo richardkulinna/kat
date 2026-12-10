@@ -42,6 +42,7 @@ function page(request, key, content, status = 200, accountLink = null) {
   <meta name="description" content="${description}">
   <link rel="canonical" href="${canonical}${key === 'home' ? '/' : updateRoot}">
   <title>${title}</title>
+  <link rel="icon" type="image/svg+xml" href="${assetRoot}toolkit-logo.svg">
   <link rel="stylesheet" href="${assetRoot}portal.css">
   <script type="module" src="${assetRoot}motion.mjs"></script>
 </head>
@@ -249,6 +250,7 @@ export function withToolsSite(base, assets, {
   return { async fetch(request, env, ctx) {
     const { pathname, search } = new URL(request.url);
     const read = request.method === 'GET' || request.method === 'HEAD';
+    if (read && pathname === '/favicon.ico') return portalAsset(request, assetRoot + 'toolkit-logo.svg', assets);
     if (read && pathname.startsWith(assetRoot)) return portalAsset(request, pathname, assets);
     if (read && pathname.startsWith(previewRoot)) {
       const match = /^v([^/]+)\/$/.exec(pathname.slice(previewRoot.length));

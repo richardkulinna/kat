@@ -1375,6 +1375,7 @@ function createToolkitInvoiceApp() {
   const search = root.querySelector("#invoice-filter");
   const head = root.querySelector(".toolkit-invoice-content > header");
   const overviewActions = head.querySelector(".toolkit-inline-actions");
+  const overview = root.querySelector("#invoice-home");
   const features = root.querySelector("#invoice-overview-features");
   const areaTabs = new Map();
   const areaPanels = new Map();
@@ -1393,13 +1394,15 @@ function createToolkitInvoiceApp() {
   dashboard.append(archiving);
   let register = {records: [], sequence: {}};
   let active = null;
+  let invoiceScrollTop = 0;
+  let refreshDraftCatalog;
   let busy = false;
   let channel;
   let reload;
   try { channel = new BroadcastChannel("kulinna.invoices"); } catch {}
 
   function notify() {
-    renderDashboard();
+    if (section === "invoices" && !active) renderDashboard();
     if (section !== "invoices") renderMaster(section);
     document.dispatchEvent(new CustomEvent("kulinna:documents", {detail: {workspace: "invoice"}}));
   }
@@ -1504,6 +1507,7 @@ function createToolkitInvoiceApp() {
   }
 
   function masterTabs() {
+    const navigation = Po("div", "", "invoice-workspace-navigation");
     const bar = Po("div", "", "invoice-workspace-tabs");
     bar.setAttribute("role", "tablist");
     bar.setAttribute("aria-label", "Rechnungsbereiche");
@@ -1517,11 +1521,11 @@ function createToolkitInvoiceApp() {
       tab.setAttribute("aria-controls", "invoice-panel-" + kind);
       tab.append(kv(icon), Po("span", label));
       tab.addEventListener("click", () => {
-        if (section === kind) { selectSection(kind, true); return; }
+        if (section === kind) return;
         const form = areaPanels.get(section)?.querySelector("form");
         leaveMaster(form, () => {
           if (form?.isConnected) { form.remove(); renderMaster(section); }
-          selectSection(kind, true);
+          selectSection(kind);
         });
       });
       tab.addEventListener("keydown", event => {
@@ -1540,19 +1544,25 @@ function createToolkitInvoiceApp() {
       areaPanels.set(kind, panel);
       status.before(panel);
     }
-    head.after(bar);
+    navigation.append(bar, overview);
+    head.after(navigation);
     areaPanels.get("invoices").append(dashboard, ...(features ? [features] : []), editor);
-    root.querySelector("#invoice-home")?.setAttribute("hidden", "");
     root.querySelector("#invoice-template-toggle")?.setAttribute("hidden", "");
   }
 
-  function selectSection(kind, fromTab = false) {
+  function updateSectionChrome() {
+    const isInvoiceEditor = section === "invoices" && tabs.has(active);
+    root.dataset.invoiceEditor = String(isInvoiceEditor);
+    overview.hidden = !isInvoiceEditor;
+    if (overviewActions) overviewActions.hidden = section !== "invoices" || isInvoiceEditor;
+  }
+
+  function selectSection(kind) {
     if (!areaPanels.has(kind)) kind = "invoices";
-    if (section !== kind) report("");
-    if (fromTab && kind === "invoices" && active) {
-      active = null;
-      renderEditor();
-      notify();
+    const switching = section !== kind;
+    if (switching) {
+      report("");
+      if (section === "invoices" && active) invoiceScrollTop = root.scrollTop;
     }
     section = kind;
     root.dataset.invoiceSection = kind;
@@ -1563,8 +1573,11 @@ function createToolkitInvoiceApp() {
       tab.setAttribute("aria-selected", String(selected));
       areaPanels.get(key).hidden = !selected;
     }
-    if (overviewActions) overviewActions.hidden = kind !== "invoices" || !!active;
+    updateSectionChrome();
     if (kind !== "invoices") renderMaster(kind);
+    else if (switching && active) refreshDraftCatalog?.();
+    else if (switching) renderDashboard();
+    if (switching) root.scrollTop = kind === "invoices" && active ? invoiceScrollTop : 0;
   }
 
   async function copyMasterValue(value, label) {
@@ -2959,8 +2972,10 @@ function createToolkitInvoiceApp() {
     if (section !== "invoices") selectSection("invoices");
     if (active === id && editor.childNodes.length) return true;
     active = id;
+    invoiceScrollTop = 0;
     report("");
     renderEditor();
+    root.scrollTop = 0;
     notify();
     return true;
   }
@@ -2985,11 +3000,13 @@ function createToolkitInvoiceApp() {
   function closeDocument(id) {
     tabs.delete(id);
     if (active === id) {
-      active = null;
-      editor.replaceChildren();
-      const next = [...tabs.keys()].at(-1);
-      if (next) openDocument(next);
-      else renderEditor();
+      active = [...tabs.keys()].at(-1) ?? null;
+      invoiceScrollTop = 0;
+      renderEditor();
+      if (section === "invoices") {
+        root.scrollTop = 0;
+        report("");
+      }
     }
     notify();
     return true;
@@ -3924,10 +3941,11 @@ function createToolkitInvoiceApp() {
         group.append(slot);
       }
       populate();
-      return {selectors, drawer};
+      return {selectors, drawer, refresh: populate};
     }
 
     const relations = draftRelations();
+    refreshDraftCatalog = relations.refresh;
     const layout = Po("div", "", "invoice-document-layout invoice-draft-layout");
     const header = Po("header", "", "invoice-draft-header");
     header.append(Po("h2", form.correctsId ? "Rechnungsberichtigung" : "Rechnungsentwurf"), actions);
@@ -3962,10 +3980,10 @@ function createToolkitInvoiceApp() {
   function renderEditor() {
     const entry = tabs.get(active);
     dashboard.hidden = !!entry;
-    root.dataset.invoiceEditor = String(Boolean(entry));
     if (features) features.hidden = !!entry;
-    if (overviewActions) overviewActions.hidden = section !== "invoices" || !!entry;
     editor.hidden = !entry;
+    refreshDraftCatalog = undefined;
+    updateSectionChrome();
     editor.replaceChildren();
     if (!entry) return;
     const record = recordFor(active);
@@ -4086,7 +4104,15 @@ function createToolkitInvoiceApp() {
 
   masterTabs();
   selectSection(section);
-  root.querySelector("#invoice-home").onclick = () => { active = null; selectSection("invoices"); renderEditor(); notify(); };
+  overview.onclick = () => {
+    active = null;
+    invoiceScrollTop = 0;
+    renderEditor();
+    selectSection("invoices");
+    root.scrollTop = 0;
+    notify();
+    search.focus({preventScroll: true});
+  };
   root.querySelector("#invoice-new").onclick = () => create();
   root.querySelector("#invoice-backup").onclick = () => exportRegister().catch(errorMessage);
   const backupInput = root.querySelector("#invoice-backup-file");

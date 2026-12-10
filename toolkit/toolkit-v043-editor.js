@@ -1,4 +1,4 @@
-const toolkitEditorRibbonTabs = ".writer-sections, .slides-ribbon-tabs, .app-ribbon-tabs, .invoice-workspace-tabs";
+const toolkitEditorRibbonTabs = ".writer-sections, .slides-ribbon-tabs, .app-ribbon-tabs";
 const toolkitEditorRibbonActions = 'button, select, input:not([type="hidden"]), summary';
 
 function toolkitEditorActionLabel(control) {

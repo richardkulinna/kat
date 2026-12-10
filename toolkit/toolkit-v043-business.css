@@ -180,7 +180,7 @@
   inline-size: 1.9rem;
   block-size: 1.9rem;
 }
-:root[data-theme] #invoice-workspace[data-invoice-editor="true"] .invoice-workspace-tabs {
+:root[data-theme] #invoice-workspace[data-invoice-editor="true"] .invoice-workspace-navigation {
   position: sticky;
   inset-block-start: 0;
   z-index: 6;
@@ -210,11 +210,15 @@
 }
 :root[data-theme] #invoice-workspace .invoice-master-row-title span { line-height: 1.4; }
 :root[data-theme] #invoice-workspace .invoice-master-editor:not([data-master-kind="templates"]) .invoice-master-form {
-  align-items: stretch;
-  gap: .85rem;
+  align-items: start;
+  gap: clamp(.85rem, 2.2vw, 1.55rem);
 }
 :root[data-theme] #invoice-workspace .invoice-master-editor:not([data-master-kind="templates"]) .invoice-master-group {
-  border-radius: max(var(--toolkit-control-radius), .55rem);
+  border: 0;
+  border-block-start: 1px solid var(--studio-rule);
+  border-radius: 0;
+  background: transparent;
+  padding: .45rem .1rem;
 }
 :root[data-theme] #invoice-workspace .invoice-master-group > legend {
   margin-inline-start: .1rem;
@@ -258,8 +262,35 @@
   letter-spacing: .005em;
   overflow-wrap: anywhere;
 }
-#invoice-editor .invoice-draft-header [role="group"] { flex-wrap: wrap; }
-#invoice-editor .invoice-draft-header button { min-block-size: var(--toolkit-control-size); }
+#invoice-editor .invoice-draft-header .toolkit-inline-actions {
+  flex-wrap: wrap;
+  min-inline-size: 0;
+  gap: .25rem .4rem;
+}
+#invoice-editor .invoice-draft-header button {
+  min-block-size: var(--toolkit-control-size);
+  max-inline-size: 100%;
+  white-space: normal;
+}
+#invoice-editor .invoice-draft-header button:not(.primary):not(:hover,:focus-visible) {
+  border-color: transparent;
+  background: transparent;
+}
+#invoice-editor :is(.invoice-draft-header,.invoice-live-preview-head) .invoice-action-label {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+:root[data-motion="full"] #invoice-editor .invoice-document-layout {
+  animation: toolkit-interface-enter 180ms var(--toolkit-interface-ease);
+}
+@media (max-width: 34rem) {
+  :root[data-theme] #invoice-workspace .invoice-workspace-tabs button {
+    min-block-size: 2rem;
+    padding-inline: .42rem;
+    gap: .28rem;
+    line-height: 1.15;
+  }
+}
 #invoice-editor .invoice-document-ingredients {
   grid-area: edit;
   box-sizing: border-box;

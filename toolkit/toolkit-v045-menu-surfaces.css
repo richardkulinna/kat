@@ -30,7 +30,7 @@
   #refs-form > .suite-field-actions, #slides-timeline-axis, .motion-ruler-row, .motion-track-label,
   .design-properties .design-panel-title, #motion-properties-title, .pdf-pages h2, .pdf-inspector-heading,
   .invoice-master-header:has(+ .invoice-master-editor), .invoice-draft-layout-dialog-head,
-  #invoice-workspace[data-invoice-editor="true"] :is(.invoice-workspace-tabs, #toolkit-invoice-status)) {
+  #invoice-workspace[data-invoice-editor="true"] :is(.invoice-workspace-navigation, #toolkit-invoice-status)) {
   background: var(--toolkit-overlay-system-background, var(--toolkit-overlay-glass, var(--toolkit-overlay-tint)));
   color: var(--toolkit-overlay-system-ink, var(--toolkit-overlay-ink));
   backdrop-filter: var(--toolkit-overlay-filter, none);

@@ -1,5 +1,5 @@
 import { pbkdf2, scrypt } from "node:crypto";
-import { accountPage, dashboardView, loginView, pairingView, setupView } from "./account-pages.mjs";
+import { accountPage, artisticTools, dashboardView, loginView, pairingView, setupView } from "./account-pages.mjs";
 
 const base = "/api/toolkit/account/";
 const legacyApiPrefix = "/api/toolkit/";
@@ -75,6 +75,14 @@ function sameOrigin(request) {
 function name(value) {
   const canonical = value?.trim().toLowerCase() || "";
   return userPattern.test(canonical) ? canonical : "";
+}
+function optionalEmail(value) {
+  const address = value?.trim() || "";
+  if (!address) return null;
+  const separator = address.lastIndexOf("@");
+  if (address.length > 254 || separator < 1 || separator > 64 ||
+      !/^[^\s@<>"\u0000-\u001f\u007f]+@[a-z\d](?:[a-z\d.-]*[a-z\d])?\.[a-z\d]{2,63}$/iu.test(address)) return undefined;
+  return address;
 }
 function validPassword(password) {
   return typeof password === "string" && password.trim().length >= 14 && password.length <= 160;
@@ -184,7 +192,7 @@ async function createBrowserSession(request, env, account) {
   return [cookieValue(sessionCookie,credential,browserLifetime),cookieValue(installationCookie,installation,90*86400),cookieValue(legacyCookie,"",0)];
 }
 
-const sessionFields = `a.username,a.role,a.products,a.must_change,a.password_version,s.id AS sessionId,s.kind,s.expires,s.installation`;
+const sessionFields = `a.username,a.role,a.products,a.email,a.artistic_tools,a.managed_reference_ai,a.must_change,a.password_version,s.id AS sessionId,s.kind,s.expires,s.installation`;
 const sessionJoin = `FROM kulinna_sessions s JOIN kulinna_accounts a
   ON a.username=s.username AND a.password_version=s.password_version WHERE a.active=1`;
 export async function readKulinnaAccount(request,env) {
@@ -252,6 +260,14 @@ async function handleLogout(request, env) {
 function grants(form) {
   return (form.get("toolkit") === "1" ? toolkit : 0) | (form.get("artistic") === "1" ? artistic : 0);
 }
+function accountAccess(form, current = null) {
+  const products = grants(form);
+  const hasAccessFields = form.has("access_fields");
+  const selectedTools = hasAccessFields ? artisticTools.reduce((mask,tool) =>
+    mask | (form.get(tool.field) === "1" ? tool.flag : 0),0) : current?.artistic_tools ?? 7;
+  const references = hasAccessFields ? form.get("managed_reference_ai") === "1" : current?.managed_reference_ai === 1;
+  return {products, selectedTools, managedReferenceAI: (products & toolkit) && references ? 1 : 0};
+}
 const actorAllows = `EXISTS (SELECT 1 FROM kulinna_accounts actor JOIN kulinna_sessions current ON current.username=actor.username AND current.password_version=actor.password_version
     WHERE current.id=? AND current.kind='browser' AND current.expires>? AND actor.active=1 AND actor.must_change=0 AND
       (actor.role='owner' OR (actor.role='admin' AND ?='member')))`;
@@ -263,20 +279,26 @@ async function administer(env, session, action, form) {
   if ((action === "create" || password) && !validPassword(password)) return [400,"Das temporäre Passwort braucht mindestens 14 Zeichen."];
   const role = form.get("admin") === "1" ? "admin" : "member";
   if (role === "admin" && session.role !== "owner") return [403,"Nur der Inhaber kann Adminrechte vergeben."];
+  const email = optionalEmail(form.get("email"));
+  if (email === undefined) return [400,"Prüfe die E-Mail-Adresse, zum Beispiel name@beispiel.de."];
   if (action === "create") {
-    const result = await query(env,`INSERT OR IGNORE INTO kulinna_accounts (username,password,role,products,must_change,created_at)
-      SELECT ?,?,?,?,1,? WHERE ${actorAllows}`,username,await passwordHash(password),role,grants(form),now(),session.sessionId,now(),role).run();
+    const access = accountAccess(form);
+    const result = await query(env,`INSERT OR IGNORE INTO kulinna_accounts (username,password,role,products,email,artistic_tools,managed_reference_ai,must_change,created_at)
+      SELECT ?,?,?,?,?,?,?,1,? WHERE ${actorAllows}`,username,await passwordHash(password),role,access.products,email,
+      access.selectedTools,access.managedReferenceAI,now(),session.sessionId,now(),role).run();
     return result.meta.changes === 1 ? [200,"Konto angelegt."] : [409,"Das Konto konnte nicht angelegt werden. Prüfe, ob der Nutzername bereits vergeben ist."];
   }
-  const current = await query(env,"SELECT role FROM kulinna_accounts WHERE username=?",username).first();
+  const current = await query(env,"SELECT role,email,artistic_tools,managed_reference_ai FROM kulinna_accounts WHERE username=?",username).first();
   if (!current || (current.role !== "member" && session.role !== "owner")) return [403,"Dieses Konto kann hier nicht bearbeitet werden."];
   const active = form.get("active") === "1" ? 1 : 0;
+  const access = accountAccess(form,current);
   const replacement = password ? await passwordHash(password) : "";
-  const result = await query(env,`UPDATE kulinna_accounts SET role=?,products=?,active=?,
+  const result = await query(env,`UPDATE kulinna_accounts SET role=?,products=?,active=?,email=?,artistic_tools=?,managed_reference_ai=?,
     password=CASE WHEN ?='' THEN password ELSE ? END,
     must_change=CASE WHEN ?='' THEN must_change ELSE 1 END,
     password_version=password_version+CASE WHEN ?<>'' OR (?=0 AND active=1) OR role<>? THEN 1 ELSE 0 END
-    WHERE username=? AND role=? AND ${actorAllows}`,role,grants(form),active,replacement,replacement,replacement,replacement,active,role,
+    WHERE username=? AND role=? AND ${actorAllows}`,role,access.products,active,form.has("email") ? email : current.email,
+    access.selectedTools,access.managedReferenceAI,replacement,replacement,replacement,replacement,active,role,
     username,current.role,session.sessionId,now(),current.role).run();
   return result.meta.changes === 1 ? [200,"Freigaben gespeichert."] : [409,"Die Freigaben wurden zwischenzeitlich geändert. Lade die Seite neu."];
 }
@@ -285,7 +307,7 @@ async function showDashboard(request, env, account, page, options = {}) {
   const current = Number.isSafeInteger(rawPage) ? Math.min(10000, Math.max(1,rawPage)) : 1;
   const [accounts,devices] = await Promise.all([
     account.role === "member" || account.must_change ? {results:[]} : query(env,
-      "SELECT username,role,products,active FROM kulinna_accounts ORDER BY username LIMIT 26 OFFSET ?",(current-1)*25).all(),
+      "SELECT username,role,products,email,artistic_tools,managed_reference_ai,active FROM kulinna_accounts ORDER BY username LIMIT 26 OFFSET ?",(current-1)*25).all(),
     account.must_change ? {results:[]} : query(env,`SELECT s.id,s.kind,s.created_at ${sessionJoin}
      AND s.username=? AND s.expires>? ORDER BY s.created_at DESC LIMIT 50`,account.username,now()).all(),
   ]);
@@ -296,7 +318,7 @@ async function handleDashboard(request,env,url) {
   const page = url.searchParams.get("seite"), next = safeNext(url.searchParams.get("next"));
   const account = await readKulinnaAccount(request,env);
   if (!account) return isRead(request) ? loginRedirect(url.pathname + url.search) : reply(401);
-  if (isRead(request)) return showDashboard(request,env,account,page,{next});
+  if (isRead(request)) return showDashboard(request,env,account,page,{next,referenceAction:url.searchParams.get("referenzsuche")});
   if (!isPost(request)) return reply(405);
   if (!sameOrigin(request)) return reply(403);
   const data = await parseForm(request);
@@ -317,6 +339,15 @@ async function handleDashboard(request,env,url) {
     return cookies?.length ? redirect(returnTo,303,cookies) : loginRedirect(returnTo);
   }
   if (account.must_change) return finish(403,"Lege zuerst dein persönliches Passwort fest.");
+  if (action === "profile") {
+    const email = optionalEmail(data.get("email"));
+    if (email === undefined || !data.has("email")) return finish(400,"Prüfe die E-Mail-Adresse, zum Beispiel name@beispiel.de.");
+    const update = await query(env,`UPDATE kulinna_accounts SET email=? WHERE username=? AND password_version=? AND active=1
+      AND EXISTS (SELECT 1 FROM kulinna_sessions WHERE id=? AND username=? AND kind='browser' AND expires>?)`,
+      email,account.username,account.password_version,account.sessionId,account.username,now()).run();
+    if (update.meta.changes !== 1) return loginRedirect("/konto/");
+    return showDashboard(request,env,{...account,email},page,{note:"Kontaktdaten gespeichert."});
+  }
   if (action === "revoke") {
     const id = data.get("session") || "";
     if (!tokenPattern.test(id) || id === account.sessionId) return finish(400,"Das Gerät kann hier nicht getrennt werden.");
@@ -371,9 +402,35 @@ async function readTicketAccount(env,claims,request) {
 }
 const hasToolkit = account => account && !account.must_change && Boolean(account.products & toolkit);
 
+function pairingBearer(request) {
+  return /^Bearer ([A-Za-z0-9_-]{43})$/.exec(request.headers.get("authorization") || "")?.[1] || "";
+}
+
+async function readPairedSession(request, env) {
+  const token = pairingBearer(request);
+  const installation = request.headers.get("x-kulinna-installation");
+  if (!env.KT_ACCOUNTS || !token || !tokenPattern.test(installation || "")) return null;
+  await applyPasswordCutover(env);
+  return await query(env,`SELECT ${sessionFields} ${sessionJoin} AND s.kind='toolkit'
+    AND s.token_hash=? AND s.installation=? AND s.expires>?`,await hash(token),installation,now()).first();
+}
+
+export async function readPairedKulinnaAccount(request, env) {
+  if (!env.KT_ACCOUNTS) return null;
+  const paired = await readPairedSession(request,env);
+  if (paired) return hasToolkit(paired) ? paired : null;
+  const claims = await parseTicket(request,env);
+  if (!claims || claims.exp <= now()) return null;
+  await applyPasswordCutover(env);
+  const signed = await readTicketAccount(env,claims,request);
+  return hasToolkit(signed) ? signed : null;
+}
+
+const linkedAccount = account => ({linked:true,username:account.username,expiresAt:account.expires});
+
 async function toolkitLogin(request, env, url) {
   const route = url.pathname.slice(base.length);
-  const validRoutes = ["device/start","device/status","license","license/check","logout","session-policy"];
+  const validRoutes = ["device/start","device/status","device/session","license","license/check","logout","session-policy"];
   if (!validRoutes.includes(route)) return apiResponse(request,404,null);
   const origin = request.headers.get("origin");
   const native = nullOrigin.has(origin);
@@ -385,9 +442,6 @@ async function toolkitLogin(request, env, url) {
   }
   const json = (status,value,extra) => apiResponse(request,status,value,extra);
   if (route === "session-policy" && request.method === "GET") return json(200,{protocol:1,legacy:false});
-  if (!env.KT_ACCOUNT_SIGNING_KEY && route !== "logout") {
-    return json(503,{protocol:1,status:"retry",error:"Die App-Anmeldung ist vorübergehend nicht verfügbar."});
-  }
   if (route === "device/start" && isPost(request)) {
     if (!origin || await rateLimited(request,env,"pair-start",10)) return json(429,{error:"Bitte warte einen Moment."});
     const installation = request.headers.get("x-kulinna-installation");
@@ -400,26 +454,38 @@ async function toolkitLogin(request, env, url) {
     return json(200,{deviceCode,verificationUrl:url.origin+"/toolkit/verbinden?code="+userCode,expiresIn});
   }
   if (route === "device/status" && isPost(request)) {
-    const code = (request.headers.get("authorization") || "").match(/^Bearer ([A-Za-z0-9_-]{43})$/)?.[1] || "";
-    if (!tokenPattern.test(code)) return json(400,null);
+    const code = pairingBearer(request);
+    const installation = request.headers.get("x-kulinna-installation");
+    // Older signed clients polled without the installation header. Only their signed ticket is returned.
+    const legacyPoll = !installation && Boolean(env.KT_ACCOUNT_SIGNING_KEY);
+    if (!code || !legacyPoll && !tokenPattern.test(installation || "")) return json(400,null);
     if (await rateLimited(request,env,"pair-poll",35)) return json(429,{error:"Bitte warte einen Moment."});
-    const record = await query(env,`SELECT p.expires AS pairing_expiry,p.session_id,s.id,s.username,s.expires,
+    const record = await query(env,`SELECT p.expires AS pairing_expiry,p.session_id,p.installation,s.id,s.username,s.expires,
       a.products,a.must_change,a.active,a.password_version AS version,s.password_version AS session_version
       FROM kulinna_pairings p LEFT JOIN kulinna_sessions s ON s.id=p.session_id LEFT JOIN kulinna_accounts a ON a.username=s.username WHERE p.proof=?`,
       await hash(code)).first();
     if (!record || record.pairing_expiry <= now()) return json(410,null);
+    if (!legacyPoll && record.installation !== installation) return json(403,null);
     if (!record.session_id) return json(202,{});
     if (record.expires <= now() || !record.active || record.version !== record.session_version || !hasToolkit(record)) return json(403,null);
-    const ticket = await issueTicket(env,{...record,sessionId:record.id});
-    return json(200,{ticket});
+    const ticket = env.KT_ACCOUNT_SIGNING_KEY ? await issueTicket(env,{...record,sessionId:record.id}) : undefined;
+    return json(200,legacyPoll ? {ticket} : {...linkedAccount(record),ticket});
+  }
+  if (route === "device/session" && isPost(request)) {
+    if (!origin) return json(403,null);
+    if (await rateLimited(request,env,"pair-session",40)) return json(429,null);
+    const account = await readPairedSession(request,env);
+    return hasToolkit(account) ? json(200,linkedAccount(account)) : json(403,null);
   }
   if (route === "license" && request.method === "GET") {
+    if (!env.KT_ACCOUNT_SIGNING_KEY) return json(503,{protocol:1,status:"retry"});
     const account = native ? null : await readKulinnaAccount(request,env);
     if (!account) return json(401,null);
     return hasToolkit(account) ? json(200,{ticket:await issueTicket(env,account)}) : json(403,null);
   }
   if (route === "license/check" && isPost(request)) {
     if (!origin) return json(403,null);
+    if (!env.KT_ACCOUNT_SIGNING_KEY) return json(503,{protocol:1,status:"retry"});
     if (await rateLimited(request,env,"account-license",30)) return json(429,{protocol:1,status:"retry"});
     const browser = native ? null : await readKulinnaAccount(request,env);
     const claims = await parseTicket(request,env);
@@ -436,7 +502,7 @@ async function toolkitLogin(request, env, url) {
     if (!origin) return json(403,null);
     const browser = native ? null : await readKulinnaAccount(request,env);
     const claims = await parseTicket(request,env);
-    const device = await readTicketAccount(env,claims,request);
+    const device = await readPairedSession(request,env) || await readTicketAccount(env,claims,request);
     if (!browser && !device) return json(401,null);
     if (browser) await query(env,"DELETE FROM kulinna_sessions WHERE id=?",browser.sessionId).run();
     if (device) await query(env,"DELETE FROM kulinna_sessions WHERE id=?",device.sessionId).run();
@@ -462,8 +528,8 @@ async function handleConnect(request,env,url) {
   const [claimed] = await env.KT_ACCOUNTS.batch([
     query(env,`UPDATE kulinna_pairings SET session_id=? WHERE code=? AND session_id IS NULL AND expires>?
       AND EXISTS (SELECT 1 ${sessionJoin} AND s.id=? AND s.expires>? AND a.must_change=0 AND (a.products & 1)=1)`,id,code,time,account.sessionId,time),
-    query(env,`INSERT INTO kulinna_sessions(id,username,password_version,kind,installation,created_at,expires)
-      SELECT ?,a.username,a.password_version,'toolkit',p.installation,?,? FROM kulinna_pairings p,kulinna_accounts a
+    query(env,`INSERT INTO kulinna_sessions(id,token_hash,username,password_version,kind,installation,created_at,expires)
+      SELECT ?,p.proof,a.username,a.password_version,'toolkit',p.installation,?,? FROM kulinna_pairings p,kulinna_accounts a
       WHERE p.code=? AND p.session_id=? AND a.username=?`,id,time,time+deviceLifetime,code,id,account.username),
   ]);
   return claimed.meta.changes === 1 ? pairingView(request,{account,completed:true}) :
@@ -492,17 +558,14 @@ function retiredToolkitLogin(request,url) {
 
 function deniedProduct(request,account,product) {
   return accountPage(request,"Zugang fehlt",
-    `<p>Für dieses Konto ist ${product} nicht freigegeben.</p><p><a href="/konto/">Zum Konto</a></p>`,{account,status:403});
+    `<p>Für dieses Konto fehlt die Freigabe für ${product}.</p><p><a href="/konto/">Zum Konto</a></p>`,{account,status:403});
 }
 
 const referenceSettingsPath = "/toolkit/einstellungen/api/";
 async function referenceSettings(request,env) {
   if (!isRead(request)) return reply(405);
   const account = await readKulinnaAccount(request,env);
-  if (!account) return loginRedirect(referenceSettingsPath);
-  if (account.must_change) return mustChangeRedirect(referenceSettingsPath);
-  if (!hasToolkit(account)) return deniedProduct(request,account,"Kulinna Toolkit");
-  return redirect("/toolkit/studio/?einstellungen=quellenfinder");
+  return account ? redirect("/konto/") : loginRedirect("/konto/");
 }
 
 const artisticPath = path => path === "/artistic-tools/" || path === "/artistic-tools" ||
@@ -514,18 +577,31 @@ const assetHeaders = {"content-security-policy":"default-src 'self'; script-src 
 async function artisticAssets(request,env,url,files) {
   if (!isRead(request)) return reply(405);
   const {pathname:path,search} = url;
+  let session;
   if (!publicArtisticAsset(path)) {
-    const session = await readKulinnaAccount(request,env);
+    session = await readKulinnaAccount(request,env);
     if (!session) return loginRedirect(path+search);
     if (session.must_change) return mustChangeRedirect(path+search);
     if (!(session.products & artistic)) return deniedProduct(request,session,"Kulinna Artistic Tools");
+    const entry = artisticTools.find(tool => tool.path === path ||
+      tool.path === "/colors/index.html" && (path === "/colors" || path.startsWith("/colors/")));
+    if (entry && !(session.artistic_tools & entry.flag)) return deniedProduct(request,session,entry.label);
+    const studioRights = artisticTools.filter(tool => tool.path.startsWith("/studio/")).some(tool=>session.artistic_tools & tool.flag);
+    if (!entry && path.startsWith("/studio/") && !studioRights) return deniedProduct(request,session,"die Studio-Werkzeuge");
   }
   if (path === "/colors" || path === "/artistic-tools") return redirect(path+"/"+search,308);
   const target = {"/colors/":"/colors/index.html","/artistic-tools/":"/index.html"}[path] || path;
   if (!Object.hasOwn(files,target)) return reply(404);
   const type = target.split(".").pop();
   let asset = files[target];
-  if (target === "/index.html") asset = asset.replace(/\b(href|src)="\.\//g, '$1="/');
+  if (target === "/index.html") {
+    asset = asset.replace(/\b(href|src)="\.\//g, '$1="/');
+    asset = asset.replace(/<a class="tool-link" href="(\/colors\/index\.html|\/studio\/(?:type|grid)\.html)">[\s\S]*?<\/a>/g,
+      (link, href) => session.artistic_tools & artisticTools.find(tool=>tool.path===href).flag ? link : "");
+    if (!session.artistic_tools) {
+      asset = asset.replace("</main>",'<p>Für dieses Konto ist aktuell kein einzelnes Werkzeug freigegeben.</p></main>');
+    }
+  }
   if (type === "woff2") asset = Uint8Array.from(atob(asset),c=>c.charCodeAt(0));
   return new Response(request.method === "HEAD" ? null : asset,{headers:{...privateHeaders,...assetHeaders,"content-type":contentTypes[type]}});
 }

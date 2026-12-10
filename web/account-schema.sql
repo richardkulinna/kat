@@ -3,6 +3,9 @@ CREATE TABLE IF NOT EXISTS kulinna_accounts (
   password TEXT NOT NULL,
   role TEXT NOT NULL CHECK (role IN ('owner', 'admin', 'member')),
   products INTEGER NOT NULL DEFAULT 0 CHECK (products BETWEEN 0 AND 3),
+  email TEXT CHECK (email IS NULL OR length(email) BETWEEN 3 AND 254),
+  artistic_tools INTEGER NOT NULL DEFAULT 7 CHECK (artistic_tools BETWEEN 0 AND 7),
+  managed_reference_ai INTEGER NOT NULL DEFAULT 0 CHECK (managed_reference_ai IN (0, 1)),
   active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
   must_change INTEGER NOT NULL DEFAULT 0 CHECK (must_change IN (0, 1)),
   password_version INTEGER NOT NULL DEFAULT 1,
@@ -40,4 +43,11 @@ CREATE TABLE IF NOT EXISTS kulinna_account_limits (
 CREATE TABLE IF NOT EXISTS kulinna_account_events (
   name TEXT PRIMARY KEY NOT NULL,
   completed_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS kulinna_reference_settings (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  nonce TEXT NOT NULL,
+  ciphertext TEXT NOT NULL,
+  updated_at INTEGER NOT NULL
 );

@@ -6,6 +6,8 @@ const icon = {
   save: svg('<path d="m5 12 4 4L19 6"/>'),
   lock: svg('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 1 1 8 0v4"/>'),
   plus: svg('<path d="M12 5v14M5 12h14"/>'),
+  mail: svg('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>'),
+  settings: svg('<path d="M4 7h3m4 0h9M4 17h9m4 0h3"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/>'),
   device: svg('<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v4m-4 0h8"/>'),
   close: svg('<path d="m6 6 12 12M18 6 6 18"/>'),
 };
@@ -49,6 +51,27 @@ cursor:pointer;translate:var(--cursor-x,0) var(--cursor-y,0);transition:backgrou
 .accounts,.devices{list-style:none;padding:0;margin:0}.account-row{display:grid;grid-template-columns:minmax(8rem,.8fr) minmax(0,1.2fr);gap:1rem 2rem;padding-block:1rem;border-block-end:1px solid var(--line)}
 .account-row details summary{cursor:pointer;min-block-size:2rem;font-weight:650}.device-row{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:1rem;align-items:center;padding-block:.55rem;border-block-end:1px solid var(--line)}
 .device-row strong{display:flex;align-items:center;gap:.5rem}.device-row p{margin:0}.id{font-variant-numeric:tabular-nums}.pair-code{letter-spacing:.18em;font:800 1.6rem/1.4 Montserrat,system-ui,sans-serif}
+.section-nav{display:flex;flex-wrap:wrap;gap:.25rem .4rem;margin-block:1rem 2rem;padding-block:.3rem;border-block:1px solid var(--line)}
+.section-nav .action{padding-inline:.65rem}
+.section[id]{scroll-margin-block-start:5rem}
+.account-identity{font-weight:600;overflow-wrap:anywhere}.account-contact{overflow-wrap:anywhere;margin:.3rem 0 0}
+.account-summary form,.admin-secret form{max-inline-size:34rem}
+.form-help{font-size:.875rem;line-height:1.55;color:var(--muted);max-inline-size:40rem}
+.account-new{padding-block-end:1rem;border-block-end:1px solid var(--line)}
+.account-new summary,.account-row summary,.recovery summary{display:flex;align-items:center;gap:.45rem;min-block-size:2.75rem;cursor:pointer;font-weight:650}
+.account-new summary::marker,.account-row summary::marker,.recovery summary::marker{content:""}
+.account-new summary::-webkit-details-marker,.account-row summary::-webkit-details-marker,.recovery summary::-webkit-details-marker{display:none}
+.account-new summary svg,.account-row summary svg,.recovery summary svg{flex:none}
+.account-new summary::after,.account-row summary::after,.recovery summary::after{content:"";margin-inline-start:.35rem;inline-size:.45rem;block-size:.45rem;border-inline-end:1.5px solid currentColor;border-block-end:1.5px solid currentColor;transform:rotate(45deg) translateY(-2px)}
+details[open] > summary::after{transform:rotate(225deg) translate(-1px,-1px)}
+.account-new form{max-inline-size:50rem}.input-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:0 1rem}
+.access-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12.5rem),1fr));gap:0 1.35rem}
+.grant-help{font-size:.85rem;color:var(--muted);margin:0 0 .45rem}
+.grant-group label{align-items:flex-start;padding-block:.3rem}.grant-group input[type=checkbox]{flex:none;margin:.19rem 0 0}
+.account-row .muted{display:block;overflow-wrap:anywhere}
+.admin-secret{margin-block:2rem 0;padding-block-start:1.25rem;border-block-start:1px solid var(--line)}
+.recovery{margin-block:1.35rem 0;padding-block-start:.45rem;border-block-start:1px solid var(--line)}
+.compact h1{font-size:clamp(2rem,6vw,2.875rem)}
 @media(max-width:39rem){.account-row{grid-template-columns:1fr;gap:.25rem}.rail{min-block-size:3.25rem}.rail .action{padding-inline:.25rem}}
 @media(prefers-color-scheme:dark){:root{--ink:#f8fafb;--paper:#0f1728;--muted:#b7c3d6;--accent:#ff8cc4;--accent-ink:#0f1728;--glass:#0f1728b3;--line:#4e5e77;--input:#18263c;--hover:#ff8cc419;--focus:#ff8cc4}.primary:hover{background:#ffb6d7}}
 @media(prefers-reduced-motion:reduce){main{animation:none}.action{transition:none}.action:hover{translate:none}}
@@ -70,12 +93,27 @@ function note(message, error = false) {
   return message ? `<p class="note" role="${error ? "alert" : "status"}">${accountEscape(message)}</p>` : "";
 }
 function input(label, name, { value = "", type = "text", autocomplete, max = 64, min, required = true } = {}) {
-  return `<label class="field">${label}<input name="${name}" type="${type}" value="${accountEscape(value)}" maxlength="${max}"${min ? ` minlength="${min}"` : ""}${autocomplete ? ` autocomplete="${autocomplete}"` : ""}${required ? " required" : ""}${type === "text" ? ' autocapitalize="off" spellcheck="false"' : ""}></label>`;
+  return `<label class="field">${label}<input name="${name}" type="${type}"${value ? ` value="${accountEscape(value)}"` : ""} maxlength="${max}"${min ? ` minlength="${min}"` : ""}${autocomplete ? ` autocomplete="${autocomplete}"` : ""}${required ? " required" : ""}${["text","email"].includes(type) ? ' autocapitalize="off" spellcheck="false"' : ""}></label>`;
 }
 const passwordInput = (label, name = "password", isNew = false, required = true) => input(label, name, {type:"password",autocomplete:isNew ? "new-password" : "current-password", max:160, min:isNew ? 14 : 1, required});
 const call = (label, graphic, primary = true) => `<button class="action${primary ? " primary" : ""}" data-cursor-link type="submit">${icon[graphic]} ${label}</button>`;
 const choice = (label, name, checked = false) => `<label><input type="checkbox" name="${name}" value="1"${checked ? " checked" : ""}> ${label}</label>`;
-const products = grants => `<fieldset><legend>Produktzugang</legend>${choice("Kulinna Toolkit","toolkit",grants & 1)}${choice("Kulinna Artistic Tools","artistic",grants & 2)}</fieldset>`;
+const emailInput = (value = "", autocomplete = "email") => input("E-Mail-Adresse (optional)","email",{value,type:"email",max:254,autocomplete,required:false});
+export const artisticTools = Object.freeze([
+  {label:"Colors",field:"artistic_colors",flag:1,path:"/colors/index.html"},
+  {label:"Typostudio",field:"artistic_type",flag:2,path:"/studio/type.html"},
+  {label:"Rasterstudio",field:"artistic_grid",flag:4,path:"/studio/grid.html"},
+]);
+function accessInputs({products = 0, artistic_tools:tools = 7, managed_reference_ai:references = 0} = {}) {
+  return `<input type="hidden" name="access_fields" value="1">
+  <div class="access-columns">
+    <fieldset class="grant-group"><legend>Produkte</legend>${choice("Kulinna Toolkit","toolkit",products & 1)}${choice("Kulinna Artistic Tools","artistic",products & 2)}</fieldset>
+    <fieldset class="grant-group"><legend>Artistic Tools</legend>${artisticTools.map(tool=>choice(tool.label,tool.field,tools & tool.flag)).join("")}
+    <p class="grant-help">Gilt bei aktiviertem Artistic-Zugang.</p></fieldset>
+    <fieldset class="grant-group"><legend>Referenzsuche</legend>${choice("Zentrale KI freigeben","managed_reference_ai",references === 1)}
+    <p class="grant-help">Gilt bei aktiviertem Toolkit-Zugang.</p></fieldset>
+  </div>`;
+}
 export const accountLabels = {owner:"Inhaber",admin:"Admin",member:"Mitglied"};
 
 export function loginView(request, {next = "/konto/", username = "", note: message, status = 200} = {}) {
@@ -83,7 +121,11 @@ export function loginView(request, {next = "/konto/", username = "", note: messa
   <input type="hidden" name="next" value="${accountEscape(next)}">
   ${input("Nutzername","username",{value:username,autocomplete:"username",max:40})}
   ${passwordInput("Passwort")}${note(message,true)}
-  <div class="actions">${call("Anmelden","enter")}</div></form>`, {status});
+  <div class="actions">${call("Anmelden","enter")}</div></form>
+  <details class="recovery"><summary>${icon.mail}Passwort vergessen?</summary>
+    <p class="form-help">Sende die Anfrage von der E-Mail-Adresse, die in deinem Konto hinterlegt ist, und nenne deinen Nutzernamen.</p>
+    <a class="action" data-cursor-link href="mailto:richard@kulinna.art?subject=Kulinna%20Toolkit%20Passwort%20wiederherstellen">Passwort-Wiederherstellung anfragen ${icon.arrow}</a>
+  </details>`, {status});
 }
 
 export function setupView(request, {note: message, status = 200} = {}) {
@@ -108,49 +150,92 @@ function grantNames(grants) {
 }
 function accountRow(row, current) {
   const mutable = row.username !== current.username && row.role !== "owner" && (current.role === "owner" || row.role === "member");
-  return `<li class="account-row"><div><h3>${accountEscape(row.username)}</h3><span class="muted">${accountLabels[row.role]} · ${grantNames(row.products)}${!row.active ? " · Pausiert" : ""}</span></div>
-  ${mutable ? `<details><summary>Konto bearbeiten</summary><form method="post" action="/konto/">
+  return `<li class="account-row"><div><h3>${accountEscape(row.username)}</h3><span class="muted">${accountLabels[row.role]} · ${grantNames(row.products)}${!row.active ? " · Pausiert" : ""}</span>
+  ${row.email ? `<p class="account-contact muted">${accountEscape(row.email)}</p>` : ""}</div>
+  ${mutable ? `<details><summary>${icon.settings}Konto bearbeiten</summary><form method="post" action="/konto/">
   <input type="hidden" name="action" value="update"><input type="hidden" name="username" value="${accountEscape(row.username)}">
-  ${products(row.products)}${current.role === "owner" ? choice("Adminrechte","admin",row.role === "admin") : ""}
+  <div class="input-grid">
+    ${emailInput(row.email,"off")}
+    ${passwordInput("Neues temporäres Passwort (optional)","password",true,false)}
+  </div>
+  ${accessInputs(row)}${current.role === "owner" ? choice("Adminrechte","admin",row.role === "admin") : ""}
   ${choice("Konto aktiv","active",row.active === 1)}
-  ${passwordInput("Neues temporäres Passwort (optional)","password",true,false)}
   <div class="actions">${call("Änderungen speichern","save")}</div></form></details>` : ""}</li>`;
 }
 
 function userDevices(devices, account) {
-  return `<section class="section" aria-labelledby="devices-heading"><h2 id="devices-heading">Verbundene Geräte</h2><ul class="devices">${devices.map(device =>
+  return `<section class="section" id="geraete" aria-labelledby="devices-heading"><h2 id="devices-heading">Verbundene Geräte</h2><ul class="devices">${devices.map(device =>
     `<li class="device-row"><div><strong>${icon.device} ${device.kind === "browser" ? "Browser" : "Toolkit"}${device.id === account.sessionId ? " · Dieses Gerät" : ""}</strong>
     <p class="muted id">Verbunden am ${new Intl.DateTimeFormat("de-DE",{dateStyle:"medium",timeZone:"Europe/Berlin"}).format(new Date(device.created_at * 1000))}</p></div>
     ${device.id !== account.sessionId ? `<form method="post" action="/konto/"><input type="hidden" name="action" value="revoke">
     <input type="hidden" name="session" value="${accountEscape(device.id)}">${call("Trennen","close",false)}</form>` : ""}</li>`).join("")}</ul></section>`;
 }
-function adminAccounts(rows, account, page, hasMore) {
+const referenceNotices = new Map([
+  ["gespeichert",{message:"Schlüssel gespeichert."}],
+  ["entfernt",{message:"Schlüssel entfernt."}],
+  ["ungueltig",{message:"Prüfe den API-Schlüssel.",error:true}],
+  ["nicht-verfuegbar",{message:"Die zentralen Einstellungen sind vorübergehend nicht verfügbar.",error:true}],
+]);
+function adminAccounts(rows, account, page, hasMore, referenceAction) {
+  const referenceNotice = referenceNotices.get(referenceAction);
   return `<section class="section" id="admin" aria-labelledby="admin-heading"><h2 id="admin-heading">Konten und Freigaben</h2>
-  <details><summary>Konto anlegen</summary><form method="post" action="/konto/"><input type="hidden" name="action" value="create">
+  <details class="account-new"><summary>${icon.plus}Konto anlegen</summary><form method="post" action="/konto/"><input type="hidden" name="action" value="create">
+  <div class="input-grid">
   ${input("Nutzername","username",{autocomplete:"off",max:40})}
+  ${emailInput("","off")}
   ${passwordInput("Temporäres Passwort","password",true)}
-  ${products(0)}${account.role === "owner" ? choice("Adminrechte","admin") : ""}
+  </div>
+  ${accessInputs()}${account.role === "owner" ? choice("Adminrechte","admin") : ""}
   <div class="actions">${call("Konto anlegen","plus")}</div></form></details>
   <ul class="accounts">${rows.map(row => accountRow(row,account)).join("")}</ul>
-  ${page > 1 || hasMore ? `<nav class="actions" aria-label="Kontenseiten">${page > 1 ? `<a class="action" data-cursor-link href="/konto/?seite=${page-1}">Vorherige</a>` : ""}${hasMore ? `<a class="action" data-cursor-link href="/konto/?seite=${page+1}">Nächste ${icon.arrow}</a>` : ""}</nav>` : ""}</section>`;
+  ${page > 1 || hasMore ? `<nav class="actions" aria-label="Kontenseiten">${page > 1 ? `<a class="action" data-cursor-link href="/konto/?seite=${page-1}#admin">Vorherige</a>` : ""}${hasMore ? `<a class="action" data-cursor-link href="/konto/?seite=${page+1}#admin">Nächste ${icon.arrow}</a>` : ""}</nav>` : ""}
+  ${account.role === "owner" ? `<section class="admin-secret section" id="referenzsuche" aria-labelledby="reference-admin-title">
+    <h3 id="reference-admin-title">Zentraler Schlüssel für die Referenzsuche</h3>
+    <p class="form-help">Die zentrale KI steht Konten mit entsprechender Freigabe zur Verfügung.</p>
+    ${note(referenceNotice?.message,referenceNotice?.error)}
+    <form method="post" action="/konto/referenzsuche/">
+      ${input("OpenAI API-Schlüssel","key",{type:"password",autocomplete:"off",max:2048})}
+      <div class="actions">${call("Schlüssel speichern","lock")}</div>
+    </form>
+    <form method="post" action="/konto/referenzsuche/">
+      <input type="hidden" name="action" value="remove">
+      <div class="actions">${call("Schlüssel entfernen","close",false)}</div>
+    </form>
+  </section>` : ""}</section>`;
 }
 export function dashboardView(request,{account, accounts:rows = [], devices = [], page = 1, hasMore = false,
-    note:message,status = 200,next = "/konto/"} = {}) {
+    note:message,status = 200,next = "/konto/",referenceAction} = {}) {
   const admin = account.role !== "member" && !account.must_change;
   const title = account.must_change ? "Passwort festlegen" : "Mein Konto";
   const main = account.must_change ? '<p>Lege ein persönliches Passwort fest, um deine Produkte zu öffnen.</p>' :
-    `<p class="account-summary muted">${accountEscape(account.username)} · ${accountLabels[account.role]}</p>${admin ? '<a href="#admin" class="action" data-cursor-link>Konten verwalten ' + icon.arrow + '</a>' : ""}${account.products ?
-    `<section class="section"><h2>Deine Produkte</h2><div class="products">
-    ${account.products & 1 ? `<article class="product"><h3>Kulinna Toolkit</h3><a class="action" data-cursor-link href="/toolkit/studio/">Im Browser öffnen ${icon.arrow}</a><a class="action" data-cursor-link href="/toolkit/updates/">Windows herunterladen ${icon.arrow}</a><a class="action" data-cursor-link href="/toolkit/einstellungen/api/">Quellenfinder einstellen ${icon.arrow}</a></article>` : ""}
-    ${account.products & 2 ? `<article class="product"><h3>Kulinna Artistic Tools</h3><a class="action" data-cursor-link href="/artistic-tools/">Werkzeuge öffnen ${icon.arrow}</a></article>` : ""}
-    </div></section>` : '<p>Für dieses Konto ist aktuell kein Produkt freigegeben.</p>'}`;
+    `<p class="account-summary account-identity">${accountEscape(account.username)} <span class="muted">· ${accountLabels[account.role]}</span></p>
+    <nav class="section-nav" aria-label="Kontobereiche">
+      <a href="#produkte" class="action" data-cursor-link>Produkte</a>
+      <a href="#kontakt" class="action" data-cursor-link>Kontakt</a>
+      <a href="#passwort" class="action" data-cursor-link>Sicherheit</a>
+      ${admin ? '<a href="#admin" class="action" data-cursor-link>Konten verwalten ' + icon.arrow + '</a>' : ""}
+    </nav>
+    <section class="section" id="produkte" aria-labelledby="products-heading"><h2 id="products-heading">Deine Produkte</h2>
+    ${account.products ? `<div class="products">
+      ${account.products & 1 ? `<article class="product"><h3>Kulinna Toolkit</h3><a class="action" data-cursor-link href="/toolkit/studio/">Im Browser öffnen ${icon.arrow}</a><a class="action" data-cursor-link href="/toolkit/updates/">Windows herunterladen ${icon.arrow}</a></article>` : ""}
+      ${account.products & 2 ? `<article class="product"><h3>Kulinna Artistic Tools</h3>
+        ${artisticTools.filter(tool=>account.artistic_tools & tool.flag).map(tool=>`<a class="action" data-cursor-link href="${tool.path}">${tool.label} ${icon.arrow}</a>`).join("") || '<p class="form-help">Es sind noch keine einzelnen Werkzeuge freigegeben.</p>'}</article>` : ""}
+    </div>` : '<p>Für dieses Konto ist aktuell kein Produkt freigegeben.</p>'}</section>`;
   return accountPage(request,title,`${main}${note(message,status >= 400)}
-    ${admin ? adminAccounts(rows,account,page,hasMore) : ""}
-    ${account.must_change ? "" : userDevices(devices,account)}
-    <section class="section account-summary" aria-labelledby="password-heading"><h2 id="password-heading" ${account.must_change ? "hidden" : ""}>Passwort ändern</h2>
+    ${account.must_change ? "" : `<section class="section account-summary" id="kontakt" aria-labelledby="contact-heading">
+      <h2 id="contact-heading">Kontaktdaten</h2>
+      <form method="post" action="/konto/#kontakt"><input type="hidden" name="action" value="profile">
+        ${emailInput(account.email)}
+        <p class="form-help">Diese Adresse kannst du bei der manuellen Passwort-Wiederherstellung angeben.</p>
+        <div class="actions">${call("Kontaktdaten speichern","save")}</div>
+      </form>
+    </section>`}
+    <section class="section account-summary" id="passwort" aria-labelledby="password-heading"><h2 id="password-heading" ${account.must_change ? "hidden" : ""}>Passwort ändern</h2>
     <form method="post" action="/konto/"><input type="hidden" name="action" value="password"><input type="hidden" name="next" value="${accountEscape(next)}">
       ${passwordInput("Aktuelles Passwort","current")}
       ${passwordInput("Neues Passwort","password",true)}
       ${passwordInput("Neues Passwort wiederholen","confirmation",true)}
-      <div class="actions">${call("Passwort speichern","lock")}</div></form></section>`,{account,status,wide:true});
+      <div class="actions">${call("Passwort speichern","lock")}</div></form></section>
+    ${account.must_change ? "" : userDevices(devices,account)}
+    ${admin ? adminAccounts(rows,account,page,hasMore,referenceAction) : ""}`,{account,status,wide:!account.must_change});
 }

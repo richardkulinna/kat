@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { scryptSync } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
-import { readKulinnaAccount, withKulinnaAccounts } from "./accounts.mjs";
+import { readKulinnaAccount, readPairedKulinnaAccount, withKulinnaAccounts } from "./accounts.mjs";
 
 const schema = await readFile(new URL("./account-schema.sql",import.meta.url),"utf8");
 const native = "https://toolkit.kulinna.invalid";
@@ -40,8 +40,9 @@ function sql() {
   };
   return {binding,database};
 }
-const modules = {"/index.html":"<link href=\"./styles.css\"><a href=\"./studio/type.html\">Artistic</a>",
-  "/studio/type.html":"<h1>Typostudio</h1>","/studio/studio.mjs":"export const type = true;","/styles.css":"main{}"};
+const modules = {"/index.html":'<main><link href="./styles.css"><a class="tool-link" href="./studio/type.html">Typostudio</a><a class="tool-link" href="./studio/grid.html">Rasterstudio</a><a class="tool-link" href="./colors/index.html">Colors</a></main>',
+  "/studio/type.html":"<h1>Typostudio</h1>","/studio/grid.html":"<h1>Rasterstudio</h1>","/colors/index.html":"<h1>Colors</h1>",
+  "/studio/studio.mjs":"export const type = true;","/styles.css":"main{}"};
 const origin = {async fetch() { return new Response("legacy origin"); }};
 function cookies(response) {
   return response.headers.getSetCookie().map(value=>value.split(";")[0]).join("; ");
@@ -127,6 +128,7 @@ test("owner bootstrap, role and product grants, personal passwords, bound device
   assert.match(database.prepare("SELECT password FROM kulinna_accounts").get().password,/^scrypt-v1\./);
 
   assert.equal((await signIn("richardkulinna","failing fixture credential")).status,401);
+  assert.match(await (await send("/login")).text(),/mailto:richard@kulinna\.art\?subject=/);
   assert.equal((await send("/studio/type.html")).status,302);
   assert.equal((await post("/login",{username:"richardkulinna",password},null,{origin:"https://another.example"})).status,403);
   const ownerLogin = await signIn("RichardKulinna",password,"//attacker.example/");
@@ -136,15 +138,20 @@ test("owner bootstrap, role and product grants, personal passwords, bound device
   const owner = cookies(ownerLogin);
   const ownerState = await readKulinnaAccount(request("/konto/",{jar:owner}),env);
   assert.equal(ownerState.role,"owner");
-  assert.match(await (await send("/konto/",{jar:owner})).text(),/href="#admin"[^>]*>Konten verwalten/);
-  assert.equal((await send("/toolkit/einstellungen/api/",{jar:owner})).headers.get("location"),"/toolkit/studio/?einstellungen=quellenfinder");
+  const ownerDash = await (await send("/konto/?referenzsuche=gespeichert",{jar:owner})).text();
+  assert.match(ownerDash,/href="#admin"[^>]*>Konten verwalten/);
+  assert.match(ownerDash,/action="\/konto\/referenzsuche\/"[^>]*>[\s\S]*name="key" type="password"/);
+  assert.match(ownerDash,/>Schlüssel gespeichert\.</);
+  assert.equal((await send("/toolkit/einstellungen/api/",{jar:owner})).headers.get("location"),"/konto/");
   assert.equal(await (await send("/toolkit/updates/latest.json")).text(),"legacy origin");
   const ownerArtistic = await (await send("/artistic-tools/",{jar:owner})).text();
   assert.match(ownerArtistic,/href="\/styles\.css"/);
   assert.match(ownerArtistic,/href="\/studio\/type\.html"/);
 
   assert.equal((await grant("helper",{admin:"1",toolkit:"1"},owner)).status,200);
-  assert.equal((await grant("writer-user",{toolkit:"1"},owner)).status,200);
+  assert.equal(database.prepare("SELECT email FROM kulinna_accounts WHERE username='helper'").get().email,null);
+  assert.equal((await grant("invalid-email",{email:"bad address",toolkit:"1"},owner)).status,400);
+  assert.equal((await grant("writer-user",{toolkit:"1",email:"writer@example.test",access_fields:"1",managed_reference_ai:"1"},owner)).status,200);
   assert.equal((await grant("richardkulinna",{admin:"1"},owner)).status,400);
   const helperFirst = cookies(await signIn("helper",temporary));
   assert.match(await (await send("/konto/",{jar:helperFirst})).text(),/>Passwort festlegen</);
@@ -154,7 +161,7 @@ test("owner bootstrap, role and product grants, personal passwords, bound device
   assert(await readKulinnaAccount(request("/konto/",{jar:helper}),env));
   assert.equal(await readKulinnaAccount(request("/konto/",{jar:helperFirst}),env),null);
   assert.equal((await grant("shadow-admin",{admin:"1"},helper)).status,403);
-  assert.equal((await grant("artistic-user",{artistic:"1"},helper)).status,200);
+  assert.equal((await grant("artistic-user",{artistic:"1",access_fields:"1",artistic_type:"1",managed_reference_ai:"1"},helper)).status,200);
   assert.equal((await post("/konto/",{action:"update",username:"richardkulinna"},helper)).status,400);
 
   const writerFirst = cookies(await signIn("writer-user",temporary));
@@ -162,6 +169,14 @@ test("owner bootstrap, role and product grants, personal passwords, bound device
   const writerDash = await (await send("/konto/",{jar:writer})).text();
   assert.match(writerDash,/>Mein Konto</);
   assert.doesNotMatch(writerDash,/>Konten und Freigaben</);
+  assert.doesNotMatch(writerDash,/name="key"|Quellenfinder einstellen/);
+  assert.match(writerDash,/writer@example\.test/);
+  assert.equal((await readKulinnaAccount(request("/konto/",{jar:writer}),env)).managed_reference_ai,1);
+  assert.equal((await post("/konto/",{action:"profile",email:"broken address"},writer)).status,400);
+  const profile = await post("/konto/",{action:"profile",email:"writer+new@example.test"},writer);
+  assert.equal(profile.status,200);
+  assert.match(await profile.text(),/Kontaktdaten gespeichert\./);
+  assert.equal((await readKulinnaAccount(request("/konto/",{jar:writer}),env)).email,"writer+new@example.test");
   assert.equal((await grant("intruder",{toolkit:"1"},writer)).status,403);
   assert.equal((await send("/studio/type.html",{jar:writer})).status,403);
   assert.equal((await send("/studio/studio.mjs",{jar:writer})).status,403);
@@ -171,6 +186,13 @@ test("owner bootstrap, role and product grants, personal passwords, bound device
   const artFirst = cookies(await signIn("artistic-user",temporary));
   const art = cookies(await ownPassword(artFirst,temporary,personal));
   assert.equal((await send("/studio/type.html",{jar:art})).status,200);
+  assert.equal((await send("/studio/studio.mjs",{jar:art})).status,200);
+  assert.equal((await send("/studio/grid.html",{jar:art})).status,403);
+  assert.equal((await send("/colors/",{jar:art})).status,403);
+  const artHub = await (await send("/artistic-tools/",{jar:art})).text();
+  assert.match(artHub,/href="\/studio\/type\.html"/);
+  assert.doesNotMatch(artHub,/href="\/(?:studio\/grid\.html|colors\/index\.html)"/);
+  assert.equal((await readKulinnaAccount(request("/konto/",{jar:art}),env)).managed_reference_ai,0);
   assert.equal((await send(api+"license",{jar:art})).status,403);
   assert.equal(await (await send("/toolkit/studio/",{jar:art})).text(),"legacy origin");
   assert.equal(await (await send("/toolkit/studio/")).text(),"legacy origin");
@@ -205,13 +227,59 @@ test("owner bootstrap, role and product grants, personal passwords, bound device
   assert.equal((await (await renew(browserInstallation)).json()).status,"revoked");
   assert.equal((await poll()).status,403);
 
-  const demote = await post("/konto/",{action:"update",username:"writer-user",active:"1",artistic:"1"},owner);
+  const demote = await post("/konto/",{
+    action:"update",username:"writer-user",active:"1",artistic:"1",access_fields:"1",artistic_type:"1",
+  },owner);
   assert.equal(demote.status,200);
+  const demotedAccount = await readKulinnaAccount(request("/konto/",{jar:writer}),env);
+  assert.equal(demotedAccount.managed_reference_ai,0);
+  assert.equal(demotedAccount.email,"writer+new@example.test");
   assert.equal((await send(api+"license",{jar:writer})).status,403);
   assert.equal((await send("/studio/type.html",{jar:writer})).status,200);
   const logout = await post("/logout",null,writer);
   assert.match(logout.headers.get("set-cookie"),/Max-Age=0/);
   assert.equal((await send("/konto/",{jar:writer})).status,302);
+});
+
+test("pairs an account without a signer while keeping watermark licenses separate", async t => {
+  const {binding,database} = sql();
+  t.after(() => database.close());
+  const env = {KT_ACCOUNTS:binding,KT_OWNER_BOOTSTRAP:setupCode};
+  const worker = withKulinnaAccounts(origin,{files:modules});
+  const send = (path,options) => worker.fetch(request(path,options),env);
+  const post = (path,options) => send(path,{...options,method:"POST"});
+  const setup = await post("/konto/einrichten/",{data:{setup:setupCode,password,confirmation:password}});
+  assert.equal(setup.status,303);
+  const browser = cookies(await post("/login",{data:{username:"richardkulinna",password}}));
+  const start = await post(api+"device/start",{origin:native,headers:{"X-Kulinna-Installation":browserInstallation}});
+  assert.equal(start.status,200);
+  const {deviceCode,verificationUrl} = await start.json();
+  const headers = {Authorization:"Bearer "+deviceCode,"X-Kulinna-Installation":browserInstallation};
+  const device = {origin:native,headers};
+  const pair = new URL(verificationUrl);
+  const target = pair.pathname + pair.search;
+  const protectedRequest = request("/api/ref/managed",{method:"POST",...device});
+  assert.equal(await readPairedKulinnaAccount(protectedRequest,env),null);
+  assert.equal((await post(api+"device/status",device)).status,202);
+  assert.equal((await post(target,{jar:browser})).status,200);
+  assert.equal((await post(api+"device/status",{origin:native,headers:{Authorization:headers.Authorization}})).status,400);
+  assert.equal((await post(api+"device/status",{origin:native,headers:{...headers,"X-Kulinna-Installation":"M".repeat(43)}})).status,403);
+  const linked = await (await post(api+"device/status",device)).json();
+  assert.deepEqual(linked,{linked:true,username:"richardkulinna",expiresAt:linked.expiresAt});
+  assert.ok(linked.expiresAt > Date.now()/1000);
+  assert.notEqual(database.prepare("SELECT token_hash FROM kulinna_sessions WHERE kind='toolkit'").get().token_hash,deviceCode);
+  assert.equal((await readPairedKulinnaAccount(protectedRequest,env)).username,"richardkulinna");
+  assert.equal(await readPairedKulinnaAccount(request("/api/ref/managed",{headers:{Authorization:headers.Authorization}}),env),null);
+  assert.deepEqual(await (await post(api+"device/session",device)).json(),linked);
+  assert.equal((await send(api+"license",{jar:browser})).status,503);
+  assert.equal((await post(api+"license/check",device)).status,503);
+  database.prepare("UPDATE kulinna_accounts SET products=0 WHERE username='richardkulinna'").run();
+  assert.equal(await readPairedKulinnaAccount(protectedRequest,env),null);
+  assert.equal((await post(api+"device/session",device)).status,403);
+  database.prepare("UPDATE kulinna_accounts SET products=3 WHERE username='richardkulinna'").run();
+  assert.equal((await post(api+"logout",device)).status,204);
+  assert.equal(await readPairedKulinnaAccount(protectedRequest,env),null);
+  assert.equal((await post(api+"device/status",device)).status,403);
 });
 
 test("the password rollout signs all sessions out once and retires legacy sign-in routes", async t => {

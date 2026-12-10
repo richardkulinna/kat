@@ -41,17 +41,29 @@ function fixture(random = 0) {
     return elements.get(id);
   };
   const hints = element("refs-research-hints");
+  const session = {
+    origin: "https://tools.kulinna.art",
+    headers: {},
+    preview: false,
+    requests: [],
+  };
   const suite = vm.createContext({
     setTimeout: clock.setTimeout, clearTimeout: clock.clearTimeout,
     Math: Object.assign(Object.create(Math), {random: () => random}),
     AbortController, AbortSignal: {any: AbortSignal.any, timeout: () => timeout.signal},
     Ne: element, Ah: () => record, _n: () => record, _s: value => value,
     Hm: () => "", Po: () => ({append() {}}),
+    document: {documentElement: {hasAttribute: name => name === "data-toolkit-website-preview" && session.preview}},
+    location: {get origin() { return session.origin; }},
+    toolkitManagedAccountHeaders: async () => session.headers,
+    fetch: async (url, options) => {
+      session.requests.push({url, options});
+      return {ok: true, json: async () => ({candidates: [], evidence: []})};
+    },
     toolkitReferenceFixture: {fingerprint: "original", find: null},
   });
   const api = vm.runInContext(source + `
     toolkitReferenceSearchSource = Ah;
-    toolkitReferenceSearchConfig = () => ({});
     toolkitReferenceSearchFingerprint = () => toolkitReferenceFixture.fingerprint;
     toolkitReferenceSearchResultsClear = () => {};
     toolkitReferenceSearchControls = () => {};
@@ -60,11 +72,12 @@ function fixture(random = 0) {
     ({
       progress: toolkitReferenceSearchProgress,
       start: toolkitReferenceSearchStart,
+      managed: toolkitManagedReferenceSearch,
       abort: () => toolkitReferenceSearchState.request.controller.abort(),
       inputs: toolkitReferenceFixture
     });`, suite);
   hints.value = "";
-  return {api, clock, element, timeout};
+  return {api, clock, element, session, timeout};
 }
 
 test("starts at zero and changes ceilings without jumping between real stages", () => {
@@ -135,7 +148,7 @@ test("an early AI response starts verification promptly and respects the same th
 test("completion reaches 100 only after findings are available", async () => {
   const {api, clock, element} = fixture();
   let resolve;
-  api.inputs.find = (_source, _config, _clues, _signal, stage) => {
+  api.inputs.find = (_source, _clues, _signal, stage) => {
     stage("KI sucht nach dem Original im Web …", "ai");
     return new Promise(done => { resolve = done; });
   };
@@ -156,7 +169,7 @@ test("cancellation, timeout, failure, stale source, and missing input never show
   for (const outcome of ["cancel", "timeout", "error", "stale", "needsInput"]) {
     const {api, clock, element, timeout} = fixture();
     let settle;
-    api.inputs.find = (_source, _config, _clues, signal) => new Promise((resolve, reject) => {
+    api.inputs.find = (_source, _clues, signal) => new Promise((resolve, reject) => {
       settle = resolve;
       if (outcome === "error") settle = () => reject(new Error("Fehler beim Anbieter."));
       signal.addEventListener("abort", () => reject(signal.reason), {once: true});
@@ -178,4 +191,33 @@ test("cancellation, timeout, failure, stale source, and missing input never show
     assert.equal(clock.pending(), 0, outcome);
     assert.equal(element("refs-research-progress").value, prior, outcome);
   }
+});
+
+
+test("the managed search sends evidence only to the Toolkit account service", async () => {
+  const {api, session} = fixture();
+  const context = {csl: {title: "Beispielquelle"}};
+  const signal = new AbortController().signal;
+  assert.equal((await api.managed(context, signal)).candidates.length, 0);
+  assert.equal(session.requests.length, 1);
+  const browser = session.requests[0];
+  assert.equal(browser.url, "https://tools.kulinna.art/api/toolkit/account/reference-ai");
+  assert.equal(browser.options.credentials, "same-origin");
+  assert.equal(browser.options.headers.Authorization, undefined);
+  assert.deepEqual(JSON.parse(browser.options.body), context);
+
+  session.origin = "https://toolkit.kulinna.invalid";
+  assert.equal((await api.managed(context, signal)).code, "account");
+  assert.equal(session.requests.length, 1);
+  session.headers = {Authorization: "Bearer toolkit-session-fixture"};
+  assert.equal((await api.managed(context, signal)).evidence.length, 0);
+  const desktop = session.requests[1];
+  assert.equal(desktop.url, browser.url);
+  assert.equal(desktop.options.credentials, "omit");
+  assert.equal(desktop.options.headers.Authorization, session.headers.Authorization);
+  assert.deepEqual(JSON.parse(desktop.options.body), context);
+
+  session.preview = true;
+  assert.equal((await api.managed(context, signal)).code, "preview");
+  assert.equal(session.requests.length, 2);
 });

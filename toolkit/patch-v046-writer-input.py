@@ -51,7 +51,7 @@ def apply(header, bundle):
       <select id="writer-image-wrap" aria-label="Textumbruch" hidden>''')
     header = replace(header, '</select></label>\n      <label>Drehung <input id="writer-image-rotation"', '</select></div>\n      <label>Drehung <input id="writer-image-rotation"')
     bundle = replace(bundle, '.map(t=>[t,{default:null,rendered:!1}]))}]}),ir.create({name:"writerDataLink"',
-        '.map(t=>[t,toolkitWriterSourceAttributes(t)]))}]}),ir.create({name:"writerDataLink"')
+        '.map(t=>[t,toolkitWriterSourceAttributes(t)]))},{types:["paragraph"],attributes:{sourceGeometry:toolkitWriterSourceAttributes("sourceGeometry")}}]}),ir.create({name:"writerDataLink"')
     bundle = replace(bundle, 'r.dataset.imageWrap=u.wrap||"flow"}s(e.attrs);',
         '''r.dataset.imageWrap=u.wrap||"flow";
           const identity = toolkitWriterSourceIdent(u.objectId);
@@ -68,6 +68,19 @@ def apply(header, bundle):
           if (position == null) return;
           s(event.detail ? toolkitWriterImageAttrs(t.view, e, position, event.detail) : e.attrs);
         });''')
+    bundle = replace(bundle, 'function l(){a=null,s(e.attrs)}function c(u){let d={x:(u.clientX-a.start.x)/a.zoom',
+        'function l(){toolkitWriterRestoreIsolatedImage(a?.hold);a=null,s(e.attrs)}function c(u){let d={x:(u.clientX-a.start.x)/a.zoom')
+    bundle = replace(bundle, 'zoom:p,handle:u.target.closest("[data-grip]")?.dataset.grip,center:{x:h.left+h.width/2',
+        'zoom:p,hold:u.target.closest("[data-grip]")?null:toolkitWriterStartIsolatedImage(t.view,e,r,p),handle:u.target.closest("[data-grip]")?.dataset.grip,center:{x:h.left+h.width/2')
+    bundle = replace(bundle, 'r.addEventListener("pointermove",u=>{a?.id!==u.pointerId||!a.moved&&Math.hypot(u.clientX-a.start.x,u.clientY-a.start.y)<3||(a.moved=!0,s(c(u)))}),r.addEventListener("pointerup",u=>{if(a?.id!==u.pointerId)return;let d=a.moved?c(u):null,h=n();if(l(),d&&h!=null){let f=jo(t.state.tr).setNodeMarkup(h,void 0,d);',
+        '''r.addEventListener("pointermove",u=>{
+          if(a?.id!==u.pointerId||!a.moved&&Math.hypot(u.clientX-a.start.x,u.clientY-a.start.y)<3)return;
+          a.moved=!0;const image=c(u);s(image);toolkitWriterHoldIsolatedImage(a.hold,image);
+        }),r.addEventListener("pointerup",u=>{
+          if(a?.id!==u.pointerId)return;
+          let d=a.moved?c(u):null,h=n(),hold=a.hold;
+          if(d&&hold)toolkitWriterHoldIsolatedImage(hold,d);
+          if(l(),d&&h!=null){let f=jo(t.state.tr).setNodeMarkup(h,void 0,d);toolkitWriterCommitIsolatedImage(f,hold,d);''')
     bundle = replace(bundle, 'contextmenu:(l,c)=>Uen(a,l,c),dblclick:(l,c)=>{',
         'contextmenu:(l,c)=>Uen(a,l,c),dblclick:(l,c)=>{if(toolkitWriterSourceInteraction(a,l,c))return!0;')
     bundle = replace(bundle, 'function s(){i.matches(":popover-open")&&i.hidePopover(),t.setAttribute("aria-expanded","false"),t.removeAttribute("aria-activedescendant"),o=-1}',

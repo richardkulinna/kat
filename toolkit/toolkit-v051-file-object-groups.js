@@ -42,8 +42,9 @@ function toolkitPdfPaintLinkedGroup(page) {
   const selected = page.marks.find(mark => mark.id === Be.marked);
   const isolated = toolkitPdfIsolatedMarks.get(page);
   if (isolated && isolated !== selected?.id) toolkitPdfIsolatedMarks.delete(page);
-  const members = isolated && isolated === selected?.id ? [] : toolkitPdfLinkedMarks(page, selected);
-  const memberIds = new Set(members.map(mark => mark.id));
+  const individuallySelected = Boolean(isolated && isolated === selected?.id);
+  const members = toolkitPdfLinkedMarks(page, selected);
+  const memberIds = new Set(individuallySelected ? [] : members.map(mark => mark.id));
   for (const element of Dr.querySelectorAll(".pdf-mark[data-mark-id]")) {
     element.toggleAttribute("data-toolkit-pdf-linked-member", memberIds.has(element.dataset.markId));
   }
@@ -59,6 +60,7 @@ function toolkitPdfPaintLinkedGroup(page) {
     outline.addEventListener("pointerdown", event => toolkitPdfDragLinkedGroup(event, page, members[0], outline));
     Dr.append(outline);
   }
+  outline.toggleAttribute("data-toolkit-pdf-isolated", individuallySelected);
   Kk(outline, toolkitPdfGroupBounds(members.map(mark => toolkitPdfMarkLayout(mark, dimensions)), dimensions));
 }
 

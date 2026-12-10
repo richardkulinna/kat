@@ -13,7 +13,7 @@ function toolkitRotateGroupLayer(object, frame, degrees) {
   return {
     x: x + offsetX * cos - offsetY * sin - object.width / 2,
     y: y + offsetX * sin + offsetY * cos - object.height / 2,
-    rotation: ((object.rotation || 0) + degrees) % 360,
+    rotation: (((object.rotation || 0) + degrees) % 360 + 360) % 360,
   };
 }
 function toolkitIsolatedCanvasMember(editor, selection) {
@@ -27,7 +27,7 @@ function HU(t,e){''',
     if (!isolated) toolkitIsolatedCanvasMembers.delete(Re);
     if(t){let r=isolated ? [t] : HU(Re.document.layers,Re.document.layers.find(i=>i.id===t)).map(i=>i.id);''',
         'function $st(t){for(let e of t)qst(e,t.length===1);':
-        '''function $st(t){
+        '''function toolkitPaintDesignGroup(t){
   const isolated = toolkitIsolatedCanvasMember(Re, t[0]?.id);
   if (isolated) {
     const siblings = Re.document.layers.filter(layer => layer.visible && layer.group === isolated.group);
@@ -37,7 +37,14 @@ function HU(t,e){''',
       ti.append(yr("rect",{x,y,width,height,class:"design-selection toolkit-design-isolated-group","aria-hidden":"true"}));
     }
   }
+}
+function $st(t){
+  toolkitPaintDesignGroup(t);
   for(let e of t)qst(e,t.length===1);''',
+        'let{layer:e,layers:n,anchor:r,origin:i,corner:o}=ss,a=rL(t),s={x:a.x-i.x,y:a.y-i.y};':
+        'let{layer:e,layers:n,anchor:r,origin:i,corner:o}=ss;if(e.group&&q0().some(layer=>layer.group===e.group&&layer.locked))return;let a=rL(t),s={x:a.x-i.x,y:a.y-i.y};',
+        'if(HT(ti,t,!0),gA.classList.toggle("design-transparent",t.transparent),t.grid&&Snn(t),tc?.session===Re){ti.querySelector(':
+        'if(HT(ti,t,!0),gA.classList.toggle("design-transparent",t.transparent),t.grid&&Snn(t),tc?.session===Re){toolkitPaintDesignGroup(q0());ti.querySelector(',
         'e&&Re.selected.length===1&&{rotate:[0,-1]}': 'e&&{rotate:[0,-1]}',
         'values:n.length===1?c:o?EO(h,r,c):': 'values:n.length===1?c:o==="rotate"?toolkitRotateGroupLayer(h,r,c.rotation):o?EO(h,r,c):',
         'mA=i?null:n,i&&sY(t,Enn(t,e))': '''mA=i?null:n;

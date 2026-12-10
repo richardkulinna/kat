@@ -15,8 +15,35 @@ function toolkitWriterSourceIdent(id) {
   return typeof id === "string" && /^[a-z0-9_-]{1,120}$/iu.test(id) ? id : "";
 }
 
+function toolkitWriterSourceGeometry(value) {
+  const {x, y, width} = value ?? {};
+  if (![x, y, width].every(Number.isFinite) || width <= 0) return null;
+  const clamp = (number, min, max) => Math.round(Math.max(min, Math.min(max, number)) * 100) / 100;
+  return {x: clamp(x, -10000, 10000), y: clamp(y, -10000, 10000), width: clamp(width, 1, 10000)};
+}
+
+const toolkitWriterSourceGeometryProperties = {
+  x: "--writer-source-offset-x", y: "--writer-source-offset-y", width: "--writer-source-width",
+};
+
 function toolkitWriterSourceAttributes(attribute) {
   const identity = value => toolkitWriterSourceIdent(value) || null;
+  if (attribute === "sourceGeometry") return {
+    default: null,
+    parseHTML(node) {
+      const property = node.getAttribute("data-writer-source-geometry");
+      if (!property) return null;
+      const [x, y, width] = property.split(",").map(Number);
+      return toolkitWriterSourceGeometry({x, y, width});
+    },
+    renderHTML(attrs) {
+      const geometry = attrs.captionFor && attrs.group && toolkitWriterSourceGeometry(attrs.sourceGeometry);
+      return geometry ? {
+        "data-writer-source-geometry": [geometry.x, geometry.y, geometry.width].join(","),
+        style: Object.entries(toolkitWriterSourceGeometryProperties).map(([key, name]) => `${name}:${geometry[key]}px`).join(";"),
+      } : {};
+    },
+  };
   if (attribute === "objectId") return {
     default: null,
     parseHTML: node => identity(node.getAttribute("data-writer-object")),
@@ -64,7 +91,8 @@ function toolkitWriterUpdateSourceGroup(view, node, action) {
     action === "detach" || toolkitWriterHasSource(item.node) && item.node === node);
   for (const {node:item, position} of items.reverse()) {
     if (action === "detach") {
-      tr.setNodeMarkup(position, undefined, {...item.attrs, group:null, captionFor:null, generatedCaption:null});
+      tr.setNodeMarkup(position, undefined, {...item.attrs, group:null, captionFor:null, generatedCaption:null,
+        ...toolkitWriterHasSource(item) && {sourceGeometry:null}});
     } else tr.delete(position, position + item.nodeSize);
   }
   if (tr.docChanged) view.dispatch(tr);
@@ -112,6 +140,56 @@ function toolkitWriterImageAttrs(view, node, position, wrap) {
   const floating = N7(wrap);
   const needsOrigin = image instanceof HTMLElement && floating && !N7(attrs.wrap);
   return {...attrs, wrap, ...needsOrigin && {imageX:image.offsetLeft, imageY:image.offsetTop}};
+}
+
+function toolkitWriterStartIsolatedImage(view, image, element, zoom) {
+  if (element.dataset.writerGroupIsolation !== "member" || !CSS.supports("top", "anchor(bottom)") || !(zoom > 0)) return null;
+  const source = toolkitWriterSourceGroup(view.state.doc, image).find(({position, node}) =>
+    toolkitWriterHasSource(node) && view.nodeDOM(position) === element.nextElementSibling);
+  if (!source) return null;
+  const caption = view.nodeDOM(source.position);
+  const bounds = caption.getBoundingClientRect();
+  const anchor = element.getBoundingClientRect();
+  return {source, view, x:element.offsetLeft, y:element.offsetTop, width:bounds.width / zoom,
+    offsetX:(bounds.left - anchor.left) / zoom,
+    offsetY:(bounds.top - anchor.bottom) / zoom - (parseFloat(getComputedStyle(caption).marginBlockStart) || 0),
+    original:toolkitWriterSourceGeometry(source.node.attrs.sourceGeometry)};
+}
+
+function toolkitWriterPaintSourceGeometry(hold, geometry) {
+  const caption = hold.view.nodeDOM(hold.source.position);
+  if (!(caption instanceof HTMLElement)) return;
+  hold.view.domObserver.stopped(() => {
+    for (const [key, name] of Object.entries(toolkitWriterSourceGeometryProperties)) {
+      if (geometry) caption.style.setProperty(name, geometry[key] + "px");
+      else caption.style.removeProperty(name);
+    }
+  });
+}
+
+function toolkitWriterRestoreIsolatedImage(hold) {
+  if (hold) toolkitWriterPaintSourceGeometry(hold, hold.original);
+}
+
+function toolkitWriterHoldIsolatedImage(hold, image) {
+  if (!hold || !N7(image.wrap)) return;
+  const geometry = toolkitWriterSourceGeometry({
+    x: hold.offsetX + hold.x - image.imageX,
+    y: hold.offsetY + hold.y - image.imageY,
+    width: hold.width,
+  });
+  if (!geometry) return;
+  hold.preview = geometry;
+  toolkitWriterPaintSourceGeometry(hold, geometry);
+}
+
+function toolkitWriterCommitIsolatedImage(transaction, hold, image) {
+  if (!hold?.preview) return;
+  const {position} = hold.source;
+  const live = transaction.doc.nodeAt(position);
+  if (toolkitWriterHasSource(live) && live.attrs.captionFor === image.objectId && live.attrs.group === image.group) {
+    transaction.setNodeMarkup(position, undefined, {...live.attrs, sourceGeometry:hold.preview});
+  }
 }
 
 function toolkitWriterNodeAtElement(view, element, type) {
@@ -176,8 +254,9 @@ function toolkitWriterSourceInteraction(current, view, event) {
   const {node, position} = found;
   const isImage = node.type.name === "image";
   if (event.type === "dblclick") {
-    if (!toolkitWriterIsolateSourceGroup(view,node,position)) return false;
+    if (!view.domObserver.stopped(() => toolkitWriterIsolateSourceGroup(view,node,position))) return false;
     event.preventDefault();
+    view.domSel.suppressChanges();
     view.dispatch(view.state.tr.setSelection(Nt.create(view.state.doc, position)));
     view.focus();
     return true;

@@ -428,7 +428,7 @@ function toolkitUpdateTrash() {
       caption.append(Po("strong", record.title), Po("small", "Wiederherstellbar bis " + IG.format(deletedAt + toolkitTrashLifetime)));
       row.append(caption);
       toolkitHomeDocumentVisual(caption, record, true);
-      caption.classList.add("toolkit-trash-file-label");
+      toolkitStyleTrashFilename(caption);
       function action(icon, label, operation) {
         const button = Frn(icon, label + " · " + record.title, async () => {
           button.disabled = true;
@@ -510,7 +510,7 @@ async function toolkitTrashClosedDocument(record, app, nativeTrashId) {
   const blob = await toolkitClosedFile(record, app);
   const id = $e();
   const snapshot = {
-    id, workspace: record.workspace, title: record.title, folder: "", filename: blob.name,
+    id, documentId: record.id, workspace: record.workspace, title: record.title, folder: "", filename: blob.name,
     blob, modified: Date.now(), saveDestination: "library",
   };
   await dr([{table: "decks", key: toolkitTrashPrefix + id, value: {record: snapshot, deletedAt: Date.now(), nativeTrashId}}]);

@@ -207,6 +207,8 @@ function toolkitRenameFilename(value, extension) {
     ? entered.slice(0,-extension.length).trimEnd() : entered;
   if (!base || /[<>:"/\\|?*\u0000-\u001f]|[. ]$/u.test(base))
     throw new Error("Gib einen gültigen Dateinamen ein.");
+  if (!extension && toolkitDocumentNameParts(base).extension)
+    throw new Error("Die Datei hat keine Endung. Gib einen Namen ohne Endung ein.");
   return base + extension;
 }
 
@@ -323,7 +325,7 @@ async function toolkitNativeTrashRows(filter, listed = new Set()) {
     caption.append(Po("strong", item.filename), Po("small", item.path));
     row.append(caption);
     toolkitHomeDocumentVisual(caption, {...item, title:item.filename}, true);
-    caption.classList.add("toolkit-trash-file-label");
+    toolkitStyleTrashFilename(caption);
     function action(icon, label, run) {
       const button = Frn(icon, label + " · " + item.filename, async () => {
         button.disabled = true;
@@ -577,7 +579,12 @@ function toolkitDocumentTrashItem(record, status = e4) {
       }
       if (!await toolkitConfirmDocumentTrash(record)) return;
       if (record.snapshotId) await toolkitTrashSavedSnapshot(record);
-      else if (record.blob instanceof Blob) await toolkitMoveToTrash(record);
+      else if (record.blob instanceof Blob) {
+        const open = record.documentId && sp(Ls).find(item =>
+          item.workspace === record.workspace && item.id === record.documentId);
+        if (open) await toolkitTrashLiveDocument(open, true);
+        else await toolkitMoveToTrash(record);
+      }
       else if (!await toolkitTrashOriginal(record)) throw new Error("Das Original ist nicht mehr erreichbar.");
       P1("Datei in den Papierkorb verschoben.");
     } catch (issue) { status(issue.message); }

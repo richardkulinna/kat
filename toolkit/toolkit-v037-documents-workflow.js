@@ -161,6 +161,8 @@ function toolkitDocumentsTree(container, {label, expanded = [""], onExpand, onFo
     snapshot = data;
     const {folders, files, current = "", filter = false, mode = "tree"} = data;
     const isTree = mode === "tree";
+    const folderView = mode === "folders";
+    list.dataset.treeLayout = mode;
     const previous = list.contains(document.activeElement) ? document.activeElement.dataset.treeFocus : null;
     const parents = new Map(), branches = new Map([["", {folder: {id: "", name: "Lokal"}, folders: [], files: []}]]);
     const reachable = filter ? new Set(files.flatMap(record => toolkitDocumentsFolderPath(folders, record.folder).map(folder => folder.id))) : null;
@@ -202,9 +204,25 @@ function toolkitDocumentsTree(container, {label, expanded = [""], onExpand, onFo
       input.onchange = () => selection.change(ids, input.checked);
       return input;
     }
-    function bind(item, key, title, action, icon, depth) {
+    function bind(item, key, title, action, icon, depth, ancestors, last) {
       const row = Po("div", "", "toolkit-documents-tree-row");
-      row.style.setProperty("--depth", Math.min(depth, 9));
+      row.style.setProperty("--depth", Math.min(depth, 6));
+      if (depth && (isTree || folderView)) {
+        const structure = Po("span", "", "toolkit-documents-branches");
+        structure.setAttribute("aria-hidden", "true");
+        const visibleAncestors = ancestors.slice(0, 5);
+        for (const [level, continues] of visibleAncestors.entries()) {
+          if (!continues) continue;
+          const rail = Po("i", "", "toolkit-documents-branch-rail");
+          rail.style.setProperty("--rail", level);
+          structure.append(rail);
+        }
+        const elbow = Po("i", "", "toolkit-documents-branch-elbow");
+        elbow.style.setProperty("--rail", Math.min(depth - 1, 5));
+        elbow.toggleAttribute("data-last", last);
+        structure.append(elbow);
+        row.append(structure);
+      }
       const button = toolkitDocumentsControl(title, icon, action);
       button.classList.add("toolkit-documents-tree-name");
       button.setAttribute("role", "treeitem");
@@ -219,7 +237,7 @@ function toolkitDocumentsTree(container, {label, expanded = [""], onExpand, onFo
       return {row, button};
     }
     const nodes = [], renderState = new Map();
-    const atLevel = branch => ({branch, depth: 0});
+    const atLevel = branch => ({branch, depth: 0, ancestors:[], last:true});
     let rows = [atLevel(root)];
     if (mode === "projects") {
       const projects = [...branches.values()].filter(branch => branch.folder.project);
@@ -227,13 +245,12 @@ function toolkitDocumentsTree(container, {label, expanded = [""], onExpand, onFo
         {heading: "Projekte"}, ...(projects.length ? projects.map(atLevel) : [{hint: "Noch keine Projekte."}]),
         {heading: "Weitere Ablage"}, atLevel(root), ...root.folders.filter(branch => !branch.folder.project).map(atLevel),
       ];
-    } else if (mode === "folders") {
-      const children = (branches.get(current) ?? root).folders;
-      rows = children.length ? children.map(atLevel) : [{hint: "Keine Unterordner auf dieser Ebene."}];
+    } else if (folderView) {
+      rows = [atLevel(branches.get(current) ?? root)];
     }
     const pending = rows.reverse();
     while (pending.length) {
-      const {branch, file, depth, heading, hint} = pending.pop();
+      const {branch, file, depth, ancestors, last, heading, hint} = pending.pop();
       const item = Po("li");
       if (heading || hint) {
         item.className = heading ? "toolkit-documents-view-group" : "toolkit-documents-tree-empty";
@@ -247,7 +264,7 @@ function toolkitDocumentsTree(container, {label, expanded = [""], onExpand, onFo
         const name = toolkitHomeName(file, true);
         const icon = $k[file.workspace]?.icon || "file";
         const activate = () => selection ? selection.change([file.id], !selection.includes(file.id)) : onFile?.(file);
-        const {row, button} = bind(item, "file:" + file.id, name, activate, icon, depth);
+        const {row, button} = bind(item, "file:" + file.id, name, activate, icon, depth, ancestors, last);
         if (selection) {
           const box = check([file.id], "Für ZIP auswählen · " + name, "file:" + file.id);
           button.setAttribute("aria-selected", String(box.checked));
@@ -276,21 +293,17 @@ function toolkitDocumentsTree(container, {label, expanded = [""], onExpand, onFo
         }
       } else {
         const entry = branch.folder;
-        const opened = isTree && (filter || open.has(entry.id));
-        const expandable = isTree && (branch.folders.length > 0 || branch.files.length > 0);
-        const {row, button} = bind(item, "folder:" + entry.id, entry.name,
-          () => selection ? toggle(entry) : onFolder?.(entry.id), entry.project ? "folder-kanban" : "folder", depth);
+        const expandable = (isTree || folderView) && (branch.folders.length > 0 || branch.files.length > 0);
+        const opened = expandable && (isTree ? filter || open.has(entry.id) : depth === 0);
+        const activate = () => {
+          if (isTree && expandable && !filter) toggle(entry);
+          if (!selection) onFolder?.(entry.id, isTree);
+        };
+        const {row, button} = bind(item, "folder:" + entry.id, entry.name, activate,
+          entry.project ? "folder-kanban" : opened ? "folder-open" : "folder", depth, ancestors, last);
         if (!selection && marked === entry.id) button.setAttribute("aria-current", "location");
-        if (isTree) {
-          const switcher = toolkitDocumentsControl((opened ? "Zuklappen · " : "Aufklappen · ") + entry.name,
-            opened ? "chevron-down" : "chevron-right", () => toggle(entry), true);
-          switcher.classList.add("toolkit-documents-tree-disclosure");
-          switcher.disabled = !expandable || filter;
-          switcher.tabIndex = -1;
-          switcher.dataset.treeFocus = "expand:" + entry.id;
-          if (expandable) button.setAttribute("aria-expanded", String(opened));
-          row.append(switcher);
-        } else if (mode === "projects" && entry.project && entry.parent) {
+        if (expandable) button.setAttribute("aria-expanded", String(opened));
+        if (mode === "projects" && entry.project && entry.parent) {
           const location = toolkitDocumentsFolderPath(folders, entry.parent).map(parent => parent.name).join(" / ");
           button.title = `${location} / ${entry.name}`;
           button.setAttribute("aria-label", `${entry.name} · ${location}`);
@@ -302,17 +315,15 @@ function toolkitDocumentsTree(container, {label, expanded = [""], onExpand, onFo
           row.append(box);
         }
         row.append(button);
-        if (onOptions && entry.id) {
-          const more = toolkitDocumentsControl("Optionen · " + entry.name, "ellipsis", event => onOptions(more, entry, event), true);
-          more.setAttribute("aria-haspopup", "menu");
-          row.append(more);
-          button.addEventListener("contextmenu", event => onOptions(button, entry, event));
-        }
+        if (onOptions && entry.id) button.addEventListener("contextmenu", event => onOptions(button, entry, event));
         onDrop?.(row, entry.id);
-        renderState.set(button.dataset.treeKey, {entry, expandable, opened});
+        renderState.set(button.dataset.treeKey, {entry, expandable, opened, activate});
         if (opened) {
-          for (const file of [...branch.files].reverse()) pending.push({file, depth: depth + 1});
-          for (const child of [...branch.folders].reverse()) pending.push({branch: child, depth: depth + 1});
+          const children = [...branch.folders.map(branch => ({branch})), ...branch.files.map(file => ({file}))];
+          const nextAncestors = depth ? [...ancestors, !last] : [];
+          for (let index = children.length - 1; index >= 0; index--) {
+            pending.push({...children[index], depth: depth + 1, ancestors:nextAncestors, last:index === children.length - 1});
+          }
         }
       }
       nodes.push(item);
@@ -334,11 +345,12 @@ function toolkitDocumentsTree(container, {label, expanded = [""], onExpand, onFo
         buttons[Math.max(0, Math.min(move[event.key], buttons.length - 1))]?.focus();
       } else if (event.key === "ArrowRight" && state?.expandable) {
         event.preventDefault();
-        if (!state.opened) toggle(state.entry);
+        if (!state.opened && folderView) state.activate();
+        else if (!state.opened) toggle(state.entry);
         else buttons[index + 1]?.focus();
       } else if (event.key === "ArrowLeft") {
         event.preventDefault();
-        if (mode === "folders" && current) onFolder?.(folders.get(current)?.parent ?? "");
+        if (folderView && current && key === "folder:" + current) onFolder?.(folders.get(current)?.parent ?? "");
         else if (state?.expandable && state.opened && !filter) toggle(state.entry);
         else buttons.find(item => item.dataset.treeKey === parents.get(key))?.focus();
       } else if (onOptions && (event.key === "ContextMenu" || event.shiftKey && event.key === "F10")) {
@@ -375,12 +387,12 @@ function toolkitInstallDocumentsExplorer(host, {render, status, clearSearch, ope
   function pathName(id) {
     return toolkitDocumentsFolderPath(folders, id).map(item => item.name).join(" / ");
   }
-  function select(id, focus = false) {
+  function select(id, focus = false, keepTree = false) {
     folder = folders.has(id) ? id : "";
     Cr("archive.folder.home", folder);
     clearSearch();
     activateLocal();
-    sidebarTree.reveal(["", ...toolkitDocumentsFolderPath(folders, folder).map(entry => entry.id)]);
+    if (!keepTree) sidebarTree.reveal(["", ...toolkitDocumentsFolderPath(folders, folder).map(entry => entry.id)]);
     drawTree();
     render();
     if (focus) {
@@ -601,11 +613,8 @@ function toolkitInstallDocumentsExplorer(host, {render, status, clearSearch, ope
       open.addEventListener("keydown", event => {
         if (event.key === "ContextMenu" || event.shiftKey && event.key === "F10") { event.preventDefault(); menu(open, entry.id); }
       });
-      const options = toolkitDocumentsControl("Optionen · " + entry.name, "ellipsis", () => menu(options, entry.id), true);
-      options.setAttribute("aria-haspopup", "menu");
-      options.dataset.documentsFolderFocus = "menu:" + entry.id;
       if (entry.project) item.dataset.project = "true";
-      item.append(open, options);
+      item.append(open);
       dropTarget(item, entry.id);
       return item;
     }));
@@ -647,9 +656,9 @@ function toolkitInstallDocumentsExplorer(host, {render, status, clearSearch, ope
     onFolder: browseFolder, onFile: runFile => run(() => openFile(runFile))(), onOptions: sidebarOptions, onDrop: dropTarget,
     onDrag: (button, record) => toolkitDocumentsExplorer?.makeDraggable(button, record),
   });
-  function browseFolder(id) {
+  function browseFolder(id, keepTree = false) {
     const fromSidebar = sidebar.contains(document.activeElement);
-    select(id, false);
+    select(id, false, keepTree);
     if (fromSidebar && toolkitDocumentsExplorerViews[viewIndex].id === "folders") {
       (sidebarTree.list.querySelector('[role="treeitem"]') || (up.disabled ? cycle : up)).focus({preventScroll: true});
     }
@@ -663,7 +672,7 @@ function toolkitInstallDocumentsExplorer(host, {render, status, clearSearch, ope
     levelName.textContent = path;
     levelName.title = path;
     up.disabled = !folder;
-    sidebarTree.draw({folders, files: view.id === "tree" ? files : [], current: folder, mode: view.id});
+    sidebarTree.draw({folders, files: view.id === "projects" ? [] : files, current: folder, mode: view.id});
     const empty = sidebar.querySelector(".toolkit-documents-tree-empty");
     if (empty) empty.hidden = view.id !== "tree" || Boolean(folders.size || files.length);
   }

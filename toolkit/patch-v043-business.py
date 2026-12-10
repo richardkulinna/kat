@@ -56,6 +56,4 @@ def apply(header, bundle):
         Po("span", record.hiddenInRegister === true ? "Ausgeblendet · " + statusLabel(record, false) : statusLabel(record, false), "invoice-register-status"),
         Po("span", record.issue ? record.form.recipientName : "", "invoice-register-recipient"),
         date, Po("span", displayAmount(record), "invoice-register-amount"));''')
-    bundle = replace(bundle, 'active = id;\n    report("");\n    renderEditor();\n    notify();',
-                     'active = id;\n    report("");\n    renderEditor();\n    root.scrollTop = 0;\n    notify();')
     return header, bundle

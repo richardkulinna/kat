@@ -3,7 +3,11 @@ import assert from 'node:assert/strict';
 import { withToolsSite } from './tools-site.mjs';
 
 const origin = 'https://tools.kulinna.art';
-const views = { css: ':root{}', motion: '/* test */', previewBase64: 'V0VCUA==' };
+const views = {
+  css: ':root{}', motion: '/* test */', previewBase64: 'V0VCUA==',
+  preview: '/* standalone preview */', previewStyles: '.demo-app{}',
+  previewModels: '{"text":{"document":"<h1>Editierbarer Inhalt</h1>"}}',
+};
 const request = (path, options) => new Request(origin + path, options);
 
 function worker(versions = { browser: '0.49.1', windows: '0.49.0' }) {
@@ -90,19 +94,27 @@ test('subpages keep current version and their original headers while packaged HT
   assert.deepEqual(calls, ['/colors/', '/toolkit/updates/browser.json', '/toolkit/studio/']);
 });
 
-test("home embeds only the released sample editor and links to the account page", async () => {
-  const { portal: upstream } = worker({ browser: "0.52.0", windows: "0.51.0" });
-  const portal = withToolsSite(upstream, views);
+test("home frames an independent sample editor with a fixed 1080p viewport", async () => {
+  const { portal, calls } = worker({ browser: "0.53.0", windows: "0.52.0" });
   const html = await (await portal.fetch(request("/"))).text();
-  assert.match(html, /src="\/toolkit\/vorschau\/v0\.52\.0\/"/);
-  assert.match(html, /sandbox="allow-scripts allow-forms"/);
+  assert.match(html, /src="\/toolkit\/vorschau\/v0\.53\.0\/"/);
+  assert.match(html, /width="1920" height="1080" sandbox="allow-scripts"/);
   assert.match(html, /<h2 id="portal-preview-title">Vorschau<\/h2>/);
   assert.match(html, /toolkit-logo\.svg/);
-  assert.match(html, /href="\/toolkit\/studio\/"[^>]*data-portal-demo-nav/);
+  assert.match(html, /href="\/toolkit\/studio\/"[^>]*data-portal-continue/);
   assert.match(html, /href="\/konto\/"[^>]*>/);
-  assert.doesNotMatch(html, /Toolkit-Downloads<\/a>|name="password"|portal-preview-note/);
-  assert.equal((await portal.fetch(request("/toolkit/vorschau/v0.51.0/"))).status, 404);
-  assert.equal((await portal.fetch(request("/toolkit/vorschau/v0.52.1/"))).status, 404);
+  assert.doesNotMatch(html, /Toolkit-Downloads<\/a>|name="password"|portal-preview-note|portal-hero-copy/);
+  const demo = await portal.fetch(request("/toolkit/vorschau/v0.53.0/"));
+  assert.equal(demo.status, 200);
+  assert.match(demo.headers.get("content-security-policy"), /sandbox allow-scripts$/);
+  const content = await demo.text();
+  assert.match(content, /standalone preview/);
+  assert.match(content, /\\u003ch1>Editierbarer Inhalt/);
+  assert.deepEqual(calls, [
+    "/toolkit/updates/browser.json", "/toolkit/updates/windows.json", "/toolkit/updates/browser.json",
+  ]);
+  assert.equal((await portal.fetch(request("/toolkit/vorschau/v0.52.0/"))).status, 404);
+  assert.equal((await portal.fetch(request("/toolkit/vorschau/v0.53.1/"))).status, 404);
   const rollback = await worker().portal.fetch(request("/"));
   assert.doesNotMatch(await rollback.text(), /<iframe/);
 });

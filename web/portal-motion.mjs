@@ -22,3 +22,56 @@ if (motion.matches) {
     motion.addEventListener('change', reset);
   }
 }
+
+const screen = document.querySelector('.portal-preview-screen:has(iframe)');
+if (screen) {
+  const frame = screen.querySelector('iframe');
+  const fit = () => {
+    frame.style.setProperty('--portal-preview-scale', String(screen.clientWidth / 1920));
+  };
+  new ResizeObserver(fit).observe(screen);
+  fit();
+
+  const continuation = document.querySelector('[data-portal-continue]');
+  const feedback = document.querySelector('[data-preview-feedback]');
+  let waiting = false;
+  continuation?.addEventListener('click', event => {
+    event.preventDefault();
+    if (waiting) return;
+    waiting = true;
+    feedback.hidden = true;
+    continuation.setAttribute('aria-busy', 'true');
+    const nonce = crypto.randomUUID();
+    const bridge = new MessageChannel();
+    const finished = message => {
+      clearTimeout(timer);
+      bridge.port1.close();
+      continuation.removeAttribute('aria-busy');
+      waiting = false;
+      if (message) {
+        feedback.textContent = message;
+        feedback.hidden = false;
+      }
+    };
+    const timer = setTimeout(() => finished('Die Vorschau lädt noch. Bitte versuche es erneut.'), 3000);
+    bridge.port1.onmessage = event => {
+      const transfer = event.data;
+      if (transfer?.nonce !== nonce || typeof transfer.content !== 'string' || typeof transfer.filename !== 'string') {
+        finished('Der aktuelle Arbeitsstand konnte nicht übernommen werden.');
+        return;
+      }
+      try {
+        const payload = JSON.stringify({...transfer, createdAt: Date.now()});
+        if (payload.length > 750_000) throw new RangeError();
+        sessionStorage.setItem('kulinna.toolkit.preview-continuation', payload);
+        const destination = new URL(continuation.href);
+        destination.hash = 'vorschau-weiter=' + nonce;
+        location.assign(destination);
+        finished();
+      } catch {
+        finished('Der Arbeitsstand konnte nicht an die Web-App übergeben werden.');
+      }
+    };
+    frame.contentWindow.postMessage({type: 'kulinna:preview-continue', nonce}, '*', [bridge.port2]);
+  });
+}

@@ -96,16 +96,23 @@ function windowsLink(version, kind = 'secondary') {
 function supportsToolkitPreview(version) {
   if (!releaseVersion.test(version ?? '')) return false;
   const [major, minor] = version.split('.').map(Number);
-  return major > 0 || minor >= 52;
+  return major > 0 || minor >= 53;
 }
 
 function productPreview(version) {
-  const snapshot = `<img src="${assetRoot}write.webp" width="1152" height="648"
-    alt="Write im Kulinna Toolkit mit einem Dokument und der Formatierungsleiste im dunklen Modus">`;
+  const available = supportsToolkitPreview(version);
+  const screen = available ? `<iframe title="Kulinna Toolkit · Editierbare Vorschau" src="${previewRoot}v${version}/"
+    width="1920" height="1080" sandbox="allow-scripts" referrerpolicy="no-referrer" loading="lazy"></iframe>` :
+    `<img src="${assetRoot}write.webp" width="1152" height="648" alt="Write im Kulinna Toolkit">`;
   return `<section class="portal-product" id="vorschau" aria-labelledby="portal-preview-title">
     <h2 id="portal-preview-title">Vorschau</h2>
-    ${supportsToolkitPreview(version) ? `<iframe title="Kulinna Toolkit · Editierbare Vorschau" src="${previewRoot}v${version}/"
-      sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer" loading="lazy"></iframe>` : snapshot}
+    <div class="portal-preview-layout">
+      <div class="portal-preview-screen">${screen}</div>
+      ${available ? `<div class="portal-preview-actions">
+        ${link('/toolkit/studio/', 'Jetzt weiterarbeiten', 'arrow', 'continue', ' data-portal-continue')}
+        <p data-preview-feedback role="status" hidden></p>
+      </div>` : ''}
+    </div>
   </section>`;
 }
 
@@ -117,19 +124,16 @@ function portalHome(request, { browser, windows }) {
   ];
   return page(request, 'home', `
   <section class="portal-hero" aria-labelledby="toolkit-title">
-    <div class="portal-hero-copy">
-      <div class="portal-hero-heading">
-        <img class="portal-toolkit-logo" src="${assetRoot}toolkit-logo.svg" width="128" height="128" alt="" aria-hidden="true">
-        <h1 id="toolkit-title">Kulinna <em>Toolkit</em></h1>
-      </div>
-      <p>Schreibe, präsentiere und verwalte deine Dokumente in einem gemeinsamen Arbeitsbereich.</p>
-      <div class="portal-actions">
-        ${launchLink(true)}
-        ${windows ? windowsLink(windows) : link(updateRoot, 'Downloads', 'download')}
-      </div>
+    <div class="portal-hero-heading">
+      <img class="portal-toolkit-logo" src="${assetRoot}toolkit-logo.svg" width="144" height="144" alt="">
+      <h1 id="toolkit-title">Kulinna <em>Toolkit</em></h1>
     </div>
-    ${productPreview(browser)}
+    <div class="portal-actions">
+      ${launchLink(true)}
+      ${windows ? windowsLink(windows) : link(updateRoot, 'Downloads', 'download')}
+    </div>
   </section>
+  ${productPreview(browser)}
   <div class="portal-product-directory">
   <section class="portal-tools" aria-labelledby="artistic-title">
     <h2 id="artistic-title">Kulinna Artistic Tools</h2>
@@ -159,7 +163,6 @@ function portalAsset(request, path, assets) {
   if (path === assetRoot + 'portal.css') return result(request, assets.css, 'text/css; charset=utf-8');
   if (path === assetRoot + 'motion.mjs') return result(request, assets.motion, 'text/javascript; charset=utf-8');
   if (path === assetRoot + 'toolkit-logo.svg') return result(request, assets.logo, 'image/svg+xml; charset=utf-8');
-  if (path === assetRoot + 'fake-indexeddb.LICENSE') return result(request, assets.indexedDBLicense, 'text/plain; charset=utf-8');
   if (path === assetRoot + 'write.webp') {
     const bytes = Uint8Array.from(atob(assets.previewBase64), char => char.charCodeAt(0));
     return result(request, bytes, 'image/webp');
@@ -185,31 +188,20 @@ async function serveToolkitPreview(request, env, version, loadRelease, assets) {
   const headers = {
     'content-type': 'text/html; charset=utf-8',
     'cache-control': 'public, max-age=300',
-    'content-security-policy': "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'unsafe-inline'; connect-src blob: data:; font-src blob: data:; img-src blob: data:; media-src blob: data:; worker-src blob:; frame-src blob:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'; sandbox allow-scripts allow-forms",
+    'content-security-policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; frame-src about:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'; sandbox allow-scripts",
     'referrer-policy': 'no-referrer',
     'x-content-type-options': 'nosniff',
   };
-  const source = await Promise.resolve().then(() => loadRelease(
-    new Request(canonical + toolkitAsset(version, 'kulinna-toolkit.html'), { method: request.method }), env,
-  )).catch(() => null);
-  const type = source?.headers.get('content-type')?.split(';', 1)[0];
-  if (!source?.ok || (type !== 'text/html' && type !== 'application/octet-stream')) {
-    return result(request, 'Vorschau gerade nicht verfügbar.', 'text/plain; charset=utf-8', 503, 'no-store');
-  }
   if (request.method === 'HEAD') return new Response(null, { headers });
-  const prelude = `<script>${assets.indexedDB}
-${assets.preview}
-</script>`;
-  const tail = `<style>${assets.previewStyles}</style>`;
-  return new HTMLRewriter().on('head', { element(head) {
-    head.prepend(prelude, { html: true });
-    head.append(tail, { html: true });
-  } }).on('[autofocus]', { element(control) {
-    control.removeAttribute('autofocus');
-  } }).on('meta[http-equiv="Content-Security-Policy"]', { element(policy) {
-    // The preview has its own HTTP policy with an opaque origin and local Blob modules.
-    policy.remove();
-  } }).transform(new Response(source.body, { headers }));
+  const fixtures = assets.previewModels.replace(/</g, "\\u003c");
+  const script = assets.preview.replace(/<\/script/gi, "<\\/script");
+  const html = `<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kulinna Toolkit · Vorschau</title><style>${assets.previewStyles}</style></head>
+<body><main id="preview-app"></main>
+<script type="application/json" id="preview-models">${fixtures}</script>
+<script>${script}</script></body></html>`;
+  return new Response(html, {headers});
 }
 
 function websiteSubpage(path) {

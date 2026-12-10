@@ -7,8 +7,7 @@ const inputs = {
   motion: ['portal-motion.mjs', 'utf8'],
   preview: ['portal-preview.mjs', 'utf8'],
   previewStyles: ['portal-preview.css', 'utf8'],
-  indexedDB: ['site-media/vendor/fake-indexeddb.js', 'utf8'],
-  indexedDBLicense: ['site-media/vendor/fake-indexeddb.LICENSE', 'utf8'],
+  previewModels: ['portal-preview-models.json', 'utf8'],
   logo: ['site-media/toolkit-logo.svg', 'utf8'],
   previewBase64: ['site-media/write.webp', 'base64'],
 };
@@ -16,3 +15,7 @@ const assets = Object.fromEntries(await Promise.all(Object.entries(inputs).map(a
   key, await readFile(new URL(path, import.meta.url), encoding),
 ])));
 await writeFile(new URL('portal-assets.mjs', directory), `export default ${JSON.stringify(assets)};\n`);
+
+const provider = await readFile(new URL('../toolkit/toolkit-v035-reference-provider.js', import.meta.url), 'utf8');
+await writeFile(new URL('managed-reference-provider.mjs', directory),
+  provider + '\nexport { toolkitReferenceWebSearch };\n');

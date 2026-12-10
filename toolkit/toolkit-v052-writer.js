@@ -154,7 +154,7 @@ function toolkitWatchWriterSearchContrast(view) {
   let searchGeneration = 0;
   const forcedColors = matchMedia("(forced-colors: active)");
   let idle;
-  const context = (globalThis.requestIdleCallback ?? (callback => setTimeout(() => callback({timeRemaining:() => 8}), 0))).bind(globalThis);
+  const context = (globalThis.requestIdleCallback ?? (callback => setTimeout(() => callback({timeRemaining:() => 0}), 0))).bind(globalThis);
   document.head.append(style);
 
   function cancelFrame() {

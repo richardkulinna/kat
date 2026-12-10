@@ -52,6 +52,10 @@ def apply(header, bundle):
     header = replace(header, '</select></label>\n      <label>Drehung <input id="writer-image-rotation"', '</select></div>\n      <label>Drehung <input id="writer-image-rotation"')
     bundle = replace(bundle, '.map(t=>[t,{default:null,rendered:!1}]))}]}),ir.create({name:"writerDataLink"',
         '.map(t=>[t,toolkitWriterSourceAttributes(t)]))},{types:["paragraph"],attributes:{sourceGeometry:toolkitWriterSourceAttributes("sourceGeometry")}}]}),ir.create({name:"writerDataLink"')
+    bundle = replace(bundle, 'let r=Gu(n),i=["image","table"].includes(t.type)&&qm(n.dataLink);',
+        '''let r=Gu(n),i=["image","table"].includes(t.type)&&qm(n.dataLink);
+        const sourceGeometry=t.type==="paragraph"&&r.group&&r.captionFor&&toolkitWriterSourceGeometry(n.sourceGeometry);
+        if(sourceGeometry)r.sourceGeometry=sourceGeometry;''')
     bundle = replace(bundle, 'r.dataset.imageWrap=u.wrap||"flow"}s(e.attrs);',
         '''r.dataset.imageWrap=u.wrap||"flow";
           const identity = toolkitWriterSourceIdent(u.objectId);

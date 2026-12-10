@@ -344,16 +344,25 @@ function toolkitAnimateDocumentPeek(content, signal) {
   const viewport = content.parentElement;
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const appMotion = document.documentElement;
+  const speed = 28;
+  const pause = 780;
   let animation;
+  let distance;
   function update() {
-    animation?.cancel();
     const travel = content.offsetHeight - viewport.clientHeight;
-    if (travel <= 2 || motion.matches || appMotion.dataset.motion === "reduce") return;
+    const scroll = travel > 2 && !motion.matches && appMotion.dataset.motion !== "reduce";
+    if (scroll && travel === distance && animation) return;
+    animation?.cancel();
+    animation = undefined;
+    if (!scroll) return;
+    distance = travel;
+    const pass = travel / speed * 1000;
+    const duration = (pause + pass) * 2;
     const end = `translateY(${-travel}px)`;
     animation = content.animate([
-      {transform:"none", offset:0}, {transform:"none", offset:.12},
-      {transform:end, offset:.48}, {transform:end, offset:.64}, {transform:"none", offset:1}
-    ], {duration:Math.min(14000, Math.max(4500, travel * 30)), iterations:Infinity, easing:"ease-in-out"});
+      {transform:"translateY(0)", offset:0}, {transform:"translateY(0)", offset:pause / duration},
+      {transform:end, offset:.5}, {transform:end, offset:.5 + pause / duration}, {transform:"translateY(0)", offset:1}
+    ], {duration, iterations:Infinity, easing:"linear"});
   }
   const resize = new ResizeObserver(update);
   resize.observe(content);
@@ -451,7 +460,7 @@ function toolkitUpdateRowFilename(main, filename) {
   row.filename = filename;
   const {name, extension} = toolkitDocumentNameParts(filename);
   if (row.name) {
-    row.name.textContent = name;
+    toolkitSetDocumentNameMotion(row.name, name);
     row.name.dataset.filename = filename;
     row.name.title = filename;
   }
@@ -475,6 +484,7 @@ function toolkitCompactDocumentVisual(main, record, filename, original, readBlob
   else logo.after(extension);
   main.classList.add("toolkit-file-row-content");
   toolkitDocumentRowNames.set(main, {name, extension});
+  toolkitBindDocumentNameMotion(main, name);
   toolkitUpdateRowFilename(main, filename);
   if (!main.matches("button")) main.tabIndex = 0;
   let hover = false;

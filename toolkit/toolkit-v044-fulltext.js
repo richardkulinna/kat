@@ -259,6 +259,7 @@ function toolkitInstallFullText({apps, catalog, openArchive, go}) {
     const location = toolkitSearchLocationLabel(match?.section.location);
     button.setAttribute("aria-label", [entry.filename, entry.label, state.textContent, location].filter(Boolean).join(" · "));
     button.append(icon, title, type, state);
+    toolkitBindDocumentNameMotion(button, title);
     if (match) {
       const excerpt = Po("span", "", "toolkit-fulltext-excerpt");
       excerpt.id = "toolkit-search-excerpt-" + $e();

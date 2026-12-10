@@ -150,7 +150,7 @@ let ne=fileRow(_.title,{status:_.dirty?"Ungespeichert":"Geöffnet",location:loca
         'let _=fileRow(J.title,archiveMetadata(J),"file-text",()=>T(J));')
     bundle = replace_one(bundle, 'if(!le.length){let J=fk("li");J.className="overview-empty"',
         '''const query=Vo("overview-document-search").value.trim().toLocaleLowerCase("de");
-if(query)le=le.filter(row=>row.querySelector(".toolkit-work-file-name")?.textContent.toLocaleLowerCase("de").includes(query));
+if(query)le=le.filter(row=>{const name=row.querySelector(".toolkit-work-file-name");return (name?.dataset.filename??name?.textContent??"").toLocaleLowerCase("de").includes(query)});
 const columnHead=Vo("overview-file-head");
 columnHead.hidden=!le.length;
 columnHead.children[3].textContent=h==="recent"?"Datum":h==="sessions"?"Gesichert":"Geändert";

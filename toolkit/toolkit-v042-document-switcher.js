@@ -92,6 +92,7 @@ function toolkitInstallDocumentSwitcher(apps, goTo, current) {
     const dirty = Po("span", "", "toolkit-open-document-dirty");
     dirty.setAttribute("aria-hidden", "true");
     button.append(name, type, dirty);
+    toolkitBindDocumentNameMotion(button, name);
     const peek = Po("button", "", "toolkit-switcher-peek-button");
     peek.type = "button";
     peek.append(kv("eye"));
@@ -136,7 +137,7 @@ function toolkitInstallDocumentSwitcher(apps, goTo, current) {
       row.label = fullName + " · " + app;
       row.button.title = row.label;
       row.peek.setAttribute("aria-label", "Vorschau für " + fullName);
-      row.name.textContent = name;
+      toolkitSetDocumentNameMotion(row.name, name);
       row.type.textContent = extension;
       row.type.hidden = !extension;
       row.basename = toolkitDocumentQueryWords(name);

@@ -1,7 +1,61 @@
 const toolkitDocumentTabMetrics = new WeakMap();
 const toolkitDocumentTabText = new WeakMap();
+const toolkitDocumentNameMotion = new WeakMap();
+const toolkitDocumentNameMotionPreference = matchMedia("(prefers-reduced-motion: reduce)");
 const toolkitDocumentTabCharacters = typeof Intl.Segmenter === "function"
   ? new Intl.Segmenter(undefined, {granularity: "grapheme"}) : null;
+
+function toolkitBindDocumentNameMotion(control, label) {
+  if (!label || toolkitDocumentNameMotion.has(label)) return;
+  const idle = Po("span", label.textContent, "toolkit-document-name-idle");
+  const full = Po("span", label.textContent, "toolkit-document-name-moving");
+  full.setAttribute("aria-hidden", "true");
+  label.classList.add("toolkit-document-name-viewport");
+  label.dir = "auto";
+  label.replaceChildren(idle, full);
+  const state = {idle, full};
+  toolkitDocumentNameMotion.set(label, state);
+  let hovered = false;
+
+  function stop() {
+    state.animation?.cancel();
+    state.animation = undefined;
+    label.removeAttribute("data-document-name-moving");
+  }
+
+  function update() {
+    if (!hovered && !control.matches(":focus-visible")) { stop(); return; }
+    if (state.animation || toolkitDocumentNameMotionPreference.matches || document.documentElement.dataset.motion === "reduce") return;
+    const distance = full.offsetWidth - label.clientWidth;
+    if (distance <= 2) return;
+    const rtl = getComputedStyle(label).direction === "rtl";
+    label.setAttribute("data-document-name-moving", "");
+    state.animation = full.animate([
+      {transform:"translateX(0)"},
+      {transform:`translateX(${rtl ? distance : -distance}px)`},
+    ], {delay:350, duration:distance / 42 * 1000, easing:"linear", fill:"forwards"});
+  }
+  state.stop = stop;
+  control.addEventListener("pointerenter", event => {
+    if (event.pointerType === "touch") return;
+    hovered = true;
+    update();
+  });
+  control.addEventListener("pointerleave", () => { hovered = false; update(); });
+  control.addEventListener("focusin", update);
+  control.addEventListener("focusout", stop);
+  for (const event of ["contextmenu", "dragstart", "click"]) control.addEventListener(event, stop);
+}
+
+function toolkitSetDocumentNameMotion(label, name, visible = name) {
+  const state = toolkitDocumentNameMotion.get(label);
+  if (!state) { label.textContent = visible; return; }
+  if (state.full.textContent !== name) {
+    state.stop();
+    state.full.textContent = name;
+  }
+  if (state.idle.textContent !== visible) state.idle.textContent = visible;
+}
 
 function toolkitOpenDocumentNameParts(title, filename) {
   const {extension} = toolkitDocumentNameParts(filename);
@@ -13,11 +67,10 @@ function toolkitOpenDocumentNameParts(title, filename) {
 function toolkitDocumentTabLabel(label, name) {
   const graphemes = toolkitDocumentTabCharacters
     ? [...toolkitDocumentTabCharacters.segment(name)].map(({segment}) => segment) : Array.from(name);
-  const base = Po("span", name, "toolkit-tab-name");
-  label.className = "toolkit-tab-label";
-  label.dir = "auto";
+  label.classList.add("toolkit-tab-label");
   label.setAttribute("aria-hidden", "true");
-  label.replaceChildren(base);
+  toolkitBindDocumentNameMotion(label.parentElement, label);
+  toolkitSetDocumentNameMotion(label, name);
   toolkitDocumentTabText.set(label, {name, graphemes});
   toolkitDocumentTabMetrics.get(label.closest("#global-document-tabs"))?.update();
 }
@@ -48,16 +101,16 @@ function toolkitInstallDocumentTabSizing(tabs) {
     frame ??= requestAnimationFrame(() => {
       frame = undefined;
       const labels = Array.from(tabs.querySelectorAll(".toolkit-tab-label"), label => ({
-        base:label.firstElementChild, text:toolkitDocumentTabText.get(label), width:label.clientWidth
+        label, text:toolkitDocumentTabText.get(label), width:label.clientWidth
       }));
       if (!labels.length) return;
-      const font = getComputedStyle(labels[0].base);
+      const font = getComputedStyle(labels[0].label);
       canvas.font = `${font.fontWeight} ${font.fontSize} ${font.fontFamily}`;
-      for (const {base, text, width} of labels) {
+      for (const {label, text, width} of labels) {
         if (!text || !width) continue;
         const available = width - 1;
         const visible = toolkitShortenDocumentTab(text, available, value => canvas.measureText(value).width);
-        if (base.textContent !== visible) base.textContent = visible;
+        toolkitSetDocumentNameMotion(label, text.name, visible);
       }
     });
   }

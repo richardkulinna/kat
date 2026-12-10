@@ -24,8 +24,9 @@ def apply(header, bundle):
     bundle = change(bundle, 'n.showModal(),o.find(a=>a.autofocus)?.focus()',
                     'n.showModal(),toolkitPositionLinkedMenu(n,event.currentTarget),o.find(a=>a.autofocus)?.focus({preventScroll:true})')
     bundle = change(bundle, 'if((spelling?.host??document.body).append(o),n&&!t&&!e){let h=n.getBoundingClientRect();t=h.left,e=h.bottom+3}',
-                    '''(spelling?.host??document.body).append(o);
-    if (spelling?.host && typeof o.showPopover === "function") {
+                    '''const menuHost = spelling?.host ?? n?.closest?.("dialog[open]");
+    (menuHost ?? document.body).append(o);
+    if (menuHost && typeof o.showPopover === "function") {
       o.setAttribute("popover", "manual");
       o.showPopover();
     }
@@ -34,6 +35,14 @@ def apply(header, bundle):
       const bounds = buttonAnchor.getBoundingClientRect();
       t = bounds.left; e = bounds.bottom + 3;
     }''')
+    bundle = change(bundle, 'if(!a.length){releaseSelection?.();return}',
+                    'if(!a.length)toolkitEmptyContextMenu(o);')
+    bundle = change(bundle, 'JU=u,toolkitKeepPresentContextFocus(o,a,presentSelection,u,l)||a[0].focus(),',
+                    'JU=u,a.length?toolkitKeepPresentContextFocus(o,a,presentSelection,u,l)||a[0].focus():o.focus({preventScroll:true}),')
+    bundle = change(bundle, 'let f=a.indexOf(document.activeElement),p={ArrowDown:(f+1)%a.length',
+                    'let f=a.indexOf(document.activeElement),p=a.length?{ArrowDown:(f+1)%a.length')
+    bundle = change(bundle, 'Home:0,End:a.length-1}[h.key];p!==void 0?',
+                    'Home:0,End:a.length-1}[h.key]:void 0;p!==void 0?')
     styles = (ROOT / "toolkit-v046-present-interface.css").read_text(encoding="utf-8")
     header = change(header, "</head>", "<style>\n" + styles + "</style>\n</head>")
     header = change(header, 'Folien <span id="slides-nav-count"></span></h2>', '''<span>Folien</span> <span id="slides-nav-count"></span>

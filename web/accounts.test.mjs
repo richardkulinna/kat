@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { scryptSync } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import { readKulinnaAccount, withKulinnaAccounts } from "./accounts.mjs";
@@ -81,6 +82,23 @@ test("sign-in accepts an existing Web Crypto password record", async t => {
   assert.match(cookies(signedIn),/__Host-kulinna-account=[A-Za-z0-9_-]{43}/);
 });
 
+test("sign-in accepts a provisioned, standard scrypt password record", async t => {
+  const {binding,database} = sql();
+  t.after(() => database.close());
+  const credential = "record fixture phrase ü";
+  const salt = Uint8Array.from({length:16}, (_,index) => index);
+  const digest = scryptSync(credential,salt,32,{N:32_768,r:8,p:3,maxmem:48*1024*1024});
+  const record = "scrypt-v1." + Buffer.from(salt).toString("base64url") + "." + digest.toString("base64url");
+  database.prepare("INSERT INTO kulinna_accounts(username,password,role,created_at) VALUES (?,?,?,?)")
+    .run("record-fixture",record,"member",Math.floor(Date.now()/1000));
+  const main = withKulinnaAccounts(origin);
+  const send = options => main.fetch(request("/login",options),{KT_ACCOUNTS:binding});
+  assert.equal((await send({method:"POST",data:{username:"record-fixture",password:"synthetic mismatch"}})).status,401);
+  const loggedIn = await send({method:"POST",data:{username:"record-fixture",password:credential}});
+  assert.equal(loggedIn.status,303);
+  assert.match(cookies(loggedIn),/__Host-kulinna-account=[A-Za-z0-9_-]{43}/);
+});
+
 test("owner bootstrap, role and product grants, personal passwords, bound devices and revocation", async t => {
   const {binding,database} = sql();
   t.after(() => database.close());
@@ -106,7 +124,7 @@ test("owner bootstrap, role and product grants, personal passwords, bound device
   assert.deepEqual(simultaneous.map(item=>item.status).sort(),[303,404]);
   assert.equal((await send(first)).status,404);
   assert.equal(database.prepare("SELECT COUNT(*) AS count FROM kulinna_accounts WHERE role='owner'").get().count,1);
-  assert.match(database.prepare("SELECT password FROM kulinna_accounts").get().password,/^pbkdf2-v1\./);
+  assert.match(database.prepare("SELECT password FROM kulinna_accounts").get().password,/^scrypt-v1\./);
 
   assert.equal((await signIn("richardkulinna","failing fixture credential")).status,401);
   assert.equal((await send("/studio/type.html")).status,302);

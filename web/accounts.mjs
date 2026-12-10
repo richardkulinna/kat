@@ -1,4 +1,4 @@
-import { pbkdf2 } from "node:crypto";
+import { pbkdf2, scrypt } from "node:crypto";
 import { accountPage, dashboardView, loginView, pairingView, setupView } from "./account-pages.mjs";
 
 const base = "/api/toolkit/account/";
@@ -19,7 +19,8 @@ const site = "https://tools.kulinna.art";
 const toolkit = 1, artistic = 2;
 const browserLifetime = 7 * 86400;
 const deviceLifetime = 45 * 86400;
-const iterations = 600_000;
+const legacyIterations = 600_000;
+const scryptOptions = { N:32_768, r:8, p:3, maxmem:48 * 1024 * 1024 };
 const utf8 = new TextEncoder();
 const privateHeaders = {"cache-control":"private, no-store","vary":"Cookie","x-content-type-options":"nosniff","referrer-policy":"same-origin"};
 
@@ -83,25 +84,28 @@ function constantEqual(left,right) {
   for (let i=0;i<Math.max(left.length,right.length);i++) diff |= (left[i] || 0) ^ (right[i] || 0);
   return diff === 0;
 }
-function derivePassword(password, salt) {
-  // Use the Workers Node API so the established 600,000-round records can also
-  // be verified on Workers where Web Crypto caps PBKDF2 iterations.
+function derivePassword(password, salt, scheme = "scrypt-v1") {
+  const input = utf8.encode(password);
   return new Promise((resolve, reject) => {
-    pbkdf2(utf8.encode(password), salt, iterations, 32, "sha256", (error, digest) => {
+    const finished = (error, digest) => {
       if (error) reject(error);
       else resolve(digest);
-    });
+    };
+    if (scheme === "pbkdf2-v1") pbkdf2(input, salt, legacyIterations, 32, "sha256", finished);
+    // This scrypt profile fits the Workers cost cap (N*r*p <= 2^20) while
+    // retaining an OWASP-recommended memory-hard password work factor.
+    else scrypt(input, salt, 32, scryptOptions, finished);
   });
 }
 async function passwordHash(password) {
   const salt = bytes(16);
-  return "pbkdf2-v1." + encode(salt) + "." + encode(await derivePassword(password,salt));
+  return "scrypt-v1." + encode(salt) + "." + encode(await derivePassword(password,salt));
 }
 async function passwordValid(password, stored) {
   if (typeof password !== "string" || password.length > 160) return false;
   const [scheme, salt, digest] = (stored || "").split(".");
-  const valid = scheme === "pbkdf2-v1" && /^[A-Za-z0-9_-]{22}$/.test(salt) && tokenPattern.test(digest);
-  const proof = await derivePassword(password,valid ? decode(salt) : new Uint8Array(16));
+  const valid = (scheme === "scrypt-v1" || scheme === "pbkdf2-v1") && /^[A-Za-z0-9_-]{22}$/.test(salt) && tokenPattern.test(digest);
+  const proof = await derivePassword(password,valid ? decode(salt) : new Uint8Array(16),valid ? scheme : undefined);
   return valid && constantEqual(proof,decode(digest));
 }
 

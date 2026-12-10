@@ -16,7 +16,7 @@ async function toolkitPrepareStandaloneWindows() {
         !list.rows.some(row => row.workspace === workspace) || held.has(Oet + list.slot)) return [];
     const instance = list.slot.slice(prefix.length);
     if (!/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/iu.test(instance)) return [];
-    return [{workspace, instance, last: Math.max(...list.rows.map(row => Number(row.updated) || 0))}];
+    return [{workspace, instance, last: list.rows.reduce((latest, row) => Math.max(latest, Number(row.updated) || 0), 0)}];
   }).sort((a, b) => a.last - b.last).map(({workspace, instance}) => ({workspace, instance}));
 }
 
@@ -66,7 +66,7 @@ async function toolkitPrepareStartupWindows(main) {
   if (resume) {
     updates.push({table: "decks", key: toolkitNativeSessionKey});
     for (const list of lists) {
-      if (list.slot !== "main" && !list.recoveryOnly && !resume.has(list.slot) &&
+      if (list.slot !== "main" && toolkitSavedSlotInScope(list.slot) && !list.recoveryOnly && !resume.has(list.slot) &&
           Array.isArray(list.rows) && list.rows.length && !held.has(Oet + list.slot)) {
         updates.push({table: "decks", key: bwe(list.slot), value: {...list, recoveryOnly: true}});
       }

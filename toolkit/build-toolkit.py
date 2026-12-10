@@ -354,6 +354,10 @@ patch_generations["file-import"] = "050"
 if "KULINNA_BUILD_PATCHES" not in os.environ:
     patches.append("file-import")
 
+patch_generations["file-recovery"] = "051"
+if "KULINNA_BUILD_PATCHES" not in os.environ:
+    patches.append("file-recovery")
+
 for module_name in patches:
     generation = patch_generations.get(module_name, "026")
     module_file = root / f"patch-v{generation}-{module_name}.py"

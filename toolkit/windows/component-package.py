@@ -6,6 +6,7 @@ Only publish this manifest for releases that work with the stated Windows bridge
 import argparse
 import gzip
 import hashlib
+import io
 import json
 from pathlib import Path
 import re
@@ -91,15 +92,23 @@ def decode(old, patch):
     return output
 
 
-def build(html_file, output, baselines, bridge):
+def build(html_file, output, baselines, bridge, full_archive=None):
     html = html_file.read_bytes()
     target = version(html)
     if len(html) > 80 * 1024**2:
         raise ValueError("Toolkit HTML exceeds the Windows update limit.")
-    output.mkdir(parents=True, exist_ok=True)
-    full = gzip.compress(html, compresslevel=9, mtime=0)
+    if full_archive is not None:
+        if full_archive.stat().st_size > 40 * 1024**2:
+            raise ValueError("Compressed Toolkit HTML exceeds the Windows update limit.")
+        full = full_archive.read_bytes()
+        with gzip.GzipFile(fileobj=io.BytesIO(full)) as archive:
+            if archive.read(len(html) + 1) != html:
+                raise ValueError("The supplied archive does not contain the exact release HTML.")
+    else:
+        full = gzip.compress(html, compresslevel=9, mtime=0)
     if len(full) > 40 * 1024**2:
         raise ValueError("Compressed Toolkit HTML exceeds the Windows update limit.")
+    output.mkdir(parents=True, exist_ok=True)
     manifest = {"version":target, "bridge":bridge, "fullSize":len(full), "fullSha":digest(full),
                 "htmlSize":len(html), "htmlSha":digest(html), "patches":[]}
     seen = set()
@@ -127,5 +136,6 @@ if __name__ == "__main__":
     cli.add_argument("output", type=Path)
     cli.add_argument("--baseline", type=Path, action="append", default=[])
     cli.add_argument("--bridge", type=int, required=True, choices=[1, 2])
+    cli.add_argument("--full-archive", type=Path, help="Reuse a verified release gzip containing the exact input HTML")
     options = cli.parse_args()
-    print(json.dumps(build(options.html, options.output, options.baseline, options.bridge), indent=2))
+    print(json.dumps(build(options.html, options.output, options.baseline, options.bridge, options.full_archive), indent=2))

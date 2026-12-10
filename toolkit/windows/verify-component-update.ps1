@@ -1,5 +1,8 @@
 param(
-    [Parameter(Mandatory = $true)][string]$HostExe,
+    [Parameter(Mandatory = $true, ParameterSetName = 'Synthetic')][string]$HostExe,
+    [Parameter(Mandatory = $true, ParameterSetName = 'Published')][string]$BaselineSetup,
+    [Parameter(Mandatory = $true, ParameterSetName = 'Published')][ValidatePattern('^[a-fA-F0-9]{64}$')][string]$BaselineSetupSha256,
+    [Parameter(Mandatory = $true, ParameterSetName = 'Published')][string]$TargetHtml,
     [Parameter(Mandatory = $true)][Version]$Version,
     [ValidateSet(1,2)][int]$Bridge = 2
 )
@@ -22,6 +25,8 @@ public sealed class ToolkitComponentProbe : HttpMessageHandler
     public string Current;
     public string Latest;
     public bool CorruptPatch;
+    public bool CorruptFull;
+    public bool Incompatible;
     public readonly ConcurrentQueue<string> Requests = new ConcurrentQueue<string>();
 
     private const BindingFlags Members = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
@@ -62,6 +67,13 @@ public sealed class ToolkitComponentProbe : HttpMessageHandler
                 string name = url.Substring(root.Length);
                 var body = File.ReadAllBytes(Path.Combine(Folder, name));
                 if (CorruptPatch && name.StartsWith("from-")) body[0] ^= 1;
+                if (CorruptFull && name == "interface.gz") body[0] ^= 1;
+                if (Incompatible && name == "manifest.json")
+                {
+                    var manifest = Encoding.UTF8.GetString(body)
+                        .Replace("\"bridge\":1", "\"bridge\":3").Replace("\"bridge\":2", "\"bridge\":3");
+                    body = Encoding.UTF8.GetBytes(manifest);
+                }
                 response.StatusCode = HttpStatusCode.OK;
                 response.Content = new ByteArrayContent(body);
                 response.Content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(
@@ -76,44 +88,100 @@ public sealed class ToolkitComponentProbe : HttpMessageHandler
 $fixture = Join-Path ([IO.Path]::GetTempPath()) ('kat-component-' + [Guid]::NewGuid().ToString('N'))
 $null = New-Item -ItemType Directory -Path $fixture
 try {
-    $assembly = [Reflection.Assembly]::LoadFrom((Resolve-Path -LiteralPath $HostExe).Path)
     $current = $Version.ToString(3)
-    $latest = [Version]::new($Version.Major, $Version.Minor, $Version.Build + 1).ToString(3)
     $bundled = Join-Path $fixture 'index.html'
-    $next = Join-Path $fixture 'next.html'
     $components = Join-Path $fixture 'components'
-    $random = [Random]::new(700)
-    $data = [byte[]]::new(24576)
-    $random.NextBytes($data)
-    $fixtureHtml = "<meta name=`"kulinna-version`" content=`"$current`"><main>" + [Convert]::ToBase64String($data) + "</main>"
-    [IO.File]::WriteAllText($bundled, $fixtureHtml)
-    [IO.File]::WriteAllText($next, $fixtureHtml.Replace("content=`"$current`"", "content=`"$latest`"").Replace('<main>',"<main>Updated interface. "))
+    if ($PSCmdlet.ParameterSetName -eq 'Published') {
+        $baseline = (Resolve-Path -LiteralPath $BaselineSetup).Path
+        if ((Get-FileHash -LiteralPath $baseline).Hash -ne $BaselineSetupSha256) {
+            throw 'The previously published installer does not match the pinned SHA-256.'
+        }
+        # Extract the pinned embedded ZIP directly. The old setup itself is never executed.
+        $extract = @'
+from pathlib import Path
+from sys import argv
+from zipfile import ZipFile
+with ZipFile(argv[1]) as archive:
+    for name in archive.namelist():
+        if name == "index.html" or (Path(name).name == name and name.endswith((".exe", ".dll"))):
+            Path(argv[2], name).write_bytes(archive.read(name))
+'@
+        $extractScript = Join-Path $fixture 'extract.py'
+        [IO.File]::WriteAllText($extractScript, $extract)
+        & python $extractScript $baseline $fixture
+        if ($LASTEXITCODE) { throw 'Published Toolkit host extraction failed.' }
+        $HostExe = Join-Path $fixture 'Kulinna.Toolkit.exe'
+        $next = (Resolve-Path -LiteralPath $TargetHtml).Path
+    } else {
+        $latestFixture = [Version]::new($Version.Major, $Version.Minor, $Version.Build + 1).ToString(3)
+        $next = Join-Path $fixture 'next.html'
+        $random = [Random]::new(700)
+        $data = [byte[]]::new(24576)
+        $random.NextBytes($data)
+        $fixtureHtml = "<meta name=`"kulinna-version`" content=`"$current`"><main>" + [Convert]::ToBase64String($data) + "</main>"
+        [IO.File]::WriteAllText($bundled, $fixtureHtml)
+        [IO.File]::WriteAllText($next, $fixtureHtml.Replace("content=`"$current`"", "content=`"$latestFixture`"").Replace('<main>',"<main>Updated interface. "))
+    }
+    $hostPath = (Resolve-Path -LiteralPath $HostExe).Path
+    $assembly = if ($PSCmdlet.ParameterSetName -eq 'Published') {
+        [Reflection.Assembly]::Load([IO.File]::ReadAllBytes($hostPath))
+    } else {
+        [Reflection.Assembly]::LoadFrom($hostPath)
+    }
     & python (Join-Path $PSScriptRoot 'component-package.py') $next $components --baseline $bundled --bridge $Bridge
     if ($LASTEXITCODE) { throw 'Component fixture packaging failed.' }
+    $manifest = Get-Content -Raw -LiteralPath (Join-Path $components 'manifest.json') | ConvertFrom-Json
+    $latest = $manifest.version
+    if (-not ($manifest.patches | Where-Object from -eq $current)) {
+        throw "The previous interface is not Toolkit $current or the release has no worthwhile delta."
+    }
     $expected = (Get-FileHash -LiteralPath $next).Hash
-    foreach ($corrupt in @($false, $true)) {
+    foreach ($scenario in @('delta', 'full-fallback', 'rejected-download', 'incompatible-bridge')) {
         $probe = [ToolkitComponentProbe]::new()
         $probe.Folder = $components
         $probe.Current = $current
         $probe.Latest = $latest
-        $probe.CorruptPatch = $corrupt
-        $cache = Join-Path $fixture "cache-$corrupt"
+        $probe.CorruptPatch = $scenario -in @('full-fallback', 'rejected-download')
+        $probe.CorruptFull = $scenario -eq 'rejected-download'
+        $probe.Incompatible = $scenario -eq 'incompatible-bridge'
+        $cache = Join-Path $fixture "cache-$scenario"
         $client = [System.Net.Http.HttpClient]::new($probe)
         try {
             $service = [ToolkitComponentProbe]::CreateService($assembly, $cache, $client)
             if ([ToolkitComponentProbe]::Entry($service, $bundled) -ne $bundled) { throw 'Unexpected cached interface before download.' }
             $check = [ToolkitComponentProbe]::Dispatch($service, '{"type":"kulinna.update","action":"check","requestId":"check-fixture"}') | ConvertFrom-Json
-            if ($check.state -ne 'available' -or ($probe.Requests.ToArray() -match '\.gz$')) { throw 'Update check downloaded a component prematurely.' }
             $install = '{"type":"kulinna.update","action":"install","requestId":"install-fixture","version":"' + $latest + '"}'
+            if ($scenario -eq 'incompatible-bridge') {
+                $refused = [ToolkitComponentProbe]::Dispatch($service, $install) | ConvertFrom-Json
+                if ($check.state -ne 'manual-available' -or $refused.state -ne 'manual-available' -or
+                    ($probe.Requests.ToArray() -match '\.gz$') -or [ToolkitComponentProbe]::Entry($service, $bundled) -ne $bundled) {
+                    throw 'An incompatible bridge was offered or installed as an interface update.'
+                }
+                continue
+            }
+            if ($check.state -ne 'available' -or ($probe.Requests.ToArray() -match '\.gz$')) { throw 'Update check downloaded a component prematurely.' }
+            $stale = [ToolkitComponentProbe]::Dispatch($service, $install.Replace($latest, $current)) | ConvertFrom-Json
+            if ($stale.state -ne 'available' -or ($probe.Requests.ToArray() -match '\.gz$')) {
+                throw 'A stale install request downloaded a different release.'
+            }
             $stage = [ToolkitComponentProbe]::Dispatch($service, $install) | ConvertFrom-Json
+            if ($probe.Requests.ToArray() -match '\.exe$') { throw 'An interface update requested a Windows installer.' }
+            if ($scenario -eq 'rejected-download') {
+                if ($stage.state -notin @('available', 'error') -or -not $stage.message -or
+                    [ToolkitComponentProbe]::Entry($service, $bundled) -ne $bundled) {
+                    throw 'Damaged full and delta downloads displaced the installed interface.'
+                }
+                continue
+            }
             if ($stage.state -ne 'staged' -or $stage.current -ne $current) { throw "Component stage failed: $($stage.state) $($stage.message)." }
             $requests = @($probe.Requests.ToArray())
-            if (!($requests -match '/from-') -or [bool]($requests -match '/interface.gz$') -ne $corrupt) { throw 'Wrong delta/fallback download selection.' }
-            $restart = [ToolkitComponentProbe]::Entry($service, $bundled)
+            if (!($requests -match '/from-') -or [bool]($requests -match '/interface.gz$') -ne ($scenario -eq 'full-fallback')) { throw 'Wrong delta/fallback download selection.' }
+            $restartedService = [ToolkitComponentProbe]::CreateService($assembly, $cache, $client)
+            $restart = [ToolkitComponentProbe]::Entry($restartedService, $bundled)
             if ($restart -eq $bundled -or (Get-FileHash -LiteralPath $restart).Hash -ne $expected) { throw 'Restart did not activate the exact prepared interface.' }
             [IO.File]::AppendAllText($restart, ' damaged')
-            if ([ToolkitComponentProbe]::Entry($service, $bundled) -ne $bundled) { throw 'Damaged cached interface did not fall back to the bundled copy.' }
+            if ([ToolkitComponentProbe]::Entry($restartedService, $bundled) -ne $bundled) { throw 'Damaged cached interface did not fall back to the bundled copy.' }
         } finally { $client.Dispose() }
     }
-    Write-Host 'Windows component updater downloaded only the delta, rejected a corrupted delta, fell back to the verified interface, activated only at restart, and rejected a damaged cache.'
+    Write-Host "Windows host $current downloaded compatible interface $latest with no setup, handled a corrupted delta, and activated the exact HTML on restart. Stale requests, incompatible bridges, and damaged downloads and cache entries were rejected."
 } finally { Remove-Item -LiteralPath $fixture -Recurse -Force }

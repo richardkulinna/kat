@@ -67,8 +67,13 @@ function Check-ManualVersion([string]$Body, [string]$ExpectedState, [string]$Exp
         if ($requests.Count -lt 1 -or $requests[0] -ne [ToolkitManualProbe]::ManualUrl) {
             throw 'The first-party Windows version was not checked first.'
         }
-        if (!$UsesLegacyFeed -and $requests.Count -ne 1) {
-            throw 'A release check with valid manual metadata requested more than the version document.'
+        if (!$UsesLegacyFeed) {
+            $extra = @($requests | Select-Object -Skip 1)
+            $manifest = "https://tools.kulinna.art/toolkit/components/v$ExpectedVersion/manifest.json"
+            if (($ExpectedState -eq 'manual-available' -and ($extra.Count -ne 1 -or $extra[0] -ne $manifest)) -or
+                ($ExpectedState -ne 'manual-available' -and $extra.Count)) {
+                throw 'A version check accessed more than the valid version and optional component manifest.'
+            }
         }
         if ($requests -contains 'https://example.invalid/windows.json' -or ($requests -match '\.(exe|zip|gz)$')) {
             throw 'A release check attempted to access an unapproved site or download a package.'

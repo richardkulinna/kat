@@ -1,0 +1,161 @@
+using System;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Net;
+using System.Net.Http;
+using System.Runtime.Serialization;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace Kulinna.Toolkit.Host;
+
+internal sealed partial class UpdateService
+{
+    // Increment whenever newer HTML requires an incompatible change in the Windows bridge.
+    private const int ComponentBridge = 1;
+    private const int MaxHtml = 80 * 1024 * 1024;
+    private string? runningHtml;
+
+    [DataContract]
+    private sealed class ComponentRelease
+    {
+        [DataMember] public string version = "";
+        [DataMember] public int bridge;
+        [DataMember] public int fullSize;
+        [DataMember] public string fullSha = "";
+        [DataMember] public int htmlSize;
+        [DataMember] public string htmlSha = "";
+        [DataMember] public ComponentPatch[] patches = Array.Empty<ComponentPatch>();
+    }
+
+    [DataContract]
+    private sealed class ComponentPatch
+    {
+        [DataMember] public string from = "";
+        [DataMember] public int size;
+        [DataMember] public string sha = "";
+        [DataMember] public string baseSha = "";
+    }
+
+    private static bool ComponentHash(string value) => value != null && Regex.IsMatch(value, "\\A[a-f0-9]{64}\\z");
+
+    private static string ComponentRoot(Version version) =>
+        "https://tools.kulinna.art/toolkit/components/v" + version + "/";
+
+    private async Task<ComponentRelease?> FindComponents(Version version, CancellationToken token)
+    {
+        var url = new Uri(ComponentRoot(version) + "manifest.json");
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(token);
+        limit.CancelAfter(TimeSpan.FromSeconds(7));
+        try
+        {
+            using var response = await Client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, limit.Token);
+            if (response.StatusCode != HttpStatusCode.OK || response.RequestMessage?.RequestUri != url ||
+                !string.Equals(response.Content.Headers.ContentType?.MediaType, "application/json", StringComparison.OrdinalIgnoreCase))
+                return null;
+
+            using var stream = await response.Content.ReadAsStreamAsync();
+            using var json = new MemoryStream();
+            await CopyLimited(stream, json, 8192, limit.Token);
+            json.Position = 0;
+            var release = ReadJson<ComponentRelease>(json);
+            if (release.version != version.ToString() || release.bridge != ComponentBridge ||
+                release.fullSize <= 0 || release.fullSize > 40 * 1024 * 1024 || release.htmlSize <= 0 ||
+                release.htmlSize > MaxHtml || !ComponentHash(release.fullSha) || !ComponentHash(release.htmlSha)) return null;
+
+            release.patches ??= Array.Empty<ComponentPatch>();
+            return release;
+        }
+        catch (OperationCanceledException) when (!token.IsCancellationRequested) { return null; }
+        catch (Exception error) when (error is HttpRequestException || error is IOException ||
+            error is SerializationException || error is InvalidDataException || error is System.Xml.XmlException)
+        { return null; }
+    }
+
+    private static void CopyComponentBytes(Stream input, Stream output, int size, byte[] buffer, CancellationToken token)
+    {
+        while (size > 0)
+        {
+            token.ThrowIfCancellationRequested();
+            int read = input.Read(buffer, 0, Math.Min(size, buffer.Length));
+            if (read == 0) throw new InvalidDataException("Das Teilupdate ist unvollständig.");
+            output.Write(buffer, 0, read);
+            size -= read;
+        }
+    }
+
+    internal static void ApplyComponentPatch(Stream baseline, Stream patch, Stream output, int expected, CancellationToken token)
+    {
+        using var reader = new BinaryReader(patch, Encoding.ASCII, leaveOpen: true);
+        if (new string(reader.ReadChars(8)) != "KTDELTA1" || reader.ReadUInt32() != expected)
+            throw new InvalidDataException("Das Teilupdate hat ein ungültiges Format.");
+        var buffer = new byte[64 * 1024];
+        int remaining = expected;
+        while (remaining > 0)
+        {
+            token.ThrowIfCancellationRequested();
+            byte type = reader.ReadByte();
+            int size = reader.ReadInt32();
+            if (size <= 0 || size > remaining) throw new InvalidDataException("Das Teilupdate hat eine ungültige Länge.");
+            Stream source = patch;
+            if (type == 1)
+            {
+                int offset = reader.ReadInt32();
+                if (offset < 0 || (long)offset + size > baseline.Length)
+                    throw new InvalidDataException("Das Teilupdate verweist auf ungültige Daten.");
+                baseline.Position = offset;
+                source = baseline;
+            }
+            else if (type != 0) throw new InvalidDataException("Das Teilupdate verwendet einen unbekannten Befehl.");
+
+            CopyComponentBytes(source, output, size, buffer, token);
+            remaining -= size;
+        }
+        if (patch.ReadByte() != -1) throw new InvalidDataException("Das Teilupdate enthält zusätzliche Daten.");
+    }
+
+    private static bool ValidComponent(string path, ComponentRelease release) =>
+        new FileInfo(path).Length == release.htmlSize && Sha256(path) == release.htmlSha;
+
+    private async Task FetchComponent(ComponentRelease release, Version version, string directory, string html, CancellationToken token)
+    {
+        string root = ComponentRoot(version);
+        string archive = Path.Combine(directory, "component.gz");
+        string? baselinePath = runningHtml;
+        var patch = release.patches.FirstOrDefault(item => item != null && item.from == running.ToString() &&
+            item.size > 0 && item.size < release.fullSize && ComponentHash(item.sha) && ComponentHash(item.baseSha));
+
+        if (patch != null && baselinePath != null && File.Exists(baselinePath))
+        {
+            try
+            {
+                if (Sha256(baselinePath) == patch.baseSha)
+                {
+                    await Download(root + "from-" + running + ".gz", archive, patch.size, patch.sha, token);
+                    using (var baseline = File.OpenRead(baselinePath))
+                    using (var file = File.OpenRead(archive))
+                    using (var compressed = new GZipStream(file, CompressionMode.Decompress))
+                    using (var output = File.Create(html))
+                        ApplyComponentPatch(baseline, compressed, output, release.htmlSize, token);
+                    if (ValidComponent(html, release)) { File.Delete(archive); return; }
+                }
+            }
+            catch (Exception error) when (error is HttpRequestException || error is IOException || error is InvalidDataException)
+            {
+                // A missing or damaged delta can be replaced by the verified complete HTML component.
+            }
+        }
+
+        await Download(root + "interface.gz", archive, release.fullSize, release.fullSha, token);
+        using (var file = File.OpenRead(archive))
+        using (var compressed = new GZipStream(file, CompressionMode.Decompress))
+        using (var output = File.Create(html))
+            await CopyLimited(compressed, output, release.htmlSize, token);
+        if (!ValidComponent(html, release))
+            throw new InvalidDataException("Die Prüfsumme der aktualisierten Oberfläche stimmt nicht.");
+        File.Delete(archive);
+    }
+}

@@ -1,6 +1,12 @@
-# Kulinna Toolkit 0.49.0
+# Kulinna Toolkit 0.50.0
 
 Das Toolkit gibt es als eigenständige HTML-Datei und als Windows-x64-Setup. [Im Browser öffnen](https://tools.kulinna.art/toolkit/studio/) · [Downloads](https://tools.kulinna.art/toolkit/updates/)
+
+## Änderungen in 0.50.0
+
+- Das Windows-Toolkit kann kompatible Oberflächenupdates im Hintergrund vorbereiten. Mit passender Ausgangsdatei sendet der Server nur die Änderungen. Fehlt diese Basis, lädt das Toolkit die geprüfte Oberfläche. Das Update wird beim nächsten Start aktiv.
+- Beim ersten Öffnen unter Windows fragt Documents nach der Autostart-Freigabe. Die Einstellung lässt sich unter „Konto und Updates“ ändern.
+- Die Befehlssuche kann die Namen der offenen Dokumente samt App als Liste kopieren.
 
 ## Änderungen in 0.49.0
 

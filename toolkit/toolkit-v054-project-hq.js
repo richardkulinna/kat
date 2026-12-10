@@ -264,7 +264,7 @@ function toolkitInstallProjectHq(explorer, {create, openFolder, openFile, reload
       try {
         const prepared = imported.documents.map((document, index) => ({
           id:$e(), workspace:workspaces[index], filename:document.name, title:toolkitDocumentNameParts(document.name).name,
-          folder:id, modified:document.lastModified || Date.now(), blob:document,
+          folder:id, modified:document.lastModified || Date.now(), blob:document, destination:"library",
         }));
         await toolkitDocumentsMutate((entries, folders) => {
           if (folders.has(id)) throw new Error("Das Projekt wurde inzwischen in einem anderen Fenster importiert.");

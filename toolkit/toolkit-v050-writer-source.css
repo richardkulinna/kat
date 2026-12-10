@@ -16,8 +16,10 @@
     position-anchor: var(--writer-source-anchor);
     inset: auto;
     top: anchor(bottom);
+    top: calc(anchor(bottom) + var(--writer-source-offset-y, 0px));
     left: anchor(left);
-    inline-size: anchor-size(width);
+    left: calc(anchor(left) + var(--writer-source-offset-x, 0px));
+    inline-size: var(--writer-source-width, anchor-size(width));
     z-index: 3;
   }
 }

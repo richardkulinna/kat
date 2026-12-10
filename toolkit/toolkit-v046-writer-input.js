@@ -431,6 +431,10 @@ function installToolkitWriterInput() {
   fC.addEventListener("contextmenu", event => {
     if (De) toolkitWriterSourceInteraction(De, De.editor.view, event);
   }, {capture:true});
+  window.addEventListener("dblclick", event => {
+    if (!De || !fC.contains(event.target) || !event.target.closest?.("p[data-writer-source][data-writer-group]")) return;
+    if (toolkitWriterSourceInteraction(De, De.editor.view, event)) event.stopPropagation();
+  }, {capture:true});
   toolkitInstallSelectionContrast();
   toolkitInstallPlainTextTabs();
   fC.addEventListener("scroll", () => { if (!aa.hidden) toolkitWriterRememberViewport(De); }, {passive: true});

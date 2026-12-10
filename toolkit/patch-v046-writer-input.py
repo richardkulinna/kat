@@ -21,7 +21,29 @@ def apply(header, bundle):
       <label>Sprache <select id="writer-language">''')
     anchor = 'function jot(t){'
     bundle = replace(bundle, anchor, '\n'.join((ROOT / file).read_text(encoding='utf-8') for file in (
-        'toolkit-v046-writer-input.js', 'toolkit-v050-writer-interaction.js')) + '\n' + anchor)
+        'toolkit-v046-writer-input.js', 'toolkit-v050-writer-interaction.js', 'toolkit-v051-writer-performance.js')) + '\n' + anchor)
+    line_mapper_start = bundle.index('function Nen(t,e,n,r){')
+    line_mapper_end = bundle.index('function Fen(', line_mapper_start)
+    bundle = bundle[:line_mapper_start] + 'function Nen(t,e,n,r){return toolkitWriterVisualLines(t,e,n,r)}' + bundle[line_mapper_end:]
+    bundle = replace(bundle, 'x(Q.pos,Q.top,!0)', 'x(Q.position(),Q.top,!0)')
+    bundle = replace(bundle, 'try{let j=a.getBoundingClientRect().top;o.state.doc.forEach((O,T)=>{let M=o.nodeDOM(T);',
+        'try{let j=a.getBoundingClientRect().top;const blocks=toolkitWriterPageBlockElements(o);'
+        'o.state.doc.forEach((O,T,index)=>{const rendered=blocks?.[index];'
+        'let M=rendered&&rendered.matches("p,h1,h2,h3,h4,h5,h6,pre")&&O.isTextblock?rendered:o.nodeDOM(T);')
+    bundle = replace(bundle, 'onUpdate:()=>{av?.changed(a),_B(a),a===De&&Kot()},onSelectionUpdate:()=>{a===De&&(pC(),Zot())}',
+        'onUpdate:({transaction})=>{av?.changed(a),_B(a),a===De&&toolkitWriterQueueDetails(a,transaction)},'
+        'onSelectionUpdate:()=>{a===De&&(toolkitWriterQueueToolbar(a),toolkitWriterSelectionChanged(a))}')
+    bundle = replace(bundle, 'function Kot(){aA(),De.words=', 'function Kot(){toolkitWriterCancelDetailWork();toolkitWriterCancelToolbar();aA(),De.words=')
+    bundle = replace(bundle, 'let m=new Set,g=new Set;De.editor.state.doc.nodesBetween(i.from,i.to,(w,b)=>{if(!w.isText||m.size>1&&g.size>1)return;let v=l(b+1);m.add(v.fontFamily),g.add(v.fontSize)}),m.size>1&&(n.value="",n.placeholder="Gemischt"),g.size>1&&(r.value="",r.placeholder="Gemischt")',
+        'const mixed=toolkitWriterFontDifferences(De.editor,i.from,i.to);mixed.family&&(n.value="",n.placeholder="Gemischt"),mixed.size&&(r.value="",r.placeholder="Gemischt")')
+    bundle = replace(bundle, '''aa.querySelector('[data-cmd="'+m+'"]').setAttribute("aria-pressed",String(De.editor.isActive(g)))''',
+        '''toolkitWriterSetAttribute(aa.querySelector('[data-cmd="'+m+'"]'),"aria-pressed",String(De.editor.isActive(g)))''')
+    bundle = replace(bundle, '''aa.querySelector('[data-cmd="'+m+'"]').setAttribute("aria-pressed",String(g===m))''',
+        '''toolkitWriterSetAttribute(aa.querySelector('[data-cmd="'+m+'"]'),"aria-pressed",String(g===m))''')
+    bundle = replace(bundle, 'n.textContent=t?t+" von "+e+" W\\xF6rtern":"W\\xF6rter: "+e,n.setAttribute("aria-label",n.textContent+", Statistik \\xF6ffnen");',
+        'const count=t?t+" von "+e+" W\\xF6rtern":"W\\xF6rter: "+e;if(n.textContent!==count)n.textContent=count;toolkitWriterSetAttribute(n,"aria-label",count+", Statistik \\xF6ffnen");')
+    bundle = replace(bundle, '''ft("writer-outline-items").querySelector('[aria-current="location"]')?.removeAttribute("aria-current"),i[r]?.setAttribute("aria-current","location")''',
+        '''const current=ft("writer-outline-items").querySelector('[aria-current="location"]');if(current!==i[r]){current?.removeAttribute("aria-current");i[r]?.setAttribute("aria-current","location")}''')
     header = replace(header, '<label>Textumbruch <select id="writer-image-wrap">', '''<div class="toolkit-writer-wrap-control">
       <button type="button" id="toolkit-writer-wrap" aria-haspopup="menu" aria-expanded="false" aria-controls="toolkit-writer-wrap-menu">
         <span data-ui-icon="wrap-text" aria-hidden="true"></span><span>Textumbruch</span><span data-ui-icon="chevron-down" aria-hidden="true"></span>
@@ -89,7 +111,6 @@ def apply(header, bundle):
     bundle = replace(bundle, 'fC.scrollTo(t.scrollLeft,t.scrollTop),e&&L0()',
                      'toolkitWriterQueueViewport(t),e&&L0()')
     bundle = replace(bundle, 'cVe(De))}))', 'cVe(De),toolkitWriterAfterLayout(De))}))')
-    bundle = replace(bundle, 'a===De&&(pC(),Zot())', 'a===De&&(pC(),Zot(),toolkitWriterSelectionChanged(a))')
     bundle = replace(bundle, 'e.paragraphStyles.some(r=>r.id===n)?n:"p"}function PZ',
                      'e.paragraphStyles.some(r=>r.id===n)?n:"p";toolkitWriterFormatLabel(t,e)}function PZ')
     bundle = replace(bundle, 'n.scrollTop=zn.scrollDOM.scrollTop,n.scrollLeft=zn.scrollDOM.scrollLeft',

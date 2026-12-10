@@ -142,8 +142,9 @@ def apply(header, bundle):
           'if(next)fit=Math.min(d,Math.max(B,(next.top-j)/s-I+(attached?next.height:next.line)/s));}'
           'if(O.attrs.captionFor&&M.offsetParent&&getComputedStyle(M).position==="absolute")return;'
           'B<=d&&fit>N+1&&N<d-1&&x(T,I,!1);')
-    patch('i.replaceChildren(...S),o.dispatch(o.state.tr.setMeta(AZ,Vr.create(o.state.doc,p)).setMeta("addToHistory",!1).setMeta("preventUpdate",!0))}Qa();var ft=',
-          'i.replaceChildren(...S),o.dispatch(o.state.tr.setMeta(AZ,Vr.create(o.state.doc,p)).setMeta("addToHistory",!1).setMeta("preventUpdate",!0)),toolkitWriterPaintTocPages(t)}Qa();var ft=')
+    start = bundle.index('let S=[];for(let j=0;j<A;j++)S.push(qen(r,j,A));')
+    end = bundle.index('}Qa();var ft=', start)
+    bundle = bundle[:start] + 'toolkitWriterPaintSheets(t,A,m),toolkitWriterApplySpacers(o,p),toolkitWriterPaintTocPages(t)' + bundle[end:]
     patch('function oA(t,e=!1){De&&De!==t&&(', 'function oA(t,e=!1){if(De!==t)toolkitWriterCloseTocOptions(false);De&&De!==t&&(')
     start = bundle.index('function $en(t){')
     end = bundle.index('function etn()', start)

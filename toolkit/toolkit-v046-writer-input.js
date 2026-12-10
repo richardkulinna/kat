@@ -225,10 +225,11 @@ function toolkitWriterFormatLabel(editor, settings) {
   const control = ft("toolkit-writer-format");
   if (!control) return;
   const format = select.selectedOptions[0]?.textContent || "Standard";
-  control.firstElementChild.textContent = format;
-  control.setAttribute("aria-label", `Absatzformat: ${format}`);
-  control.disabled = !editor.view.editable;
-  ft("toolkit-writer-autoheadings").setAttribute("aria-pressed", String(settings.autoHeadings));
+  if (control.firstElementChild.textContent !== format) control.firstElementChild.textContent = format;
+  toolkitWriterSetAttribute(control, "aria-label", `Absatzformat: ${format}`);
+  const disabled = !editor.view.editable;
+  if (control.disabled !== disabled) control.disabled = disabled;
+  toolkitWriterSetAttribute(ft("toolkit-writer-autoheadings"), "aria-pressed", String(settings.autoHeadings));
 }
 
 function toolkitWriterStyleSample(settings, value, label) {

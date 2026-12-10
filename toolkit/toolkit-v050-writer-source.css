@@ -21,3 +21,11 @@
     z-index: 3;
   }
 }
+
+.writer-document [data-writer-group-isolation] {
+  outline: 1.5px solid var(--toolkit-selection-accent, currentColor);
+  outline-offset: 3px;
+}
+.writer-document [data-writer-group-isolation="related"] {
+  outline-style: dotted;
+}

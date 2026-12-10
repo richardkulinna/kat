@@ -1,12 +1,12 @@
 function toolkitVersionPreferences(panel) {
-  const autosave = va("toolkit-auto-save");
+  const autosave = toolkitDiscreteSetting(va("toolkit-auto-save"));
   const interval = va("toolkit-backup-interval");
   const retention = va("toolkit-backup-retention");
-  const values = () => ({autosave: autosave.checked, interval: +interval.value, retention: +retention.value});
+  const values = () => ({autosave: autosave.value === "on", interval: +interval.value, retention: +retention.value});
   let original;
   function read() {
     original = toolkitDocumentVersions.settings();
-    autosave.checked = original.autosave;
+    autosave.set(original.autosave ? "on" : "off");
     interval.value = original.interval;
     retention.value = original.retention;
   }
@@ -27,6 +27,18 @@ function toolkitVersionActiveDocument() {
   const record = workspace === "references" ? Ah() : Ls[workspace]?.documents().find(item => item.active);
   if (!record?.id || !toolkitDocumentVersions.supports(workspace, record.id)) return null;
   return {workspace, id: record.id, title: record.title || record.csl?.title || "Dokument"};
+}
+
+async function toolkitSaveManualVersion() {
+  const target = toolkitVersionActiveDocument();
+  if (!target) return;
+  try {
+    const saved = await toolkitDocumentVersions.pin(target.workspace, target.id);
+    e4(saved === true ? "Arbeitsstand im Versionsverlauf gesichert." : saved === false ?
+      "Dieser Arbeitsstand steht bereits im Versionsverlauf." : "Der Arbeitsstand ist nicht mehr verfügbar.");
+  } catch {
+    e4("Der Arbeitsstand konnte nicht gesichert werden.");
+  }
 }
 
 function toolkitVersionStructuredValue(value) {

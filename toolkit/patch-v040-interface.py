@@ -117,6 +117,8 @@ def apply(header, bundle):
     form = segment(form, 'motion', 'Bewegung der Oberfläche', ('System', 'Reduziert', 'Voll'))
     form = segment(form, 'docs', 'Beim Start anzeigen', ('Geöffnete Dokumente', 'Lokal'))
     form = slider(form, 'toolkit-ui-zoom', 'Größe der Bedienoberfläche', ('90 %', '100 %', '110 %', '125 %', '150 %'), '100', named=True)
+    form = slider(form, 'toolkit-auto-save', 'Änderungen automatisch speichern', ('Aus', 'Ein'), 'on')
+    form = replace(form, '<input id="toolkit-auto-save" type=', '<input id="toolkit-auto-save" aria-describedby="toolkit-autosave-help" type=')
     form = slider(form, 'toolkit-backup-interval', 'Sicherungsintervall', ('5 Min.', '15 Min.', '1 Std.', '6 Std.', '1 Tag'), '60', legacy=True)
     form = slider(form, 'toolkit-backup-retention', 'Versionen aufbewahren', ('1 Tag', '7 Tage', '30 Tage'), '7')
     header = header[:start] + settings_layout(form) + header[end:]

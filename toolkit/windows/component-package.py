@@ -126,6 +126,6 @@ if __name__ == "__main__":
     cli.add_argument("html", type=Path)
     cli.add_argument("output", type=Path)
     cli.add_argument("--baseline", type=Path, action="append", default=[])
-    cli.add_argument("--bridge", type=int, required=True, choices=[1])
+    cli.add_argument("--bridge", type=int, required=True, choices=[1, 2])
     options = cli.parse_args()
     print(json.dumps(build(options.html, options.output, options.baseline, options.bridge), indent=2))

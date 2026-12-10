@@ -236,6 +236,25 @@ function toolkitAccountInstallation() {
   return result;
 }
 
+async function toolkitBeginAccountPairing(signal) {
+  let response;
+  try {
+    response = await Twe("account/device/start",{
+      method:"POST", signal, headers:{"X-Kulinna-Installation":toolkitAccountInstallation()},
+    });
+  } catch (error) {
+    // An older origin does not publish CORS for the new path.
+    if (!(error instanceof TypeError) || signal.aborted) throw error;
+  }
+  if (response && response.status !== 404) return {response,legacy:false};
+  return {response:await Twe("device/start",{method:"POST",signal}),legacy:true};
+}
+
+function toolkitPollAccountPairing(code,signal,legacy) {
+  return legacy ? Twe("device/status?" + new URLSearchParams({code}),{signal}) :
+    Twe("account/device/status",{method:"POST",signal,headers:{Authorization:"Bearer " + code}});
+}
+
 function toolkitAccountClaims(ticket) {
   try {
     const data = JSON.parse(pae.decode(fae(ticket.split(".")[0])));

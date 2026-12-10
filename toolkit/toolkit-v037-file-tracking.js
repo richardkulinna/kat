@@ -240,16 +240,6 @@ function toolkitNativeOriginalActions(record, status) {
   }
   if (linked?.locationState === "windows-trash") items.push(action("external-link", "Windows-Papierkorb öffnen",
     () => qU("windows-recycle-bin")));
-  if (!linked || linked.canTrash === true) items.push(action("trash-2", "Original in den Papierkorb verschieben", async () => {
-    const current = await toolkitResolveNativeLink(id, true);
-    if (!current?.canTrash) throw new Error("Das verknüpfte Original ist nicht mehr erreichbar.");
-    if (!await Kt("Original in den Papierkorb verschieben", [{message:
-      "„" + current.path + "“ wird in den Toolkit-Papierkorb verschoben. Gespeicherte Kopien bleiben erhalten."}], "In den Papierkorb")) return;
-    const response = await qU("native-trash", {fileId:id});
-    if (response.state !== "trashed") return;
-    toolkitNativeLinkChanged(response.items?.[0]);
-    P1("Original in den Toolkit-Papierkorb verschoben.");
-  }));
   const disconnected = linked ? linked.exists === false : record.exists === false;
   const removeTitle = disconnected ? "Eintrag löschen" : "Dateiverknüpfung entfernen";
   items.push(action("unlink", removeTitle, async () => {
@@ -264,9 +254,9 @@ function toolkitNativeOriginalActions(record, status) {
   return items;
 }
 
-async function toolkitNativeTrashRows(filter) {
+async function toolkitNativeTrashRows(filter, listed = new Set()) {
   if (!toolkitNativeRecoverySupported) return {rows:[], total:0};
-  const items = (await qU("native-trash-list")).items ?? [];
+  const items = ((await qU("native-trash-list")).items ?? []).filter(item => !listed.has(item.id));
   const rows = items.filter(item => !filter || item.filename.toLocaleLowerCase("de").includes(filter)).map(item => {
     const row = Po("li", "", "home-document");
     row.dataset.id = item.id;
@@ -368,4 +358,186 @@ function toolkitLinkedFileMenu(record, status) {
     }};
   }
   return null;
+}
+const toolkitTrashDocumentQueue = new Set();
+
+async function toolkitTrashOriginal(record) {
+  const id = toolkitNativeLinkId(record);
+  if (!id || !toolkitNativeRecoverySupported) return null;
+  const current = await toolkitResolveNativeLink(id, true);
+  if (current?.locationState === "toolkit-trash") return {id, moved:false};
+  if (["windows-trash", "missing", "removed"].includes(current?.locationState)) return null;
+  if (!current?.canTrash) throw new Error("Toolkit kann die Originaldatei nicht sicher verschieben. Prüfe die Verknüpfung und die Windows-Dateiberechtigungen.");
+  const response = await qU("native-trash", {fileId:id});
+  if (response.state !== "trashed" || !response.items?.[0]) throw new Error("Die Originaldatei wurde nicht verschoben.");
+  toolkitNativeLinkChanged(response.items[0]);
+  return {id, moved:true};
+}
+
+async function toolkitShareFile(record, trigger, fileFromRow) {
+  const dialog = toolkitDocumentsDialog("Datei teilen", trigger);
+  const title = toolkitHomeName(record, record.blob instanceof Blob);
+  const status = Po("p", "Datei wird vorbereitet …");
+  status.setAttribute("role", "status");
+  const actions = Po("div", "", "dialog-actions");
+  dialog.append(Po("p", title), status, actions);
+  dialog.showModal();
+  const id = toolkitNativeLinkId(record);
+  const error = issue => { if (issue.name !== "AbortError") status.textContent = issue.message; };
+  if (gy() && id && !record.dirty) {
+    actions.append(
+      toolkitDocumentsControl("Datei kopieren", "copy", async () => {
+        try {
+          const result = await qU("native-copy-file", {fileId:id});
+          if (result.state === "copied") status.textContent = "Datei kopiert. Du kannst sie zum Beispiel in einen Chat einfügen.";
+        } catch (issue) { error(issue); }
+      }),
+      toolkitDocumentsControl("Im Explorer zeigen", "folder-open", () => khe(id).catch(error))
+    );
+  }
+  try {
+    let source;
+    if (fileFromRow) source = await fileFromRow();
+    else if (record.snapshotId) source = await toolkitOverviewSnapshotFile(record);
+    else if (record.blob instanceof Blob) source = await toolkitArchivedDocumentFile(record);
+    else if (record.dirty || !id) source = record.nativeWindow
+      ? await toolkitReadRemoteDocumentPreview(record, AbortSignal.timeout(3500)) : await toolkitOpenDocumentPreviewFile(record);
+    if (!(source instanceof Blob) && id) source = await OO(id);
+    if (!(source instanceof Blob)) throw new Error("Die Datei ist gerade nicht verfügbar.");
+    if (!dialog.open) return;
+    const filename = source.name && !source.name.startsWith("Vorschau.") ? source.name : toolkitSuggestedSaveFilename(record.title, toolkitPreviewExtension(source.name || toolkitHomeName(record)));
+    const file = new File([source], filename, {type:source.type, lastModified:source.lastModified ?? Date.now()});
+    const share = {title:filename, files:[file]};
+    if (navigator.canShare?.(share)) {
+      actions.prepend(toolkitDocumentsControl("Teilen …", "share-2", () =>
+        navigator.share(share).then(() => dialog.close("selected"), error)));
+    }
+    actions.append(toolkitDocumentsControl("Datei herunterladen", "download", () => Jf(file, filename)));
+    status.textContent = "";
+  } catch (issue) { error(issue); }
+}
+
+function toolkitShareFileItem(record, trigger, fileFromRow) {
+  return {icon:"share-2", label:"Datei teilen …", action:() => toolkitShareFile(record, trigger, fileFromRow).catch(issue => e4(issue.message))};
+}
+
+async function toolkitTrashSavedSnapshot(record) {
+  const file = await toolkitOverviewSnapshotFile(record);
+  if (!(file instanceof Blob)) throw new Error("Der gesicherte Arbeitsstand ist nicht mehr verfügbar.");
+  const id = $e();
+  const filename = toolkitRecordedDocumentFilename(record) || toolkitSuggestedSaveFilename(record.title, toolkitPreviewExtension(file.name || toolkitHomeName(record)));
+  const saved = {id, title:record.title, workspace:record.workspace, filename, blob:file, folder:"", modified:record.updated};
+  const db = await Kv();
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction("decks", "readwrite");
+    const decks = tx.objectStore("decks");
+    const snapshot = decks.get(record.snapshotId);
+    snapshot.onsuccess = () => {
+      if (!snapshot.result) { tx.abort(); return; }
+      decks.put({record:saved, deletedAt:Date.now()}, toolkitTrashPrefix + id);
+      decks.delete(record.snapshotId);
+      decks.delete(Ef + "history:" + record.snapshotId);
+      const cursor = decks.openCursor(IDBKeyRange.bound(Ef + "list:", Ef + "list:\uffff"));
+      cursor.onsuccess = () => {
+        const row = cursor.result;
+        if (!row) return;
+        const rows = row.value.rows?.filter(item => item.id !== record.snapshotId);
+        if (rows && rows.length !== row.value.rows.length) row.update({...row.value, rows});
+        row.continue();
+      };
+    };
+    tx.oncomplete = resolve;
+    tx.onabort = tx.onerror = () => reject(tx.error ?? new Error("Die Sicherung wurde bereits geändert."));
+  });
+  document.dispatchEvent(new Event("kulinna:archive-changed"));
+}
+
+async function toolkitTrashLiveDocument(record, confirmed = false) {
+  const key = toolkitDocumentKey(record.workspace, record.id);
+  if (toolkitTrashDocumentQueue.has(key)) return;
+  toolkitTrashDocumentQueue.add(key);
+  try {
+    if (!confirmed && !await toolkitConfirmDocumentTrash(record)) return;
+    if (record.nativeWindow) { kE(record, "trash-document"); return; }
+    const app = Ls[record.workspace];
+    const live = app?.documents().find(item => item.id === record.id);
+    if (!live || !app.closeDocument) return;
+    record = {...record, ...live};
+    if (record.workspace === "invoice" && app.trashDraft) { await app.trashDraft(record.id); return; }
+    const location = await toolkitRecordedFileLocation(record);
+    const nativeFileId = location?.nativeFileId ?? toolkitNativeLinkId(record);
+    const documents = await Br("documents");
+    const stored = documents.find(entry => entry.id === location?.archiveId) ??
+      documents.find(entry => nativeFileId && entry.nativeFileId === nativeFileId) ??
+      documents.find(entry => !entry.template && entry.documentId === record.id && entry.workspace === record.workspace);
+    const afterClose = toolkitEditorControls?.beforeClose(record);
+    await toolkitDocumentVersions.cancel(record.workspace, record.id);
+    if (stored) {
+      const current = live.dirty ? await toolkitClosedFile(record, app) : null;
+      await toolkitMoveToTrash({...stored, ...(current && {blob:current})});
+    } else {
+      const original = nativeFileId && await toolkitTrashOriginal({...record, nativeFileId});
+      try { await toolkitTrashClosedDocument(record, app, original?.id); }
+      catch (issue) {
+        if (original?.moved) await toolkitRestoreNativeOriginal(original.id).catch(() => {});
+        throw issue;
+      }
+    }
+    if (await app.closeDocument(record.id, {transferred:true, discardChanges:true}) === false) {
+      throw new Error("Die Datei liegt im Papierkorb, der Editor konnte gerade nicht geschlossen werden.");
+    }
+    toolkitNewDocuments.delete(key);
+    toolkitEditorControls?.closed(record, afterClose);
+    toolkitAfterClosing?.(record.workspace);
+    await hk();
+    P1("Datei in den Papierkorb verschoben.");
+  } finally { toolkitTrashDocumentQueue.delete(key); }
+}
+
+async function toolkitConfirmDocumentTrash(record) {
+  const native = toolkitNativeLinkId(record) && toolkitNativeRecoverySupported;
+  const title = "„" + toolkitHomeName(record, true) + "“";
+  const message = native
+    ? title + " und das verknüpfte Original werden in den Toolkit-Papierkorb verschoben."
+    : title + " wird in den Toolkit-Papierkorb verschoben." +
+      (record.browserFileHandle ? " Die verknüpfte Datei am Betriebssystem-Speicherort bleibt erhalten." : "");
+  return Kt("In den Papierkorb verschieben", [{message}], "In den Papierkorb");
+}
+
+function toolkitDocumentTrashItem(record, status = e4) {
+  return {icon:"trash-2", label:"In den Papierkorb verschieben", action:async () => {
+    try {
+      if (!(record.blob instanceof Blob) && !record.snapshotId && typeof record.exists !== "boolean") {
+        await toolkitTrashLiveDocument(record);
+        return;
+      }
+      if (!await toolkitConfirmDocumentTrash(record)) return;
+      if (record.snapshotId) await toolkitTrashSavedSnapshot(record);
+      else if (record.blob instanceof Blob) await toolkitMoveToTrash(record);
+      else if (!await toolkitTrashOriginal(record)) throw new Error("Das Original ist nicht mehr erreichbar.");
+      P1("Datei in den Papierkorb verschoben.");
+    } catch (issue) { status(issue.message); }
+  }};
+}
+
+function toolkitBindWorkspaceFileMenu(row, record) {
+  const trigger = row.firstElementChild;
+  const show = event => {
+    event.preventDefault();
+    const box = trigger.getBoundingClientRect();
+    const shortcuts = [...row.querySelectorAll("button:not(:first-child)[title]")].map(button => ({
+      icon:button.querySelector("svg")?.classList[1]?.replace("lucide-", "") ?? "chevron-right",
+      label:button.title,
+      action:() => button.click()
+    }));
+    sd({x:event.clientX || box.left, y:event.clientY || box.bottom, anchor:trigger, items:[
+      {icon:"folder-open", label:"Öffnen", action:() => trigger.click()},
+      toolkitShareFileItem(record, trigger), toolkitDocumentTrashItem(record), ...shortcuts,
+    ]});
+  };
+  trigger.setAttribute("aria-haspopup", "menu");
+  row.addEventListener("contextmenu", show);
+  trigger.addEventListener("keydown", event => {
+    if (event.key === "ContextMenu" || event.shiftKey && event.key === "F10") show(event);
+  });
 }

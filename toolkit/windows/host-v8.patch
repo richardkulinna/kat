@@ -43,7 +43,7 @@
  
  namespace Kulinna.Toolkit.Host;
  
-@@ -22,6 +28,25 @@
+@@ -22,6 +28,26 @@
  		public string path { get; set; } = "";
  
  		public long modified { get; set; }
@@ -52,6 +52,7 @@
 +		public string origin { get; set; } = "";
 +		public string trash { get; set; } = "";
 +		public bool removed { get; set; }
++		public bool managed { get; set; }
 +		[ScriptIgnore]
 +		public bool recycled { get; set; }
 +	}
@@ -69,16 +70,15 @@
  	}
  
  	private static readonly JavaScriptSerializer Json = new JavaScriptSerializer
-@@ -32,12 +57,17 @@
+@@ -32,12 +58,17 @@
  	private static readonly string Root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Kulinna", "Toolkit");
  
  	private static readonly string HistoryFile = Path.Combine(Root, "download-history.json");
--
--	private static List<Entry>? history;
 +	private static readonly string FoldersFile = Path.Combine(Root, "tracking-folders.json");
 +	private static readonly string RecoveryFile = Path.Combine(Root, "advanced-file-recovery.json");
 +	private static readonly string SaveFolderFile = Path.Combine(Root, "last-save-folder.json");
-+
+ 
+-	private static List<Entry>? history;
 +	private static readonly Mutex HistoryAccess = new Mutex(false, "Local\\Kulinna.Toolkit.FileHistory." +
 +		WindowsIdentity.GetCurrent().User?.Value);
  
@@ -90,14 +90,16 @@
  
  	private readonly CoreWebView2 view;
  
-@@ -45,23 +75,41 @@
+@@ -45,25 +76,43 @@
  
  	private bool dialogOpen;
  
 -	private static List<Entry> History
--	{
++	private static List<T> ReadRegistry<T>(string file)
+ 	{
 -		get
--		{
++		try
+ 		{
 -			if (history != null)
 -			{
 -				return history;
@@ -110,11 +112,6 @@
 -			{
 -			}
 -			return history ?? (history = new List<Entry>());
--		}
-+	private static List<T> ReadRegistry<T>(string file)
-+	{
-+		try
-+		{
 +			using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
 +			using var input = new StreamReader(stream);
 +			return Json.Deserialize<List<T>>(input.ReadToEnd()) ?? new List<T>();
@@ -123,9 +120,9 @@
 +			error is ArgumentException || error is InvalidOperationException)
 +		{
 +			return new List<T>();
-+		}
-+	}
-+
+ 		}
+ 	}
+ 
 +	private static List<Entry> ReadHistory() => ReadRegistry<Entry>(HistoryFile);
 +
 +	private static List<TrackingFolder> ReadFolders() => ReadRegistry<TrackingFolder>(FoldersFile);
@@ -146,39 +143,63 @@
 +		File.WriteAllText(temporary, Json.Serialize(records));
 +		if (File.Exists(file)) File.Replace(temporary, file, null);
 +		else File.Move(temporary, file);
- 	}
- 
++	}
++
  	internal DocumentFiles(Window owner, CoreWebView2 view)
-@@ -79,12 +127,412 @@
+ 	{
+ 		this.owner = owner;
+@@ -79,14 +128,438 @@
  		};
  	}
  
+-	private static string Folder(string name)
 +	private static string FolderPath(string name)
-+	{
-+		string folderPath = Environment.GetFolderPath(Environment.SpecialFolder.Personal);
+ 	{
+ 		string folderPath = Environment.GetFolderPath(Environment.SpecialFolder.Personal);
+-		string text = Path.Combine(string.IsNullOrEmpty(folderPath) ? Root : Path.Combine(folderPath, "Kulinna Toolkit"), name);
 +		return Path.Combine(string.IsNullOrEmpty(folderPath) ? Root : Path.Combine(folderPath, "Kulinna Toolkit"), name);
 +	}
 +
- 	private static string Folder(string name)
- 	{
--		string folderPath = Environment.GetFolderPath(Environment.SpecialFolder.Personal);
--		string text = Path.Combine(string.IsNullOrEmpty(folderPath) ? Root : Path.Combine(folderPath, "Kulinna Toolkit"), name);
++	private static string Folder(string name)
++	{
 +		string text = FolderPath(name);
  		Directory.CreateDirectory(text);
  		return text;
+ 	}
+ 
++	private static readonly Dictionary<string, string> ManagedAppFolders = new Dictionary<string, string>
++	{
++		["home"] = "Documents", ["writer"] = "Write", ["slides"] = "Present", ["data"] = "Data",
++		["pdf"] = "PDF", ["text"] = "Code", ["references"] = "References", ["design"] = "Design",
++		["motion"] = "Motion", ["invoice"] = "Rechnungen"
++	};
++
++	private static string ManagedDocumentFolder(string filename)
++	{
++		string? area = FileKinds.Find(filename)?.Area;
++		string name = area != null && ManagedAppFolders.TryGetValue(area, out string folder) ? folder : "Externe Dateien";
++		return Folder(Path.Combine("Documents", name));
 +	}
 +
 +	private static bool IsManagedDocument(string path)
 +	{
 +		try
 +		{
-+			return string.Equals(Path.GetDirectoryName(Path.GetFullPath(path)),
-+				Path.GetFullPath(FolderPath("Documents")), StringComparison.OrdinalIgnoreCase);
++			string parent = Path.GetDirectoryName(Path.GetFullPath(path));
++			string root = FolderPath("Documents");
++			return string.Equals(parent, root, StringComparison.OrdinalIgnoreCase) ||
++				string.Equals(Path.GetDirectoryName(parent), root, StringComparison.OrdinalIgnoreCase);
 +		}
 +		catch (Exception error) when (error is ArgumentException || error is NotSupportedException || error is PathTooLongException)
 +		{
 +			return false;
 +		}
++	}
++
++	private static IEnumerable<string> AllowedTrackingFolders(Entry entry)
++	{
++		foreach (var folder in ReadFolders()) yield return folder.path;
++		if (entry.managed || IsManagedDocument(entry.path)) yield return FolderPath("Documents");
 +	}
 +
 +	private static string WindowsDownloads()
@@ -283,6 +304,7 @@
 +				id = existing?.id ?? Guid.NewGuid().ToString("D"), path = path, identity = identity,
 +				origin = string.IsNullOrEmpty(previous?.origin) ? Path.GetDirectoryName(path) : previous!.origin,
 +				modified = new DateTimeOffset(modified).ToUnixTimeMilliseconds(),
++				managed = existing?.managed == true || (existing != null && IsManagedDocument(existing.path)) || IsManagedDocument(path),
 +			};
 +			if (existing != null) records.Remove(existing);
 +			records.Insert(0, next);
@@ -322,7 +344,7 @@
 +				return entry;
 +			}
 +			if (found != null && LinkedFileMoves.IsToolkitTrash(found)) return entry;
-+			found ??= LinkedFileMoves.Find(identity, entry.origin, ReadFolders().Select(folder => folder.path));
++			found ??= LinkedFileMoves.Find(identity, entry.origin, AllowedTrackingFolders(entry));
 +			if (found == null) return entry;
 +		}
 +		return WithRegistryLock(() =>
@@ -331,7 +353,8 @@
 +			Entry? current = records.Find(item => item.id == id);
 +			if (current == null || !SameBinding(current, entry) || LinkedFileMoves.Capture(found) != identity) return current;
 +			if (!legacy && !AdvancedRecovery && !found.Equals(entry.path, StringComparison.OrdinalIgnoreCase) &&
-+				!LinkedFileMoves.IsAllowed(found, current.origin, ReadFolders().Select(folder => folder.path))) return current;
++				!LinkedFileMoves.IsAllowed(found, current.origin, AllowedTrackingFolders(current))) return current;
++			current.managed = current.managed || IsManagedDocument(current.path);
 +			current.path = found;
 +			current.trash = "";
 +			if (legacy)
@@ -561,10 +584,12 @@
 +	{
 +		string folder = Path.GetDirectoryName(savedPath);
 +		if (Directory.Exists(folder)) SaveRegistry(SaveFolderFile, new List<string> { folder });
- 	}
- 
++	}
++
  	private static bool ValidName(string filename)
-@@ -107,7 +555,7 @@
+ 	{
+ 		if (filename.Length > 0 && filename.Length <= 225 && Path.GetFileName(filename) == filename && filename.IndexOfAny(Path.GetInvalidFileNameChars()) < 0 && !string.IsNullOrEmpty(Path.GetExtension(filename)) && !filename.EndsWith(".", StringComparison.Ordinal))
+@@ -107,7 +580,7 @@
  		return text;
  	}
  
@@ -573,7 +598,7 @@
  	{
  		if (!Guid.TryParseExact(requestId, "D", out var result))
  		{
-@@ -115,7 +563,20 @@
+@@ -115,7 +588,20 @@
  		}
  		try
  		{
@@ -590,12 +615,12 @@
 +			}
 +			var history = ReadHistory();
 +			Entry? entry = Guid.TryParseExact(fileId, "D", out _) ? history.Find(item => item.id == fileId) : null;
-+			if (entry != null && (action is "locate" or "open" or "reveal" or "native-trash" or "native-rename" || action == "prepare" && destination == "existing"))
++			if (entry != null && (action is "locate" or "open" or "reveal" or "native-trash" or "native-rename" or "native-copy-file" || action == "prepare" && destination == "existing"))
 +				entry = await Task.Run(() => Resolve(fileId));
  			switch (action)
  			{
  			case "prepare":
-@@ -125,27 +586,59 @@
+@@ -125,27 +611,74 @@
  				}
  				break;
  			case "list":
@@ -603,6 +628,21 @@
 +				Reply(requestId, "listed", "", (from item2 in history.Where(item => !item.removed && !InNativeTrash(item)).Take(200)
  					select Describe(item2)).ToArray());
  				break;
++			case "managed-documents":
++				Reply(requestId, "listed", "", history.Where(item => !item.removed && !InNativeTrash(item) &&
++					(item.managed || IsManagedDocument(item.path))).Select(Describe).ToArray());
++				break;
++			case "managed-documents-reveal":
++				Process.Start(new ProcessStartInfo(Folder("Documents")) { UseShellExecute = true });
++				Reply(requestId, "revealed");
++				break;
++			case "native-copy-file":
++				if (entry == null || !Available(entry) || string.IsNullOrEmpty(entry.identity))
++					throw new IOException("Die verknüpfte Originaldatei ist nicht erreichbar.");
++				var files = new System.Collections.Specialized.StringCollection { entry.path };
++				System.Windows.Clipboard.SetFileDropList(files);
++				Reply(requestId, "copied");
++				break;
 +			case "native-trash-list":
 +				Reply(requestId, "listed", "", history.Where(InNativeTrash).Select(Describe).ToArray());
 +				break;
@@ -632,10 +672,9 @@
 +				Relink(requestId, entry);
 +				break;
  			case "open":
--			{
--				if (entry == null || !File.Exists(entry.path))
 +			case "native-trash-open":
-+			{
+ 			{
+-				if (entry == null || !File.Exists(entry.path))
 +				bool isTrash = action == "native-trash-open";
 +				if (entry == null || !(isTrash ? InNativeTrash(entry) : Available(entry)))
  				{
@@ -661,27 +700,25 @@
  				{
  					Reply(requestId, "missing", "Die Datei wurde verschoben oder gelöscht.");
  					break;
-@@ -166,9 +659,9 @@
+@@ -166,9 +699,9 @@
  
  	private void Prepare(string requestId, string filename, string url, string destination, Entry? entry)
  	{
 -		foreach (KeyValuePair<string, (string, string, DateTime, bool)> item in prepared.Where<KeyValuePair<string, (string, string, DateTime, bool)>>((KeyValuePair<string, (string Id, string Path, DateTime Created, bool Replace)> item) => (DateTime.UtcNow - item.Value.Created).TotalMinutes > 2.0).ToList())
--		{
--			Reserved.Remove(item.Value.Item2);
 +		foreach (var item in prepared.Where(item => (DateTime.UtcNow - item.Value.Created).TotalMinutes > 2.0).ToList())
-+		{
+ 		{
+-			Reserved.Remove(item.Value.Item2);
 +			Reserved.Remove(item.Value.Path);
  			prepared.Remove(item.Key);
  		}
  		if (prepared.Count >= 16 || prepared.ContainsKey(url) || dialogOpen)
-@@ -178,17 +671,25 @@
+@@ -178,17 +711,25 @@
  		}
  		string extension = Path.GetExtension(filename);
  		string text;
 -		if (destination == "existing" && entry != null && Path.GetExtension(entry.path).Equals(extension, StringComparison.OrdinalIgnoreCase))
--		{
 +		if (destination == "existing")
-+		{
+ 		{
 +			if (entry == null || !Available(entry) || !Path.GetExtension(entry.path).Equals(extension, StringComparison.OrdinalIgnoreCase))
 +			{
 +				Reply(requestId, "missing", "Die Datei wurde verschoben oder gelöscht. Verknüpfe die Datei neu oder wähle einen neuen Speicherort.");
@@ -704,7 +741,15 @@
  				DefaultExt = extension,
  				Filter = "Datei (*" + extension + ")|*" + extension,
  				AddExtension = true,
-@@ -229,8 +730,33 @@
+@@ -222,17 +763,42 @@
+ 				Reply(requestId, "error", "Wähle einen gültigen Speicherort.");
+ 				return;
+ 			}
+-			text = NextAvailable(Folder("Documents"), filename);
++			text = NextAvailable(ManagedDocumentFolder(filename), filename);
+ 		}
+ 		if (!Reserved.Add(text))
+ 		{
  			Reply(requestId, "error", "Diese Datei wird bereits gespeichert.");
  			return;
  		}
@@ -714,8 +759,8 @@
 +		Entry? binding = destination == "existing" ? entry : replace ? FindSavedTarget(text, targetIdentity) : null;
 +		prepared.Add(url, (requestId, text, DateTime.UtcNow, replace, binding, destination == "file", targetIdentity));
  		Reply(requestId, "ready");
-+	}
-+
+ 	}
+ 
 +	private static Entry? FindSavedTarget(string path, string identity)
 +	{
 +		if (string.IsNullOrEmpty(identity)) return null;
@@ -736,10 +781,12 @@
 +			wrote();
 +			return Track(path, File.GetLastWriteTimeUtc(path), binding);
 +		});
- 	}
- 
++	}
++
  	private void Download(object? sender, CoreWebView2DownloadStartingEventArgs args)
-@@ -242,7 +768,7 @@
+ 	{
+ 		args.Handled = true;
+@@ -242,7 +808,7 @@
  			return;
  		}
  		CoreWebView2DownloadOperation download = args.DownloadOperation;
@@ -748,7 +795,7 @@
  		bool explicitSave = prepared.TryGetValue(download.Uri, out request);
  		string id = (explicitSave ? request.Id : Guid.NewGuid().ToString("D"));
  		string path;
-@@ -288,54 +814,24 @@
+@@ -288,54 +854,24 @@
  				Reserved.Remove(path);
  				if (download.State == CoreWebView2DownloadState.Completed)
  				{
@@ -756,10 +803,7 @@
  					try
  					{
 -						if (explicitSave && request.Replace && File.Exists(path))
-+						Entry item = CommitSavedFile(staging, path, explicitSave && request.Replace, request.Binding,
-+							request.TargetIdentity ?? "", () => written = true);
-+						if (explicitSave && request.RememberFolder)
- 						{
+-						{
 -							File.Replace(staging, path, null);
 -						}
 -						else
@@ -795,7 +839,10 @@
 -							File.Replace(text, HistoryFile, null);
 -						}
 -						else
--						{
++						Entry item = CommitSavedFile(staging, path, explicitSave && request.Replace, request.Binding,
++							request.TargetIdentity ?? "", () => written = true);
++						if (explicitSave && request.RememberFolder)
+ 						{
 -							File.Move(text, HistoryFile);
 +							try { RememberSaveFolder(path); }
 +							catch (Exception error) when (error is IOException || error is UnauthorizedAccessException) { }
@@ -813,7 +860,7 @@
  						return;
  					}
  				}
-@@ -358,6 +854,8 @@
+@@ -358,6 +894,8 @@
  
  	private static object Describe(Entry item)
  	{
@@ -822,13 +869,13 @@
  		return new
  		{
  			id = item.id,
-@@ -365,7 +863,12 @@
+@@ -365,7 +903,12 @@
  			modified = item.modified,
  			filename = Path.GetFileName(item.path),
  			workspace = FileKinds.Find(item.path)?.Area,
 -			exists = File.Exists(item.path)
 +			exists = available,
-+			managedDocuments = IsManagedDocument(item.path),
++			managedDocuments = item.managed || IsManagedDocument(item.path),
 +			locationState = item.removed ? "removed" : item.recycled ? "windows-trash" : inTrash ? "toolkit-trash" :
 +				available ? "available" : "missing",
 +			canTrash = available && !item.inferredIdentity && !string.IsNullOrEmpty(item.identity),
@@ -1420,7 +1467,7 @@
 -					if (text6 == "select" || text6 == "close")
 -					{
 -						suiteWindow4.BringForward();
-+				if (suiteWindow4 != null && new[] { "select", "close", "force-close", "rename", "archive" }.Contains(text6))
++				if (suiteWindow4 != null && new[] { "select", "close", "force-close", "rename", "archive", "trash-document" }.Contains(text6))
 +				{
 +					if (text6 is "select" or "close" or "force-close")
 +					{
@@ -1492,7 +1539,7 @@
  				}
  				break;
  			}
-@@ -772,11 +1164,50 @@
+@@ -772,11 +1164,61 @@
  		}
  	}
  
@@ -1533,6 +1580,13 @@
 +		}
 +	}
 +
++	private static void MaximizeBackgroundWindow(object? sender, EventArgs args)
++	{
++		if (sender is not SuiteWindow window) return;
++		window.Activated -= MaximizeBackgroundWindow;
++		if (window.WindowState == WindowState.Normal) window.WindowState = WindowState.Maximized;
++	}
++
 +	private static async Task OpenModule(string area, object? command = null, bool background = false,
 +		string? instanceId = null, string? placement = null, SuiteWindow? origin = null, bool startup = false,
 +		bool activateRestored = false, bool restoring = false)
@@ -1542,13 +1596,17 @@
 +		SuiteWindow child = new SuiteWindow(area, audience: false, instanceId, command is ExplorerLaunch explorerFile ? explorerFile.Area : area)
 +		{
 +			ShowActivated = !background,
++			// WPF cannot first show a maximized window without activating it.
++			WindowState = background ? WindowState.Normal : WindowState.Maximized,
 +			documentsAnchor = startup,
 +			startupRestore = startup ? new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously) : null,
 +			activateRestored = activateRestored
  		};
++		if (background && placement is not ("left" or "right"))
++			child.Activated += MaximizeBackgroundWindow;
  		if (command != null)
  		{
-@@ -785,45 +1216,182 @@
+@@ -785,45 +1227,182 @@
  		try
  		{
  			child.Show();
@@ -1755,7 +1813,7 @@
  
  	private static SuiteWindow[] Windows()
  	{
-@@ -832,17 +1400,93 @@
+@@ -832,17 +1411,93 @@
  			select w).ToArray();
  	}
  
@@ -1854,7 +1912,7 @@
  			});
  		}
  	}
-@@ -861,12 +1505,16 @@
+@@ -861,12 +1516,16 @@
  				view.CoreWebView2.PostWebMessageAsJson(Json.Serialize(new
  				{
  					type = "kulinna.explorer-file",
@@ -1872,7 +1930,7 @@
  				Program.StartupError(error);
  				return;
  			}
-@@ -874,14 +1522,18 @@
+@@ -874,14 +1533,18 @@
  		view.CoreWebView2.PostWebMessageAsJson(Json.Serialize(message));
  	}
  
@@ -1898,7 +1956,7 @@
  	}
  
  	private void ApplyCaptionColor(string area)
-@@ -945,13 +1597,16 @@
+@@ -945,13 +1608,16 @@
  		{
  			view.Margin = new Thickness(0.0);
  		}
@@ -1922,7 +1980,7 @@
  		}
  	}
  
-@@ -968,13 +1623,28 @@
+@@ -968,13 +1634,28 @@
  		}
  	}
  
@@ -1958,7 +2016,7 @@
  	}
  
  	private void DisplaysChanged(object? sender, EventArgs args)
-@@ -1139,7 +1809,13 @@
+@@ -1139,7 +1820,13 @@
  
  	private void OnClosing(object? sender, CancelEventArgs args)
  	{

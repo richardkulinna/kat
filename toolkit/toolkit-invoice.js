@@ -2684,6 +2684,12 @@ function createToolkitInvoiceApp() {
     const archive = record.hiddenInRegister === true;
     sd({x: event.clientX || box.left, y: event.clientY || box.bottom, anchor: trigger, items: [
       {icon: "folder-open", label: "Öffnen", action: () => openDocument(record.id)},
+      toolkitShareFileItem({workspace:"invoice", id:record.id, title:record.issue?.number || record.form.recipientName || "Rechnungsentwurf"},
+        trigger, () => {
+          if (!record.issue) return toolkitInvoiceDraftFile(record.form.recipientName || "Rechnungsentwurf", tabs.get(record.id)?.form ?? record.form);
+          const title = "Rechnung-" + record.issue.number;
+          return record.issue.pdf instanceof Blob ? new File([record.issue.pdf], P8(title,"pdf"), {type:"application/pdf"}) : null;
+        }),
       record.issue ? {icon: archive ? "eye" : "eye-off", label: archive ? "Rechnung einblenden" : "Rechnung ausblenden",
         action: () => toggleIssuedArchive(record).catch(errorMessage)}
         : {icon: "trash-2", label: "In den Papierkorb verschieben", action: () => moveDraftToTrash(record).catch(errorMessage)},
@@ -2707,7 +2713,11 @@ function createToolkitInvoiceApp() {
       label.append(name);
       const open = action("", () => openDocument(record.id), "home-document-open");
       open.classList.add("invoice-document-open");
-      open.addEventListener("contextmenu", event => invoiceRecordMenu(event, record, open));
+      row.addEventListener("contextmenu", event => invoiceRecordMenu(event, record, open));
+      open.setAttribute("aria-haspopup", "menu");
+      open.addEventListener("keydown", event => {
+        if (event.key === "ContextMenu" || event.shiftKey && event.key === "F10") invoiceRecordMenu(event, record, open);
+      });
       const metadata = Po("span", "", "invoice-document-metadata");
       const date = document.createElement("time");
       const savedDate = record.issue?.date ? new Date(record.issue.date + "T00:00:00Z") : new Date(record.modified);
@@ -3911,6 +3921,11 @@ function createToolkitInvoiceApp() {
   search.addEventListener("input", renderDashboard);
   return {
     name: "Rechnungen", icon: "receipt-text", create, openDocument, closeDocument, openFile, restoreSession, saveLocal, restoreDraftFromTrash,
+    trashDraft(id) {
+      const draft = register.records.find(record => record.id === id);
+      if (!draft || draft.issue) throw new Error("Ausgestellte Rechnungen bleiben im Rechnungsarchiv.");
+      return moveDraftToTrash(draft);
+    },
     initialize: () => load().catch(errorMessage),
     focus: () => root.querySelector("h1").focus({preventScroll: true}),
     documents: () => [...tabs.values()].map(entry => ({id: entry.id, title: titleFor(entry), active: entry.id === active,

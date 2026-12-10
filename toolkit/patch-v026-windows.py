@@ -55,7 +55,7 @@ SAVE = '''async function ad({workspace,id,title,formats,defaultFormat,mode}) {
       [{name:"title", label:"Dateiname", value:boundName ? toolkitDocumentNameParts(boundName).name : title, required:true, maxLength:180},
        {name:"format", label:"Format", value:mode === "save-as" && boundFormat ? boundFormat : format,
         options:Object.entries(formats).map(([key,value])=>({value:key,label:value.label+" (."+key+")"}))},
-       {name:"destination", label:"Speicherort", value:mode === "save-as" || handle ? external : toolkitPreferredSaveDestination(destinations, external),
+       {name:"destination", label:"Speicherort", value:mode === "save-as" || handle ? external : toolkitPreferredSaveDestination(destinations, eh ? "library" : external),
         options:destinations}],
       "Speichern", undefined, choice => toolkitRequestBrowserSaveHandle(choice, formats)
     );

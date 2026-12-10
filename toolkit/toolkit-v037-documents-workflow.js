@@ -418,7 +418,7 @@ function toolkitInstallDocumentsExplorer(host, {render, status, clearSearch, ope
       if (to && !latest.has(to)) throw new Error("Der Zielordner wurde inzwischen entfernt.");
       return previous.folder === to ? [] : [[previous.id, {...previous, folder: to}]];
     });
-    status("Datei verschoben.");
+    status("Datei im Documents-Explorer verschoben.");
   }
   async function moveFolder(id) {
     const entry = folders.get(id);
@@ -552,6 +552,9 @@ function toolkitInstallDocumentsExplorer(host, {render, status, clearSearch, ope
     } else {
       items.push({icon: "folder-kanban", label: "Projekt anlegen", action: run(() => create(true))},
         {icon: "archive", label: "Ablage sichern (.kdoc)", action: run(backup)});
+      if (gy() && toolkitLinkedNativeSupported) {
+        items.push({icon:"folder-open", label:"Toolkit-Ordner in Windows öffnen", action:run(() => qU("managed-documents-reveal"))});
+      }
       if (typeof toolkitCanTrackLinkedFiles === "function" && toolkitCanTrackLinkedFiles()) {
         items.push({icon: "folder-search", label: "Ordner zur Dateiverfolgung hinzufügen", action: run(toolkitSelectTrackingFolder)});
       }
@@ -608,6 +611,7 @@ function toolkitInstallDocumentsExplorer(host, {render, status, clearSearch, ope
     const byPointer = event?.type === "contextmenu" && (event.clientX || event.clientY);
     sd({x: byPointer ? event.clientX : box.left, y: byPointer ? event.clientY : box.bottom, anchor: trigger, items: [
       {icon: "folder-open", label: "Öffnen", action: run(() => openFile(record))},
+      toolkitShareFileItem(record, trigger), toolkitDocumentTrashItem(record, status),
       {icon: "folder", label: "Im Ordner anzeigen", action: () => {
         select(record.folder, false);
         document.getElementById("home-archived-documents").querySelector('[data-document-id="' + CSS.escape(record.id) + '"] .home-document-open')?.focus();

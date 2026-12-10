@@ -69,3 +69,17 @@
   text-align: start;
 }
 .toolkit-website-sample-docs button small { margin-inline-start: auto; opacity: .8; }
+
+@media (max-width: 20rem) {
+  :root[data-toolkit-website-preview] .workspace-header .workspace-switch {
+    display: grid;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: 0;
+    padding-inline: 0;
+  }
+  :root[data-toolkit-website-preview] .workspace-switch [data-workspace] {
+    min-inline-size: 0 !important;
+    padding-inline: 0 !important;
+  }
+  :root[data-toolkit-website-preview] body :is(.writer-status, .suite-status) { display: none; }
+}

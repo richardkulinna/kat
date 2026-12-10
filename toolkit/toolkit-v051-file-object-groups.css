@@ -2,11 +2,16 @@
   position: absolute;
   z-index: 8;
   box-sizing: border-box;
-  outline: 2px dotted var(--pdf-accent, var(--studio-action));
+  outline: 2px solid var(--pdf-accent, var(--studio-action));
   outline-offset: 3px;
   pointer-events: none;
 }
-.toolkit-pdf-linked-group > .pdf-image-resize { display: block; pointer-events: auto; touch-action: none; }
+.toolkit-pdf-linked-group[data-toolkit-pdf-isolated] { outline-style: dotted; }
+.toolkit-pdf-linked-group:not([data-toolkit-pdf-isolated]) > .pdf-image-resize {
+  display: block;
+  pointer-events: auto;
+  touch-action: none;
+}
 :root[data-theme] .pdf-mark[data-toolkit-pdf-linked-member] { outline: none; }
 :root[data-theme] .pdf-mark[data-toolkit-pdf-linked-member]::before { display: none; }
 .pdf-mark[data-toolkit-pdf-linked-member] > .pdf-image-resize { display: none; }

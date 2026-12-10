@@ -12,7 +12,31 @@ def replace(source, old, new):
     return source.replace(old, new, 1)
 
 
+def add_project_menu_scroll(bundle):
+    bundle = replace(bundle, "keepTrigger=false,onClose,presentSelection",
+                     "keepTrigger=false,followAnchorOnScroll=false,onClose,presentSelection")
+    bundle = replace(bundle, "||a[0].focus():o.focus({preventScroll:true})",
+                     "||a[0].focus({preventScroll:followAnchorOnScroll}):o.focus({preventScroll:true})")
+    bundle = replace(bundle, "h.preventDefault(),a[p].focus()", "h.preventDefault(),a[p].focus({preventScroll:followAnchorOnScroll})")
+    bundle = replace(bundle, 'document.addEventListener("scroll",h=>{o.contains(h.target)||u(!1)},{capture:!0,...l})',
+                     """document.addEventListener("scroll",h=>{
+      if (o.contains(h.target)) return;
+      if (followAnchorOnScroll && n?.isConnected) {
+        const bounds = n.getBoundingClientRect(), panel = n.closest('[role="tabpanel"]')?.getBoundingClientRect();
+        if (!panel || bounds.bottom > panel.top && bounds.top < panel.bottom) {
+          const left = bounds.left / scale, top = (bounds.bottom + 3) / scale;
+          o.style.left = Math.max(edge, Math.min(left, innerWidth / scale - o.offsetWidth - edge)) + "px";
+          o.style.top = Math.max(edge, Math.min(top, innerHeight / scale - o.offsetHeight - edge)) + "px";
+          return;
+        }
+      }
+      u(!1);
+    },{capture:!0,...l})""")
+    return bundle
+
+
 def apply(header, bundle):
+    bundle = add_project_menu_scroll(bundle)
     styles = (ROOT / "toolkit-v054-project-hq.css").read_text(encoding="utf-8")
     header = replace(header, "</head>", "<style>\n" + styles + "\n</style>\n</head>")
     tab = '          <button type="button" role="tab" id="toolkit-export-history"'

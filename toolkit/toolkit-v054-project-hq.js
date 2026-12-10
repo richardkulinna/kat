@@ -65,7 +65,7 @@ function toolkitInstallProjectHq(explorer, {create, openFolder, openFile, reload
   }
   function showMenu(trigger, items, event) {
     const rect = trigger.getBoundingClientRect();
-    sd({x: event?.clientX || rect.left, y: event?.clientY || rect.bottom, anchor: trigger, items});
+    sd({x: event?.clientX || rect.left, y: event?.clientY || rect.bottom, anchor: trigger, items, followAnchorOnScroll: true});
   }
   function menuFor(row, name, items) {
     const action = toolkitDocumentsControl("Optionen · " + name, "ellipsis", () => showMenu(action, items), true);

@@ -39,6 +39,7 @@ function toolkitWriterQueueViewport(current) {
 }
 
 function toolkitWriterAfterLayout(current) {
+  toolkitWriterFinishZoom(current);
   if (toolkitWriterViewport?.current !== current || aa.hidden || !current.paper.getClientRects().length) return;
   const {left, top} = toolkitWriterViewport;
   fC.scrollTo({left, top, behavior: "instant"});
@@ -158,6 +159,8 @@ function toolkitWriterInputExtension(current) {
           }}
         },
         appendTransaction(transactions, previous, next) {
+          const sources = toolkitWriterCleanRemovedSources(transactions, previous, next);
+          if (sources) return sources;
           if (!candidate || previous.doc !== candidate.document || next.doc === previous.doc) return null;
           const {position, line, level} = candidate;
           candidate = undefined;
@@ -209,7 +212,7 @@ function toolkitWriterPaintColorIcon(input, icon) {
     icon.style.backgroundColor = input.value;
     return;
   }
-  icon.textContent = "A";
+  if (icon.textContent !== "A") icon.textContent = "A";
   if (input.id === "writer-color") icon.style.color = input.value;
   else {
     icon.style.backgroundColor = input.value;
@@ -242,6 +245,7 @@ function toolkitWriterStyleSample(settings, value, label) {
 }
 
 function toolkitWriterFormatPreview(session, value) {
+  if (value) toolkitWriterClearInlinePreview();
   const {current, probe, document, from, to} = session;
   const {view} = current.editor;
   if (current !== De || current.editor.isDestroyed || view.state.doc !== document || !view.editable) return;
@@ -421,6 +425,11 @@ function toolkitWriterDragSelection(gesture) {
 
 function installToolkitWriterInput() {
   toolkitInstallWriterFormats();
+  toolkitWriterInstallWrap();
+  toolkitWriterInstallFormatHover();
+  fC.addEventListener("contextmenu", event => {
+    if (De) toolkitWriterSourceInteraction(De, De.editor.view, event);
+  }, {capture:true});
   toolkitInstallSelectionContrast();
   toolkitInstallPlainTextTabs();
   fC.addEventListener("scroll", () => { if (!aa.hidden) toolkitWriterRememberViewport(De); }, {passive: true});
@@ -523,7 +532,9 @@ function toolkitInstallSelectionContrast() {
   const colors = surface.getContext("2d", {willReadFrequently:true});
   if (!colors) return;
   const parsed = new Map();
-  const palette = {dark:"#0f1728", light:"#ffffff"};
+  const inkRules = document.createElement("style");
+  document.head.append(inkRules);
+  const appliedHighlights = new Set();
   let lastField;
   let frame;
 
@@ -554,10 +565,13 @@ function toolkitInstallSelectionContrast() {
 
   function refresh() {
     frame = undefined;
-    if (lastField) delete lastField.dataset.toolkitSelectionContrast;
+    if (lastField) {
+      delete lastField.dataset.toolkitSelectionContrast;
+      lastField.style.removeProperty("--toolkit-selection-field-ink");
+    }
     lastField = undefined;
-    CSS.highlights?.delete("toolkit-selection-dark");
-    CSS.highlights?.delete("toolkit-selection-light");
+    for (const name of appliedHighlights) CSS.highlights?.delete(name);
+    appliedHighlights.clear();
     if (highContrast.matches) return;
     const computed = new WeakMap();
     const backgrounds = new WeakMap();
@@ -582,15 +596,9 @@ function toolkitInstallSelectionContrast() {
       const accent = parse(style.getPropertyValue("--toolkit-selection-accent").trim());
       const paint = background(element);
       const selected = hex(blend([accent[0], accent[1], accent[2], .25], paint));
-      const foreground = hex(blend(parse(style.color), paint));
-      const contrast = Xn(foreground, selected);
-      let output;
-      // Selection corrects closely matching colors while preserving distinct authored ink.
-      if (contrast < 2.5) {
-        const dark = Xn(palette.dark, selected);
-        const light = Xn(palette.light, selected);
-        if (Math.max(dark, light) > contrast) output = dark > light ? "dark" : "light";
-      }
+      const ink = blend(parse(style.color), paint);
+      const foreground = hex(ink);
+      const output = Xn(foreground, selected) < 2.5 ? hex(ink.map(channel => 255 - channel)) : undefined;
       corrections.set(element, output);
       return output;
     }
@@ -600,7 +608,8 @@ function toolkitInstallSelectionContrast() {
         field.selectionStart != null && field.selectionStart < field.selectionEnd) {
       const replacement = choose(field);
       if (replacement) {
-        field.dataset.toolkitSelectionContrast = replacement;
+        field.dataset.toolkitSelectionContrast = "";
+        field.style.setProperty("--toolkit-selection-field-ink", replacement);
         lastField = field;
       }
       return;
@@ -608,7 +617,7 @@ function toolkitInstallSelectionContrast() {
     if (typeof Highlight !== "function" || !CSS.highlights) return;
     const selection = document.getSelection();
     if (!selection?.rangeCount || selection.isCollapsed) return;
-    const groups = {dark:[], light:[]};
+    const groups = new Map();
     for (let index = 0; index < selection.rangeCount; index++) {
       const selected = selection.getRangeAt(index);
       const parent = selected.commonAncestorContainer;
@@ -619,7 +628,10 @@ function toolkitInstallSelectionContrast() {
         const range = document.createRange();
         range.setStart(text, text === selected.startContainer ? selected.startOffset : 0);
         range.setEnd(text, text === selected.endContainer ? selected.endOffset : text.length);
-        if (!range.collapsed) groups[replacement].push(range);
+        if (!range.collapsed) {
+          if (!groups.has(replacement)) groups.set(replacement, []);
+          groups.get(replacement).push(range);
+        }
       };
       if (parent.nodeType === Node.TEXT_NODE) add(parent);
       else {
@@ -633,9 +645,15 @@ function toolkitInstallSelectionContrast() {
         for (let index = 0; index < 1500 && tree.nextNode(); index++) add(tree.currentNode);
       }
     }
-    for (const [mode, ranges] of Object.entries(groups)) {
-      if (ranges.length) CSS.highlights.set("toolkit-selection-" + mode, new Highlight(...ranges));
+    const rules = [];
+    for (const [color, ranges] of groups) {
+      const name = "toolkit-selection-" + color.slice(1);
+      appliedHighlights.add(name);
+      CSS.highlights.set(name, new Highlight(...ranges));
+      rules.push(`::highlight(${name}){color:${color}}`);
     }
+    const css = rules.sort().join("\n");
+    if (inkRules.textContent !== css) inkRules.textContent = css;
   }
 
   function schedule() {

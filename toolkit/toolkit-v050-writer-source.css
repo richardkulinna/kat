@@ -1,0 +1,23 @@
+:is(.writer-document, .writer-print-content) p[data-writer-source][data-writer-group] {
+  margin-block-start: .22em;
+  font-size: .83em;
+  line-height: 1.3;
+}
+@supports (top: anchor(bottom)) {
+  :is(.writer-document,.writer-print-content):has(:is(.writer-image-object,img)[data-writer-object][data-writer-group]:is([data-image-wrap="left"],[data-image-wrap="right"])) {
+    position: relative;
+  }
+  :is(.writer-document,.writer-print-content) :is(.writer-image-object,img)[data-writer-object][data-writer-group]:is([data-image-wrap="left"],[data-image-wrap="right"]):has(+ p[data-writer-source][data-writer-group]) {
+    margin-block-end: 2rem !important;
+  }
+  :is(.writer-document,.writer-print-content) :is(.writer-image-object,img)[data-writer-object][data-writer-group]:is([data-image-wrap="front"],[data-image-wrap="behind"],[data-image-wrap="left"],[data-image-wrap="right"])
+  + p[data-writer-source][data-writer-group] {
+    position: absolute;
+    position-anchor: var(--writer-source-anchor);
+    inset: auto;
+    top: anchor(bottom);
+    left: anchor(left);
+    inline-size: anchor-size(width);
+    z-index: 3;
+  }
+}

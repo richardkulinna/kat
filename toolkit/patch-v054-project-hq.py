@@ -1,0 +1,73 @@
+"""Add the Projects panel to the existing Documents archive and Explorer."""
+
+from pathlib import Path
+
+
+ROOT = Path(__file__).parent
+
+
+def replace(source, old, new):
+    if source.count(old) != 1:
+        raise ValueError(f"Expected one Projects anchor: {old[:120]}")
+    return source.replace(old, new, 1)
+
+
+def apply(header, bundle):
+    styles = (ROOT / "toolkit-v054-project-hq.css").read_text(encoding="utf-8")
+    header = replace(header, "</head>", "<style>\n" + styles + "\n</style>\n</head>")
+    tab = '          <button type="button" role="tab" id="toolkit-export-history"'
+    header = replace(header, tab, '''          <button type="button" role="tab" id="home-tab-projects" aria-controls="home-projects-pane"
+            aria-selected="false" tabindex="-1" data-ui-icon="folder-kanban">Projekte</button>
+''' + tab)
+    panel = '        <div id="toolkit-export-history-pane"'
+    header = replace(header, panel, '''        <section id="home-projects-pane" role="tabpanel" aria-labelledby="home-tab-projects" hidden></section>
+''' + panel)
+    code = (ROOT / "toolkit-v054-project-hq.js").read_text(encoding="utf-8")
+    bundle = replace(bundle, "openFile:async record=>A(record.workspace,await y(record),record)\n    })",
+                     "openFile:async record=>A(record.workspace,await y(record),record),reload:()=>le()\n    })")
+    bundle = replace(bundle, "{render, status, clearSearch, openFile, activateLocal}) {",
+                     "{render, status, clearSearch, openFile, activateLocal, reload}) {")
+    anchor = "function toolkitInstallDocumentsExplorer("
+    bundle = replace(bundle, anchor, code + "\n" + anchor)
+    bundle = replace(bundle, 'let ready = false;\n\n  function run(action)', 'let ready = false;\n  let projectHub;\n\n  function run(action)')
+    bundle = replace(bundle, 'function select(id, focus = false, keepTree = false) {',
+                     'function select(id, focus = false, keepTree = false, showProject = true) {')
+    bundle = replace(bundle, '''    activateLocal();
+    if (!keepTree) sidebarTree.reveal''',
+                     '''    const project = showProject && folders.get(folder)?.project;
+    if (project) projectHub.open(folder, focus);
+    else activateLocal();
+    if (!keepTree) sidebarTree.reveal''')
+    bundle = replace(bundle, '    if (focus) {\n      breadcrumb.scrollLeft',
+                     '    if (focus && !project) {\n      breadcrumb.scrollLeft')
+    bundle = replace(bundle, 'async function create(project) {\n    const parent = folder;',
+                     'async function create(project, parent = folder) {')
+    bundle = replace(bundle, '''    status(project ? "Projekt angelegt." : "Ordner angelegt.");
+  }''',
+                     '''    status(project ? "Projekt angelegt." : "Ordner angelegt.");
+    return id;
+  }''')
+    bundle = replace(bundle, '''    if (!entry || !await Kt("Ordner auflösen", [{message: "Dateien und Unterordner werden eine Ebene nach oben verschoben."}], "Auflösen")) return;''',
+                     '''    if (entry?.project && (await toolkitProjectFiles.list(id)).length) {
+      projectHub.open(id, true);
+      projectHub.report("Entferne zuerst die Dateien aus der Projektablage. Bearbeitbare Dokumente bleiben beim Auflösen erhalten.");
+      return;
+    }
+    if (!entry || !await Kt(entry.project ? "Projekt auflösen" : "Ordner auflösen",
+      [{message: "Dateien und Unterordner werden eine Ebene nach oben verschoben."}], "Auflösen")) return;''')
+    bundle = replace(bundle, '''      ready = true;
+      drawTree();
+    },
+    records''', '''      ready = true;
+      drawTree();
+      projectHub.refresh();
+    },
+    records''')
+    bundle = replace(bundle, '  return toolkitDocumentsExplorer;',
+                     '''  projectHub = toolkitInstallProjectHq(toolkitDocumentsExplorer, {
+    create: () => create(true, ""),
+    openFolder: id => select(id, true, false, false),
+    openFile, reload,
+  });
+  return toolkitDocumentsExplorer;''')
+    return header, bundle

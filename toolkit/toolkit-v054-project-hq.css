@@ -1,0 +1,97 @@
+#home-workspace #home-projects-pane {
+  container-type: inline-size;
+  scroll-padding: .45rem;
+}
+#home-workspace #home-projects-pane [hidden] { display: none !important; }
+.toolkit-project-hq {
+  display: grid;
+  grid-template-columns: minmax(9.5rem, .34fr) minmax(0, 1fr);
+  gap: clamp(.85rem, 3cqi, 2rem);
+  min-inline-size: 0;
+  padding-block: .45rem;
+}
+.toolkit-project-nav, .toolkit-project-workspace, .toolkit-project-section,
+.toolkit-project-actions, .toolkit-project-bar > h3 { min-inline-size: 0; }
+.toolkit-project-bar, .toolkit-project-section-header, .toolkit-project-actions {
+  display: flex;
+  gap: .35rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.toolkit-project-bar, .toolkit-project-section-header { justify-content: space-between; gap: .45rem .8rem; }
+.toolkit-project-bar > h3 {
+  margin: 0;
+  font-size: clamp(1.05rem, 3.2cqi, 1.65rem);
+  overflow-wrap: anywhere;
+}
+.toolkit-project-bar > h3:focus { outline-offset: -.1rem; }
+.toolkit-project-nav-list, .toolkit-project-files, .toolkit-project-attach-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.toolkit-project-nav-list { margin-block-start: .45rem; }
+.toolkit-project-contents { display: grid; gap: .95rem; margin-block-start: .65rem; }
+.toolkit-project-section-header h4 { font-size: .9rem; margin: 0; }
+.toolkit-project-file {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content max-content auto;
+  align-items: center;
+  gap: .35rem;
+  min-block-size: var(--toolkit-control-size);
+}
+.toolkit-project-file > .toolkit-project-more { grid-column: -2; }
+.toolkit-project-button, .toolkit-project-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  min-block-size: var(--toolkit-control-size, 2rem);
+  border-radius: var(--toolkit-control-radius);
+}
+.toolkit-project-button > svg, .toolkit-project-pick > svg { flex: none; inline-size: 1rem; block-size: 1rem; }
+.toolkit-project-nav .toolkit-project-actions > :first-child { color: var(--studio-action); }
+.toolkit-project-pick, .toolkit-project-name {
+  max-inline-size: 100%;
+  justify-content: start;
+  text-align: start;
+  min-inline-size: 0;
+}
+.toolkit-project-nav-list .toolkit-project-pick { inline-size: 100%; }
+.toolkit-project-pick[aria-current="true"] { color: var(--studio-action); background: var(--studio-selected); }
+.toolkit-project-pick .toolkit-documents-control-label,
+.toolkit-project-name .toolkit-documents-control-label,
+.toolkit-project-name small {
+  min-inline-size: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.toolkit-project-file > .toolkit-project-name:not(:hover, :focus-visible),
+.toolkit-project-file > .toolkit-project-more:not(:hover, :focus-visible),
+.toolkit-project-nav .toolkit-project-pick:not([aria-current]):not(:hover, :focus-visible) {
+  border-color: transparent;
+  background: transparent;
+}
+.toolkit-project-kind, .toolkit-project-availability, .toolkit-project-empty, .toolkit-project-name small {
+  font-size: .76rem;
+  color: var(--studio-muted);
+}
+.toolkit-project-availability[data-missing] { color: var(--studio-ink); font-weight: 650; }
+.toolkit-project-empty { margin-block: .2rem; }
+.toolkit-project-feedback { margin: .45rem 0 0; font-size: .83rem; }
+.toolkit-project-feedback[data-error] { border-inline-start: .18rem solid var(--studio-action); padding-inline-start: .5rem; }
+.toolkit-project-attach-list > li + li { margin-block-start: .2rem; }
+@container (max-width: 37rem) {
+  .toolkit-project-hq { grid-template-columns: minmax(0, 1fr); gap: .65rem; }
+  .toolkit-project-nav-list { display: flex; gap: .28rem; flex-wrap: wrap; }
+  .toolkit-project-nav-list > li { min-inline-size: 0; max-inline-size: 100%; }
+}
+@container (max-width: 24rem) {
+  .toolkit-project-file {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    gap: 0 .4rem;
+  }
+  .toolkit-project-file > .toolkit-project-name { grid-column: 1 / span 2; }
+  .toolkit-project-file > .toolkit-project-more { grid-column: 3; grid-row: 1; }
+  .toolkit-project-kind, .toolkit-project-availability { padding-inline-start: .4rem; overflow-wrap: anywhere; }
+}

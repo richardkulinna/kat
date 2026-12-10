@@ -96,6 +96,7 @@ const tabStop=f??records[0]?.documentKey;''')
           'if(e==="select"||e==="close"||e==="force-close"){let i=UF.get(t.owner)?.windowName;')
     patch('d.action==="rename"&&h.renameDocument?.(d.id,d.title)',
           '''d.action==="force-close"&&toolkitCloseDocument(d,t,document.querySelector('#global-document-tabs [aria-selected="true"]'),{force:true}),
+          d.action==="trash-document"&&toolkitTrashLiveDocument(d,true).catch(error=>e4(error.message)),
           d.action==="rename"&&h.renameDocument?.(d.id,d.title)''')
     patch('if(t.nativeWindow)return kE(t,"select");n(t.workspace,{focus:!1})',
           'if(t.nativeWindow){kE(t,"select");toolkitDismissWorkspaceOverview();return}n(t.workspace,{focus:!1})')

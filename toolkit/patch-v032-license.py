@@ -28,4 +28,24 @@ def apply(header, bundle):
           'let k=await Nz(v,h);h.aborted||(await toolkitAccountSignedOut(false),sessionStorage.removeItem("kulinna.account.signed-out"),e.close(),k||')
     patch(r'ma()?"Angemeldet \xB7 ohne Wasserzeichen":"Gast \xB7 mit Wasserzeichen"',
           r'ma()?"Angemeldet \xB7 ohne Wasserzeichen"+(Q6===toolkitServerExpiredTicket?" \xB7 Anmeldung beim Server abgelaufen":""):"Gast \xB7 mit Wasserzeichen"')
+    signing_key = (ROOT / 'account-signing-key.public.json').read_text(encoding='utf-8').strip()
+    patch('function ma(){return!!Q6}', f'const toolkitAccountPublicKey={signing_key};function ma(){{return!!Q6}}')
+    patch('let o=Object.hasOwn(i,"exp")?uae:pje;return o===uae&&',
+          'let o=i.iss===toolkitAccountIssuer?toolkitAccountPublicKey:Object.hasOwn(i,"exp")?uae:pje;return o!==pje&&')
+    patch('Twe("device/start",{method:"POST",signal:t})',
+          'Twe("account/device/start",{method:"POST",signal:t,headers:{"X-Kulinna-Installation":toolkitAccountInstallation()}})')
+    patch('Twe("device/status?"+new URLSearchParams({code:t}),{signal:e})',
+          'Twe("account/device/status",{method:"POST",signal:e,headers:{Authorization:"Bearer "+t}})')
+    patch('let e=await Twe("license",{signal:t});return e.ok&&(await e.json()).ticket||""',
+          'let e=await Twe("account/license",{signal:t});return e.ok&&(await e.json()).ticket||""')
+    patch('r.textContent=ma()?"Abmelden":"Anmelden\\u2026"',
+          'r.textContent=ma()?"Abmelden":"Anmelden\\u2026";if(ma())t("account-state").textContent=toolkitAccountIdentity(Q6)+t("account-state").textContent')
+    patch('if(go)for(let h of[i,t("account-api-settings")])h.addEventListener("click",',
+          't("account-api-settings").addEventListener("click",event=>{event.preventDefault();toolkitOpenOwnReferenceSettings()});toolkitReferenceSettingsFromUrl();if(go)for(let h of[i])h.addEventListener("click",')
+    header = header.replace('    <p role="status" id="account-feedback"></p>',
+      '    <p>Melde dich im Browser mit deinem Nutzernamen und Passwort an, um dieses Toolkit zu verbinden.</p>\n'
+      '    <p role="status" id="account-feedback"></p>', 1)
+    header = header.replace('Wenn du angemeldet bist, kann der Lizenzdienst deine Sitzung oder dein Zugriffstoken zur Prüfung des Kontos und der Lizenz verwenden.',
+      'Das Konto verwendet deinen Nutzernamen, einen geschützten Passwortprüfwert und eine zufällige Browser- oder Toolkit-Kennung. Der Lizenzdienst prüft damit deine Freigaben. '
+      'Die verbundenen Geräte kannst du unter <a href="https://tools.kulinna.art/konto/" target="_blank" rel="noopener">Mein Konto</a> einsehen und trennen.', 1)
     return header, bundle

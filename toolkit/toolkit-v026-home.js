@@ -580,10 +580,11 @@ const toolkitManagedDocumentKey = id => "managed-documents:" + id;
 let toolkitManagedArchiveRecovery;
 
 function toolkitRecoverManagedArchive(apps) {
-  if (!gy() || toolkitManagedArchiveRecovery) return;
+  if (!gy() || !eh || toolkitManagedArchiveRecovery) return;
   toolkitManagedArchiveRecovery = (async () => {
-    const candidates = (await CNe()).filter(item => item?.managedDocuments === true && item.exists === true &&
-      item.id && item.path && Object.hasOwn(apps, p2(item.filename)));
+    const managed = toolkitLinkedNativeSupported
+      ? await qU("managed-documents").then(response => response.items ?? [], () => CNe()) : await CNe();
+    const candidates = managed.filter(item => item?.managedDocuments === true && item.exists === true && item.id && item.path);
     if (!candidates.length) return;
     const [existing, recovered, trash] = await Promise.all([
       Br("documents"), xwe(toolkitManagedArchivePrefix), xwe(toolkitTrashPrefix),
@@ -603,7 +604,7 @@ function toolkitRecoverManagedArchive(apps) {
         if (!identity.some(key => active.has(key))) {
           const blob = await OO(nativeFileId);
           const id = toolkitManagedDocumentKey(nativeFileId);
-          recoveredDocument = {...source, id, filename, blob, workspace:p2(filename),
+          recoveredDocument = {...source, id, filename, blob, workspace:Object.hasOwn(apps, p2(filename)) ? p2(filename) : "external",
             title:toolkitDocumentNameParts(filename).name, modified, folder:"", destination:"library"};
           changes.push({table:"documents", key:id, value:recoveredDocument});
         }

@@ -48,10 +48,13 @@ function toolkitRecordedFileLocation(record) {''')
 ''')
     patch('items: [{icon: "folder-open", label: "Öffnen", action: () => main.click()}, ...items,',
           '''items: [{icon: "folder-open", label: "Öffnen", action: () => main.click()}, ...items,
-        ...[toolkitLinkedFileMenu(availableRecord, status)].filter(Boolean),
+        toolkitShareFileItem(availableRecord, trigger),
+        ...[availableRecord.exists !== false || availableRecord.blob instanceof Blob
+          ? toolkitDocumentTrashItem(availableRecord, status) : null,
+          toolkitLinkedFileMenu(availableRecord, status)].filter(Boolean),
         ...toolkitNativeOriginalActions(availableRecord, status),''')
     patch('  if (items.length) {\n    main.setAttribute("aria-haspopup", "menu");',
-          '  if (items.length || toolkitLinkedFileMenu(record, status) || toolkitNativeOriginalActions(record, status).length) {\n'
+          '  if (record.id) {\n'
           '    main.setAttribute("aria-haspopup", "menu");')
     patch('    const filename = !record.dirty ? locationName || recorded : recorded || locationName;\n',
           '''    availableRecord = {...record, nativeFileId:location.nativeFileId ?? record.nativeFileId,
@@ -68,7 +71,8 @@ function toolkitRecordedFileLocation(record) {''')
     patch('if (record.nativeFileId) keys.push("id:" + record.nativeFileId);',
           'if (record.nativeFileId) return ["id:" + record.nativeFileId];')
     patch('    list.replaceChildren(...(rows.length ? rows : [Po("li", filter ?', '''
-    const nativeTrash = await toolkitNativeTrashRows(filter).catch(() => ({rows:[], total:0}));
+    const linkedTrash = new Set(recent.flatMap(entry => entry.nativeTrashId ? [entry.nativeTrashId] : []));
+    const nativeTrash = await toolkitNativeTrashRows(filter, linkedTrash).catch(() => ({rows:[], total:0}));
     rows.push(...nativeTrash.rows);
     list.replaceChildren(...(rows.length ? rows : [Po("li", filter ?''')
     patch('document.getElementById("home-trash-count").textContent = recent.length;',
@@ -91,4 +95,63 @@ function toolkitRecordedFileLocation(record) {''')
     ...(archived?.browserFileHandle ? {browserArchivePreferred:true} : {}),''')
     patch('!oldArchive?.nativeFileId && !oldArchive?.path)', '!oldArchive?.nativeFileId && !oldArchive?.path && !oldArchive?.browserFileHandle)')
     patch('archive?.nativeFileId || archive?.path);', 'archive?.nativeFileId || archive?.path || archive?.browserFileHandle);')
+    patch('items: [{icon: "folder-open", label: "Öffnen", action: () => main.click()}, ...items,',
+          'items: [{icon: "folder-open", label: "Öffnen", action: () => main.click()}, ...items.filter(item => item.label !== "Aus Bibliothek entfernen"),')
+    patch('toolkitOverviewDocumentVisual(row,{workspace:d,...file});',
+          'toolkitOverviewDocumentVisual(row,{workspace:d,...file});toolkitBindWorkspaceFileMenu(row,{workspace:d,...file});')
+    patch('async function V(q){let _=q.map(({file:ne,workspace:re})=>({id:$e(),workspace:re,filename:ne.name,title:re==="external"?ne.name:ne.name.replace(qrn,""),folder:m.folder,modified:Date.now(),blob:ne.slice(0,ne.size,ne.type)}));await dr(_.map(ne=>({table:"documents",key:ne.id,value:ne}))),await le()}',
+          '''async function V(files){
+      const folder=m.folder;
+      for(const {file,workspace} of files) {
+        const saved=eh ? await xhe(file,file.name,"library") : null;
+        if(eh && !saved) throw new Error("Die Datei konnte nicht im Toolkit-Ordner abgelegt werden.");
+        const id=saved?.id ? toolkitManagedDocumentKey(saved.id) : $e(), filename=saved?.filename??file.name;
+        const record={id,workspace,filename,title:workspace==="external"?filename:filename.replace(qrn,""),
+          folder,modified:saved?.modified??Date.now(),blob:file.slice(0,file.size,file.type),
+          ...(saved&&{nativeFileId:saved.id,path:saved.path,destination:"library"})};
+        await dr([{table:"documents",key:id,value:record}]);
+      }
+      await le();
+    }''')
+    begin = bundle.index('async function zat(t){')
+    end = bundle.index('async function _at(', begin)
+    bundle = bundle[:begin] + '''
+async function zat(id) {
+  try {
+    const snapshot=await toolkitDocumentVersionReferenceSnapshot(id);
+    if(!snapshot)return;
+    const blob=await toolkitDocumentVersionFile(snapshot);
+    const trashId=$e(), key=toolkitTrashPrefix+trashId;
+    const record={id:trashId,title:snapshot.title,filename:blob.name,workspace:"references",blob,modified:Date.now()};
+    await dr([{table:"decks",key,value:{record,deletedAt:Date.now(),reference:snapshot}}]);
+    try {
+      await toolkitDocumentVersions.cancel("references",id);
+      await aEe(id);
+    } catch (issue) {
+      await dr([{table:"decks",key}]);
+      throw issue;
+    }
+    if(vi===id){vi=null;el=Nu=false;xh();}
+    document.dispatchEvent(new Event("kulinna:archive-changed"));
+    Pr("Quelle in den Papierkorb verschoben.");
+  } catch (issue) { Pr(issue.message); }
+}
+function Hat(source, trigger, {x,y,anchor=trigger}={}) {
+  const recover = () => Ne("refs-records").querySelector('[data-ref-source="'+CSS.escape(source.id)+'"]')??Ne("refs-search");
+  const file={id:source.id,workspace:"references",title:hi(source)};
+  const items=[
+    {icon:"pencil",label:"Bearbeiten",action:()=>_at(source.id)},
+    {icon:"folder-input",label:"In Sammlung verschieben …",action:()=>qat([source.id])},
+    toolkitShareFileItem(file,anchor,async()=>toolkitDocumentVersionFile(await toolkitDocumentVersionReferenceSnapshot(source.id))),
+  ];
+  if(source.attachment)items.push({icon:"share-2",label:"PDF-Anhang teilen …",action:()=>toolkitShareFile(file,anchor,async()=>{
+    const blob=await M2(source.id);
+    return blob&&new File([blob],source.attachment.name,{type:"application/pdf"});
+  }).catch(issue=>Pr(issue.message))});
+  items.push({icon:"trash-2",label:"In den Papierkorb verschieben",action:async()=>{
+    if((vi!==source.id||await bC())&&await toolkitConfirmDocumentTrash(file))await zat(source.id);
+  }});
+  return sd({x,y,anchor,restoreFocus:recover,items});
+}
+''' + bundle[end:]
     return header, bundle

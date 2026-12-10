@@ -390,11 +390,19 @@ async function toolkitPreview(record) {
 }
 
 async function toolkitMoveToTrash(record) {
+  const latest = await Br("documents", record.id);
+  if (!latest) return;
+  const original = await toolkitTrashOriginal(latest);
   const key = toolkitTrashPrefix + record.id;
-  await dr([
-    {table: "decks", key, value: {record, deletedAt: Date.now()}},
-    {table: "documents", key: record.id},
-  ]);
+  try {
+    await dr([
+      {table:"decks", key, value:{record:{...latest, blob:record.blob}, deletedAt:Date.now(), nativeTrashId:original?.id}},
+      {table:"documents", key:record.id},
+    ]);
+  } catch (issue) {
+    if (original?.moved) await toolkitRestoreNativeOriginal(original.id).catch(() => {});
+    throw issue;
+  }
   document.dispatchEvent(new Event("kulinna:archive-changed"));
   return toolkitUpdateTrash();
 }
@@ -413,7 +421,7 @@ function toolkitUpdateTrash() {
     const focusAction = focused && document.activeElement.dataset.trashAction;
     const filter = list.closest("[role=tabpanel]:not([hidden])")
       ? document.getElementById("home-filter").value.trim().toLocaleLowerCase("de") : "";
-    const rows = recent.filter(({record}) => !filter || [record.title, record.filename].some(name => name?.toLocaleLowerCase("de").includes(filter))).map(({record, deletedAt}) => {
+    const rows = recent.filter(({record}) => !filter || [record.title, record.filename].some(name => name?.toLocaleLowerCase("de").includes(filter))).map(({record, deletedAt, nativeTrashId, reference}) => {
       const row = Po("li", "", "home-document");
       row.dataset.id = record.id;
       const caption = Po("span", "", "home-document-name");
@@ -439,6 +447,18 @@ function toolkitUpdateTrash() {
           return;
         }
         const key = toolkitTrashPrefix + record.id;
+        if (reference) {
+          if (_n(reference.originalId)) throw new Error("Diese Quelle ist bereits in der Bibliothek vorhanden.");
+          await toolkitDocumentVersionSaveReference(reference, true);
+          await dr([{table:"decks",key}]);
+          document.dispatchEvent(new Event("kulinna:archive-changed"));
+          return;
+        }
+        if (nativeTrashId) {
+          const restored = await qU("native-trash-restore", {fileId:nativeTrashId});
+          toolkitNativeLinkChanged(restored.items?.[0]);
+        }
+
         const db = await Kv();
         await new Promise((resolve, reject) => {
           const tx = db.transaction(["documents", "decks"], "readwrite");
@@ -456,7 +476,7 @@ function toolkitUpdateTrash() {
         document.dispatchEvent(new Event("kulinna:archive-changed"));
         await toolkitUpdateTrash();
       });
-      action("trash-2", "Endgültig löschen", async () => {
+      if (!nativeTrashId) action("trash-2", "Endgültig löschen", async () => {
         if (!await Kt("Datei endgültig löschen", [{message: "„" + record.title + "“ wird aus dem Papierkorb entfernt."}], "Endgültig löschen")) return;
         await dr([{table: "decks", key: toolkitTrashPrefix + record.id}]);
         await toolkitUpdateTrash();
@@ -486,14 +506,14 @@ async function toolkitClosedFile(record, app) {
   return file;
 }
 
-async function toolkitTrashClosedDocument(record, app) {
+async function toolkitTrashClosedDocument(record, app, nativeTrashId) {
   const blob = await toolkitClosedFile(record, app);
   const id = $e();
   const snapshot = {
     id, workspace: record.workspace, title: record.title, folder: "", filename: blob.name,
     blob, modified: Date.now(), saveDestination: "library",
   };
-  await dr([{table: "decks", key: toolkitTrashPrefix + id, value: {record: snapshot, deletedAt: Date.now()}}]);
+  await dr([{table: "decks", key: toolkitTrashPrefix + id, value: {record: snapshot, deletedAt: Date.now(), nativeTrashId}}]);
   document.dispatchEvent(new Event("kulinna:archive-changed"));
   toolkitUpdateTrash().catch(error => e4(error.message));
 }
@@ -510,6 +530,9 @@ async function toolkitSaveClosedDocument(record, app) {
   if (location?.nativeFileId && suffix(location.filename) === suffix(blob.name)) {
     saved = await xhe(blob, location.filename, "existing", location.nativeFileId);
     if (!saved) throw new Error("Die Datei am bisherigen Speicherort konnte nicht geschrieben werden.");
+  } else if (eh && !location?.nativeFileId) {
+    saved = await xhe(blob, blob.name, "library");
+    if (!saved) throw new Error("Die Datei konnte nicht in der Toolkit-Ablage geschrieben werden.");
   }
   const id = archived?.id ?? $e();
   const sourceCopies = copies.filter(item => item !== archived).map(item => {

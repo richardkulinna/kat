@@ -141,6 +141,7 @@ function toolkitWriterInputExtension(current) {
           decorations: state => toolkitWriterPreviewKey.getState(state),
           handleScrollToSelection: () => toolkitWriterFollowCaret(current),
           handleDOMEvents: {keydown(view, event) {
+            if (toolkitWriterInputKey(current, view, event)) return true;
             if (toolkitWriterCursorKeys.has(event.key) && !event.altKey && !view.composing) {
               current.toolkitFollowingCaret = true;
               queueMicrotask(() => {
@@ -168,6 +169,52 @@ function toolkitWriterInputExtension(current) {
       })];
     }
   });
+}
+
+function toolkitWriterInputKey(current, view, event) {
+  if (event.defaultPrevented || view.composing || event.isComposing || !view.editable) return false;
+  const {ctrlKey, metaKey, altKey, shiftKey, key} = event;
+  if ((ctrlKey || metaKey) && !altKey && !shiftKey) {
+    const action = {b:"toggleBold", i:"toggleItalic", u:"toggleUnderline"}[key.toLowerCase()];
+    if (action) {
+      event.preventDefault();
+      return current.editor.commands[action]();
+    }
+  }
+  if (key === "Escape") {
+    // Let keyboard users leave the editor via Tab after Escape.
+    current.toolkitLeaveWithTab = true;
+    return false;
+  }
+  const leave = current.toolkitLeaveWithTab;
+  current.toolkitLeaveWithTab = false;
+  if (key === "Tab" && !leave && !ctrlKey && !metaKey && !altKey && !shiftKey && !Iu(view.state)) {
+    event.preventDefault();
+    view.dispatch(view.state.tr.insertText("\t").scrollIntoView());
+    return true;
+  }
+  const {$head, empty} = view.state.selection;
+  if (key === "Enter" && !shiftKey && !ctrlKey && !metaKey && !altKey && empty &&
+      $head.parent.type.name === "heading" && $head.parentOffset === $head.parent.content.size &&
+      $head.parent.content.size && toolkitWriterFormatRule(current.settings, String($head.parent.attrs.level))?.next === "same") {
+    const split = current.editor.chain().splitBlock().setHeading({level:$head.parent.attrs.level}).run();
+    if (split) event.preventDefault();
+    return split;
+  }
+  return false;
+}
+
+function toolkitWriterPaintColorIcon(input, icon) {
+  if (input.id !== "writer-color" && input.id !== "writer-highlight") {
+    icon.style.backgroundColor = input.value;
+    return;
+  }
+  icon.textContent = "A";
+  if (input.id === "writer-color") icon.style.color = input.value;
+  else {
+    icon.style.backgroundColor = input.value;
+    icon.style.color = Xn(input.value, "#ffffff") > Xn(input.value, "#0f1728") ? "#fff" : "#0f1728";
+  }
 }
 
 function toolkitWriterFormatLabel(editor, settings) {
@@ -282,8 +329,7 @@ function toolkitInstallWriterFormats() {
       if (option.selected) item.setAttribute("aria-current", "true");
       const sample = Po("span", "", "toolkit-format-sample writer-print-content");
       sample.setAttribute("aria-hidden", "true");
-      const preview = toolkitWriterStyleSample(current.settings, option.value, option.textContent);
-      sample.append(preview);
+      sample.append(toolkitWriterStyleSample(current.settings, option.value, option.textContent));
       item.append(sample);
       item.addEventListener("pointerenter", () => { if (session) toolkitWriterFormatPreview(session, option.value); });
       item.addEventListener("focus", () => { if (session) toolkitWriterFormatPreview(session, option.value); });
@@ -343,7 +389,9 @@ function toolkitWriterBlankPoint(view, event) {
   // In a page gap or the space ahead of a block, place the caret on the previous text line.
   const before = position.before();
   const previous = tn.findFrom(view.state.doc.resolve(before), -1, true);
-  return previous?.head ?? head;
+  if (!previous) return head;
+  const line = view.coordsAtPos(previous.head);
+  return toolkitWriterEditorPoint(view, event.clientX, (line.top + line.bottom) / 2);
 }
 
 function toolkitEndWriterDrag() {
@@ -373,6 +421,8 @@ function toolkitWriterDragSelection(gesture) {
 
 function installToolkitWriterInput() {
   toolkitInstallWriterFormats();
+  toolkitInstallSelectionContrast();
+  toolkitInstallPlainTextTabs();
   fC.addEventListener("scroll", () => { if (!aa.hidden) toolkitWriterRememberViewport(De); }, {passive: true});
   fC.addEventListener("wheel", toolkitWriterCancelCaretMove, {passive: true});
   document.addEventListener("kulinna:workspace-changed", () => {
@@ -430,6 +480,25 @@ function installToolkitWriterInput() {
   }, {capture: true});
   document.addEventListener("pointercancel", toolkitEndWriterDrag, {capture: true});
   window.addEventListener("blur", toolkitEndWriterDrag);
+  let touchStart;
+  fC.addEventListener("pointerdown", event => {
+    if (event.pointerType === "touch") touchStart = {x:event.clientX, y:event.clientY};
+  }, {passive:true});
+  fC.addEventListener("pointerup", event => {
+    if (event.pointerType !== "touch" || !touchStart) return;
+    const moved = Math.hypot(event.clientX - touchStart.x, event.clientY - touchStart.y);
+    touchStart = undefined;
+    if (moved > 8 || !De || !(event.target instanceof Element) ||
+        event.target.closest(toolkitWriterDragExclusions) ||
+        event.target.closest(".writer-page-header, .writer-page-footer, .writer-document :is(p,h1,h2,h3,h4,h5,h6,pre,td,th,li)")) return;
+    const {view} = De.editor;
+    if (!view.editable || view.composing) return;
+    toolkitWriterCancelCaretMove();
+    const head = toolkitWriterBlankPoint(view, event);
+    view.dispatch(view.state.tr.setSelection(jt.create(view.state.doc, head)).setMeta("pointer", true));
+    view.focus();
+  });
+  fC.addEventListener("pointercancel", () => { touchStart = undefined; }, {passive:true});
 
   zn.scrollDOM.addEventListener("pointerdown", event => {
     if (!nt || event.button !== 0 || event.pointerType !== "mouse" || !(event.target instanceof Element) ||
@@ -445,4 +514,162 @@ function installToolkitWriterInput() {
     zn.dispatch({selection: {anchor, head}, userEvent: "select.pointer"});
     zn.focus();
   }, {capture: true});
+}
+
+function toolkitInstallSelectionContrast() {
+  const highContrast = matchMedia("(forced-colors: active)");
+  const surface = document.createElement("canvas");
+  surface.width = surface.height = 1;
+  const colors = surface.getContext("2d", {willReadFrequently:true});
+  if (!colors) return;
+  const parsed = new Map();
+  const palette = {dark:"#0f1728", light:"#ffffff"};
+  let lastField;
+  let frame;
+
+  function parse(value) {
+    if (!value) return [0, 0, 0, 0];
+    if (parsed.has(value)) return parsed.get(value);
+    if (parsed.size > 200) parsed.clear();
+    colors.clearRect(0, 0, 1, 1);
+    colors.fillStyle = "transparent";
+    colors.fillStyle = value;
+    colors.fillRect(0, 0, 1, 1);
+    const data = colors.getImageData(0, 0, 1, 1).data;
+    const rgba = [data[0], data[1], data[2], data[3] / 255];
+    parsed.set(value, rgba);
+    return rgba;
+  }
+
+  function blend(top, under) {
+    const alpha = top[3] + under[3] * (1 - top[3]);
+    if (!alpha) return [0, 0, 0, 0];
+    return top.slice(0, 3).map((value, index) =>
+      (value * top[3] + under[index] * under[3] * (1 - top[3])) / alpha).concat(alpha);
+  }
+
+  function hex(color) {
+    return "#" + color.slice(0, 3).map(value => Math.round(value).toString(16).padStart(2, "0")).join("");
+  }
+
+  function refresh() {
+    frame = undefined;
+    if (lastField) delete lastField.dataset.toolkitSelectionContrast;
+    lastField = undefined;
+    CSS.highlights?.delete("toolkit-selection-dark");
+    CSS.highlights?.delete("toolkit-selection-light");
+    if (highContrast.matches) return;
+    const computed = new WeakMap();
+    const backgrounds = new WeakMap();
+    const corrections = new WeakMap();
+    const styleFor = element => {
+      if (!computed.has(element)) computed.set(element, getComputedStyle(element));
+      return computed.get(element);
+    };
+    function background(element) {
+      if (!element) return [255, 255, 255, 1];
+      if (backgrounds.has(element)) return backgrounds.get(element);
+      const style = styleFor(element);
+      const printedPaper = element.matches(".writer-paper") && style.getPropertyValue("--document-paper").trim();
+      const fill = parse(printedPaper || style.backgroundColor);
+      const opaque = fill[3] === 1 ? fill : blend(fill, background(element.parentElement));
+      backgrounds.set(element, opaque);
+      return opaque;
+    }
+    function choose(element) {
+      if (corrections.has(element)) return corrections.get(element);
+      const style = styleFor(element);
+      const accent = parse(style.getPropertyValue("--toolkit-selection-accent").trim());
+      const paint = background(element);
+      const selected = hex(blend([accent[0], accent[1], accent[2], .25], paint));
+      const foreground = hex(blend(parse(style.color), paint));
+      const contrast = Xn(foreground, selected);
+      let output;
+      // Selection corrects closely matching colors while preserving distinct authored ink.
+      if (contrast < 2.5) {
+        const dark = Xn(palette.dark, selected);
+        const light = Xn(palette.light, selected);
+        if (Math.max(dark, light) > contrast) output = dark > light ? "dark" : "light";
+      }
+      corrections.set(element, output);
+      return output;
+    }
+
+    const field = document.activeElement;
+    if ((field instanceof HTMLTextAreaElement || field instanceof HTMLInputElement) &&
+        field.selectionStart != null && field.selectionStart < field.selectionEnd) {
+      const replacement = choose(field);
+      if (replacement) {
+        field.dataset.toolkitSelectionContrast = replacement;
+        lastField = field;
+      }
+      return;
+    }
+    if (typeof Highlight !== "function" || !CSS.highlights) return;
+    const selection = document.getSelection();
+    if (!selection?.rangeCount || selection.isCollapsed) return;
+    const groups = {dark:[], light:[]};
+    for (let index = 0; index < selection.rangeCount; index++) {
+      const selected = selection.getRangeAt(index);
+      const parent = selected.commonAncestorContainer;
+      const add = text => {
+        if (!text.length || !text.parentElement) return;
+        const replacement = choose(text.parentElement);
+        if (!replacement) return;
+        const range = document.createRange();
+        range.setStart(text, text === selected.startContainer ? selected.startOffset : 0);
+        range.setEnd(text, text === selected.endContainer ? selected.endOffset : text.length);
+        if (!range.collapsed) groups[replacement].push(range);
+      };
+      if (parent.nodeType === Node.TEXT_NODE) add(parent);
+      else {
+        const tree = document.createTreeWalker(parent, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
+          acceptNode(node) {
+            if (!selected.intersectsNode(node)) return NodeFilter.FILTER_REJECT;
+            return node.nodeType === Node.TEXT_NODE ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+          }
+        });
+        // Keep a full-document selection responsive while preserving all normal edits.
+        for (let index = 0; index < 1500 && tree.nextNode(); index++) add(tree.currentNode);
+      }
+    }
+    for (const [mode, ranges] of Object.entries(groups)) {
+      if (ranges.length) CSS.highlights.set("toolkit-selection-" + mode, new Highlight(...ranges));
+    }
+  }
+
+  function schedule() {
+    if (!frame) frame = requestAnimationFrame(refresh);
+  }
+
+  function updateContrast() {
+    document.documentElement.dataset.selectionContrast = highContrast.matches ? "system" : "toolkit";
+    schedule();
+  }
+
+  highContrast.addEventListener("change", updateContrast);
+  updateContrast();
+  for (const event of ["selectionchange", "select", "focusin", "kulinna:workspace-changed"]) document.addEventListener(event, schedule);
+}
+
+function toolkitInstallPlainTextTabs() {
+  const areas = "#writer-tex-code, .slide-inline-edit, #editor textarea, #design-workspace textarea[data-design-text], #motion-workspace textarea[data-motion-text]";
+  let escapeTarget;
+  document.addEventListener("keydown", event => {
+    const field = event.target;
+    if (!(field instanceof HTMLTextAreaElement) || !field.matches(areas) || field.readOnly || field.disabled || event.isComposing) return;
+    if (event.key === "Escape") {
+      escapeTarget = field;
+      return;
+    }
+    const leave = escapeTarget === field;
+    escapeTarget = undefined;
+    if (event.key !== "Tab" || event.defaultPrevented || leave || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return;
+    event.preventDefault();
+    // Native insertion participates in each editor's existing undo and input handlers.
+    if (!document.execCommand("insertText", false, "\t")) {
+      field.setRangeText("\t", field.selectionStart, field.selectionEnd, "end");
+      field.dispatchEvent(new InputEvent("input", {bubbles:true, inputType:"insertText", data:"\t"}));
+    }
+  });
 }

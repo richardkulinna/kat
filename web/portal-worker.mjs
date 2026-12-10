@@ -1,0 +1,28 @@
+import { withKulinnaAccounts } from './accounts.mjs';
+import { withToolsSite } from './tools-site.mjs';
+import { files } from './generated/assets.mjs';
+import portalAssets from './generated/portal-assets.mjs';
+
+// The existing service remains responsible for toolkit update feeds, releases, and the app itself.
+const origin = {
+  fetch(request, env) {
+    return env.TOOLS_ORIGIN.fetch(request);
+  },
+};
+
+const accounts = withKulinnaAccounts(origin, { files });
+const portal = {
+  fetch(request, env, ctx) {
+    if (env.KT_ACCOUNT_SIGNING_KEY) return accounts.fetch(request, env, ctx);
+    const url = new URL(request.url);
+    if ((request.method === "GET" || request.method === "HEAD") &&
+        (url.pathname === "/konto" || url.pathname === "/konto/")) {
+      return Response.redirect(new URL("/login", url), 302);
+    }
+    return origin.fetch(request, env);
+  },
+};
+
+export default withToolsSite(portal, portalAssets, {
+  loadRelease: (request, env) => origin.fetch(request, env),
+});

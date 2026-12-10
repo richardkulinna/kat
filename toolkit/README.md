@@ -1,6 +1,15 @@
-# Kulinna Toolkit 0.48.0
+# Kulinna Toolkit 0.49.0
 
 Das Toolkit gibt es als eigenständige HTML-Datei und als Windows-x64-Setup. [Im Browser öffnen](https://tools.kulinna.art/toolkit/studio/) · [Downloads](https://tools.kulinna.art/toolkit/updates/)
+
+## Änderungen in 0.49.0
+
+- Windows stellt mehrere App-Fenster nach einem Kaltstart wieder her. Documents öffnet zuerst. Danach sind die App-Fenster mit ihren jeweiligen Dokumenten verfügbar.
+- Write zeigt Absatzformate auf Glas mit deckender Schrift und ohne eigene Hintergrundkacheln. Farbwerkzeuge zeigen die gewählte Text- oder Hintergrundfarbe direkt. Standards speichern pro Überschrift Farbe, Abstand und Seitenumbruchregeln.
+- In Write setzt ein Klick neben das Blatt die Einfügemarke in die nächstgelegene Zeile. Mit einer angeschlossenen Tastatur funktionieren Fett, Kursiv und Unterstrichen auch im mobilen Browser. Tab schreibt im Texteditor ein Tabulatorzeichen oder verwendet die Listeneinrückung. Escape und anschließend Tab bringen den Fokus aus dem Editor.
+- Neue in Windows verwaltete Dateien liegen unter „Kulinna Toolkit/Documents“ im Ordner ihrer App. Das Dateikontextmenü bietet Teilen und den Toolkit-Papierkorb. Der Toolkit-Papierkorb kann verknüpfte Originaldateien auf demselben Laufwerk wiederherstellbar verschieben.
+- Die Web-App bietet Vollbild über die Titelleiste. Die Befehlssuche öffnet mit „Toolkit-Status anzeigen“ eine kopierbare Diagnoseübersicht mit Version, Arbeitsbereich, Sicherung und Verbindung.
+- „Offene Docs“ stellt exakte Dateinamen vor ähnliche Treffer. In der Dokumentleiste verschiebt Alt+Umschalt+Pfeil den fokussierten Tab. Die Einstellungen zeigen, wann die letzte erfolgreiche Update-Abfrage stattfand.
 
 ## Änderungen in 0.48.0
 

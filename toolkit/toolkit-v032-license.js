@@ -87,9 +87,12 @@ function toolkitFinishLicenseClaim(claim, checked) {
 
 async function toolkitRequestLicense(ticket) {
   const signal = AbortSignal.timeout(12_000);
-  const response = await fetch(toolkitLicenseSite + "/api/toolkit/license/check", {
-    method: "POST", cache: "no-store", credentials: "same-origin", redirect: "error", signal,
-    headers: ticket ? {Authorization: "Bearer " + ticket} : undefined,
+  const newAccount = !ticket || toolkitAccountClaims(ticket);
+  const route = newAccount ? "/api/toolkit/account/license/check" : "/api/toolkit/license/check";
+  const headers = ticket ? {Authorization: "Bearer " + ticket} : {};
+  if (newAccount) headers["X-Kulinna-Installation"] = toolkitAccountInstallation();
+  const response = await fetch(toolkitLicenseSite + route, {
+    method: "POST", cache: "no-store", credentials: "same-origin", redirect: "error", signal, headers,
   });
   if (![200, 401, 403].includes(response.status) || !response.headers.get("content-type")?.startsWith("application/json")) return null;
   const body = await response.json();
@@ -140,22 +143,24 @@ function toolkitAccountSignedOut(value) {
 }
 
 async function toolkitSignOutAccount() {
+  const remote = toolkitRemoteAccountLogout(Q6).catch(() => undefined);
   const stored = toolkitAccountSignedOut(true);
   try { await vje(); }
-  finally { await stored; }
+  finally { await Promise.all([stored, remote]); }
 }
+
+let toolkitBrowserBootstrap;
 
 async function toolkitBootstrapBrowserAccount() {
   if (location.origin !== toolkitLicenseSite || Q6 || navigator.onLine === false || sessionStorage.getItem("kulinna.account.signed-out")) return;
-  const once = await toolkitLicenseTransaction(state => {
-    if (state.browserBootstrap || state.signedOut) return false;
-    state.browserBootstrap = true;
-    return true;
-  });
-  if (!once) return;
-  const generation = Eb;
-  const ticket = await jwe(AbortSignal.timeout(12_000));
-  if (ticket && generation === Eb && !Q6) await Nz(ticket);
+  toolkitBrowserBootstrap ??= (async () => {
+    const signedOut = await toolkitLicenseTransaction(state => state.signedOut);
+    if (signedOut) return;
+    const generation = Eb;
+    const ticket = await jwe(AbortSignal.timeout(12_000));
+    if (ticket && generation === Eb && !Q6) await Nz(ticket);
+  })().finally(() => { toolkitBrowserBootstrap = null; });
+  await toolkitBrowserBootstrap;
 }
 
 function toolkitInstallDailyLicense(restoration) {
@@ -213,4 +218,64 @@ function toolkitInstallDailyLicense(restoration) {
     document.addEventListener("kulinna:account-change", () => check());
     check();
   });
+}
+
+const toolkitAccountIssuer = "kulinna-accounts-v1";
+const toolkitInstallationKey = "kulinna.account.installation.v1";
+let toolkitVolatileInstallation;
+
+function toolkitAccountInstallation() {
+  const pattern = /^[A-Za-z0-9_-]{43}$/;
+  try {
+    const existing = localStorage.getItem(toolkitInstallationKey);
+    if (pattern.test(existing || "")) return existing;
+  } catch { /* The HTML file can be used in a restricted browser profile. */ }
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  const result = toolkitVolatileInstallation ??= btoa(String.fromCharCode(...bytes)).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"");
+  try { localStorage.setItem(toolkitInstallationKey,result); } catch { /* This session still has an identifier. */ }
+  return result;
+}
+
+function toolkitAccountClaims(ticket) {
+  try {
+    const data = JSON.parse(pae.decode(fae(ticket.split(".")[0])));
+    return data.iss === toolkitAccountIssuer ? data : null;
+  } catch { return null; }
+}
+
+function toolkitAccountIdentity(ticket) {
+  const claims = toolkitAccountClaims(ticket);
+  return /^[a-z0-9][a-z0-9._-]{2,39}$/.test(claims?.subject || "") ? claims.subject + " · " : "";
+}
+
+async function toolkitRemoteAccountLogout(ticket) {
+  if (!toolkitAccountClaims(ticket)) return;
+  await fetch(toolkitLicenseSite + "/api/toolkit/account/logout", {
+    method:"POST", cache:"no-store", credentials:"same-origin", redirect:"error", keepalive:true,
+    signal:AbortSignal.timeout(4_000), headers:{Authorization:"Bearer " + ticket,"X-Kulinna-Installation":toolkitAccountInstallation()},
+  });
+}
+
+
+function toolkitOpenOwnReferenceSettings() {
+  const button = document.getElementById("refs-research-options");
+  if (!button) return;
+  us("references",{focus:false});
+  button.click();
+}
+
+function toolkitReferenceSettingsFromUrl() {
+  const url = new URL(location.href);
+  if (url.origin !== toolkitLicenseSite || url.searchParams.get("einstellungen") !== "quellenfinder") return;
+  url.searchParams.delete("einstellungen");
+  history.replaceState(history.state,"",url);
+  const root = document.documentElement;
+  const open = () => setTimeout(toolkitOpenOwnReferenceSettings,0);
+  if (!root.hasAttribute("data-toolkit-booting")) { open(); return; }
+  const observer = new MutationObserver(() => {
+    if (root.hasAttribute("data-toolkit-booting")) return;
+    observer.disconnect();
+    open();
+  });
+  observer.observe(root,{attributes:true,attributeFilter:["data-toolkit-booting"]});
 }

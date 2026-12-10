@@ -359,6 +359,20 @@ function toolkitInstallTabOrder(apps) {
   const tabs = va("global-document-tabs");
   const strip = tabs.parentElement;
   toolkitInstallDocumentTabSizing(tabs);
+  tabs.addEventListener("keydown", event => {
+    if (!event.altKey || !event.shiftKey || event.ctrlKey || event.metaKey ||
+        !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+    const button = event.target.closest('[role="tab"]');
+    const tab = button?.closest(".global-document-tab");
+    if (!tab) return;
+    const after = event.key === "ArrowRight";
+    const sibling = after ? tab.nextElementSibling : tab.previousElementSibling;
+    if (!sibling?.dataset.documentKey) return;
+    event.preventDefault();
+    event.stopPropagation();
+    toolkitMoveDocumentTab(apps, tab.dataset.documentKey, sibling.dataset.documentKey, after);
+    requestAnimationFrame(() => { if (button.isConnected) button.focus({preventScroll:true}); });
+  });
   let indicator;
   function clear() {
     if (indicator) delete indicator.dataset.dropEdge;

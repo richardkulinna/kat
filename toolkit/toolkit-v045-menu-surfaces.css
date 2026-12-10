@@ -82,7 +82,7 @@ dialog .toolkit-context-menu[popover="manual"] {
 
 :root[data-theme] body :is(.workspace-switch, .studio-utilities, .suite-toolbar, .writer-tool-row,
   .app-ribbon-actions, .home-heading-actions, .home-section-heading) button:not(
-  .primary, .suite-primary, .overview-primary, .home-create, #home-create-toggle,
+  .primary, .suite-primary, .overview-primary, .home-create, #home-create-toggle, .palette-panel *,
   [aria-selected="true"], [aria-pressed="true"], [aria-expanded="true"], :hover, :focus-visible) {
   border-color: transparent;
   background-color: transparent;

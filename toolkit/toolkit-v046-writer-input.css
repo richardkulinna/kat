@@ -22,8 +22,8 @@
   margin: 0;
   min-inline-size: 11rem;
   inline-size: max-content;
-  max-inline-size: min(22rem, calc(100vw - 24px));
-  max-block-size: min(24rem, calc(100dvh - 24px));
+  max-inline-size: min(22rem, calc(var(--toolkit-interface-width, 100vw) - 24px));
+  max-block-size: min(24rem, calc(var(--toolkit-interface-height, 100dvh) - 24px));
   overflow: auto;
   padding: .3rem;
 }
@@ -61,3 +61,39 @@
   pointer-events: none;
 }
 #writer-scroll { overflow-anchor: none; }
+
+/* Format rows carry their typography against the shared glass, without filled chips. */
+:root[data-theme] body #toolkit-writer-formats button[data-format] {
+  background: transparent;
+  box-shadow: none;
+  border-color: transparent;
+}
+:root[data-theme] body #toolkit-writer-formats button[data-format][aria-current="true"] {
+  box-shadow: inset 2px 0 currentColor;
+}
+:root[data-theme] body #toolkit-writer-formats button[data-format]:focus-visible {
+  outline: 2px solid var(--studio-action);
+  outline-offset: -2px;
+}
+#toolkit-writer-formats .toolkit-format-sample > * {
+  padding: 0;
+  background: transparent;
+  text-indent: 0;
+  text-overflow: clip;
+}
+#toolkit-writer-formats .toolkit-format-sample blockquote::before,
+#toolkit-writer-formats .toolkit-format-sample blockquote::after { content: none; }
+
+:root[data-theme] body #writer-workspace #writer-color + .palette-launch .palette-current,
+:root[data-theme] body #writer-workspace #writer-highlight + .palette-launch .palette-current {
+  display: inline-grid;
+  place-items: center;
+  font: 750 1rem/1 var(--ui-font, Inter), sans-serif;
+  overflow: visible;
+}
+:root[data-theme] body #writer-workspace #writer-color + .palette-launch .palette-current {
+  background: transparent;
+  border-color: transparent;
+  -webkit-text-stroke: .6px color-mix(in srgb, var(--studio-ink) 65%, transparent);
+  paint-order: stroke fill;
+}

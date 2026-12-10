@@ -18,6 +18,23 @@ def apply(header, bundle):
     heading_field = '<label>Abstand nach Überschriften in pt <input name="writerHeadingAfter" type="number" min="0" max="72" step="0.5" placeholder="Nach Stil"></label>'
     anchor = '<label>Absatzabstand in em <input name="gap" type="number" min="0" max="2" step="any" required></label>'
     header = replace(header, anchor, anchor + '\n          ' + heading_field)
+    formats = []
+    for key, label in [('p', 'Standard'), *[(str(level), f'Überschrift {level}') for level in range(1, 7)], ('quote', 'Zitat')]:
+        behavior = f'''
+            <label><input type="checkbox" name="writer-keep-{key}" aria-label="{label} mit dem nächsten Absatz zusammenhalten">Zusammenhalten</label>
+            <label><input type="checkbox" name="writer-start-{key}" aria-label="{label} auf neuer Seite beginnen">Neue Seite</label>
+            <label class="standards-next-style">Danach <select name="writer-next-{key}" aria-label="Format nach {label}"><option value="p">Standard</option><option value="same">Gleiches Format</option></select></label>
+        ''' if key.isdigit() else ''
+        formats.append(f'''
+          <div class="standards-writer-format">
+            <strong>{label}</strong>
+            <label>Textfarbe <select name="writer-color-{key}" aria-label="Textfarbe für {label}"></select></label>
+            <label>Abstand danach in pt <input type="number" name="writer-after-{key}" aria-label="Abstand nach {label} in pt" min="0" max="72" step="0.5" placeholder="Automatisch"></label>
+            {behavior}
+          </div>''')
+    anchor = '</div></fieldset>\n      </section>\n      <section role="tabpanel" id="standards-layout-pane"'
+    header = replace(header, anchor, '</div></fieldset><fieldset class="standards-writer-formats"><legend>Absatzformate in Write</legend>' +
+                     ''.join(formats) + '</fieldset>\n      </section>\n      <section role="tabpanel" id="standards-layout-pane"')
     buttons = '''
       <button type="button" data-cmd="heading-spacing" data-ui-icon="ruler">Überschriftenabstand…</button>
       <button type="button" data-cmd="edit-header" data-ui-icon="panel-top" aria-label="Kopfzeile bearbeiten" title="Kopfzeile bearbeiten"></button>
@@ -32,17 +49,34 @@ def apply(header, bundle):
     # must be available before the initial profile loads.
     patch('function Xr(t){', '\n' + source + '\nfunction Xr(t){')
     patch('writerMargins:gOe(t.writerMargins),presentationGrid:', 'writerMargins:gOe(t.writerMargins),writerHeadingAfter:toolkitWriterHeadingSpacing(t.writerHeadingAfter),presentationGrid:')
+    patch('writerHeadingAfter:toolkitWriterHeadingSpacing(t.writerHeadingAfter),presentationGrid:', 'writerHeadingAfter:toolkitWriterHeadingSpacing(t.writerHeadingAfter),writerFormats:toolkitWriterStandardFormats(t.writerFormats),presentationGrid:')
+    patch('blockedPairs:T,...Object.fromEntries(k.map($=>[$,U($)])),writerMargins:', 'blockedPairs:T,...Object.fromEntries(k.map($=>[$,U($)])),writerFormats:toolkitWriterReadStandardFormats(i),writerMargins:')
+    patch('i.useMargins.checked=!!U.writerMargins;', 'toolkitWriterWriteStandardFormats(i,U);i.useMargins.checked=!!U.writerMargins;')
+    patch('$.value=O[U]}X()', '$.value=O[U]}toolkitWriterRefreshStandardColors(i,j);X()')
+    patch('color:(i&&le!==0?r.secondary:r.accent).slice(1)', 'color:toolkitWriterFormatColor(n,String(le+1),i&&le!==0?r.secondary:r.accent).slice(1)')
+    patch('font:sE(r.font),color:r.color.slice(1),language:', 'font:sE(r.font),color:toolkitWriterFormatColor(n,"p",r.color).slice(1),language:')
+    patch('function Q(W,le){', 'function Q(W,le,formatColor){')
+    patch('else J.push(aet(ne,le,d))', 'else J.push(aet(ne,le,d,formatColor))')
+    patch('function aet(t,e,n){', 'function aet(t,e,n,formatColor){')
+    patch('o=Au(i?.color)?.slice(1),a=Au(r.highlight?.color)', 'o=Au(i?.color)?.slice(1)??formatColor,a=Au(r.highlight?.color)')
     patch('"headingScale","subtitleScale","leading","gap","radiusMode"', '"headingScale","subtitleScale","leading","gap","writerHeadingAfter","radiusMode"')
-    patch('let z=A+w*1.05+g*t.gap;', 'let z=A+w*1.05+(!o&&t.writerHeadingAfter!==null?t.writerHeadingAfter*96/72:g*t.gap);')
-    patch('let N=z+b*1.12+g*t.gap,', 'let N=z+b*1.12+(!o&&t.writerHeadingAfter!==null?t.writerHeadingAfter*96/72:g*t.gap),')
+    patch('I("Form",x,A,t.headingFont,w,c,800);let z=A+w*1.05+g*t.gap;I("Farbe und Kontur",x,z,t.subtitleFont,b,br(t,l,t.colors[1],b>=18?3:4.5),600);let N=z+b*1.12+g*t.gap,',
+          'const writerPreviewSettings={standard:t};'
+          'const writerPreviewGap=key=>{const points=toolkitWriterFormatAfter(writerPreviewSettings,key);return o||points===null?g*t.gap:points*96/72};'
+          'const writerPreviewColor=(key,fallback)=>o?fallback:toolkitWriterFormatColor(writerPreviewSettings,key,fallback);'
+          'I("Form",x,A,t.headingFont,w,writerPreviewColor("1",c),800);'
+          'let z=A+w*1.05+writerPreviewGap("1");'
+          'I("Farbe und Kontur",x,z,t.subtitleFont,b,writerPreviewColor("2",br(t,l,t.colors[1],b>=18?3:4.5)),600);'
+          'let N=z+b*1.12+writerPreviewGap("2"),')
+    patch('I(V,x,L+g*t.leading*Q,t.bodyFont,g,c,400)', 'I(V,x,L+g*t.leading*Q,t.bodyFont,g,writerPreviewColor("p",c),400)')
     patch('paragraphStyles:dI(t.paragraphStyles),header:', 'paragraphStyles:dI(t.paragraphStyles),writerHeadingAfter:toolkitWriterHeadingSpacing(t.writerHeadingAfter),header:')
-    patch('"--paragraph-gap":e.gap+"em","--subtitle-font":', '"--paragraph-gap":e.gap+"em","--writer-heading-after":toolkitWriterHeadingSpacingValue(t),"--subtitle-font":')
+    patch('"--paragraph-gap":e.gap+"em","--subtitle-font":', '"--paragraph-gap":e.gap+"em","--writer-heading-after":toolkitWriterHeadingSpacingValue(t),...toolkitWriterFormatVariables(t),"--subtitle-font":')
     patch('case"page-setup":aat();break;', 'case"page-setup":aat();break;case"heading-spacing":toolkitWriterHeadingDialog();break;case"edit-header":$en("header");break;case"edit-footer":$en("footer");break;')
-    patch('...W.attrs?.lineSpacing&&{spacing:{line:Math.round(W.attrs.lineSpacing*240)}}', '...toolkitWriterWordSpacing(W,n)')
+    patch('...W.attrs?.lineSpacing&&{spacing:{line:Math.round(W.attrs.lineSpacing*240)}}', '...toolkitWriterWordSpacing(W,n,le.quote)')
     patch('O=e.toJSON().content??[],T=[[]],M=w&&m.length>0;',
           'O=e.toJSON().content??[],T=[[]],M=w&&m.length>0,writerTocTargets=toolkitWriterWordTocTargets(O);')
     patch('children:Q(W.content??[],W.type==="codeBlock"),...W.type==="heading"',
-          'children:toolkitWriterWordHeadingRuns(W,Q(W.content??[],W.type==="codeBlock"),writerTocTargets),...W.type==="heading"')
+          'children:toolkitWriterWordHeadingRuns(W,Q(W.content??[],W.type==="codeBlock",le.quote?toolkitWriterFormatColor(n,"quote",r.color).slice(1):undefined),writerTocTargets),...W.type==="heading"')
     toc_export = bundle.index('case"toc":{if(!W.attrs?.edits?.entries?.length)')
     following_node = bundle.index('case"pageBreak":return[new Fr', toc_export)
     bundle = bundle[:toc_export] + 'case"toc":return toolkitWriterWordToc(W.attrs,t.editor,writerTocTargets,Fw(a-l.left-l.right));' + bundle[following_node:]
@@ -69,6 +103,15 @@ def apply(header, bundle):
         raise ValueError('The Writer archive parser changed.')
     snippet = snippet.replace(toc_import, 'e.attrs={...t.type==="toc"&&{settings:toolkitWriterTocSettings(n.settings)},edits:', 1)
     bundle = bundle[:node] + snippet + bundle[serialization:]
+    patch('let z=O.type.name==="bibliography"&&T?Math.max(v-1,g+1):g+Number(b);',
+          'let heading=O.type.name==="heading"&&toolkitWriterFormatRule(r,String(O.attrs.level));'
+          'let newPage=heading?.pageStart&&T>0&&I+w>g*h+2;'
+          'let z=O.type.name==="bibliography"&&T?Math.max(v-1,g+1):g+Number(b||newPage);')
+    patch('let N=g*h+d-(I+w);B<=d&&B>N+1&&N<d-1&&x(T,I,!1);',
+          'let N=g*h+d-(I+w);let fit=B;'
+          'if(heading?.keepNext){const next=toolkitWriterNextBlock(o,T+O.nodeSize);'
+          'if(next)fit=Math.min(d,Math.max(B,(next.top-j)/s-I+next.line/s));}'
+          'B<=d&&fit>N+1&&N<d-1&&x(T,I,!1);')
     patch('i.replaceChildren(...S),o.dispatch(o.state.tr.setMeta(AZ,Vr.create(o.state.doc,p)).setMeta("addToHistory",!1).setMeta("preventUpdate",!0))}Qa();var ft=',
           'i.replaceChildren(...S),o.dispatch(o.state.tr.setMeta(AZ,Vr.create(o.state.doc,p)).setMeta("addToHistory",!1).setMeta("preventUpdate",!0)),toolkitWriterPaintTocPages(t)}Qa();var ft=')
     patch('function oA(t,e=!1){De&&De!==t&&(', 'function oA(t,e=!1){if(De!==t)toolkitWriterCloseTocOptions(false);De&&De!==t&&(')

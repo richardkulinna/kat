@@ -1844,7 +1844,7 @@
  
  	private static SuiteWindow[] Windows()
  	{
-@@ -832,17 +1436,117 @@
+@@ -832,17 +1436,119 @@
  			select w).ToArray();
  	}
  
@@ -1895,8 +1895,10 @@
 +	{
 +		try
 +		{
-+			var result = await RequestAppClose(Program.IsolatedArea ?? SuiteCloseArea);
-+			if (result.Closed && result.Empty) CloseConfirmed();
++			var isolated = Program.IsolatedArea;
++			var result = await RequestAppClose(isolated ?? SuiteCloseArea, isolated != null ? "save-session" : "");
++			if (result.Closed && (isolated != null || result.Empty)) CloseConfirmed();
++			else if (isolated != null) Send(new { type = "kulinna.app-close-release", failed = true });
 +		}
 +		finally { editorClosePending = false; }
 +	}
@@ -1967,7 +1969,7 @@
  			});
  		}
  	}
-@@ -861,12 +1565,16 @@
+@@ -861,12 +1567,16 @@
  				view.CoreWebView2.PostWebMessageAsJson(Json.Serialize(new
  				{
  					type = "kulinna.explorer-file",
@@ -1985,7 +1987,7 @@
  				Program.StartupError(error);
  				return;
  			}
-@@ -874,14 +1582,18 @@
+@@ -874,14 +1584,18 @@
  		view.CoreWebView2.PostWebMessageAsJson(Json.Serialize(message));
  	}
  
@@ -2011,7 +2013,7 @@
  	}
  
  	private void ApplyCaptionColor(string area)
-@@ -945,13 +1657,16 @@
+@@ -945,13 +1659,16 @@
  		{
  			view.Margin = new Thickness(0.0);
  		}
@@ -2035,7 +2037,7 @@
  		}
  	}
  
-@@ -968,13 +1683,28 @@
+@@ -968,13 +1685,28 @@
  		}
  	}
  
@@ -2071,7 +2073,7 @@
  	}
  
  	private void DisplaysChanged(object? sender, EventArgs args)
-@@ -1139,7 +1869,30 @@
+@@ -1139,7 +1871,30 @@
  
  	private void OnClosing(object? sender, CancelEventArgs args)
  	{

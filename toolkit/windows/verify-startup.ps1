@@ -308,9 +308,9 @@ try {
         Start-Sleep -Milliseconds 1600
         [void][KulinnaStartupProbe]::PostMessage($isolatedHandle, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
         if (!$standalone.WaitForExit(10000)) { throw 'The clean standalone Code fixture failed to close.' }
-        $standalone = Start-Process -PassThru -FilePath $executable -ArgumentList ('--isolated text --open "' + $isolatedFile + '"')
-        $null = Assert-Standalone $standalone $isolatedName $name 'Standalone second file launch'
-        Write-Host 'Standalone Code opened in its own process and group and stayed open when the integrated app exited.'
+        $standalone = Start-Process -PassThru -FilePath $executable -ArgumentList '--isolated text'
+        $null = Assert-Standalone $standalone $isolatedName $name 'Standalone saved-session restore'
+        Write-Host 'Standalone Code stayed open during integrated exit and restored its own document on standalone relaunch.'
     }
 } finally {
     if ($standalone -and !$standalone.HasExited) { Stop-Process -Id $standalone.Id }

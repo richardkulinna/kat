@@ -1,3 +1,4 @@
+[CmdletBinding(DefaultParameterSetName = 'Synthetic')]
 param(
     [Parameter(Mandatory = $true, ParameterSetName = 'Synthetic')][string]$HostExe,
     [Parameter(Mandatory = $true, ParameterSetName = 'Published')][string]$BaselineSetup,

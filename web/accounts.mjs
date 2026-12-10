@@ -374,6 +374,9 @@ async function toolkitLogin(request, env, url) {
   }
   const json = (status,value,extra) => apiResponse(request,status,value,extra);
   if (route === "session-policy" && request.method === "GET") return json(200,{protocol:1,legacy:false});
+  if (!env.KT_ACCOUNT_SIGNING_KEY && route !== "logout") {
+    return json(503,{protocol:1,status:"retry",error:"Die App-Anmeldung ist vorübergehend nicht verfügbar."});
+  }
   if (route === "device/start" && isPost(request)) {
     if (!origin || await rateLimited(request,env,"pair-start",10)) return json(429,{error:"Bitte warte einen Moment."});
     const installation = request.headers.get("x-kulinna-installation");
@@ -525,11 +528,6 @@ export function withKulinnaAccounts(origin,{files = {}, hostname = site} = {}) {
       path === "/konto/einrichten/" || path === "/toolkit/verbinden" || path.startsWith(base) || legacyRoutes.has(path) ||
       path === referenceSettingsPath || path === referenceSettingsPath.slice(0,-1);
     if (!accountRoute && !artisticPath(path) && !(publicArtisticAsset(path) && Object.hasOwn(files,path))) {
-      if (isRead(request) && ["/toolkit/studio/","/toolkit/studio"].includes(path) && cookie(request,sessionCookie)) {
-        const account = await readKulinnaAccount(request,env).catch(() => null);
-        if (account?.must_change) return mustChangeRedirect(path+url.search);
-        if (account && !hasToolkit(account)) return deniedProduct(request,account,"Kulinna Toolkit");
-      }
       return origin.fetch(request,env,ctx);
     }
     if (!env.KT_ACCOUNTS) return reply(503,"Der Kontodienst ist vorübergehend nicht verfügbar.");

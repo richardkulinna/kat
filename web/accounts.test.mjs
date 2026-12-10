@@ -96,7 +96,7 @@ test("owner bootstrap, role and product grants, personal passwords, bound device
   const owner = cookies(ownerLogin);
   const ownerState = await readKulinnaAccount(request("/konto/",{jar:owner}),env);
   assert.equal(ownerState.role,"owner");
-  assert.match(await (await send("/konto/",{jar:owner})).text(),/>Administration</);
+  assert.match(await (await send("/konto/",{jar:owner})).text(),/href="#admin"[^>]*>Konten verwalten/);
   assert.equal((await send("/toolkit/einstellungen/api/",{jar:owner})).headers.get("location"),"/toolkit/studio/?einstellungen=quellenfinder");
   assert.equal(await (await send("/toolkit/updates/latest.json")).text(),"legacy origin");
   const ownerArtistic = await (await send("/artistic-tools/",{jar:owner})).text();
@@ -132,7 +132,7 @@ test("owner bootstrap, role and product grants, personal passwords, bound device
   const art = cookies(await ownPassword(artFirst,temporary,personal));
   assert.equal((await send("/studio/type.html",{jar:art})).status,200);
   assert.equal((await send(api+"license",{jar:art})).status,403);
-  assert.equal((await send("/toolkit/studio/",{jar:art})).status,403);
+  assert.equal(await (await send("/toolkit/studio/",{jar:art})).text(),"legacy origin");
   assert.equal(await (await send("/toolkit/studio/")).text(),"legacy origin");
 
   const cross = await send(api+"device/start",{method:"OPTIONS",origin:native});

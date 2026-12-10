@@ -1,3 +1,4 @@
+import { pbkdf2 } from "node:crypto";
 import { accountPage, dashboardView, loginView, pairingView, setupView } from "./account-pages.mjs";
 
 const base = "/api/toolkit/account/";
@@ -82,9 +83,15 @@ function constantEqual(left,right) {
   for (let i=0;i<Math.max(left.length,right.length);i++) diff |= (left[i] || 0) ^ (right[i] || 0);
   return diff === 0;
 }
-async function derivePassword(password, salt) {
-  const key = await crypto.subtle.importKey("raw",utf8.encode(password),"PBKDF2",false,["deriveBits"]);
-  return new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",iterations,salt},key,256));
+function derivePassword(password, salt) {
+  // Use the Workers Node API so the established 600,000-round records can also
+  // be verified on Workers where Web Crypto caps PBKDF2 iterations.
+  return new Promise((resolve, reject) => {
+    pbkdf2(utf8.encode(password), salt, iterations, 32, "sha256", (error, digest) => {
+      if (error) reject(error);
+      else resolve(digest);
+    });
+  });
 }
 async function passwordHash(password) {
   const salt = bytes(16);

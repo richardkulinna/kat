@@ -59,6 +59,28 @@ async function signClaims(key,ticket) {
   return crypto.subtle.verify(options,key,Buffer.from(signature,"base64url"),new TextEncoder().encode(claims));
 }
 
+test("sign-in accepts an existing Web Crypto password record", async t => {
+  const {binding,database} = sql();
+  t.after(() => database.close());
+  const encoder = new TextEncoder();
+  const credential = "record fixture phrase ü";
+  const salt = Uint8Array.from({length:16}, (_,index) => index);
+  const key = await crypto.subtle.importKey("raw",encoder.encode(credential),"PBKDF2",false,["deriveBits"]);
+  const digest = await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",iterations:600_000,salt},key,256);
+  const record = "pbkdf2-v1." + Buffer.from(salt).toString("base64url") + "." + Buffer.from(digest).toString("base64url");
+  database.prepare("INSERT INTO kulinna_accounts(username,password,role,created_at) VALUES (?,?,?,?)")
+    .run("record-fixture",record,"member",Math.floor(Date.now()/1000));
+  const main = withKulinnaAccounts(origin);
+  const signIn = password => main.fetch(request("/login",{
+    method:"POST",data:{username:"record-fixture",password},
+  }),{KT_ACCOUNTS:binding});
+  assert.equal((await signIn("wrong fixture phrase")).status,401);
+  const signedIn = await signIn(credential);
+  assert.equal(signedIn.status,303);
+  assert.equal(signedIn.headers.get("location"),"/konto/");
+  assert.match(cookies(signedIn),/__Host-kulinna-account=[A-Za-z0-9_-]{43}/);
+});
+
 test("owner bootstrap, role and product grants, personal passwords, bound devices and revocation", async t => {
   const {binding,database} = sql();
   t.after(() => database.close());

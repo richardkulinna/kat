@@ -149,6 +149,11 @@ def apply(header, bundle):
     start = bundle.index('function $en(t){')
     end = bundle.index('function etn()', start)
     bundle = bundle[:start] + 'function $en(t){toolkitWriterEditPagePart(t)}' + bundle[end:]
+    patch('a===De&&c&&$en(c.classList.contains("writer-page-header")?"header":"footer")',
+          'a===De&&c&&toolkitWriterEditPagePart(c.classList.contains("writer-page-header")?"header":"footer",c)')
+    patch(r'{label:"Kopfzeile",name:"header",kind:"textarea",value:t.header,maxLength:280},{label:"Fu\xDFzeile",name:"footer",kind:"textarea",value:t.footer,maxLength:280},', '')
+    patch('margins:a,gutter:s,header:o.header,footer:o.footer,pageNumbers:', 'margins:a,gutter:s,pageNumbers:')
+    header = replace(header, '>Ränder, Kopf- und Fußzeile…</button>', '>Seite einrichten…</button>')
     patch('n.textContent+=o5(t.settings.paragraphStyles,"article"),e.head.append(n);',
           'n.textContent+=o5(t.settings.paragraphStyles,"article")+' + json.dumps(styles.split('/* Writer controls */', 1)[0] + source_styles, ensure_ascii=False) + ',e.head.append(n);')
     return header, bundle

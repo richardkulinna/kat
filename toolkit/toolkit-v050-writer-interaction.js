@@ -415,7 +415,7 @@ function toolkitWriterInstallWrap() {
       option.dataset.wrap = wrap;
       option.setAttribute("role", "menuitemradio");
       option.setAttribute("aria-checked", String(select.value === wrap));
-      option.append(kv(icon), document.createTextNode(label));
+      option.append(kv(icon), Po("span", label, "toolkit-wrap-label"));
       option.addEventListener("pointerenter", () => preview(wrap));
       option.addEventListener("focus", () => preview(wrap));
       option.addEventListener("click", () => {
@@ -531,14 +531,19 @@ function toolkitWriterPreviewStyle(owner, styles, block = false) {
   if (selection.node) return;
   if (toolkitWriterInlinePreview?.owner !== owner || toolkitWriterInlinePreview.document !== doc) toolkitWriterClearInlinePreview();
   const style = Object.entries(styles).map(([name,value]) => name + ":" + value).join(";");
+  const paragraphSample = typeof block === "object" ? block : null;
+  const signature = paragraphSample ? JSON.stringify(paragraphSample) : style;
   const {from, to} = selection;
-  if (toolkitWriterInlinePreview?.style === style && toolkitWriterInlinePreview.from === from && toolkitWriterInlinePreview.to === to) return;
-  toolkitWriterInlinePreview = {owner, view, document:doc, style, from, to};
+  if (toolkitWriterInlinePreview?.signature === signature && toolkitWriterInlinePreview.from === from && toolkitWriterInlinePreview.to === to) return;
+  toolkitWriterInlinePreview = {owner, view, document:doc, signature, from, to};
   const decorations = [];
   if (block) {
     doc.nodesBetween(from, to, (node, position) => {
       if (!node.isTextblock) return;
-      decorations.push(Na.node(position, position + node.nodeSize, {style, "data-toolkit-writer-inline-preview":""}));
+      const attributes = paragraphSample
+        ? toolkitWriterParagraphDecoration(paragraphSample, doc, node, position, decorations.length + 1)
+        : {style, "data-toolkit-writer-inline-preview":""};
+      if (attributes) decorations.push(Na.node(position, position + node.nodeSize, attributes));
       return false;
     });
   } else if (from !== to) {
@@ -648,9 +653,11 @@ function toolkitWriterInstallFormatHover() {
     const command = control.dataset.cmd;
     const entry = formats[command];
     const aligned = ["left","right","center","justify"].includes(command);
-    if (!entry && !aligned) continue;
+    const paragraphSample = toolkitWriterParagraphPreviewControlChoices.includes(command);
+    if (!entry && !aligned && !paragraphSample) continue;
     const show = () => {
       if (!De || control.disabled) return;
+      if (paragraphSample) return toolkitWriterParagraphSample(control, command);
       const [mark, prop, active, inactive] = entry || [];
       toolkitWriterPreviewStyle(control, aligned ? {"text-align":command} :
         {[prop]:De.editor.isActive(mark) ? inactive : active}, aligned);

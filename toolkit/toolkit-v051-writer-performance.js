@@ -68,6 +68,7 @@ function toolkitWriterPageBlockElements(view) {
 }
 
 function toolkitWriterPaintSheets(current, count, lineNumbers) {
+  if (toolkitWriterIsEditingPagePart(current)) return;
   const {settings, sheets} = current;
   const signature = [
     count, settings.header, settings.footer, settings.headerAlignment, settings.footerAlignment,

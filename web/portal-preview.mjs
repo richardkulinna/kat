@@ -21,6 +21,9 @@
     BroadcastChannel: { value: undefined },
   });
   localStorage.setItem('kulinna-toolkit-preferences-v1', JSON.stringify({ theme: 'system', motion: 'system', uiZoom: '90' }));
+  localStorage.setItem('kulinna.toolkit.app-bar', JSON.stringify({
+    layout: ['writer', 'slides', 'data', 'design', 'motion', 'pdf', 'text', 'references', 'invoice'],
+  }));
   sessionStorage.setItem('kulinna.account.signed-out', '1');
   Object.defineProperties(navigator, { locks: { value: undefined }, onLine: { value: false } });
   // Toolkit's local app actions use Blob and data URLs. The sandbox never contacts account or update services.

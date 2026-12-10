@@ -30,7 +30,7 @@ const titles = {
   updates: ['Downloads · Kulinna Tools', 'Aktuelle Kulinna-Toolkit-Version für Windows und als eigenständige HTML-Datei herunterladen.'],
 };
 
-function page(request, key, content, status = 200, accountLink = null) {
+function page(request, key, content, status = 200) {
   const [title, description] = titles[key];
   const aboveFold = key === 'home' ? ' aria-current="page"' : '';
   const downloads = key === 'updates' ? ' aria-current="page"' : '';
@@ -54,13 +54,13 @@ function page(request, key, content, status = 200, accountLink = null) {
       <nav aria-label="Hauptnavigation">
         ${link(updateRoot, 'Downloads', 'download', 'nav', downloads)}
         ${key === 'home' ? link('/toolkit/studio/', 'Ausprobieren', 'write', 'nav', ' data-portal-demo-nav') : ''}
-        ${link(accountLink ?? '/konto/', accountLink ? 'Anmelden' : 'Konto', 'account', 'nav')}
+        ${link('/konto/', 'Konto', 'account', 'nav')}
       </nav>
     </div>
   </header>
   <main class="portal-width" id="content" tabindex="-1">${content}</main>
   <footer class="portal-width portal-footer">
-    <a href="https://kulinna.art">kulinna<span>.art</span> ${icon('external')}</a>
+    <a href="https://kulinna.art"><span class="portal-domain">kulinna<span>.art</span></span>${icon('external')}</a>
   </footer>
 </body>
 </html>`;
@@ -84,9 +84,9 @@ function toolkitAsset(version, name) {
   return `${updateRoot}v${version}/${name}`;
 }
 
-function launchLink(version, long = false) {
+function launchLink(long = false) {
   const text = long ? 'Toolkit im Browser öffnen' : 'Im Browser öffnen';
-  return link('/toolkit/studio/', text + (version ? ' ' + version : ''), 'browser', 'primary');
+  return link('/toolkit/studio/', text, 'browser', 'launch');
 }
 
 function windowsLink(version, kind = 'secondary') {
@@ -96,32 +96,20 @@ function windowsLink(version, kind = 'secondary') {
 function supportsToolkitPreview(version) {
   if (!releaseVersion.test(version ?? '')) return false;
   const [major, minor] = version.split('.').map(Number);
-  return major > 0 || minor >= 51;
+  return major > 0 || minor >= 52;
 }
 
 function productPreview(version) {
-  const snapshot = `<img src="${assetRoot}write.webp" width="1152" height="758"
+  const snapshot = `<img src="${assetRoot}write.webp" width="1152" height="648"
     alt="Write im Kulinna Toolkit mit einem Dokument und der Formatierungsleiste im dunklen Modus">`;
-  return `<section class="portal-product" id="vorschau" aria-label="Interaktive Toolkit-Vorschau">
-    ${supportsToolkitPreview(version) ? `<iframe title="Kulinna Toolkit ausprobieren" src="${previewRoot}v${version}/"
-      sandbox="allow-scripts allow-downloads allow-forms" referrerpolicy="no-referrer" loading="lazy"></iframe>
-      <p class="portal-preview-note">Zum Ausprobieren. Wenn du etwas behalten möchtest, lade es vor dem Schließen herunter.</p>` : snapshot}
-  </section>`;
-}
-function accountPreview(state) {
-  if (state !== 'sign-in') return '';
-  return `<section class="portal-login" id="anmelden" aria-labelledby="portal-login-title">
-    <h2 id="portal-login-title">Anmelden</h2>
-    <form method="post" action="/login">
-      <input type="hidden" name="next" value="/konto/">
-      <label>Nutzername <input type="text" name="username" required autocomplete="username" maxlength="40" autocapitalize="off" spellcheck="false"></label>
-      <label>Passwort <input type="password" name="password" required autocomplete="current-password" maxlength="160"></label>
-      <button type="submit" class="portal-link portal-link--primary" data-cursor-link>${icon('enter')}<span>Anmelden</span></button>
-    </form>
+  return `<section class="portal-product" id="vorschau" aria-labelledby="portal-preview-title">
+    <h2 id="portal-preview-title">Vorschau</h2>
+    ${supportsToolkitPreview(version) ? `<iframe title="Kulinna Toolkit · Editierbare Vorschau" src="${previewRoot}v${version}/"
+      sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer" loading="lazy"></iframe>` : snapshot}
   </section>`;
 }
 
-function portalHome(request, { browser, windows }, accountState) {
+function portalHome(request, { browser, windows }) {
   const tools = [
     ['/colors/', 'Colors', 'Farbharmonien entwickeln und Kontraste prüfen.', 'colors'],
     ['/studio/type.html', 'Typostudio', 'Schriftgrößen und Zeilenabstände im Satzbild vergleichen.', 'type'],
@@ -136,13 +124,13 @@ function portalHome(request, { browser, windows }, accountState) {
       </div>
       <p>Schreibe, präsentiere und verwalte deine Dokumente in einem gemeinsamen Arbeitsbereich.</p>
       <div class="portal-actions">
-        ${launchLink(browser, true)}
+        ${launchLink(true)}
         ${windows ? windowsLink(windows) : link(updateRoot, 'Downloads', 'download')}
       </div>
     </div>
     ${productPreview(browser)}
   </section>
-  <div class="portal-product-directory${accountState === 'sign-in' ? ' portal-product-directory--with-account' : ''}">
+  <div class="portal-product-directory">
   <section class="portal-tools" aria-labelledby="artistic-title">
     <h2 id="artistic-title">Kulinna Artistic Tools</h2>
     <ul class="portal-tool-list">
@@ -152,15 +140,14 @@ function portalHome(request, { browser, windows }, accountState) {
       </a></li>`).join('')}
     </ul>
   </section>
-  ${accountPreview(accountState)}
-  </div>`, 200, accountState === 'sign-in' ? '#anmelden' : null);
+  </div>`);
 }
 
 function portalUpdates(request, { browser, windows }) {
   const entries = [
     windows && `<li><div><h2>Windows</h2><p>Setup für Windows mit x64-Prozessor</p></div>${windowsLink(windows, 'primary')}</li>`,
     browser && `<li><div><h2>Browser</h2><p>Direkt starten oder die HTML-Datei zum lokalen Öffnen speichern.</p></div>
-      <div class="portal-actions">${launchLink(browser)}${link(toolkitAsset(browser, 'kulinna-toolkit.html'), 'HTML-Datei ' + browser, 'file', 'secondary', ' download')}</div></li>`,
+      <div class="portal-actions">${launchLink()}${link(toolkitAsset(browser, 'kulinna-toolkit.html'), 'HTML-Datei ' + browser, 'file', 'secondary', ' download')}</div></li>`,
   ].filter(Boolean);
   return page(request, 'updates', `<section class="portal-downloads">
     <h1>Kulinna Toolkit</h1>
@@ -198,7 +185,7 @@ async function serveToolkitPreview(request, env, version, loadRelease, assets) {
   const headers = {
     'content-type': 'text/html; charset=utf-8',
     'cache-control': 'public, max-age=300',
-    'content-security-policy': "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; connect-src blob: data:; font-src blob: data:; img-src blob: data:; media-src blob: data:; worker-src blob:; frame-src blob:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'; sandbox allow-scripts allow-downloads allow-forms",
+    'content-security-policy': "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'unsafe-inline'; connect-src blob: data:; font-src blob: data:; img-src blob: data:; media-src blob: data:; worker-src blob:; frame-src blob:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'; sandbox allow-scripts allow-forms",
     'referrer-policy': 'no-referrer',
     'x-content-type-options': 'nosniff',
   };
@@ -219,6 +206,9 @@ ${assets.preview}
     head.append(tail, { html: true });
   } }).on('[autofocus]', { element(control) {
     control.removeAttribute('autofocus');
+  } }).on('meta[http-equiv="Content-Security-Policy"]', { element(policy) {
+    // The preview has its own HTTP policy with an opaque origin and local Blob modules.
+    policy.remove();
   } }).transform(new Response(source.body, { headers }));
 }
 
@@ -245,7 +235,6 @@ async function addVersionNote(response, env, loadRelease) {
 
 export function withToolsSite(base, assets, {
   loadRelease = (request, env) => base.fetch(request, env),
-  accountPreviewState = () => 'unavailable',
 } = {}) {
   return { async fetch(request, env, ctx) {
     const { pathname, search } = new URL(request.url);
@@ -262,11 +251,10 @@ export function withToolsSite(base, assets, {
       const response = await base.fetch(request, env, ctx);
       return request.method === 'GET' && websiteSubpage(pathname) ? addVersionNote(response, env, loadRelease) : response;
     }
-    const [browser, windows, accountState] = await Promise.all([
+    const [browser, windows] = await Promise.all([
       currentVersion(loadRelease, env, 'browser'),
       currentVersion(loadRelease, env, 'windows'),
-      home ? Promise.resolve().then(() => accountPreviewState(request, env)).catch(() => 'unavailable') : 'unavailable',
     ]);
-    return home ? portalHome(request, { browser, windows }, accountState) : portalUpdates(request, { browser, windows });
+    return home ? portalHome(request, { browser, windows }) : portalUpdates(request, { browser, windows });
   } };
 }

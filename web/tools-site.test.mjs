@@ -25,7 +25,8 @@ test('product homepage and downloads reflect independent release pointers', asyn
   assert.match(home.headers.get('cache-control'), /no-store/);
   const html = await home.text();
   assert.match(html, /\/konto\//);
-  assert.match(html, /Toolkit im Browser öffnen 0\.49\.1/);
+  assert.match(html, />Toolkit im Browser öffnen<\/span>/);
+  assert.doesNotMatch(html, /Toolkit im Browser öffnen 0\./);
   assert.match(html, /Windows-Setup 0\.49\.0/);
   const downloads = await portal.fetch(request('/toolkit/updates/'));
   const detail = await downloads.text();
@@ -89,29 +90,19 @@ test('subpages keep current version and their original headers while packaged HT
   assert.deepEqual(calls, ['/colors/', '/toolkit/updates/browser.json', '/toolkit/studio/']);
 });
 
-test('home embeds only the released Toolkit demo, isolates it, and gates sign-in', async () => {
-  const { portal: upstream } = worker({ browser: '0.51.0', windows: '0.50.0' });
-  const enabled = withToolsSite(upstream, views, { accountPreviewState: () => 'sign-in' });
-  const html = await (await enabled.fetch(request('/'))).text();
-  assert.match(html, /src="\/toolkit\/vorschau\/v0\.51\.0\/"/);
-  assert.match(html, /sandbox="allow-scripts allow-downloads allow-forms"/);
+test("home embeds only the released sample editor and links to the account page", async () => {
+  const { portal: upstream } = worker({ browser: "0.52.0", windows: "0.51.0" });
+  const portal = withToolsSite(upstream, views);
+  const html = await (await portal.fetch(request("/"))).text();
+  assert.match(html, /src="\/toolkit\/vorschau\/v0\.52\.0\/"/);
+  assert.match(html, /sandbox="allow-scripts allow-forms"/);
+  assert.match(html, /<h2 id="portal-preview-title">Vorschau<\/h2>/);
   assert.match(html, /toolkit-logo\.svg/);
   assert.match(html, /href="\/toolkit\/studio\/"[^>]*data-portal-demo-nav/);
-  assert.doesNotMatch(html, /Toolkit-Downloads<\/a>/);
-  assert.match(html, /<form method="post" action="\/login">/);
-  assert.match(html, /name="username" required autocomplete="username"/);
-  assert.match(html, /name="password" required autocomplete="current-password"/);
-  assert.match(html, /name="next" value="\/konto\/"/);
-  assert.equal((await enabled.fetch(request('/toolkit/vorschau/v0.50.0/'))).status, 404);
-  assert.equal((await enabled.fetch(request('/toolkit/vorschau/v0.51.1/'))).status, 404);
-  for (const accountPreviewState of [() => 'signed-in', () => 'unavailable', async () => { throw new Error('D1 unavailable'); }]) {
-    const guarded = withToolsSite(upstream, views, { accountPreviewState });
-    const home = await guarded.fetch(request('/'));
-    assert.equal(home.status, 200);
-    const markup = await home.text();
-    assert.match(markup, /href="\/konto\/"/);
-    assert.doesNotMatch(markup, /name="password"/);
-  }
-  const rollback = await worker().portal.fetch(request('/'));
+  assert.match(html, /href="\/konto\/"[^>]*>/);
+  assert.doesNotMatch(html, /Toolkit-Downloads<\/a>|name="password"|portal-preview-note/);
+  assert.equal((await portal.fetch(request("/toolkit/vorschau/v0.51.0/"))).status, 404);
+  assert.equal((await portal.fetch(request("/toolkit/vorschau/v0.52.1/"))).status, 404);
+  const rollback = await worker().portal.fetch(request("/"));
   assert.doesNotMatch(await rollback.text(), /<iframe/);
 });

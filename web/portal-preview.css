@@ -1,12 +1,71 @@
-/* Keep the in-app toolbar, document strip, overview and editor controls. */
 :root[data-toolkit-website-preview] body :is(
-  .workspace-switch [data-workspace]:not([data-workspace="writer"], [data-workspace="slides"], [data-workspace="data"], [data-workspace="text"]),
-  .workspace-switch .workspace-divider,
-  #workspace-title, .studio-utilities, #command-palette, #account-dialog, .overview-tabs [data-library-view="sessions"]
+  .workspace-divider, .document-strip, .studio-utilities, .toolkit-advanced-trigger,
+  #workspace-title, #app-overview, #command-palette, #account-dialog,
+  .toolkit-start-shortcuts button:has(.lucide-save, .lucide-file-plus, .lucide-download),
+  #writer-tex-export, #writer-tex-pdf-save,
+  #refs-back-to-editor, #invoice-home, #invoice-dashboard, #invoice-new, #invoice-open, #invoice-template-toggle,
+  [role="group"][aria-label="Datei"],
+  #home-workspace > :not(.toolkit-website-sample-docs)
 ) { display: none !important; }
-:root[data-toolkit-website-preview] .workspace-header { grid-template-columns: minmax(0, 1fr); }
-:root[data-toolkit-website-preview] .workspace-header .workspace-switch { grid-area: 1 / 1; justify-self: start; max-width: 100%; }
-:root[data-toolkit-website-preview] .workspace-switch [data-workspace] > span { display: inline !important; }
-@media (max-width: 425px) {
-  :root[data-toolkit-website-preview] .workspace-switch [data-workspace] { padding-inline: .33rem; gap: .22rem; }
+
+:root[data-toolkit-website-preview] .workspace-header {
+  display: block;
+  min-block-size: 0;
 }
+:root[data-toolkit-website-preview] .workspace-header .workspace-switch {
+  grid-area: 1 / 1;
+  justify-self: stretch;
+  min-inline-size: 0;
+  max-inline-size: none;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: .1rem;
+}
+
+:root[data-toolkit-website-preview] .workspace-switch [data-workspace] {
+  flex: 0 0 auto;
+  min-inline-size: 0;
+  min-block-size: 1.65rem;
+  padding-inline: .33rem;
+  gap: .25rem;
+}
+
+@media (min-width: 43rem) {
+  :root[data-toolkit-website-preview] .workspace-switch [data-workspace] > span { display: inline !important; }
+}
+@media (max-width: 43rem) {
+  :root[data-toolkit-website-preview] body [data-toolkit-ribbon-panel]:not([hidden],[inert]) {
+    min-block-size: 0 !important;
+    max-block-size: 2.5rem;
+    padding-block: .12rem;
+    flex-wrap: nowrap;
+    align-content: start;
+    overflow: auto;
+  }
+  :root[data-toolkit-website-preview] body #writer-workspace .writer-scroll { padding-block-start: .2rem; }
+  :root[data-toolkit-website-preview] body #writer-workspace [data-writer-group]::after { display: none; }
+  :root[data-toolkit-website-preview] .workspace-switch [data-workspace] {
+    flex: 1 1 8%;
+    padding-inline: .15rem;
+    min-inline-size: 27px;
+    min-block-size: 27px;
+  }
+  :root[data-toolkit-website-preview] .workspace-switch [data-workspace] > span { display: none !important; }
+}
+
+.toolkit-website-sample-docs {
+  inline-size: min(100% - 1.5rem, 37rem);
+  margin: clamp(.6rem, 3vw, 2rem) auto;
+}
+.toolkit-website-sample-docs h1 { margin: 0 0 .55rem; font-size: clamp(1.05rem, 3vw, 1.5rem); }
+.toolkit-website-sample-docs ul { list-style: none; margin: 0; padding: 0; }
+.toolkit-website-sample-docs button {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  inline-size: 100%;
+  min-block-size: 2.25rem;
+  text-align: start;
+}
+.toolkit-website-sample-docs button small { margin-inline-start: auto; opacity: .8; }

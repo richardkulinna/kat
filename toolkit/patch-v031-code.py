@@ -16,6 +16,8 @@ def replace(source, old, new):
 def apply(header, bundle):
     styles = (ROOT / 'toolkit-v031-code.css').read_text(encoding='utf-8')
     header = replace(header, '</head>', '<style>\n' + styles + '\n</style>\n</head>')
+    header = replace(header, '<option value="auto">Automatisch</option>\n    <option value="plain">Keine (Klartext)</option>',
+                     '<option value="auto">Automatisch (Text)</option>\n    <option value="plain">Keine (Text)</option>')
     helpers = (ROOT / 'toolkit-v031-code.js').read_text(encoding='utf-8')
     preview_css = (ROOT / 'toolkit-v031-code-markdown.css').read_text(encoding='utf-8')
     bundle = replace(bundle, 'function V_(t,e,n){',
@@ -37,10 +39,29 @@ def apply(header, bundle):
   zn.dispatch({effects:bve.reconfigure(yve())});
   if(nt&&zs(nt)==="markdown")Cnt(0);
 });''')
-    bundle = replace(bundle, 'V_(zn.state.doc.toString(),e,i=>Mnt(nt,i,"css"))',
-                     'V_(zn.state.doc.toString(),e,i=>Mnt(nt,i,"css"),document.documentElement.dataset.theme)')
-    bundle = replace(bundle, '(t.docChanged||t.selectionSet)&&G5(),am(t.startState)',
-                     '(t.docChanged||t.selectionSet)&&G5(!t.docChanged),am(t.startState)')
+    start = 'function Cnt(t=120){'
+    end = 'function Mnt('
+    bundle = replace(bundle, bundle[bundle.index(start):bundle.index(end)], 'function Cnt(t){toolkitCodeSchedulePreview(t)}')
+    start = 'function VZt(t){'
+    end = 'function vk('
+    bundle = replace(bundle, bundle[bundle.index(start):bundle.index(end, bundle.index(start))],
+                     'function VZt(t){toolkitCodeHandleUpdate(t)}')
+    bundle = replace(bundle, 'function yk(){document.dispatchEvent(new Event("kulinna:documents"))}',
+                     'function yk(){toolkitCodePublishDocuments()}')
+    bundle = replace(bundle, 'text:e.state.doc.toString(),savedText:e.savedText.toString(),named:e.named',
+                     'text:toolkitCodeSourceText(e),savedText:toolkitCodeSourceText(e,e.savedText),named:e.named')
+    bundle = replace(bundle, 'text:r.state.doc.toString(),savedText:r.dirty?r.savedText.toString():null,',
+                     'text:toolkitCodeSourceText(r),savedText:r.dirty?toolkitCodeSourceText(r,r.savedText):null,')
+    bundle = replace(bundle, 't?mK():fve=setTimeout(mK,200)',
+                     't?mK():fve=setTimeout(mK,wi.some(item=>item.state.doc.length>=toolkitCodeLargeDocument)?550:200)')
+    bundle = replace(bundle, 'plain:{name:"Klartext",extensions:["txt"]}', 'plain:{name:"Text",extensions:["txt"]}')
+    bundle = replace(bundle, 'e==="plain"?"Klartext":"Quelltext"', 'e==="plain"?"Text":"Quelltext"')
+    bundle = replace(bundle, r'vB.options[0].textContent=t?"Automatisch \xB7 "+vF(t):"Automatisch"',
+                     'vB.options[0].textContent="Automatisch ("+vF(t||"plain")+")"')
+    bundle = replace(bundle, r'for(let[i,o]of e)o.hidden=!Rne(i);for(let i of t)i.textContent=r?r.name+" \xB7 "+r.revision:"Kein Teamprofil aktiv"',
+                     '''for(const [area,button] of e){const hidden=!Rne(area);if(button.hidden!==hidden)button.hidden=hidden}
+const summary=r?r.name+" · "+r.revision:"Kein Teamprofil aktiv";
+for(const node of t)if(node.textContent!==summary)node.textContent=summary''')
     start = 'function G5(){if(snt.hidden=!nt,'
     end = 'function QZt(){'
     if bundle.count(start) != 1 or bundle.count(end) != 1:

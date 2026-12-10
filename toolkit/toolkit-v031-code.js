@@ -89,6 +89,97 @@ function toolkitCodeEditing() {
 }
 
 const toolkitCodeLineEndingNames = {"\r\n": "CRLF", "\r": "CR", "\n": "LF"};
+const toolkitCodeSourceCache = new WeakMap();
+const toolkitCodeLargeDocument = 192_000;
+let toolkitCodeDocumentNotice;
+let toolkitCodePreviewJob;
+
+function toolkitCodeSourceText(session, doc = session.state.doc) {
+  let cache = toolkitCodeSourceCache.get(session);
+  if (!cache) toolkitCodeSourceCache.set(session, cache = {});
+  const slot = doc === session.savedText ? "saved" : "current";
+  if (cache[slot]?.doc === doc) return cache[slot].text;
+  const other = cache[slot === "saved" ? "current" : "saved"];
+  const text = other?.doc === doc ? other.text : doc.toString();
+  cache[slot] = {doc, text};
+  return text;
+}
+
+function toolkitCodeQueueDocumentNotice(immediate) {
+  if (immediate) yk();
+  else toolkitCodeDocumentNotice ??= setTimeout(yk, 140);
+}
+
+function toolkitCodePublishDocuments() {
+  clearTimeout(toolkitCodeDocumentNotice);
+  toolkitCodeDocumentNotice = undefined;
+  document.dispatchEvent(new CustomEvent("kulinna:documents", {detail: {workspace: "text"}}));
+}
+
+function toolkitCodeHandleUpdate(update) {
+  const expanded = String(Boolean(update.state.field(mk, false)?.panel));
+  if ($S.getAttribute("aria-expanded") !== expanded) $S.setAttribute("aria-expanded", expanded);
+  if (!nt) return;
+  const session = nt;
+  session.state = update.state;
+  const previousSources = am(update.startState);
+  const sources = am(update.state);
+  const bookmarksChanged = R0(update.startState) !== R0(update.state);
+  let dirtyChanged = false;
+  if (update.docChanged) {
+    const dirty = !update.state.doc.eq(session.savedText);
+    if (dirty !== session.dirty) {
+      session.dirty = dirty;
+      dirtyChanged = true;
+      vk(session);
+      nC();
+    }
+    Cnt();
+  }
+  if (update.docChanged || update.selectionSet) G5(!update.docChanged);
+  if (update.docChanged || update.selectionSet || bookmarksChanged) Snt();
+  if (update.docChanged || rtt(update.startState) !== rtt(update.state) || itt(update.startState) !== itt(update.state)) knt();
+  if (previousSources.length !== sources.length) queueMicrotask(() => xB(session));
+  if (update.docChanged || bookmarksChanged || previousSources !== sources) {
+    session.checkpointRevision = (session.checkpointRevision ?? 0) + 1;
+    toolkitCodeQueueDocumentNotice(dirtyChanged || bookmarksChanged || previousSources.length !== sources.length);
+    sm();
+  }
+}
+
+function toolkitCodeSchedulePreview(delay = 120) {
+  clearTimeout(nnt);
+  toolkitCodePreviewJob?.abort();
+  toolkitCodePreviewJob = undefined;
+  if (!nt || gve.hidden) {
+    if (lve.hasAttribute("srcdoc")) lve.removeAttribute("srcdoc");
+    return;
+  }
+  const session = nt;
+  const doc = zn.state.doc;
+  const mode = zs(session);
+  const theme = document.documentElement.dataset.theme;
+  const large = doc.length >= toolkitCodeLargeDocument;
+  const job = new AbortController();
+  toolkitCodePreviewJob = job;
+  const render = () => {
+    if (job.signal.aborted || session !== nt || doc !== zn.state.doc || gve.hidden) return;
+    try {
+      const {detail, markup} = V_(toolkitCodeSourceText(session, doc), mode, path => Mnt(session, path, "css"), theme);
+      toolkitCodeStatusText(tnt, detail === "Quelltext" ? vF(mode) + " · Quelltextansicht" : detail);
+      if (lve.srcdoc !== markup) lve.srcdoc = markup;
+    } catch {
+      toolkitCodeStatusText(tnt, "Die Vorschau konnte nicht erstellt werden.");
+      lve.removeAttribute("srcdoc");
+    }
+  };
+  nnt = setTimeout(() => {
+    if (large && globalThis.scheduler?.postTask) {
+      globalThis.scheduler.postTask(render, {priority: "background", signal: job.signal}).catch(() => {});
+    } else if (large && globalThis.requestIdleCallback) globalThis.requestIdleCallback(render, {timeout: 1000});
+    else render();
+  }, large && delay ? Math.max(delay, 500) : delay);
+}
 
 function toolkitCodeStatusText(node, text) {
   if (node.textContent !== text) node.textContent = text;

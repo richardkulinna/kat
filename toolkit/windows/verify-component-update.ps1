@@ -10,6 +10,7 @@ using System.Collections.Concurrent;
 using System.IO;
 using System.Net;
 using System.Net.Http;
+using System.Reflection;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -21,6 +22,26 @@ public sealed class ToolkitComponentProbe : HttpMessageHandler
     public string Latest;
     public bool CorruptPatch;
     public readonly ConcurrentQueue<string> Requests = new ConcurrentQueue<string>();
+
+    private const BindingFlags Members = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+
+    public static object CreateService(Assembly assembly, string cache, HttpClient client)
+    {
+        Type service = assembly.GetType("Kulinna.Toolkit.Host.UpdateService", true);
+        return service.GetConstructors(Members)[0].Invoke(new object[] {cache,client,null,null,null});
+    }
+
+    public static string Entry(object service, string bundled)
+    {
+        return (string)service.GetType().GetMethod("GetEntryFile", Members).Invoke(service, new object[] {bundled});
+    }
+
+    public static string Dispatch(object service, string request)
+    {
+        var task = (Task<string>)service.GetType().GetMethod("HandleMessageAsync", Members).Invoke(service, new object[] {request});
+        return task.GetAwaiter().GetResult();
+    }
+
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage req, CancellationToken token)
     {
         const string origin = "https://tools.kulinna.art";
@@ -55,11 +76,6 @@ $fixture = Join-Path ([IO.Path]::GetTempPath()) ('kat-component-' + [Guid]::NewG
 $null = New-Item -ItemType Directory -Path $fixture
 try {
     $assembly = [Reflection.Assembly]::LoadFrom((Resolve-Path -LiteralPath $HostExe).Path)
-    $member = [Reflection.BindingFlags]'Instance, Public, NonPublic'
-    $serviceType = $assembly.GetType('Kulinna.Toolkit.Host.UpdateService', $true)
-    $constructor = $serviceType.GetConstructors($member)[0]
-    $entry = $serviceType.GetMethod('GetEntryFile', $member)
-    $handle = $serviceType.GetMethod('HandleMessageAsync', $member)
     $current = $Version.ToString(3)
     $latest = [Version]::new($Version.Major, $Version.Minor, $Version.Build + 1).ToString(3)
     $bundled = Join-Path $fixture 'index.html'
@@ -83,19 +99,19 @@ try {
         $cache = Join-Path $fixture "cache-$corrupt"
         $client = [System.Net.Http.HttpClient]::new($probe)
         try {
-            $service = $constructor.Invoke([object[]]@($cache,$client,$null,$null,$null))
-            if ($entry.Invoke($service, @($bundled)) -ne $bundled) { throw 'Unexpected cached interface before download.' }
-            $check = $handle.Invoke($service, @('{"type":"kulinna.update","action":"check","requestId":"check-fixture"}')).GetAwaiter().GetResult() | ConvertFrom-Json
+            $service = [ToolkitComponentProbe]::CreateService($assembly, $cache, $client)
+            if ([ToolkitComponentProbe]::Entry($service, $bundled) -ne $bundled) { throw 'Unexpected cached interface before download.' }
+            $check = [ToolkitComponentProbe]::Dispatch($service, '{"type":"kulinna.update","action":"check","requestId":"check-fixture"}') | ConvertFrom-Json
             if ($check.state -ne 'available' -or ($probe.Requests.ToArray() -match '\.gz$')) { throw 'Update check downloaded a component prematurely.' }
             $install = '{"type":"kulinna.update","action":"install","requestId":"install-fixture","version":"' + $latest + '"}'
-            $stage = $handle.Invoke($service, [object[]]@($install)).GetAwaiter().GetResult() | ConvertFrom-Json
+            $stage = [ToolkitComponentProbe]::Dispatch($service, $install) | ConvertFrom-Json
             if ($stage.state -ne 'staged' -or $stage.current -ne $current) { throw "Component stage failed: $($stage.state) $($stage.message)." }
             $requests = @($probe.Requests.ToArray())
             if (!($requests -match '/from-') -or [bool]($requests -match '/interface.gz$') -ne $corrupt) { throw 'Wrong delta/fallback download selection.' }
-            $restart = $entry.Invoke($service, @($bundled))
+            $restart = [ToolkitComponentProbe]::Entry($service, $bundled)
             if ($restart -eq $bundled -or (Get-FileHash -LiteralPath $restart).Hash -ne $expected) { throw 'Restart did not activate the exact prepared interface.' }
             [IO.File]::AppendAllText($restart, ' damaged')
-            if ($entry.Invoke($service, @($bundled)) -ne $bundled) { throw 'Damaged cached interface did not fall back to the bundled copy.' }
+            if ([ToolkitComponentProbe]::Entry($service, $bundled) -ne $bundled) { throw 'Damaged cached interface did not fall back to the bundled copy.' }
         } finally { $client.Dispose() }
     }
     Write-Host 'Windows component updater downloaded only the delta, rejected a corrupted delta, fell back to the verified interface, activated only at restart, and rejected a damaged cache.'

@@ -79,7 +79,7 @@ function toolkitUpdateDocumentTabSizing(tabs, records) {
   const metrics = toolkitDocumentTabMetrics.get(tabs);
   if (!metrics || metrics.count === records.length) return;
   metrics.count = records.length;
-  const columns = String(Math.max(10, metrics.count));
+  const columns = String(Math.max(8, metrics.count));
   const rail = tabs.parentElement;
   if (rail.style.getPropertyValue("--toolkit-tab-columns") !== columns) {
     rail.style.setProperty("--toolkit-tab-columns", columns);

@@ -1,3 +1,50 @@
+#toolkit-open-documents-panel:popover-open {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+  gap: .6rem;
+}
+.toolkit-switcher-list {
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.toolkit-switcher-preview {
+  min-inline-size: 0;
+  padding: .3rem .45rem;
+  border-inline-start: 1px solid var(--studio-rule);
+}
+.toolkit-switcher-preview > strong {
+  display: block;
+  margin-block-end: .35rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: .82rem;
+}
+.toolkit-open-documents-group-list > li:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: center;
+}
+#toolkit-open-documents-panel .toolkit-open-documents-group-list button {
+  border: 0;
+  /* The workspace toolbar skin must not paint an opaque layer on the menu's glass. */
+  background-color: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+#toolkit-open-documents-panel .toolkit-open-documents-group-list [data-previewed] > button:first-child {
+  color: var(--studio-action);
+}
+#toolkit-open-documents-panel .toolkit-switcher-peek-button { display: none; }
+@media (max-width: 720px), (pointer: coarse) {
+  #toolkit-open-documents-panel:popover-open { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(5rem, 1fr) auto; }
+  #toolkit-open-documents-panel .toolkit-switcher-peek-button { display: grid; place-items: center; inline-size: 2rem; padding: 0; }
+  .toolkit-switcher-peek-button svg { inline-size: 1rem; block-size: 1rem; }
+  .toolkit-switcher-preview { border-inline-start: 0; border-block-start: 1px solid var(--studio-rule); }
+  .toolkit-switcher-preview .toolkit-document-peek-content:not(:empty) { max-block-size: 7rem; }
+}
 .toolkit-document-switcher-search {
   position: sticky;
   inset-block-start: 0;

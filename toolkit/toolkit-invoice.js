@@ -2498,7 +2498,7 @@ function createToolkitInvoiceApp() {
 
     function syncGeometry(box = selectionBounds(selectedBoxes())) {
       if (!box) return;
-      for (const [key, input] of geometryInputs) input.value = box[key];
+      for (const [key, input] of geometryInputs) input.value = Number(box[key].toFixed(2));
     }
 
     function uploadFile(accept, name) {
@@ -2650,12 +2650,16 @@ function createToolkitInvoiceApp() {
       choice(primary, "Element", "block", selected, keys.map(key => [key, boxTitle(key)]), key => select(key));
       const dimensions = Po("div", "", "invoice-editorial-geometry");
       for (const [key, label] of [["x", "X"], ["y", "Y"], ["width", "Breite"], ["height", "Höhe"]]) {
-        geometryInputs.set(key, number(dimensions, label + " (pt)", key, selectedGeometry[key], 2, 790, .01, value => {
+        const coordinate = key === "x" || key === "y";
+        const minimum = multiple && coordinate ? -1000 : 2;
+        const maximum = multiple ? 1500 : 790;
+        geometryInputs.set(key, number(dimensions, label + " (pt)", key,
+          Number(selectedGeometry[key].toFixed(2)), minimum, maximum, .01, value => {
           const boxes = selectedBoxes();
           const current = selectionBounds(boxes);
           if (!Number.isFinite(value)) { syncGeometry(current); return; }
           let changes;
-          if (key === "x" || key === "y") {
+          if (coordinate) {
             changes = moved(current, key === "x" ? value - current.x : 0, key === "y" ? value - current.y : 0);
           } else if (current.keepAspect) {
             const [dx, dy] = toolkitInvoiceTurn(key === "width" ? value - current.width : 0,

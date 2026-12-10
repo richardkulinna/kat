@@ -1,4 +1,4 @@
-param([Parameter(Mandatory = $true)][string]$HostExe, [switch]$Isolation, [switch]$ExistingFile, [switch]$SuiteQuit)
+param([Parameter(Mandatory = $true)][string]$HostExe, [switch]$Isolation, [switch]$ExistingFile, [switch]$SuiteQuit, [switch]$MultipleWindows)
 
 $ErrorActionPreference = 'Stop'
 $executable = (Resolve-Path -LiteralPath $HostExe).Path
@@ -41,6 +41,7 @@ public static class KulinnaStartupProbe
     [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr window);
     [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int command);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr window, StringBuilder title, int count);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr window, StringBuilder name, int count);
     [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
     [DllImport("shell32.dll", PreserveSig = false)]
     private static extern void SHGetPropertyStoreForWindow(IntPtr window, ref Guid iid, [MarshalAs(UnmanagedType.Interface)] out IPropertyStore store);
@@ -74,6 +75,13 @@ public static class KulinnaStartupProbe
             if (process != pid || !IsWindowVisible(handle)) return true;
             var title = new StringBuilder(240);
             GetWindowText(handle, title, title.Capacity);
+            var windowClass = new StringBuilder(80);
+            GetClassName(handle, windowClass, windowClass.Capacity);
+            if (title.ToString() == "Kulinna Toolkit" && windowClass.ToString() == "#32770")
+            {
+                windows.Add(new Window {Handle = handle, Title = title.ToString(), AppId = "StartupDialog"});
+                return true;
+            }
             string appId = ReadAppId(handle);
             if (appId.StartsWith("Kulinna.Toolkit", StringComparison.Ordinal))
                 windows.Add(new Window {Handle = handle, Title = title.ToString(), AppId = appId});
@@ -92,12 +100,15 @@ $env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $fixture 'WebView'
 $process = $null
 $standalone = $null
 
-function Assert-ColdStartup([Diagnostics.Process]$app, [string]$title, [string]$scenario) {
+function Assert-ColdStartup([Diagnostics.Process]$app, [string]$title, [string]$scenario, [string]$writeTitle = '') {
     $first = $null
     $deadline = (Get-Date).AddSeconds(50)
     do {
         if ($app.HasExited) { throw "$scenario exited before showing Documents and the editor." }
         $windows = @([KulinnaStartupProbe]::Current($app.Id))
+        if ($windows | Where-Object { $_.AppId -eq 'StartupDialog' }) {
+            throw "$scenario showed a native Toolkit startup error dialog."
+        }
         if (!$first -and $windows) {
             if ($windows.Count -ne 1 -or $windows[0].AppId -ne 'Kulinna.Toolkit' -or
                 !$windows[0].Title.StartsWith('Documents')) {
@@ -110,9 +121,19 @@ function Assert-ColdStartup([Diagnostics.Process]$app, [string]$title, [string]$
         if ($windows | Where-Object { !$_.Title -or $_.Title -match '(Unbekanntes Fenster|Unknown Window)' }) {
             throw "$scenario showed a generic window title."
         }
-        if ($documents -and $editor) {
+        $writer = if ($writeTitle) {
+            $windows | Where-Object { $_.Title.StartsWith($writeTitle) -and $_.Title.EndsWith('Write | Kulinna Toolkit') -and $_.AppId -eq 'Kulinna.Toolkit.writer' }
+        }
+        if ($documents -and $editor -and (!$writeTitle -or $writer)) {
             if ($documents.Handle -ne $first -or $documents.Handle -eq $editor.Handle) {
                 throw "$scenario reused the Documents HWND for Code."
+            }
+            if ($writeTitle) {
+                if ($windows.Count -ne 3 -or $writer.Handle -in @($editor.Handle, $documents.Handle)) {
+                    throw "$scenario reused a window for Write or opened extra windows."
+                }
+                Write-Host "$scenario first showed Documents and opened $($writer.Title) and $($editor.Title) in their own HWNDs and taskbar groups."
+                return @($editor.Handle, $documents.Handle, $writer.Handle)
             }
             Write-Host "$scenario first showed Documents, then opened $($editor.Title) in its own HWND and taskbar group."
             return @($editor.Handle, $documents.Handle)
@@ -198,6 +219,37 @@ try {
         if ($afterQuit -ne $isolatedHandle) { throw 'Integrated quit changed the standalone window.' }
         Write-Host 'The existing Code HWND hosted the Write overview and then kept Code when Write opened in a distinct native window.'
         Write-Host 'Ctrl+Shift+Q quit the integrated Windows process while standalone Code kept its own document.'
+        return
+    }
+    if ($MultipleWindows) {
+        $writeTitle = 'Kulinna-Cold-Startup-Write'
+        $writeFile = Join-Path $fixture ($writeTitle + '.kwrite')
+        $writeDocument = @{
+            format = 'kulinna-writer'
+            version = 1
+            title = $writeTitle
+            presentation = @{}
+            content = @{ type = 'doc'; content = @(@{ type = 'paragraph'; content = @(@{ type = 'text'; text = 'Cold restoration in Write' }) }) }
+        }
+        [IO.File]::WriteAllText($writeFile, ($writeDocument | ConvertTo-Json -Depth 10 -Compress))
+        $process = Start-Process -PassThru -FilePath $executable -ArgumentList ('--open "' + $writeFile + '" "' + $file + '"')
+        $windows = Assert-ColdStartup $process $name 'Cold Write and Code file launch' $writeTitle
+        Start-Sleep -Milliseconds 1600
+        foreach ($editorHandle in @($windows[0], $windows[2])) {
+            [void][KulinnaStartupProbe]::PostMessage($editorHandle, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
+        }
+        $deadline = (Get-Date).AddSeconds(10)
+        do {
+            $remaining = @([KulinnaStartupProbe]::Current($process.Id))
+            if ($remaining.Count -eq 1 -and $remaining[0].Handle -eq $windows[1]) { break }
+            Start-Sleep -Milliseconds 50
+        } while ((Get-Date) -lt $deadline)
+        if ($remaining.Count -ne 1 -or $remaining[0].Handle -ne $windows[1]) { throw 'Closing the two editor windows did not leave Documents.' }
+        [void][KulinnaStartupProbe]::PostMessage($windows[1], 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
+        if (!$process.WaitForExit(10000)) { throw 'Closing Documents did not end the Toolkit process.' }
+
+        $process = Start-Process -PassThru -FilePath $executable
+        $null = Assert-ColdStartup $process $name 'Cold Write and Code session restore' $writeTitle
         return
     }
     $process = Start-Process -PassThru -FilePath $executable -ArgumentList ('--open "' + $file + '"')

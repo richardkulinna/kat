@@ -34,4 +34,4 @@ jobs:
 
           Diese Version enthält einen neuen Windows-Host. Für den Wechsel von 0.50.0 wird das Setup benötigt.
           NOTES
-          gh release create toolkit-v0.51.0 -R "$GITHUB_REPOSITORY" --title 'Kulinna Toolkit 0.51.0' --target e94748f --latest --notes-file release.md Kulinna-Toolkit-0.51.0-Setup-win-x64.exe Kulinna-Toolkit-0.51.0-Portable-win-x64.zip kulinna-toolkit.html kulinna-ui-v8.html.gz SHA256SUMS.txt
+          gh release create toolkit-v0.51.0 -R "$GITHUB_REPOSITORY" --title 'Kulinna Toolkit 0.51.0' --target e94748f579bcf8c9a4f26f5d91946e75346cc89f --latest --notes-file release.md Kulinna-Toolkit-0.51.0-Setup-win-x64.exe Kulinna-Toolkit-0.51.0-Portable-win-x64.zip kulinna-toolkit.html kulinna-ui-v8.html.gz SHA256SUMS.txt

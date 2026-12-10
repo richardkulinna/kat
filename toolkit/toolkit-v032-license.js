@@ -388,8 +388,9 @@ function toolkitAccountIdentity(ticket) {
 
 async function toolkitRemoteAccountLogout(headers) {
   if (!headers.Authorization) return;
+  const paired = toolkitOpaqueToken.test(headers.Authorization.slice("Bearer ".length));
   await fetch(toolkitLicenseSite + "/api/toolkit/account/logout", {
-    method:"POST", cache:"no-store", credentials:"same-origin", redirect:"error", keepalive:true,
+    method:"POST", cache:"no-store", credentials:paired ? "omit" : "same-origin", redirect:"error", keepalive:true,
     signal:AbortSignal.timeout(4_000), headers,
   });
 }

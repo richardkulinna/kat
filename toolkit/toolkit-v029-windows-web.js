@@ -387,6 +387,12 @@ function toolkitStoredTabOrder() {
   return toolkitDocumentTabOrder;
 }
 
+function toolkitSaveTabOrder(keys) {
+  toolkitDocumentTabOrder = [...new Set(keys.filter(key => typeof key === "string"))].slice(0, 1000);
+  try { localStorage.setItem(toolkitDocumentOrderKey(), JSON.stringify(toolkitDocumentTabOrder)); } catch {}
+  document.dispatchEvent(new Event("kulinna:documents"));
+}
+
 function toolkitStripDocuments(apps) {
   const ranks = new Map(toolkitStoredTabOrder().map((key, index) => [key, index]));
   const rank = record => ranks.get(record.documentKey) ?? ranks.size;
@@ -430,9 +436,7 @@ function toolkitMoveDocumentTab(apps, sourceKey, targetKey, after) {
   keys.splice(keys.indexOf(sourceKey), 1);
   keys.splice(targetKey ? keys.indexOf(targetKey) + Number(after) : keys.length, 0, sourceKey);
   const current = new Set(keys);
-  toolkitDocumentTabOrder = [...keys, ...toolkitStoredTabOrder().filter(key => !current.has(key))].slice(0, 1000);
-  try { localStorage.setItem(toolkitDocumentOrderKey(), JSON.stringify(toolkitDocumentTabOrder)); } catch {}
-  document.dispatchEvent(new Event("kulinna:documents"));
+  toolkitSaveTabOrder([...keys, ...toolkitStoredTabOrder().filter(key => !current.has(key))]);
 }
 
 function toolkitIsPrimaryDocumentWindow() {

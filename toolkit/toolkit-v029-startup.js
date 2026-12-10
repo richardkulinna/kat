@@ -2,11 +2,30 @@ function toolkitIsNativeDocumentsStartup() {
   return go && vh === "main" && new URLSearchParams(location.hash.slice(1)).has("documents-start");
 }
 
+function toolkitIsNativeStandaloneStartup() {
+  return go && Boolean(toolkitIsolationArea()) && new URLSearchParams(location.hash.slice(1)).has("standalone-start");
+}
+
+async function toolkitPrepareStandaloneWindows() {
+  const workspace = toolkitIsolationArea();
+  const prefix = toolkitIsolationPrefix() + "-";
+  const [lists, locks] = await Promise.all([xwe(Ef + "list:"), navigator.locks?.query()]);
+  const held = new Set(locks?.held.map(lock => lock.name));
+  return lists.flatMap(list => {
+    if (typeof list.slot !== "string" || !list.slot.startsWith(prefix) || !Array.isArray(list.rows) ||
+        !list.rows.some(row => row.workspace === workspace) || held.has(Oet + list.slot)) return [];
+    const instance = list.slot.slice(prefix.length);
+    if (!/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/iu.test(instance)) return [];
+    return [{workspace, instance, last: Math.max(...list.rows.map(row => Number(row.updated) || 0))}];
+  }).sort((a, b) => a.last - b.last).map(({workspace, instance}) => ({workspace, instance}));
+}
+
 const toolkitNativeSessionKey = "toolkit-native-resume-v1";
 
 async function toolkitRememberNativeSession(slots) {
   if (!toolkitIsNativeDocumentsStartup() || !Array.isArray(slots) || !slots.includes("main")) return false;
-  await dr([{table: "decks", key: toolkitNativeSessionKey, value: slots}]);
+  const tabOrder = toolkitStripDocuments(Ls).map(record => record.documentKey);
+  await dr([{table: "decks", key: toolkitNativeSessionKey, value: {slots, tabOrder}}]);
   return true;
 }
 
@@ -37,7 +56,8 @@ async function toolkitCollectStartupDrafts(main) {
 async function toolkitPrepareStartupWindows(main) {
   const drafts = await toolkitCollectStartupDrafts(main);
   const held = new Set(navigator.locks ? (await navigator.locks.query()).held.map(lock => lock.name) : []);
-  const [lists, resumeSlots] = await Promise.all([xwe(Ef + "list:"), Br("decks", toolkitNativeSessionKey)]);
+  const [lists, previous] = await Promise.all([xwe(Ef + "list:"), Br("decks", toolkitNativeSessionKey)]);
+  const resumeSlots = Array.isArray(previous) ? previous : previous?.slots;
   const resume = Array.isArray(resumeSlots) ? new Set(resumeSlots) : null;
   const sources = [drafts.main, ...lists.filter(list =>
     list.slot !== "main" && Array.isArray(list.rows) && list.rows.length && !list.recoverySource &&
@@ -54,6 +74,7 @@ async function toolkitPrepareStartupWindows(main) {
   }
   const windows = [];
   const moved = new Set();
+  const movedTabs = new Map();
   const write = (key, value) => updates.push({table: "decks", key, value});
 
   function plan(workspace, instance, rows, source) {
@@ -106,6 +127,9 @@ async function toolkitPrepareStartupWindows(main) {
         write(row.id, undefined);
         write(Ef + "clean:" + row.id, undefined);
         moved.add(row.id);
+        const owner = source.slot === "main" ? "home" : source.slot;
+        const documentKey = row.workspace + ":" + row.originalId;
+        movedTabs.set(owner + ":" + documentKey, instance + ":" + documentKey);
         target.push({...row, id});
       }
       if (target.length) {
@@ -128,6 +152,10 @@ async function toolkitPrepareStartupWindows(main) {
   }
 
   await dr(updates);
+  if (Array.isArray(previous?.tabOrder) || movedTabs.size) {
+    const savedOrder = Array.isArray(previous?.tabOrder) ? previous.tabOrder : toolkitStoredTabOrder();
+    toolkitSaveTabOrder(savedOrder.map(key => movedTabs.get(key) ?? key));
+  }
   for (const [id, draft] of drafts.live) {
     if (moved.has(id)) await draft.app.closeDocument(draft.documentId, {transferred: true});
   }

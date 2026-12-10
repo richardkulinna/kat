@@ -41,12 +41,29 @@ public static class KulinnaStartupProbe
     [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr window);
     [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr window);
     [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int command);
+    [StructLayout(LayoutKind.Sequential)] private struct Frame { public int Left, Top, Right, Bottom; }
+    [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr window, out Frame frame);
+    [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr window, StringBuilder title, int count);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr window, StringBuilder name, int count);
     [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
     [DllImport("shell32.dll", PreserveSig = false)]
     private static extern void SHGetPropertyStoreForWindow(IntPtr window, ref Guid iid, [MarshalAs(UnmanagedType.Interface)] out IPropertyStore store);
     [DllImport("ole32.dll")] private static extern int PropVariantClear(ref PropVariant value);
+
+    public static void MoveNormal(IntPtr window, int x, int y, int width, int height)
+    {
+        ShowWindow(window, 9);
+        if (!SetWindowPos(window, IntPtr.Zero, x, y, width, height, 0x0014))
+            throw new InvalidOperationException("The startup window could not be positioned.");
+    }
+
+    public static string ReadFrame(IntPtr window)
+    {
+        Frame frame;
+        if (!GetWindowRect(window, out frame)) throw new InvalidOperationException("The startup window could not be measured.");
+        return string.Format("{0},{1},{2},{3}", frame.Left, frame.Top, frame.Right, frame.Bottom);
+    }
 
     private static string ReadAppId(IntPtr handle)
     {
@@ -188,6 +205,11 @@ function Assert-SuiteClose([Diagnostics.Process]$app, [IntPtr]$owner, [int]$wind
     if (!$app.WaitForExit(20000) -or $app.ExitCode -ne 0) { throw 'The confirmed suite exit did not close the app.' }
 }
 
+function Get-FixtureStandalone([Diagnostics.Process]$integrated) {
+    Get-Process -Name ([IO.Path]::GetFileNameWithoutExtension($executable)) -ErrorAction SilentlyContinue |
+        Where-Object { $_.Id -ne $integrated.Id -and $_.Path -eq $executable }
+}
+
 try {
     $name = 'Kulinna-Cold-Startup.md'
     $file = Join-Path $fixture $name
@@ -248,12 +270,21 @@ try {
         [IO.File]::WriteAllText($writeFile, ($writeDocument | ConvertTo-Json -Depth 10 -Compress))
         $process = Start-Process -PassThru -FilePath $executable -ArgumentList ('--open "' + $writeFile + '" "' + $file + '"')
         $windows = Assert-ColdStartup $process $name 'Cold Write and Code file launch' $writeTitle
+        Add-Type -AssemblyName System.Windows.Forms
+        $screen = @([Windows.Forms.Screen]::AllScreens | Sort-Object Primary)[0]
+        $work = $screen.WorkingArea
+        [KulinnaStartupProbe]::MoveNormal($windows[2], ($work.Left + 40), ($work.Top + 48), 640, 480)
+        Start-Sleep -Milliseconds 500
+        $writeFrame = [KulinnaStartupProbe]::ReadFrame($windows[2])
         Assert-SuiteClose $process $windows[1] 3
 
         $process = Start-Process -PassThru -FilePath $executable
         $windows = Assert-ColdStartup $process $name 'Cold Write and Code session restore' $writeTitle
-        foreach ($window in $windows) {
-            if (![KulinnaStartupProbe]::IsZoomed($window)) { throw 'A restored Toolkit window was not maximized.' }
+        if (![KulinnaStartupProbe]::IsZoomed($windows[0]) -or ![KulinnaStartupProbe]::IsZoomed($windows[1])) {
+            throw 'The previously maximized Code or Documents window was not restored maximized.'
+        }
+        if ([KulinnaStartupProbe]::IsZoomed($windows[2]) -or [KulinnaStartupProbe]::ReadFrame($windows[2]) -ne $writeFrame) {
+            throw "Write did not restore its normal-sized frame $writeFrame. Found $([KulinnaStartupProbe]::ReadFrame($windows[2]))."
         }
         [void][KulinnaStartupProbe]::PostMessage($windows[2], 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
         $deadline = (Get-Date).AddSeconds(10)
@@ -268,7 +299,7 @@ try {
         $null = Assert-ColdStartup $process $name 'Cold session with previously closed Write'
         Start-Sleep -Milliseconds 1000
         if (@([KulinnaStartupProbe]::Current($process.Id)).Count -ne 2) { throw 'An explicitly closed editor window returned at startup.' }
-        Write-Host 'The confirmed exit preserved open documents, every restored window was maximized and an explicitly closed editor stayed closed.'
+        Write-Host 'The confirmed exit preserved open documents, restored and maximized windows kept their monitor positions, and an explicitly closed editor stayed closed.'
         return
     }
     $process = Start-Process -PassThru -FilePath $executable -ArgumentList ('--open "' + $file + '"')
@@ -308,9 +339,27 @@ try {
         Start-Sleep -Milliseconds 1600
         [void][KulinnaStartupProbe]::PostMessage($isolatedHandle, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
         if (!$standalone.WaitForExit(10000)) { throw 'The clean standalone Code fixture failed to close.' }
+        $process = Start-Process -PassThru -FilePath $executable
+        $windows = Assert-ColdStartup $process $name 'Integrated launch after explicit standalone close'
+        Start-Sleep -Milliseconds 500
+        if (Get-FixtureStandalone $process) { throw 'An explicitly closed standalone app reopened with the integrated app.' }
         $standalone = Start-Process -PassThru -FilePath $executable -ArgumentList '--isolated text'
         $null = Assert-Standalone $standalone $isolatedName $name 'Standalone saved-session restore'
-        Write-Host 'Standalone Code stayed open during integrated exit and restored its own document on standalone relaunch.'
+        Assert-SuiteClose $process $windows[1] 2
+        # Simulate the fixture's remaining Windows process disappearing on shutdown.
+        Stop-Process -Id $standalone.Id -Force
+        if (!$standalone.WaitForExit(10000)) { throw 'The standalone shutdown fixture did not end.' }
+        $process = Start-Process -PassThru -FilePath $executable
+        $null = Assert-ColdStartup $process $name 'Integrated launch with a saved standalone app'
+        $deadline = (Get-Date).AddSeconds(12)
+        do {
+            $standalone = Get-FixtureStandalone $process | Select-Object -First 1
+            if ($standalone) { break }
+            Start-Sleep -Milliseconds 100
+        } while ((Get-Date) -lt $deadline)
+        if (!$standalone) { throw 'Previously running standalone Code did not reopen automatically.' }
+        $null = Assert-Standalone $standalone $isolatedName $name 'Automatically restored standalone Code'
+        Write-Host 'Standalone Code remained independent, restored its own session automatically, and stayed closed after an explicit exit.'
     }
 } finally {
     if ($standalone -and !$standalone.HasExited) { Stop-Process -Id $standalone.Id }

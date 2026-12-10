@@ -218,7 +218,7 @@ function toolkitHandleAppCloseMessage(message) {
     if (go) bE(response);
     else Q8?.postMessage(response);
   };
-  if (go && suite && mode) {
+  if (go && mode && (suite || mode === "save-session" && toolkitIsolationArea() === workspace)) {
     if (!["confirm", "save-session", "record-session"].includes(mode)) return true;
     const operation = mode === "confirm" ? async () => {
       if (document.querySelector("dialog:modal")) return false;

@@ -87,8 +87,8 @@ try {
             if ($entry.Invoke($service, @($bundled)) -ne $bundled) { throw 'Unexpected cached interface before download.' }
             $check = $handle.Invoke($service, @('{"type":"kulinna.update","action":"check","requestId":"check-fixture"}')).GetAwaiter().GetResult() | ConvertFrom-Json
             if ($check.state -ne 'available' -or ($probe.Requests.ToArray() -match '\.gz$')) { throw 'Update check downloaded a component prematurely.' }
-            $install = @{type='kulinna.update';action='install';requestId='install-fixture';version=$latest} | ConvertTo-Json -Compress
-            $stage = $handle.Invoke($service, @($install)).GetAwaiter().GetResult() | ConvertFrom-Json
+            $install = '{"type":"kulinna.update","action":"install","requestId":"install-fixture","version":"' + $latest + '"}'
+            $stage = $handle.Invoke($service, [object[]]@($install)).GetAwaiter().GetResult() | ConvertFrom-Json
             if ($stage.state -ne 'staged' -or $stage.current -ne $current) { throw "Component stage failed: $($stage.state) $($stage.message)." }
             $requests = @($probe.Requests.ToArray())
             if (!($requests -match '/from-') -or [bool]($requests -match '/interface.gz$') -ne $corrupt) { throw 'Wrong delta/fallback download selection.' }

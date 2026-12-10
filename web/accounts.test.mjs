@@ -173,3 +173,48 @@ test("owner bootstrap, role and product grants, personal passwords, bound device
   assert.match(logout.headers.get("set-cookie"),/Max-Age=0/);
   assert.equal((await send("/konto/",{jar:writer})).status,302);
 });
+
+test("the password rollout signs all sessions out once and retires legacy sign-in routes", async t => {
+  const state = sql();
+  t.after(() => state.database.close());
+  const env = {KT_ACCOUNTS:state.binding,KT_OWNER_BOOTSTRAP:setupCode};
+  const main = withKulinnaAccounts(origin,{files:modules});
+  const send = (path,options) => main.fetch(request(path,options),env);
+  const old = "/api/toolkit/";
+  const legacySession = "__Host-kat-session=old-fixture-cookie";
+  const stamp = Math.floor(Date.now()/1000);
+  state.database.prepare(`INSERT INTO kulinna_accounts
+    (username,password,role,products,created_at) VALUES ('richardkulinna','fixture','owner',3,?)`).run(stamp);
+  state.database.prepare(`INSERT INTO kulinna_sessions
+    (id,token_hash,username,password_version,kind,installation,created_at,expires)
+    VALUES ('pre-rollout-owner','old-hash','richardkulinna',1,'browser','old-installation',?,?)`).run(stamp,stamp+1800);
+  state.database.prepare(`INSERT INTO kulinna_pairings (code,proof,installation,expires)
+    VALUES ('OLDPAIRA','old-proof','old-installation',?)`).run(stamp+600);
+
+  const concurrent = await Promise.all([
+    send("/konto/",{jar:legacySession}),
+    send("/login",{jar:legacySession}),
+    send(old+"license/check",{method:"POST",origin:native,headers:{Authorization:"Bearer legacy-fixture"}}),
+  ]);
+  assert.equal(concurrent[0].status,302);
+  assert.match(concurrent[1].headers.get("set-cookie"),/__Host-kat-session=; Max-Age=0/);
+  assert.deepEqual(await concurrent[2].json(),{protocol:1,status:"revoked"});
+  assert.equal(concurrent[2].status,403);
+  assert.equal(concurrent[2].headers.get("access-control-allow-origin"),native);
+  assert.equal(state.database.prepare("SELECT COUNT(*) AS count FROM kulinna_sessions").get().count,0);
+  assert.equal(state.database.prepare("SELECT COUNT(*) AS count FROM kulinna_pairings").get().count,0);
+  assert.equal(state.database.prepare("SELECT COUNT(*) AS count FROM kulinna_account_events").get().count,1);
+  assert.equal(state.database.prepare("SELECT COUNT(*) AS count FROM kulinna_accounts WHERE role='owner'").get().count,1);
+  assert.equal((await send(old+"device/start",{method:"POST",origin:native})).status,410);
+  assert.equal((await send(old+"license",{jar:legacySession})).status,401);
+  assert.equal((await send("/toolkit/verbinden?code=OLDPAIRA",{jar:legacySession})).status,410);
+  assert.deepEqual(await (await send(api+"session-policy")).json(),{protocol:1,legacy:false});
+  assert.equal(await (await send("/toolkit/updates/latest.json")).text(),"legacy origin");
+
+  state.database.prepare(`INSERT INTO kulinna_sessions
+    (id,token_hash,username,password_version,kind,installation,created_at,expires)
+    VALUES ('after-rollout-owner','new-hash','richardkulinna',1,'browser','new-installation',?,?)`).run(stamp,stamp+1800);
+  const newIsolate = withKulinnaAccounts(origin,{files:modules});
+  assert.equal((await newIsolate.fetch(request("/login"),{...env,KT_ACCOUNTS:{...state.binding}})).status,200);
+  assert.equal(state.database.prepare("SELECT COUNT(*) AS count FROM kulinna_sessions").get().count,1);
+});

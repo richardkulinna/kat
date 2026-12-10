@@ -1,6 +1,11 @@
 import { accountPage, dashboardView, loginView, pairingView, setupView } from "./account-pages.mjs";
 
 const base = "/api/toolkit/account/";
+const legacyApiPrefix = "/api/toolkit/";
+const legacyRoutes = new Set(["device/start", "device/status", "license", "license/check"].map(route => legacyApiPrefix + route));
+const legacyCookie = "__Host-kat-session";
+const passwordCutover = "require-password-accounts-2026-12";
+const initializedAccounts = new WeakSet();
 const nullOrigin = new Set(["https://toolkit.kulinna.invalid", "null"]);
 const sessionCookie = "__Host-kulinna-account";
 const installationCookie = "__Host-kulinna-browser";
@@ -112,6 +117,22 @@ function query(env, sql,...args) {
   const statement = env.KT_ACCOUNTS.prepare(sql);
   return args.length ? statement.bind(...args) : statement;
 }
+async function applyPasswordCutover(env) {
+  const store = env.KT_ACCOUNTS;
+  if (initializedAccounts.has(store)) return;
+  const applied = await query(env,"SELECT 1 FROM kulinna_account_events WHERE name=?",passwordCutover).first();
+  if (!applied) {
+    // All clients, including the owner, must sign in again exactly once. Existing accounts and grants stay intact.
+    const notApplied = "NOT EXISTS (SELECT 1 FROM kulinna_account_events WHERE name=?)";
+    await store.batch([
+      query(env,"DELETE FROM kulinna_sessions WHERE " + notApplied,passwordCutover),
+      query(env,"DELETE FROM kulinna_pairings WHERE " + notApplied,passwordCutover),
+      query(env,"INSERT OR IGNORE INTO kulinna_account_events (name,completed_at) VALUES (?,?)",passwordCutover,now()),
+    ]);
+  }
+  initializedAccounts.add(store);
+}
+
 function gc(env, ctx) {
   if (bytes(1)[0] > 4) return;
   const time = now();
@@ -149,7 +170,7 @@ async function createBrowserSession(request, env, account) {
   if (previous) actions.push(query(env,"DELETE FROM kulinna_sessions WHERE token_hash=?",await hash(previous)));
   const [result] = await env.KT_ACCOUNTS.batch(actions);
   if (result.meta.changes !== 1) return [];
-  return [cookieValue(sessionCookie,credential,browserLifetime),cookieValue(installationCookie,installation,90*86400)];
+  return [cookieValue(sessionCookie,credential,browserLifetime),cookieValue(installationCookie,installation,90*86400),cookieValue(legacyCookie,"",0)];
 }
 
 const sessionFields = `a.username,a.role,a.products,a.must_change,a.password_version,s.id AS sessionId,s.kind,s.expires,s.installation`;
@@ -159,6 +180,7 @@ export async function readKulinnaAccount(request,env) {
   if (!env.KT_ACCOUNTS) return null;
   const token = cookie(request,sessionCookie);
   if (!token) return null;
+  await applyPasswordCutover(env);
   return await query(env,`SELECT ${sessionFields} ${sessionJoin} AND s.kind='browser' AND s.token_hash=? AND s.expires>?`,
     await hash(token),now()).first();
 }
@@ -167,7 +189,13 @@ async function handleLogin(request, env, url) {
   if (isRead(request)) {
     const next = safeNext(url.searchParams.get("next"));
     const account = await readKulinnaAccount(request,env);
-    return account ? (account.must_change ? mustChangeRedirect(next) : redirect(next)) : loginView(request,{next});
+    if (account) return account.must_change ? mustChangeRedirect(next) : redirect(next);
+    const response = loginView(request,{next});
+    const names = new Set((request.headers.get("cookie") || "").split(/;\s*/).map(value => value.split("=")[0]));
+    for (const name of [legacyCookie,sessionCookie]) {
+      if (names.has(name)) response.headers.append("set-cookie",cookieValue(name,"",0));
+    }
+    return response;
   }
   if (!isPost(request)) return reply(405);
   if (!sameOrigin(request)) return reply(403);
@@ -207,7 +235,7 @@ async function handleLogout(request, env) {
   if (!sameOrigin(request)) return reply(403);
   const token = cookie(request,sessionCookie);
   if (token) await query(env,"DELETE FROM kulinna_sessions WHERE token_hash=?",await hash(token)).run();
-  return redirect("/login",303,[cookieValue(sessionCookie,"",0)]);
+  return redirect("/login",303,[cookieValue(sessionCookie,"",0),cookieValue(legacyCookie,"",0)]);
 }
 
 function grants(form) {
@@ -334,7 +362,7 @@ const hasToolkit = account => account && !account.must_change && Boolean(account
 
 async function toolkitLogin(request, env, url) {
   const route = url.pathname.slice(base.length);
-  const validRoutes = ["device/start","device/status","license","license/check","logout"];
+  const validRoutes = ["device/start","device/status","license","license/check","logout","session-policy"];
   if (!validRoutes.includes(route)) return apiResponse(request,404,null);
   const origin = request.headers.get("origin");
   const native = nullOrigin.has(origin);
@@ -345,6 +373,7 @@ async function toolkitLogin(request, env, url) {
       "access-control-allow-headers":"Authorization, X-Kulinna-Installation","access-control-max-age":"300"});
   }
   const json = (status,value,extra) => apiResponse(request,status,value,extra);
+  if (route === "session-policy" && request.method === "GET") return json(200,{protocol:1,legacy:false});
   if (route === "device/start" && isPost(request)) {
     if (!origin || await rateLimited(request,env,"pair-start",10)) return json(429,{error:"Bitte warte einen Moment."});
     const installation = request.headers.get("x-kulinna-installation");
@@ -427,6 +456,26 @@ async function handleConnect(request,env,url) {
     pairingView(request,{account,status:410,message:"Die Verbindung wurde bereits bestätigt oder ist abgelaufen."});
 }
 
+function retiredToolkitLogin(request,url) {
+  const origin = request.headers.get("origin");
+  const native = nullOrigin.has(origin);
+  if (origin && origin !== url.origin && !native) return apiResponse(request,403,null);
+  if (request.method === "OPTIONS") {
+    return native ? apiResponse(request,204,null,{"access-control-allow-methods":"GET, POST",
+      "access-control-allow-headers":"Authorization","access-control-max-age":"300"}) : apiResponse(request,403,null);
+  }
+  if (url.pathname === legacyApiPrefix + "license/check" && isPost(request)) {
+    return request.headers.has("authorization") ? apiResponse(request,403,{protocol:1,status:"revoked"})
+      : apiResponse(request,401,{protocol:1,status:"login-required"});
+  }
+  if (url.pathname === legacyApiPrefix + "license" && request.method === "GET") return apiResponse(request,401,null);
+  if ((url.pathname === legacyApiPrefix + "device/start" && isPost(request)) ||
+      (url.pathname === legacyApiPrefix + "device/status" && request.method === "GET")) {
+    return apiResponse(request,410,{error:"Aktualisiere Kulinna Toolkit und melde dich mit deinem Nutzernamen und Passwort erneut an."});
+  }
+  return apiResponse(request,405,null);
+}
+
 function deniedProduct(request,account,product) {
   return accountPage(request,"Zugang fehlt",
     `<p>Für dieses Konto ist ${product} nicht freigegeben.</p><p><a href="/konto/">Zum Konto</a></p>`,{account,status:403});
@@ -473,7 +522,7 @@ export function withKulinnaAccounts(origin,{files = {}, hostname = site} = {}) {
     if (url.origin !== hostname) return origin.fetch(request,env,ctx);
     const path = url.pathname;
     const accountRoute = path === "/login" || path === "/logout" || path === "/konto" || path === "/konto/" ||
-      path === "/konto/einrichten/" || path === "/toolkit/verbinden" || path.startsWith(base) ||
+      path === "/konto/einrichten/" || path === "/toolkit/verbinden" || path.startsWith(base) || legacyRoutes.has(path) ||
       path === referenceSettingsPath || path === referenceSettingsPath.slice(0,-1);
     if (!accountRoute && !artisticPath(path) && !(publicArtisticAsset(path) && Object.hasOwn(files,path))) {
       if (isRead(request) && ["/toolkit/studio/","/toolkit/studio"].includes(path) && cookie(request,sessionCookie)) {
@@ -485,18 +534,18 @@ export function withKulinnaAccounts(origin,{files = {}, hostname = site} = {}) {
     }
     if (!env.KT_ACCOUNTS) return reply(503,"Der Kontodienst ist vorübergehend nicht verfügbar.");
     try {
-      if (accountRoute) gc(env,ctx);
+      if (accountRoute) {
+        await applyPasswordCutover(env);
+        gc(env,ctx);
+      }
+      if (legacyRoutes.has(path)) return retiredToolkitLogin(request,url);
       if (path === "/login") return await handleLogin(request,env,url);
       if (path === "/logout") return await handleLogout(request,env);
       if (path === "/konto/einrichten/") return await handleSetup(request,env);
       if (path === "/konto") return redirect("/konto/"+url.search,308);
       if (path === "/konto/") return await handleDashboard(request,env,url);
       if (path === referenceSettingsPath || path === referenceSettingsPath.slice(0,-1)) return await referenceSettings(request,env);
-      if (path === "/toolkit/verbinden") {
-        const code = url.searchParams.get("code") || "";
-        if (!shortCode.test(code) || !await query(env,"SELECT 1 FROM kulinna_pairings WHERE code=?",code).first()) return origin.fetch(request,env,ctx);
-        return await handleConnect(request,env,url);
-      }
+      if (path === "/toolkit/verbinden") return await handleConnect(request,env,url);
       if (path.startsWith(base)) return await toolkitLogin(request,env,url);
       return await artisticAssets(request,env,url,files);
     } catch {

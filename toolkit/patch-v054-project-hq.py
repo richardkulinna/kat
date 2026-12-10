@@ -24,9 +24,15 @@ def apply(header, bundle):
 ''' + panel)
     code = (ROOT / "toolkit-v054-project-hq.js").read_text(encoding="utf-8")
     bundle = replace(bundle, "openFile:async record=>A(record.workspace,await y(record),record)\n    })",
-                     "openFile:async record=>A(record.workspace,await y(record),record),reload:()=>le()\n    })")
+                     """openFile:async record=>A(record.workspace,await y(record),record),
+      openProjectFile:async record=>A(record.workspace,await y(record),record,undefined,true),reload:()=>le()
+    })""")
     bundle = replace(bundle, "{render, status, clearSearch, openFile, activateLocal}) {",
-                     "{render, status, clearSearch, openFile, activateLocal, reload}) {")
+                     "{render, status, clearSearch, openFile, activateLocal, openProjectFile, reload}) {")
+    bundle = replace(bundle, "async function A(q,_,ne,searchHit){",
+                     "async function A(q,_,ne,searchHit,fromProject=false){")
+    bundle = replace(bundle, "s.hidden||n(q,{focus:!1});if(searchHit&&opened)",
+                     "(!s.hidden||fromProject)&&n(q,{focus:!1});if(searchHit&&opened)")
     anchor = "function toolkitInstallDocumentsExplorer("
     bundle = replace(bundle, anchor, code + "\n" + anchor)
     bundle = replace(bundle, 'let ready = false;\n\n  function run(action)', 'let ready = false;\n  let projectHub;\n\n  function run(action)')
@@ -67,7 +73,7 @@ def apply(header, bundle):
                      '''  projectHub = toolkitInstallProjectHq(toolkitDocumentsExplorer, {
     create: () => create(true, ""),
     openFolder: id => select(id, true, false, false),
-    openFile, reload,
+    openFile: openProjectFile, reload,
   });
   return toolkitDocumentsExplorer;''')
     return header, bundle

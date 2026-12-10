@@ -89,26 +89,29 @@ test('subpages keep current version and their original headers while packaged HT
   assert.deepEqual(calls, ['/colors/', '/toolkit/updates/browser.json', '/toolkit/studio/']);
 });
 
-test('interactive previews ship live code and gated login never targets the legacy password form', async () => {
-  const { portal: upstream } = worker();
-  const viewsWithPreview = { ...views, preview: 'export const demo = true;' };
-  const enabled = withToolsSite(upstream, viewsWithPreview, { accountPreviewState: () => 'sign-in' });
+test('home embeds only the released Toolkit demo, isolates it, and gates sign-in', async () => {
+  const { portal: upstream } = worker({ browser: '0.51.0', windows: '0.50.0' });
+  const enabled = withToolsSite(upstream, views, { accountPreviewState: () => 'sign-in' });
   const html = await (await enabled.fetch(request('/'))).text();
-  assert.match(html, /data-portal-preview/);
-  assert.match(html, /aria-controls="demo-colors"/);
+  assert.match(html, /src="\/toolkit\/vorschau\/v0\.51\.0\/"/);
+  assert.match(html, /sandbox="allow-scripts allow-downloads allow-forms"/);
+  assert.match(html, /toolkit-logo\.svg/);
+  assert.match(html, /href="\/toolkit\/studio\/"[^>]*data-portal-demo-nav/);
+  assert.doesNotMatch(html, /Toolkit-Downloads<\/a>/);
   assert.match(html, /<form method="post" action="\/login">/);
   assert.match(html, /name="username" required autocomplete="username"/);
   assert.match(html, /name="password" required autocomplete="current-password"/);
   assert.match(html, /name="next" value="\/konto\/"/);
-  const module = await enabled.fetch(request('/assets/tools-portal/preview.mjs'));
-  assert.match(module.headers.get('content-type'), /javascript/);
-  assert.equal(await module.text(), viewsWithPreview.preview);
+  assert.equal((await enabled.fetch(request('/toolkit/vorschau/v0.50.0/'))).status, 404);
+  assert.equal((await enabled.fetch(request('/toolkit/vorschau/v0.51.1/'))).status, 404);
   for (const accountPreviewState of [() => 'signed-in', () => 'unavailable', async () => { throw new Error('D1 unavailable'); }]) {
-    const guarded = withToolsSite(upstream, viewsWithPreview, { accountPreviewState });
+    const guarded = withToolsSite(upstream, views, { accountPreviewState });
     const home = await guarded.fetch(request('/'));
     assert.equal(home.status, 200);
     const markup = await home.text();
     assert.match(markup, /href="\/konto\/"/);
     assert.doesNotMatch(markup, /name="password"/);
   }
+  const rollback = await worker().portal.fetch(request('/'));
+  assert.doesNotMatch(await rollback.text(), /<iframe/);
 });

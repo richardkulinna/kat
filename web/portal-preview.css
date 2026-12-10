@@ -1,0 +1,12 @@
+/* Keep the in-app toolbar, document strip, overview and editor controls. */
+:root[data-toolkit-website-preview] body :is(
+  .workspace-switch [data-workspace]:not([data-workspace="writer"], [data-workspace="slides"], [data-workspace="data"], [data-workspace="text"]),
+  .workspace-switch .workspace-divider,
+  #workspace-title, .studio-utilities, #command-palette, #account-dialog, .overview-tabs [data-library-view="sessions"]
+) { display: none !important; }
+:root[data-toolkit-website-preview] .workspace-header { grid-template-columns: minmax(0, 1fr); }
+:root[data-toolkit-website-preview] .workspace-header .workspace-switch { grid-area: 1 / 1; justify-self: start; max-width: 100%; }
+:root[data-toolkit-website-preview] .workspace-switch [data-workspace] > span { display: inline !important; }
+@media (max-width: 425px) {
+  :root[data-toolkit-website-preview] .workspace-switch [data-workspace] { padding-inline: .33rem; gap: .22rem; }
+}

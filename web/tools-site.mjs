@@ -1,6 +1,8 @@
 const canonical = 'https://tools.kulinna.art';
 const updateRoot = '/toolkit/updates/';
 const assetRoot = '/assets/tools-portal/';
+const previewRoot = '/toolkit/vorschau/';
+const releaseVersion = /^(\d{1,5}\.\d{1,5}\.\d{1,5})$/;
 const productIcon = {
   browser: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18m-14-2h.01"/>',
   download: '<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',
@@ -42,7 +44,6 @@ function page(request, key, content, status = 200, accountLink = null) {
   <title>${title}</title>
   <link rel="stylesheet" href="${assetRoot}portal.css">
   <script type="module" src="${assetRoot}motion.mjs"></script>
-  ${key === 'home' ? `<script type="module" src="${assetRoot}preview.mjs"></script>` : ''}
 </head>
 <body>
   <a class="portal-skip" href="#content">Zum Inhalt</a>
@@ -51,7 +52,7 @@ function page(request, key, content, status = 200, accountLink = null) {
       <a class="portal-brand" href="/"${aboveFold}>kulinna<span>.art</span></a>
       <nav aria-label="Hauptnavigation">
         ${link(updateRoot, 'Downloads', 'download', 'nav', downloads)}
-        ${key === 'home' ? link('#vorschau', 'Ausprobieren', 'write', 'nav', ' data-portal-demo-nav') : ''}
+        ${key === 'home' ? link('/toolkit/studio/', 'Ausprobieren', 'write', 'nav', ' data-portal-demo-nav') : ''}
         ${link(accountLink ?? '/konto/', accountLink ? 'Anmelden' : 'Konto', 'account', 'nav')}
       </nav>
     </div>
@@ -59,7 +60,6 @@ function page(request, key, content, status = 200, accountLink = null) {
   <main class="portal-width" id="content" tabindex="-1">${content}</main>
   <footer class="portal-width portal-footer">
     <a href="https://kulinna.art">kulinna<span>.art</span> ${icon('external')}</a>
-    <a href="${updateRoot}"${downloads}>Toolkit-Downloads</a>
   </footer>
 </body>
 </html>`;
@@ -92,47 +92,21 @@ function windowsLink(version, kind = 'secondary') {
   return link(toolkitAsset(version, `Kulinna-Toolkit-${version}-Setup-win-x64.exe`), 'Windows-Setup ' + version, 'download', kind);
 }
 
-function previewPanel(id, content, options = '') {
-  return `<div class="portal-demo-panel" id="demo-${id}" data-demo-panel="${id}" role="tabpanel" aria-labelledby="tab-${id}"${options}>${content}</div>`;
+function supportsToolkitPreview(version) {
+  if (!releaseVersion.test(version ?? '')) return false;
+  const [major, minor] = version.split('.').map(Number);
+  return major > 0 || minor >= 51;
 }
 
-function productPreview() {
-  const tabs = [['write', 'Write'], ['colors', 'Colors'], ['type', 'Typostudio'], ['grid', 'Rasterstudio']];
-  return `<section class="portal-product" id="vorschau" aria-label="Interaktive Werkzeugvorschau">
-    <div class="portal-demo" data-portal-preview hidden>
-      <div class="portal-demo-tabs" role="tablist" aria-label="Werkzeug auswählen">
-        ${tabs.map(([id, name], index) => `<button id="tab-${id}" type="button" role="tab" data-demo-tab="${id}"
-          aria-controls="demo-${id}" aria-selected="${index === 0}" tabindex="${index === 0 ? 0 : -1}" title="${name}">${icon(id)}<span>${name}</span></button>`).join('')}
-      </div>
-      ${previewPanel('write', `
-        <div class="portal-demo-controls" aria-label="Absatzformat">
-          <button type="button" class="portal-demo-bold" aria-pressed="false" aria-label="Absatz fett formatieren" title="Fett">B</button>
-          <button type="button" class="portal-demo-italic" aria-pressed="false" aria-label="Absatz kursiv formatieren" title="Kursiv">I</button>
-          <label>Schriftfarbe <input id="demo-write-ink" type="color" value="#0f1728"></label>
-          <button type="button" class="portal-demo-reset">Zurücksetzen</button>
-        </div>
-        <div class="portal-demo-document">
-          <h2 tabindex="0" role="textbox" aria-label="Beispieltitel" contenteditable="plaintext-only">Ein freier Nachmittag</h2>
-          <p tabindex="0" role="textbox" aria-label="Beispielabsatz" aria-multiline="true" contenteditable="plaintext-only">Ein paar Zeilen reichen für den Anfang. Was möchtest du festhalten?</p>
-        </div>`)}
-      ${previewPanel('colors', `
-        <div class="portal-demo-controls"><label>Grundfarbe <input id="demo-colors-base" type="color" value="#a80052"></label></div>
-        <div class="portal-demo-swatches">
-          ${['#A80052', '#52A800', '#0052A8'].map(color => `<span><i></i><output>${color}</output></span>`).join('')}
-        </div>`, ' hidden')}
-      ${previewPanel('type', `
-        <div class="portal-demo-controls"><label for="demo-base-size">Grundgröße <output for="demo-base-size">16 px</output></label>
-          <input id="demo-base-size" type="range" min="12" max="22" value="16"></div>
-        <div class="portal-demo-scale"><p>Ein klarer Titel</p><p>Eine kurze Einführung</p><p>So beginnt der erste Absatz.</p></div>`, ' hidden')}
-      ${previewPanel('grid', `
-        <div class="portal-demo-controls"><label for="demo-columns">Spalten <output for="demo-columns">4</output></label>
-          <input id="demo-columns" type="range" min="2" max="8" value="4"></div>
-        <div class="portal-demo-grid" role="img" aria-label="Vier Spalten im Raster"></div>`, ' hidden')}
-    </div>
-    <noscript><img src="${assetRoot}write.webp" width="1152" height="758" alt="Write im Kulinna Toolkit mit einem Dokument und der Formatierungsleiste im dunklen Modus"></noscript>
+function productPreview(version) {
+  const snapshot = `<img src="${assetRoot}write.webp" width="1152" height="758"
+    alt="Write im Kulinna Toolkit mit einem Dokument und der Formatierungsleiste im dunklen Modus">`;
+  return `<section class="portal-product" id="vorschau" aria-label="Interaktive Toolkit-Vorschau">
+    ${supportsToolkitPreview(version) ? `<iframe title="Kulinna Toolkit ausprobieren" src="${previewRoot}v${version}/"
+      sandbox="allow-scripts allow-downloads allow-forms" referrerpolicy="no-referrer" loading="lazy"></iframe>
+      <p class="portal-preview-note">Zum Ausprobieren. Wenn du etwas behalten möchtest, lade es vor dem Schließen herunter.</p>` : snapshot}
   </section>`;
 }
-
 function accountPreview(state) {
   if (state !== 'sign-in') return '';
   return `<section class="portal-login" id="anmelden" aria-labelledby="portal-login-title">
@@ -155,14 +129,17 @@ function portalHome(request, { browser, windows }, accountState) {
   return page(request, 'home', `
   <section class="portal-hero" aria-labelledby="toolkit-title">
     <div class="portal-hero-copy">
-      <h1 id="toolkit-title">Kulinna <em>Toolkit</em></h1>
+      <div class="portal-hero-heading">
+        <img class="portal-toolkit-logo" src="${assetRoot}toolkit-logo.svg" width="128" height="128" alt="" aria-hidden="true">
+        <h1 id="toolkit-title">Kulinna <em>Toolkit</em></h1>
+      </div>
       <p>Schreibe, präsentiere und verwalte deine Dokumente in einem gemeinsamen Arbeitsbereich.</p>
       <div class="portal-actions">
         ${launchLink(browser, true)}
         ${windows ? windowsLink(windows) : link(updateRoot, 'Downloads', 'download')}
       </div>
     </div>
-    ${productPreview()}
+    ${productPreview(browser)}
   </section>
   <div class="portal-product-directory${accountState === 'sign-in' ? ' portal-product-directory--with-account' : ''}">
   <section class="portal-tools" aria-labelledby="artistic-title">
@@ -192,9 +169,9 @@ function portalUpdates(request, { browser, windows }) {
 
 function portalAsset(request, path, assets) {
   if (path === assetRoot + 'portal.css') return result(request, assets.css, 'text/css; charset=utf-8');
-  const scripts = { 'motion.mjs': assets.motion, 'preview.mjs': assets.preview, 'color-math.mjs': assets.colors, 'values.mjs': assets.studio };
-  const script = path.slice(assetRoot.length);
-  if (Object.hasOwn(scripts, script)) return result(request, scripts[script], 'text/javascript; charset=utf-8');
+  if (path === assetRoot + 'motion.mjs') return result(request, assets.motion, 'text/javascript; charset=utf-8');
+  if (path === assetRoot + 'toolkit-logo.svg') return result(request, assets.logo, 'image/svg+xml; charset=utf-8');
+  if (path === assetRoot + 'fake-indexeddb.LICENSE') return result(request, assets.indexedDBLicense, 'text/plain; charset=utf-8');
   if (path === assetRoot + 'write.webp') {
     const bytes = Uint8Array.from(atob(assets.previewBase64), char => char.charCodeAt(0));
     return result(request, bytes, 'image/webp');
@@ -207,10 +184,41 @@ async function currentVersion(loadRelease, env, name) {
     const response = await loadRelease(new Request(canonical + updateRoot + name + '.json'), env);
     if (!response.ok) return null;
     const { version } = await response.json();
-    return typeof version === 'string' && /^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(version) ? version : null;
+    return typeof version === 'string' && releaseVersion.test(version) ? version : null;
   } catch {
     return null;
   }
+}
+
+async function serveToolkitPreview(request, env, version, loadRelease, assets) {
+  if (!supportsToolkitPreview(version) || version !== await currentVersion(loadRelease, env, 'browser')) {
+    return result(request, 'Vorschau nicht verfügbar.', 'text/plain; charset=utf-8', 404, 'no-store');
+  }
+  const headers = {
+    'content-type': 'text/html; charset=utf-8',
+    'cache-control': 'public, max-age=300',
+    'content-security-policy': "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; connect-src blob: data:; font-src blob: data:; img-src blob: data:; media-src blob: data:; worker-src blob:; frame-src blob:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'; sandbox allow-scripts allow-downloads allow-forms",
+    'referrer-policy': 'no-referrer',
+    'x-content-type-options': 'nosniff',
+  };
+  const source = await Promise.resolve().then(() => loadRelease(
+    new Request(canonical + toolkitAsset(version, 'kulinna-toolkit.html'), { method: request.method }), env,
+  )).catch(() => null);
+  const type = source?.headers.get('content-type')?.split(';', 1)[0];
+  if (!source?.ok || (type !== 'text/html' && type !== 'application/octet-stream')) {
+    return result(request, 'Vorschau gerade nicht verfügbar.', 'text/plain; charset=utf-8', 503, 'no-store');
+  }
+  if (request.method === 'HEAD') return new Response(null, { headers });
+  const prelude = `<script>${assets.indexedDB}
+${assets.preview}
+</script>`;
+  const tail = `<style>${assets.previewStyles}</style>`;
+  return new HTMLRewriter().on('head', { element(head) {
+    head.prepend(prelude, { html: true });
+    head.append(tail, { html: true });
+  } }).on('[autofocus]', { element(control) {
+    control.removeAttribute('autofocus');
+  } }).transform(new Response(source.body, { headers }));
 }
 
 function websiteSubpage(path) {
@@ -242,6 +250,10 @@ export function withToolsSite(base, assets, {
     const { pathname, search } = new URL(request.url);
     const read = request.method === 'GET' || request.method === 'HEAD';
     if (read && pathname.startsWith(assetRoot)) return portalAsset(request, pathname, assets);
+    if (read && pathname.startsWith(previewRoot)) {
+      const match = /^v([^/]+)\/$/.exec(pathname.slice(previewRoot.length));
+      return serveToolkitPreview(request, env, match?.[1] ?? '', loadRelease, assets);
+    }
     if (read && pathname === updateRoot.slice(0, -1)) return Response.redirect(canonical + updateRoot + search, 308);
     const home = pathname === '/' || pathname === '/index.html';
     if (!read || (!home && pathname !== updateRoot)) {

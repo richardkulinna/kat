@@ -71,10 +71,11 @@
  	}
  
  	private static readonly JavaScriptSerializer Json = new JavaScriptSerializer
-@@ -32,12 +59,17 @@
+@@ -32,12 +59,18 @@
  	private static readonly string Root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Kulinna", "Toolkit");
  
  	private static readonly string HistoryFile = Path.Combine(Root, "download-history.json");
++	private static readonly string ProjectFiles = Path.Combine(Root, "project-file-links.json");
 +	private static readonly string FoldersFile = Path.Combine(Root, "tracking-folders.json");
 +	private static readonly string RecoveryFile = Path.Combine(Root, "advanced-file-recovery.json");
 +	private static readonly string SaveFolderFile = Path.Combine(Root, "last-save-folder.json");
@@ -91,7 +92,7 @@
  
  	private readonly CoreWebView2 view;
  
-@@ -45,23 +77,41 @@
+@@ -45,23 +78,41 @@
  
  	private bool dialogOpen;
  
@@ -147,7 +148,7 @@
  	}
  
  	internal DocumentFiles(Window owner, CoreWebView2 view)
-@@ -79,14 +129,504 @@
+@@ -79,14 +130,567 @@
  		};
  	}
  
@@ -523,6 +524,69 @@
 +		Reply(requestId, "tracking-folders", "", ReadFolders());
 +	}
 +
++	private void ProjectFileAction(string requestId, string action, string id, bool multiple)
++	{
++		if (action == "project-pick")
++		{
++			if (dialogOpen) { Reply(requestId, "cancelled"); return; }
++			var picker = new OpenFileDialog {
++				Title = "Dateien mit dem Projekt verknüpfen", CheckFileExists = true,
++				Filter = "Alle Dateien (*.*)|*.*", Multiselect = multiple,
++			};
++			dialogOpen = true;
++			try
++			{
++				if (picker.ShowDialog(owner) != true) { Reply(requestId, "cancelled"); return; }
++			}
++			finally { dialogOpen = false; }
++			if (picker.FileNames.Length > 4096) throw new IOException("Wähle höchstens 4.096 Dateien aus.");
++			var entries = picker.FileNames.Select(file => {
++				var info = new FileInfo(file);
++				if (!info.Exists || LinkedFileMoves.IsToolkitTrash(file) || LinkedFileMoves.IsRecycled(file))
++					throw new IOException("Eine ausgewählte Datei ist nicht erreichbar.");
++				return new Entry { id = Guid.NewGuid().ToString("D"), path = file, identity = LinkedFileMoves.Capture(file),
++					modified = new DateTimeOffset(info.LastWriteTimeUtc).ToUnixTimeMilliseconds() };
++			}).ToList();
++			var described = entries.Select(entry => new {entry.id, entry.path, filename = Path.GetFileName(entry.path),
++				entry.modified, size = new FileInfo(entry.path).Length}).ToArray();
++			WithRegistryLock(() => {
++				var records = ReadRegistry<Entry>(ProjectFiles);
++				records.AddRange(entries);
++				SaveRegistry(ProjectFiles, records);
++				return true;
++			});
++			Reply(requestId, "linked", "", described);
++			return;
++		}
++		if (!Guid.TryParseExact(id, "D", out _)) throw new IOException("Unbekannte Projektverknüpfung.");
++		if (action == "project-unlink")
++		{
++			WithRegistryLock(() => {
++				var records = ReadRegistry<Entry>(ProjectFiles);
++				if (records.RemoveAll(entry => entry.id == id) != 0) SaveRegistry(ProjectFiles, records);
++				return true;
++			});
++			Reply(requestId, "unlinked");
++			return;
++		}
++		Entry? source = ReadRegistry<Entry>(ProjectFiles).Find(entry => entry.id == id);
++		bool exists = source != null && Available(source);
++		if (action == "project-locate")
++		{
++			Reply(requestId, "located", "", new[] {new {exists}});
++			return;
++		}
++		if (source == null || !exists) throw new IOException("Die Projektquelle fehlt. Verknüpfe die Datei erneut.");
++		if (action == "project-reveal")
++		{
++			Process.Start(new ProcessStartInfo("explorer.exe", "/select,\"" + source.path + "\"") { UseShellExecute = true });
++			Reply(requestId, "revealed");
++			return;
++		}
++		var handle = view.Environment.CreateWebFileSystemFileHandle(source.path, CoreWebView2FileSystemHandlePermission.ReadOnly);
++		view.PostWebMessageAsJson(Json.Serialize(new {type = "kulinna.files", requestId, state = "opened"}), new List<object> { handle });
++	}
++
 +	private void Relink(string requestId, Entry? entry)
 +	{
 +		if (entry == null || dialogOpen) { Reply(requestId, "cancelled"); return; }
@@ -654,7 +718,7 @@
  	private static bool ValidName(string filename)
  	{
  		if (filename.Length > 0 && filename.Length <= 225 && Path.GetFileName(filename) == filename && filename.IndexOfAny(Path.GetInvalidFileNameChars()) < 0 && !string.IsNullOrEmpty(Path.GetExtension(filename)) && !filename.EndsWith(".", StringComparison.Ordinal))
-@@ -107,7 +647,7 @@
+@@ -107,7 +711,7 @@
  		return text;
  	}
  
@@ -663,11 +727,16 @@
  	{
  		if (!Guid.TryParseExact(requestId, "D", out var result))
  		{
-@@ -115,7 +655,20 @@
+@@ -115,7 +719,25 @@
  		}
  		try
  		{
 -			Entry entry = History.Find((Entry entry2) => entry2.id == fileId);
++			if (action is "project-pick" or "project-unlink" or "project-locate" or "project-reveal" or "project-open")
++			{
++				ProjectFileAction(requestId, action, fileId, destination == "multiple");
++				return;
++			}
 +			if (action is "tracking-settings" or "tracking-settings-set")
 +			{
 +				TrackingSettingsAction(requestId, action, destination);
@@ -685,7 +754,7 @@
  			switch (action)
  			{
  			case "prepare":
-@@ -125,27 +678,78 @@
+@@ -125,27 +747,78 @@
  				}
  				break;
  			case "list":
@@ -769,7 +838,7 @@
  				{
  					Reply(requestId, "missing", "Die Datei wurde verschoben oder gelöscht.");
  					break;
-@@ -166,9 +770,9 @@
+@@ -166,9 +839,9 @@
  
  	private void Prepare(string requestId, string filename, string url, string destination, Entry? entry)
  	{
@@ -781,7 +850,7 @@
  			prepared.Remove(item.Key);
  		}
  		if (prepared.Count >= 16 || prepared.ContainsKey(url) || dialogOpen)
-@@ -178,17 +782,25 @@
+@@ -178,17 +851,25 @@
  		}
  		string extension = Path.GetExtension(filename);
  		string text;
@@ -810,7 +879,7 @@
  				DefaultExt = extension,
  				Filter = "Datei (*" + extension + ")|*" + extension,
  				AddExtension = true,
-@@ -222,17 +834,42 @@
+@@ -222,17 +903,42 @@
  				Reply(requestId, "error", "Wähle einen gültigen Speicherort.");
  				return;
  			}
@@ -855,7 +924,7 @@
  	private void Download(object? sender, CoreWebView2DownloadStartingEventArgs args)
  	{
  		args.Handled = true;
-@@ -242,7 +879,7 @@
+@@ -242,7 +948,7 @@
  			return;
  		}
  		CoreWebView2DownloadOperation download = args.DownloadOperation;
@@ -864,7 +933,7 @@
  		bool explicitSave = prepared.TryGetValue(download.Uri, out request);
  		string id = (explicitSave ? request.Id : Guid.NewGuid().ToString("D"));
  		string path;
-@@ -288,54 +925,24 @@
+@@ -288,54 +994,24 @@
  				Reserved.Remove(path);
  				if (download.State == CoreWebView2DownloadState.Completed)
  				{
@@ -929,7 +998,7 @@
  						return;
  					}
  				}
-@@ -358,6 +965,8 @@
+@@ -358,6 +1034,8 @@
  
  	private static object Describe(Entry item)
  	{
@@ -938,7 +1007,7 @@
  		return new
  		{
  			id = item.id,
-@@ -365,7 +974,12 @@
+@@ -365,7 +1043,12 @@
  			modified = item.modified,
  			filename = Path.GetFileName(item.path),
  			workspace = FileKinds.Find(item.path)?.Area,
@@ -1466,7 +1535,7 @@
  			}
  			switch (text.Length)
  			{
-@@ -488,11 +856,18 @@
+@@ -488,11 +856,19 @@
  					if (text == "kulinna.ready")
  					{
  						ready = true;
@@ -1482,11 +1551,12 @@
 +							downloads = true,
 +							linkedFileTracking = true,
 +							linkedFileRecovery = true,
-+							linkedFileRename = true
++							linkedFileRename = true,
++							projectFileLinks = true
  						});
  						PublishWindows();
  						while (pending.Count > 0)
-@@ -527,7 +902,9 @@
+@@ -527,7 +903,9 @@
  					{
  						foreach (Dictionary<string, object> item in source.OfType<Dictionary<string, object>>())
  						{
@@ -1497,7 +1567,7 @@
  							{
  								item["owner"] = ownerId;
  								item["documentKey"] = ownerId + ":" + text2 + ":" + value7;
-@@ -535,6 +912,9 @@
+@@ -535,6 +913,9 @@
  							}
  						}
  					}
@@ -1507,7 +1577,7 @@
  					documentTitle = Field("title");
  					if (documentTitle.Length > 180)
  					{
-@@ -582,9 +962,38 @@
+@@ -582,9 +963,38 @@
  					suiteWindow3.activeDirty = (byte)((uint)num4 & (flag5 ? 1u : 0u)) != 0;
  					unsavedNames = Field("dirtyNames");
  					unsavedCount = ((message.TryGetValue("dirtyCount", out object value11) && value11 is int num5) ? num5 : 0);
@@ -1549,7 +1619,7 @@
  					PublishWindows();
  					break;
  				}
-@@ -596,13 +1005,16 @@
+@@ -596,13 +1006,16 @@
  				{
  					break;
  				}
@@ -1572,7 +1642,7 @@
  					}
  					suiteWindow4.Send(new
  					{
-@@ -613,5 +1025,7 @@
+@@ -613,5 +1026,7 @@
  						id = Field("id"),
  						action = text6,
 +						background = suiteWindow4 != this && (text6 == "close" || text6 == "force-close"),
@@ -1580,7 +1650,7 @@
  						title = Field("title")
  					});
  				}
-@@ -670,7 +1084,7 @@
+@@ -670,7 +1085,7 @@
  				}
  				else if (Guid.TryParse(Field("instance"), out result2))
  				{
@@ -1589,7 +1659,7 @@
  				}
  				break;
  			}
-@@ -681,7 +1095,8 @@
+@@ -681,7 +1096,8 @@
  					break;
  				}
  				string area = Field("workspace");
@@ -1599,7 +1669,7 @@
  				{
  					break;
  				}
-@@ -703,7 +1118,11 @@
+@@ -703,7 +1119,11 @@
  				{
  					num = 0;
  				}
@@ -1612,7 +1682,7 @@
  				bool flag2 = default(bool);
  				int num2;
  				if (message.TryGetValue("background", out object value3))
-@@ -730,6 +1149,7 @@
+@@ -730,6 +1150,7 @@
  					workspace = area,
  					instance = result.ToString("D"),
  					browse = browse,
@@ -1620,7 +1690,7 @@
  					template = Field("template"),
  					archive = Field("archive"),
  					handoff = Field("handoff"),
-@@ -739,18 +1159,20 @@
+@@ -739,18 +1160,20 @@
  					caller = workspace,
  					project = ((workspace == "home" && (area == "writer" || area == "slides") && message.TryGetValue("project", out value4)) ? value4 : null)
  				};
@@ -1644,7 +1714,7 @@
  				}
  				break;
  			}
-@@ -772,11 +1194,68 @@
+@@ -772,11 +1195,68 @@
  		}
  	}
  
@@ -1718,7 +1788,7 @@
 +			child.Activated += MaximizeBackgroundWindow;
  		if (command != null)
  		{
-@@ -785,45 +1264,196 @@
+@@ -785,45 +1265,196 @@
  		try
  		{
  			child.Show();
@@ -1939,7 +2009,7 @@
  
  	private static SuiteWindow[] Windows()
  	{
-@@ -832,17 +1462,121 @@
+@@ -832,17 +1463,121 @@
  			select w).ToArray();
  	}
  
@@ -2066,7 +2136,7 @@
  			});
  		}
  	}
-@@ -861,12 +1595,16 @@
+@@ -861,12 +1596,16 @@
  				view.CoreWebView2.PostWebMessageAsJson(Json.Serialize(new
  				{
  					type = "kulinna.explorer-file",
@@ -2084,7 +2154,7 @@
  				Program.StartupError(error);
  				return;
  			}
-@@ -874,14 +1612,18 @@
+@@ -874,14 +1613,18 @@
  		view.CoreWebView2.PostWebMessageAsJson(Json.Serialize(message));
  	}
  
@@ -2110,7 +2180,7 @@
  	}
  
  	private void ApplyCaptionColor(string area)
-@@ -945,13 +1687,16 @@
+@@ -945,13 +1688,16 @@
  		{
  			view.Margin = new Thickness(0.0);
  		}
@@ -2134,7 +2204,7 @@
  		}
  	}
  
-@@ -968,13 +1713,28 @@
+@@ -968,13 +1714,28 @@
  		}
  	}
  
@@ -2170,7 +2240,7 @@
  	}
  
  	private void DisplaysChanged(object? sender, EventArgs args)
-@@ -1139,7 +1899,30 @@
+@@ -1139,7 +1900,30 @@
  
  	private void OnClosing(object? sender, CancelEventArgs args)
  	{

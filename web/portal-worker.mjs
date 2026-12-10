@@ -1,4 +1,4 @@
-import { readKulinnaAccount, withKulinnaAccounts } from './accounts.mjs';
+import { withKulinnaAccounts } from './accounts.mjs';
 import { withLegacySessionReset } from './legacy-session-reset.mjs';
 import { withComponentUpdates } from './component-updates.mjs';
 import { withToolsSite } from './tools-site.mjs';
@@ -33,8 +33,4 @@ const portal = {
 
 export default withToolsSite(withComponentUpdates(portal), portalAssets, {
   loadRelease: (request, env) => origin.fetch(request, env),
-  accountPreviewState: async (request, env) => {
-    if (!await accountEnabled(env)) return 'unavailable';
-    return await readKulinnaAccount(request, env) ? 'signed-in' : 'sign-in';
-  },
 });

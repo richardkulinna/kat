@@ -22,8 +22,8 @@
   margin: 0;
   min-inline-size: 11rem;
   inline-size: max-content;
-  max-inline-size: min(22rem, calc(100vw - 24px));
-  max-block-size: min(24rem, calc(100dvh - 24px));
+  max-inline-size: min(22rem, calc(var(--toolkit-interface-width, 100vw) - 24px));
+  max-block-size: min(24rem, calc(var(--toolkit-interface-height, 100dvh) - 24px));
   overflow: auto;
   padding: .3rem;
 }

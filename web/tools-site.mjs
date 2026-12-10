@@ -30,8 +30,9 @@ const titles = {
   updates: ['Downloads · Kulinna Tools', 'Aktuelle Kulinna-Toolkit-Version für Windows und als eigenständige HTML-Datei herunterladen.'],
 };
 
-function page(request, key, content, status = 200) {
+function page(request, key, content, assetRevision, status = 200) {
   const [title, description] = titles[key];
+  const staticQuery = assetRevision ? '?v=' + assetRevision : '';
   const aboveFold = key === 'home' ? ' aria-current="page"' : '';
   const downloads = key === 'updates' ? ' aria-current="page"' : '';
   const html = `<!doctype html>
@@ -43,8 +44,8 @@ function page(request, key, content, status = 200) {
   <link rel="canonical" href="${canonical}${key === 'home' ? '/' : updateRoot}">
   <title>${title}</title>
   <link rel="icon" type="image/svg+xml" href="${assetRoot}toolkit-logo.svg">
-  <link rel="stylesheet" href="${assetRoot}portal.css">
-  <script type="module" src="${assetRoot}motion.mjs"></script>
+  <link rel="stylesheet" href="${assetRoot}portal.css${staticQuery}">
+  <script type="module" src="${assetRoot}motion.mjs${staticQuery}"></script>
 </head>
 <body>
   <a class="portal-skip" href="#content">Zum Inhalt</a>
@@ -116,7 +117,7 @@ function productPreview(version) {
   </section>`;
 }
 
-function portalHome(request, { browser, windows }) {
+function portalHome(request, { browser, windows }, assetRevision) {
   const tools = [
     ['/colors/', 'Colors', 'Farbharmonien entwickeln und Kontraste prüfen.', 'colors'],
     ['/studio/type.html', 'Typostudio', 'Schriftgrößen und Zeilenabstände im Satzbild vergleichen.', 'type'],
@@ -144,10 +145,10 @@ function portalHome(request, { browser, windows }) {
       </a></li>`).join('')}
     </ul>
   </section>
-  </div>`);
+  </div>`, assetRevision);
 }
 
-function portalUpdates(request, { browser, windows }) {
+function portalUpdates(request, { browser, windows }, assetRevision) {
   const entries = [
     windows && `<li><div><h2>Windows</h2><p>Setup für Windows mit x64-Prozessor</p></div>${windowsLink(windows, 'primary')}</li>`,
     browser && `<li><div><h2>Browser</h2><p>Direkt starten oder die HTML-Datei zum lokalen Öffnen speichern.</p></div>
@@ -156,7 +157,7 @@ function portalUpdates(request, { browser, windows }) {
   return page(request, 'updates', `<section class="portal-downloads">
     <h1>Kulinna Toolkit</h1>
     ${entries.length ? `<ul class="portal-release-list">${entries.join('')}</ul>` : '<p role="status">Die Downloads sind gerade nicht erreichbar.</p>'}
-  </section>`, entries.length ? 200 : 503);
+  </section>`, assetRevision, entries.length ? 200 : 503);
 }
 
 function portalAsset(request, path, assets) {
@@ -247,6 +248,6 @@ export function withToolsSite(base, assets, {
       currentVersion(loadRelease, env, 'browser'),
       currentVersion(loadRelease, env, 'windows'),
     ]);
-    return home ? portalHome(request, { browser, windows }) : portalUpdates(request, { browser, windows });
+    return home ? portalHome(request, { browser, windows }, assets.revision) : portalUpdates(request, { browser, windows }, assets.revision);
   } };
 }

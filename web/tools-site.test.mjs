@@ -4,7 +4,7 @@ import { withToolsSite } from './tools-site.mjs';
 
 const origin = 'https://tools.kulinna.art';
 const views = {
-  css: ':root{}', motion: '/* test */', previewBase64: 'V0VCUA==',
+  css: ':root{}', motion: '/* test */', previewBase64: 'V0VCUA==', revision: 'new-assets',
   preview: '/* standalone preview */', previewStyles: '.demo-app{}',
   previewModels: '{"text":{"document":"<h1>Editierbarer Inhalt</h1>"}}',
 };
@@ -101,6 +101,8 @@ test("home frames an independent sample editor with a fixed 1080p viewport", asy
   assert.match(html, /width="1920" height="1080" sandbox="allow-scripts"/);
   assert.match(html, /<h2 id="portal-preview-title">Vorschau<\/h2>/);
   assert.match(html, /toolkit-logo\.svg/);
+  assert.match(html, /portal\.css\?v=new-assets/);
+  assert.match(html, /motion\.mjs\?v=new-assets/);
   assert.match(html, /href="\/toolkit\/studio\/"[^>]*data-portal-continue/);
   assert.match(html, /href="\/konto\/"[^>]*>/);
   assert.doesNotMatch(html, /Toolkit-Downloads<\/a>|name="password"|portal-preview-note|portal-hero-copy/);

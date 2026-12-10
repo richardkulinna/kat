@@ -32,12 +32,15 @@ def apply(header, bundle):
     patch('function ma(){return!!Q6}', f'const toolkitAccountPublicKey={signing_key};function ma(){{return!!Q6}}')
     patch('let o=Object.hasOwn(i,"exp")?uae:pje;return o===uae&&',
           'let o=i.iss===toolkitAccountIssuer?toolkitAccountPublicKey:Object.hasOwn(i,"exp")?uae:pje;return o!==pje&&')
-    patch('Twe("device/start",{method:"POST",signal:t})',
-          'Twe("account/device/start",{method:"POST",signal:t,headers:{"X-Kulinna-Installation":toolkitAccountInstallation()}})')
-    patch('Twe("device/status?"+new URLSearchParams({code:t}),{signal:e})',
-          'Twe("account/device/status",{method:"POST",signal:e,headers:{Authorization:"Bearer "+t}})')
+    patch('let e=await Twe("device/start",{method:"POST",signal:t});',
+          'const {response:e,legacy}=await toolkitBeginAccountPairing(t);')
+    patch('return{deviceCode:n,verify:o,deadline:Date.now()+Math.min(900,i)*1e3}',
+          'return{deviceCode:n,verify:o,deadline:Date.now()+Math.min(900,i)*1e3,legacy}')
+    patch('async function Fet(t,e){let n=await Twe("device/status?"+new URLSearchParams({code:t}),{signal:e});',
+          'async function Fet(t,e,legacy){let n=await toolkitPollAccountPairing(t,e,legacy);')
+    patch('await Fet(m.deviceCode,h)','await Fet(m.deviceCode,h,m.legacy)')
     patch('let e=await Twe("license",{signal:t});return e.ok&&(await e.json()).ticket||""',
-          'let e=await Twe("account/license",{signal:t});return e.ok&&(await e.json()).ticket||""')
+          'let e=await Twe("account/license",{signal:t});if(e.status===404)e=await Twe("license",{signal:t});return e.ok&&(await e.json()).ticket||""')
     patch('r.textContent=ma()?"Abmelden":"Anmelden\\u2026"',
           'r.textContent=ma()?"Abmelden":"Anmelden\\u2026";if(ma())t("account-state").textContent=toolkitAccountIdentity(Q6)+t("account-state").textContent')
     patch('if(go)for(let h of[i,t("account-api-settings")])h.addEventListener("click",',

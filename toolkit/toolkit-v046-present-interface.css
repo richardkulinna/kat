@@ -274,8 +274,7 @@
   padding: 0;
   border-block-end: 0;
 }
-:root[data-theme] body .palette-panel button.palette-swatch[aria-pressed="true"],
-:root[data-theme] body .palette-panel button.palette-swatch:enabled:is(:hover, :focus-visible) {
+:root[data-theme] body :is(.palette-panel, #writer-workspace .palette-panel) button.palette-swatch[data-color]:is([aria-pressed="true"], :enabled:hover, :enabled:focus-visible) {
   color: var(--swatch-check);
   background: var(--swatch);
 }

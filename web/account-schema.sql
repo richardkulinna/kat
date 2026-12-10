@@ -36,3 +36,8 @@ CREATE TABLE IF NOT EXISTS kulinna_account_limits (
   hits INTEGER NOT NULL,
   expires INTEGER NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS kulinna_account_events (
+  name TEXT PRIMARY KEY NOT NULL,
+  completed_at INTEGER NOT NULL
+);

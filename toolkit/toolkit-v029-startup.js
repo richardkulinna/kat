@@ -2,6 +2,14 @@ function toolkitIsNativeDocumentsStartup() {
   return go && vh === "main" && new URLSearchParams(location.hash.slice(1)).has("documents-start");
 }
 
+const toolkitNativeSessionKey = "toolkit-native-resume-v1";
+
+async function toolkitRememberNativeSession(slots) {
+  if (!toolkitIsNativeDocumentsStartup() || !Array.isArray(slots) || !slots.includes("main")) return false;
+  await dr([{table: "decks", key: toolkitNativeSessionKey, value: slots}]);
+  return true;
+}
+
 async function toolkitCollectStartupDrafts(main) {
   const rows = new Map((main?.rows ?? []).map(row => [row.id, row]));
   const live = new Map();
@@ -29,10 +37,21 @@ async function toolkitCollectStartupDrafts(main) {
 async function toolkitPrepareStartupWindows(main) {
   const drafts = await toolkitCollectStartupDrafts(main);
   const held = new Set(navigator.locks ? (await navigator.locks.query()).held.map(lock => lock.name) : []);
-  const lists = await xwe(Ef + "list:");
+  const [lists, resumeSlots] = await Promise.all([xwe(Ef + "list:"), Br("decks", toolkitNativeSessionKey)]);
+  const resume = Array.isArray(resumeSlots) ? new Set(resumeSlots) : null;
   const sources = [drafts.main, ...lists.filter(list =>
-    list.slot !== "main" && Array.isArray(list.rows) && list.rows.length && !held.has(Oet + list.slot))];
+    list.slot !== "main" && Array.isArray(list.rows) && list.rows.length && !list.recoverySource &&
+    !list.recoveryOnly && !held.has(Oet + list.slot) && (!resume || resume.has(list.slot)))];
   const updates = [];
+  if (resume) {
+    updates.push({table: "decks", key: toolkitNativeSessionKey});
+    for (const list of lists) {
+      if (list.slot !== "main" && !list.recoveryOnly && !resume.has(list.slot) &&
+          Array.isArray(list.rows) && list.rows.length && !held.has(Oet + list.slot)) {
+        updates.push({table: "decks", key: bwe(list.slot), value: {...list, recoveryOnly: true}});
+      }
+    }
+  }
   const windows = [];
   const moved = new Set();
   const write = (key, value) => updates.push({table: "decks", key, value});

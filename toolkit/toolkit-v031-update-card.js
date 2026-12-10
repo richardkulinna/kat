@@ -12,6 +12,9 @@ function gct() {
   const banner = document.getElementById("desktop-update-banner");
   const heading = document.getElementById("toolkit-update-title");
   const close = document.getElementById("desktop-update-later");
+  const backgroundSettings = document.getElementById("toolkit-auto-update-setting");
+  const backgroundToggle = document.getElementById("toolkit-auto-update");
+  const backgroundKey = "kulinna.toolkit.background-updates";
   const checkButton = settings.querySelector("[data-update-check]");
   const settingsStatus = settings.querySelector("[data-update-status]");
   const bannerStatus = banner.querySelector("[data-update-status]");
@@ -44,27 +47,42 @@ function gct() {
   versionLabel.hidden = false;
   settings.hidden = false;
 
+  function backgroundEnabled() {
+    try { return localStorage.getItem(backgroundKey) !== "off"; }
+    catch { return true; }
+  }
+
+  backgroundSettings.hidden = !go;
+  backgroundToggle.checked = backgroundEnabled();
+  backgroundToggle.addEventListener("change", () => {
+    try { localStorage.setItem(backgroundKey, backgroundToggle.checked ? "on" : "off"); } catch {}
+    if (backgroundToggle.checked && release?.state === "available") void request("install", true);
+  });
+  if (go) toolkitInstallStartupPreference();
+
   let release = savedResult();
   let busy = false;
   let noticeText = "";
+  let downloadError = "";
   let attemptedAt = 0;
   let automaticTimer;
   let dismissed = read("dismissed");
+  const dismissalKey = () => release?.version + ":" + release?.state;
   function render() {
     const state = release?.state;
     const offer = newer(release?.version) && Object.hasOwn(notices, state) ? notices[state] : null;
     if (offer) {
       const title = state === "staged" ? "Update vorbereitet" : "Update verfügbar";
       heading.textContent = title + " · " + release.version;
-      bannerStatus.textContent = offer[1];
-      banner.hidden = release.version === dismissed;
+      bannerStatus.textContent = downloadError || offer[1];
+      banner.hidden = dismissalKey() === dismissed || state !== "staged" && release.version === dismissed;
     } else banner.hidden = true;
     checkButton.disabled = busy;
     const confirmedAt = Number(read("confirmed"));
     const checked = confirmedAt > 0 && confirmedAt < 8.64e15 ?
       "Zuletzt geprüft " + new Intl.DateTimeFormat("de", {dateStyle:"short", timeStyle:"short"}).format(confirmedAt) + "." : "";
     const status = noticeText || (offer ? "Version " + release.version + " ist verfügbar." : "");
-    settingsStatus.textContent = [status, checked].filter(Boolean).join(" ");
+    settingsStatus.textContent = [noticeText || downloadError || status, checked].filter(Boolean).join(" ");
     for (const button of actions) {
       button.hidden = !offer?.[0];
       button.disabled = busy;
@@ -107,6 +125,7 @@ function gct() {
       return;
     }
     busy = true;
+    if (action === "install") downloadError = "";
     if (action === "check") {
       attemptedAt = Date.now();
       write("attempted", String(attemptedAt));
@@ -123,10 +142,17 @@ function gct() {
         throw new Error(result.message || "Die Update-Abfrage konnte nicht abgeschlossen werden.");
       }
       release = {state:result.state, version:result.version || installed};
+      if (release.state !== "available") downloadError = "";
       write("confirmed", String(Date.now()));
       write("result", JSON.stringify(release));
       noticeText = manual && release.state === "current" ? "Du verwendest die aktuelle Version." : "";
+      if (action === "check" && go && release.state === "available" && backgroundEnabled() && !navigator.connection?.saveData) {
+        setTimeout(() => {
+          if (release?.state === "available" && backgroundEnabled()) void request("install", false);
+        }, 0);
+      }
     } catch (error) {
+      if (action === "install") downloadError = error.message || "Das Update konnte nicht geladen werden. Versuche es erneut.";
       if (manual) noticeText = error.message || "Die Update-Abfrage konnte nicht abgeschlossen werden.";
     } finally { busy = false; render(); scheduleAutomatic(); }
   }
@@ -166,7 +192,7 @@ function gct() {
   }
 
   close.addEventListener("click", () => {
-    dismissed = release.version;
+    dismissed = dismissalKey();
     write("dismissed", dismissed);
     render();
     document.getElementById("home-create-toggle").focus({preventScroll:true});
@@ -177,6 +203,7 @@ function gct() {
     if (event.key === key("result")) { release = savedResult(); render(); }
     if (event.key === key("dismissed")) { dismissed = read("dismissed"); render(); }
     if (event.key === key("attempted")) scheduleAutomatic();
+    if (event.key === backgroundKey) backgroundToggle.checked = backgroundEnabled();
   });
   window.addEventListener("online", automatic);
   window.addEventListener("offline", scheduleAutomatic);

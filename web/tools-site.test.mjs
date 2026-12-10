@@ -88,3 +88,27 @@ test('subpages keep current version and their original headers while packaged HT
   assert.equal(studio.headers.get('etag'), '"unchanged"');
   assert.deepEqual(calls, ['/colors/', '/toolkit/updates/browser.json', '/toolkit/studio/']);
 });
+
+test('interactive previews ship live code and gated login never targets the legacy password form', async () => {
+  const { portal: upstream } = worker();
+  const viewsWithPreview = { ...views, preview: 'export const demo = true;' };
+  const enabled = withToolsSite(upstream, viewsWithPreview, { accountPreviewState: () => 'sign-in' });
+  const html = await (await enabled.fetch(request('/'))).text();
+  assert.match(html, /data-portal-preview/);
+  assert.match(html, /aria-controls="demo-colors"/);
+  assert.match(html, /<form method="post" action="\/login">/);
+  assert.match(html, /name="username" required autocomplete="username"/);
+  assert.match(html, /name="password" required autocomplete="current-password"/);
+  assert.match(html, /name="next" value="\/konto\/"/);
+  const module = await enabled.fetch(request('/assets/tools-portal/preview.mjs'));
+  assert.match(module.headers.get('content-type'), /javascript/);
+  assert.equal(await module.text(), viewsWithPreview.preview);
+  for (const accountPreviewState of [() => 'signed-in', () => 'unavailable', async () => { throw new Error('D1 unavailable'); }]) {
+    const guarded = withToolsSite(upstream, viewsWithPreview, { accountPreviewState });
+    const home = await guarded.fetch(request('/'));
+    assert.equal(home.status, 200);
+    const markup = await home.text();
+    assert.match(markup, /href="\/konto\/"/);
+    assert.doesNotMatch(markup, /name="password"/);
+  }
+});

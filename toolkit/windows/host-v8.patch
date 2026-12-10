@@ -942,7 +942,7 @@
 +	private (string Area, string Id, TaskCompletionSource<(bool Closed, bool Empty)> Completion)? appCloseRequest;
 +	private TaskCompletionSource<bool>? startupRestore;
 +	private bool startupRestoreStarted;
-+	private bool activateRestored;
++	private bool editorClosePending;
 +	private bool documentsAnchor;
 +
 +	private static string WorkspaceTitle(string area) => area switch
@@ -1156,7 +1156,7 @@
  		};
  		base.StateChanged += delegate
  		{
-@@ -173,8 +370,14 @@
+@@ -173,8 +370,21 @@
  				suiteWindow.UpdateCaptionLayout();
  			}
  		};
@@ -1164,6 +1164,13 @@
 -		{
 +		base.PreviewKeyDown += async delegate(object _, KeyEventArgs args)
 +		{
++			if (!audience && suiteWindow.ready && !args.Handled && args.Key == Key.V &&
++				Keyboard.Modifiers == ModifierKeys.Control &&
++				ClipboardFiles.Paste(suiteWindow.view.CoreWebView2))
++			{
++				args.Handled = true;
++				return;
++			}
 +			if (!audience && !args.Handled && args.Key == Key.Q && Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift))
 +			{
 +				args.Handled = true;
@@ -1173,7 +1180,7 @@
  			if (suiteWindow.webCaptionActive && args.Key == Key.System && args.SystemKey == Key.F4 && Keyboard.Modifiers == ModifierKeys.Alt)
  			{
  				args.Handled = true;
-@@ -185,6 +388,9 @@
+@@ -185,6 +395,9 @@
  		base.Closed += delegate
  		{
  			suiteWindow.closing = true;
@@ -1183,7 +1190,7 @@
  			if (!audience)
  			{
  				SystemEvents.DisplaySettingsChanged -= suiteWindow.DisplaysChanged;
-@@ -207,6 +413,8 @@
+@@ -207,6 +420,8 @@
  		core.Settings.AreHostObjectsAllowed = false;
  		core.Settings.IsWebMessageEnabled = !audience;
  		core.Settings.IsStatusBarEnabled = false;
@@ -1192,7 +1199,7 @@
  		core.AddWebResourceRequestedFilter("https://toolkit.kulinna.invalid/*", CoreWebView2WebResourceContext.All);
  		core.WebResourceRequested += delegate(object _, CoreWebView2WebResourceRequestedEventArgs args)
  		{
-@@ -261,19 +469,28 @@
+@@ -261,19 +476,28 @@
  			}
  			core.SourceChanged += delegate(object _, CoreWebView2SourceChangedEventArgs args)
  			{
@@ -1225,7 +1232,7 @@
  			{
  				base.Title = core.DocumentTitle.Substring(0, Math.Min(210, core.DocumentTitle.Length));
  			}
-@@ -381,6 +598,11 @@
+@@ -381,6 +605,11 @@
  
  	private void Launch(object command)
  	{
@@ -1237,7 +1244,7 @@
  		if (ready)
  		{
  			Send(command);
-@@ -389,6 +611,46 @@
+@@ -389,6 +618,46 @@
  		{
  			pending.Enqueue(command);
  		}
@@ -1284,10 +1291,25 @@
  	}
  
  	private async void WebMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs args)
-@@ -421,6 +683,86 @@
+@@ -421,6 +690,102 @@
  			if (text == null)
  			{
  				return;
++			}
++			if (text == "kulinna.close-empty")
++			{
++				Dispatcher.BeginInvoke((Action)(() =>
++				{
++					if (!documentsAnchor && !quittingSuite && appCloseRequest == null && documents.Count == 0 && !dirty)
++						CloseConfirmed();
++				}));
++				return;
++			}
++			if (text == "kulinna.document-close-failed")
++			{
++				string target = Field("target");
++				Windows().FirstOrDefault(w => w.ownerId == target)?.Send(new { type = text, target });
++				return;
 +			}
 +			if (text == "kulinna.app-close-ready")
 +			{
@@ -1364,6 +1386,7 @@
 +				}
 +				return;
 +			}
++			if (quittingSuite && (text == "kulinna.open" || text == "kulinna.detach-window" || text == "kulinna.document")) return;
 +			if (startupRestore != null && (text == "kulinna.open" || text == "kulinna.detach-window"))
 +			{
 +				await startupRestore.Task;
@@ -1371,7 +1394,7 @@
  			}
  			switch (text.Length)
  			{
-@@ -488,11 +830,18 @@
+@@ -488,11 +853,18 @@
  					if (text == "kulinna.ready")
  					{
  						ready = true;
@@ -1391,7 +1414,7 @@
  						});
  						PublishWindows();
  						while (pending.Count > 0)
-@@ -527,7 +876,9 @@
+@@ -527,7 +899,9 @@
  					{
  						foreach (Dictionary<string, object> item in source.OfType<Dictionary<string, object>>())
  						{
@@ -1402,7 +1425,7 @@
  							{
  								item["owner"] = ownerId;
  								item["documentKey"] = ownerId + ":" + text2 + ":" + value7;
-@@ -535,6 +886,9 @@
+@@ -535,6 +909,9 @@
  							}
  						}
  					}
@@ -1412,7 +1435,7 @@
  					documentTitle = Field("title");
  					if (documentTitle.Length > 180)
  					{
-@@ -582,9 +936,36 @@
+@@ -582,9 +959,38 @@
  					suiteWindow3.activeDirty = (byte)((uint)num4 & (flag5 ? 1u : 0u)) != 0;
  					unsavedNames = Field("dirtyNames");
  					unsavedCount = ((message.TryGetValue("dirtyCount", out object value11) && value11 is int num5) ? num5 : 0);
@@ -1444,6 +1467,8 @@
 +						text3 = WorkspaceTitle("home");
 +						documentTitle = "";
 +					}
++					if (documents.Count == 0 && currentWorkspace == "home" && !borrowedOverview)
++						text3 = WorkspaceTitle(windowWorkspace);
 +					if (string.IsNullOrWhiteSpace(text3)) text3 = WorkspaceTitle(currentWorkspace);
 +					base.Title = ((documentTitle.Length == 0) ? "" : (documentTitle + (activeDirty ? " *" : "") + " – ")) +
 +						text3 + (Program.IsolatedArea == null ? " | Kulinna Toolkit" : " | Kulinna");
@@ -1452,7 +1477,7 @@
  					PublishWindows();
  					break;
  				}
-@@ -596,13 +977,16 @@
+@@ -596,13 +1002,16 @@
  				{
  					break;
  				}
@@ -1469,13 +1494,21 @@
 -						suiteWindow4.BringForward();
 +				if (suiteWindow4 != null && new[] { "select", "close", "force-close", "rename", "archive", "trash-document" }.Contains(text6))
 +				{
-+					if (text6 is "select" or "close" or "force-close")
++					if (text6 == "select")
 +					{
-+						suiteWindow4.BringForward(flash: text6 == "select", area: Field("workspace"));
++						suiteWindow4.BringForward(flash: true, area: documentArea);
  					}
  					suiteWindow4.Send(new
  					{
-@@ -670,7 +1054,7 @@
+@@ -613,5 +1022,7 @@
+ 						id = Field("id"),
+ 						action = text6,
++						background = suiteWindow4 != this && (text6 == "close" || text6 == "force-close"),
++						requester = ownerId,
+ 						title = Field("title")
+ 					});
+ 				}
+@@ -670,7 +1081,7 @@
  				}
  				else if (Guid.TryParse(Field("instance"), out result2))
  				{
@@ -1484,7 +1517,7 @@
  				}
  				break;
  			}
-@@ -681,7 +1065,8 @@
+@@ -681,7 +1092,8 @@
  					break;
  				}
  				string area = Field("workspace");
@@ -1494,7 +1527,7 @@
  				{
  					break;
  				}
-@@ -703,7 +1088,11 @@
+@@ -703,7 +1115,11 @@
  				{
  					num = 0;
  				}
@@ -1507,7 +1540,7 @@
  				bool flag2 = default(bool);
  				int num2;
  				if (message.TryGetValue("background", out object value3))
-@@ -730,6 +1119,7 @@
+@@ -730,6 +1146,7 @@
  					workspace = area,
  					instance = result.ToString("D"),
  					browse = browse,
@@ -1515,7 +1548,7 @@
  					template = Field("template"),
  					archive = Field("archive"),
  					handoff = Field("handoff"),
-@@ -739,18 +1129,20 @@
+@@ -739,18 +1156,20 @@
  					caller = workspace,
  					project = ((workspace == "home" && (area == "writer" || area == "slides") && message.TryGetValue("project", out value4)) ? value4 : null)
  				};
@@ -1539,7 +1572,7 @@
  				}
  				break;
  			}
-@@ -772,11 +1164,61 @@
+@@ -772,11 +1191,58 @@
  		}
  	}
  
@@ -1548,8 +1581,7 @@
 -		SuiteWindow child = new SuiteWindow(area, audience: false, instanceId)
 -		{
 -			ShowActivated = !background
-+	internal static Task StartDocuments(bool activateRestored) =>
-+		OpenModule("home", startup: true, activateRestored: activateRestored);
++	internal static Task StartDocuments() => OpenModule("home", startup: true);
 +
 +	private async Task RestoreStartupWindows(IEnumerable? windows)
 +	{
@@ -1570,8 +1602,8 @@
 +			{
 +				var item = plan[index];
 +				if (Windows().Any(window => window.ownerId == item.Slot)) continue;
-+				await OpenModule(item.Area, background: !activateRestored || index != plan.Count - 1,
-+					instanceId: item.Slot, restoring: true);
++				// WPF only supports activating maximized windows on their first show. The latest one opens last.
++				await OpenModule(item.Area, instanceId: item.Slot, restoring: true);
 +			}
 +		}
 +		finally
@@ -1588,8 +1620,7 @@
 +	}
 +
 +	private static async Task OpenModule(string area, object? command = null, bool background = false,
-+		string? instanceId = null, string? placement = null, SuiteWindow? origin = null, bool startup = false,
-+		bool activateRestored = false, bool restoring = false)
++		string? instanceId = null, string? placement = null, SuiteWindow? origin = null, bool startup = false, bool restoring = false)
 +	{
 +		if (Program.IsolatedArea != null && area != Program.IsolatedArea) return;
 +		if (instanceId == null && Windows().Any(window => window.ownerId == area)) instanceId = Guid.NewGuid().ToString("D");
@@ -1599,14 +1630,13 @@
 +			// WPF cannot first show a maximized window without activating it.
 +			WindowState = background ? WindowState.Normal : WindowState.Maximized,
 +			documentsAnchor = startup,
-+			startupRestore = startup ? new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously) : null,
-+			activateRestored = activateRestored
++			startupRestore = startup ? new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously) : null
  		};
 +		if (background && placement is not ("left" or "right"))
 +			child.Activated += MaximizeBackgroundWindow;
  		if (command != null)
  		{
-@@ -785,45 +1227,182 @@
+@@ -785,45 +1251,183 @@
  		try
  		{
  			child.Show();
@@ -1790,8 +1820,9 @@
 -			await OpenModule("home");
 -		}
 -	}
-+			BringForward();
-+			SelectTaskbarDocument(area, id, action);
++			if (action == "close")
++				Send(new { type = "kulinna.document", owner = ownerId, workspace = area, id, action, background = !IsActive });
++			else SelectTaskbarDocument(area, id, action);
 +		}
 +	}
 +
@@ -1813,7 +1844,7 @@
  
  	private static SuiteWindow[] Windows()
  	{
-@@ -832,17 +1411,93 @@
+@@ -832,17 +1436,117 @@
  			select w).ToArray();
  	}
  
@@ -1827,25 +1858,47 @@
 +		finally { approvedAppClose = false; }
 +	}
 +
-+	private static async Task QuitSuite()
++	private static async Task QuitSuite(bool confirm = false)
 +	{
 +		if (Program.IsolatedArea != null || quittingSuite || ClosingWorkspaces.Count != 0) return;
 +		quittingSuite = true;
++		var windows = Windows();
++		var anchor = windows.FirstOrDefault(w => w.documentsAnchor);
++		bool failed = false;
 +		try
 +		{
-+			while (Windows().OrderBy(w => w.documentsAnchor).ThenByDescending(w => w.IsActive)
-+				.ThenByDescending(w => w.taskbarActivity).FirstOrDefault() is { } window)
++			if (anchor == null || windows.Any(w => w.editorClosePending)) { failed = true; return; }
++			if (confirm && !(await anchor.RequestAppClose(SuiteCloseArea, "confirm")).Closed) return;
++
++			// Prepare every window before closing any so a failed save leaves the suite intact.
++			failed = true;
++			foreach (var window in windows)
 +			{
-+				var result = await window.RequestAppClose(SuiteCloseArea);
-+				if (window.closing) continue;
-+				if (!result.Closed || !result.Empty) return;
-+				window.CloseConfirmed();
-+				if (Application.Current is not { } application || application.Dispatcher.HasShutdownStarted) return;
-+				if (!window.closing && (!window.documentsAnchor || Windows().Length < 2)) return;
++				if (!(await window.RequestAppClose(SuiteCloseArea, "save-session")).Closed) return;
 +			}
++			if (!new HashSet<SuiteWindow>(windows).SetEquals(Windows())) return;
++			var slots = windows.Select(w => w.documentsAnchor ? "main" : w.ownerId).ToArray();
++			if (!(await anchor.RequestAppClose(SuiteCloseArea, "record-session", slots)).Closed) return;
++			foreach (var window in windows.OrderBy(w => w.documentsAnchor)) window.CloseConfirmed();
++			failed = false;
 +		}
-+		catch (Exception error) when (error is InvalidOperationException || error is COMException) { }
-+		finally { quittingSuite = false; }
++		catch (Exception error) when (error is InvalidOperationException || error is COMException) { failed = true; }
++		finally
++		{
++			foreach (var window in windows.Where(window => !window.closing))
++				window.Send(new { type = "kulinna.app-close-release", failed = failed && window == anchor });
++			quittingSuite = false;
++		}
++	}
++
++	private async Task CloseEditorWindow()
++	{
++		try
++		{
++			var result = await RequestAppClose(Program.IsolatedArea ?? SuiteCloseArea);
++			if (result.Closed && result.Empty) CloseConfirmed();
++		}
++		finally { editorClosePending = false; }
 +	}
 +
 +	private static async Task CloseWorkspace(string area)
@@ -1870,17 +1923,19 @@
 +		finally { ClosingWorkspaces.Remove(area); }
 +	}
 +
-+	private async Task<(bool Closed, bool Empty)> RequestAppClose(string area)
++	private async Task<(bool Closed, bool Empty)> RequestAppClose(string area, string mode = "", string[]? slots = null)
 +	{
 +		if (!appCloseReady || !ready || appCloseRequest != null || view.CoreWebView2 == null ||
 +			!Program.IsEntry(view.CoreWebView2.Source)) return (false, false);
-+		if (dirty) BringForward(area: area);
++		if (dirty && mode.Length == 0) BringForward(area: area);
 +		string id = Guid.NewGuid().ToString("D");
 +		var completion = new TaskCompletionSource<(bool Closed, bool Empty)>(TaskCreationOptions.RunContinuationsAsynchronously);
 +		appCloseRequest = (area, id, completion);
 +		try
 +		{
-+			Send(new { type = "kulinna.app-close-request", target = ownerId, requestId = id, workspace = area });
++			Send(new { type = "kulinna.app-close-request", target = ownerId, requestId = id, workspace = area, mode, slots });
++			if (mode != "confirm" && mode.Length != 0 &&
++				await Task.WhenAny(completion.Task, Task.Delay(TimeSpan.FromSeconds(30))) != completion.Task) return (false, false);
 +			return await completion.Task;
 +		}
 +		finally { appCloseRequest = null; }
@@ -1912,7 +1967,7 @@
  			});
  		}
  	}
-@@ -861,12 +1516,16 @@
+@@ -861,12 +1565,16 @@
  				view.CoreWebView2.PostWebMessageAsJson(Json.Serialize(new
  				{
  					type = "kulinna.explorer-file",
@@ -1930,7 +1985,7 @@
  				Program.StartupError(error);
  				return;
  			}
-@@ -874,14 +1533,18 @@
+@@ -874,14 +1582,18 @@
  		view.CoreWebView2.PostWebMessageAsJson(Json.Serialize(message));
  	}
  
@@ -1956,7 +2011,7 @@
  	}
  
  	private void ApplyCaptionColor(string area)
-@@ -945,13 +1608,16 @@
+@@ -945,13 +1657,16 @@
  		{
  			view.Margin = new Thickness(0.0);
  		}
@@ -1980,7 +2035,7 @@
  		}
  	}
  
-@@ -968,13 +1634,28 @@
+@@ -968,13 +1683,28 @@
  		}
  	}
  
@@ -2016,18 +2071,35 @@
  	}
  
  	private void DisplaysChanged(object? sender, EventArgs args)
-@@ -1139,7 +1820,13 @@
+@@ -1139,7 +1869,30 @@
  
  	private void OnClosing(object? sender, CancelEventArgs args)
  	{
 -		if (dirty && !audience)
-+		if (documentsAnchor && Windows().Any(window => window != this))
++		if (audience || approvedAppClose) return;
++		if (documentsAnchor)
 +		{
 +			args.Cancel = true;
-+			WindowState = WindowState.Minimized;
++			if (!quittingSuite)
++				Dispatcher.BeginInvoke((Action)(async () => await QuitSuite(confirm: true)));
 +			return;
 +		}
-+		if (dirty && !audience && !approvedAppClose)
++		if (quittingSuite)
++		{
++			args.Cancel = true;
++			return;
++		}
++		if (ready && appCloseReady && (documents.Count != 0 || dirty))
++		{
++			args.Cancel = true;
++			if (!editorClosePending && appCloseRequest == null)
++			{
++				editorClosePending = true;
++				Dispatcher.BeginInvoke((Action)(async () => await CloseEditorWindow()));
++			}
++			return;
++		}
++		if (dirty)
  		{
  			string text = ((unsavedCount > 3) ? ("\n… und " + (unsavedCount - 3) + " weitere.") : "");
  			string text2 = (string.IsNullOrWhiteSpace(unsavedNames) ? "" : ("\n\n" + unsavedNames + text));

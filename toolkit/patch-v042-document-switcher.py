@@ -20,6 +20,7 @@ def apply(header, bundle):
         raise ValueError('Document switcher command anchor changed')
     bundle = bundle.replace(settings, settings +
         '{label:"Toolkit-Status anzeigen",icon:"info",category:"Toolkit",terms:"diagnose version hilfe problem",run:toolkitOpenDiagnosticSummary},'
+        '{label:"Offene Dokumente als Liste kopieren",icon:"list",category:"Toolkit",terms:"sitzung protokoll dateinamen zwischenablage",run:toolkitCopyOpenDocumentList},'
         'f(document.getElementById("toolkit-browser-fullscreen"),"vollbild fullscreen ansicht","Toolkit"),'
         'f(document.getElementById("toolkit-open-documents"),"offene dokumente durchsuchen wechseln datei dateien format","Toolkit","Offene Dokumente durchsuchen"),'
         'typeof toolkitSuiteClose!=="undefined"&&!toolkitIsolationArea()&&{label:"Toolkit beenden",icon:"power",category:"Toolkit",terms:"quit schließen strg umschalt q",run:()=>toolkitCloseWorkspace(toolkitSuiteClose)},', 1)

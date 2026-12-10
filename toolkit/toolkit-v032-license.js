@@ -163,6 +163,20 @@ async function toolkitBootstrapBrowserAccount() {
   await toolkitBrowserBootstrap;
 }
 
+async function toolkitCheckLegacySession() {
+  const ticket = Q6;
+  if (!ticket || toolkitAccountClaims(ticket) || navigator.onLine === false) return;
+  const generation = Eb;
+  const response = await fetch(toolkitLicenseSite + "/api/toolkit/account/session-policy", {
+    method:"GET",cache:"no-store",credentials:"omit",redirect:"error",signal:AbortSignal.timeout(6_000),
+  });
+  if (!response.ok || !response.headers.get("content-type")?.startsWith("application/json")) return;
+  const policy = await response.json();
+  if (policy?.protocol === 1 && policy.legacy === false && ticket === Q6 && generation === Eb) {
+    await toolkitDisableRevokedAccount(ticket,generation);
+  }
+}
+
 function toolkitInstallDailyLicense(restoration) {
   let timer;
   let running = false;
@@ -204,8 +218,10 @@ function toolkitInstallDailyLicense(restoration) {
     }
   }
   restoration.then(async () => {
+    await toolkitCheckLegacySession().catch(() => {});
     await toolkitBootstrapBrowserAccount().catch(() => {});
     window.addEventListener("online", async () => {
+      await toolkitCheckLegacySession().catch(() => {});
       await toolkitBootstrapBrowserAccount().catch(() => {});
       check(true);
     });

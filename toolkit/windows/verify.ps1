@@ -94,10 +94,16 @@ try {
     Write-Host "Windows CLR loaded both binaries, and the original installer verified and extracted Toolkit $Version."
     $previousProfile = $env:WEBVIEW2_USER_DATA_FOLDER
     try {
-        if ($TaskbarTabs) {
+        if ($TaskbarTabs -or $CaptionCornerClick) {
             # Verify the installer against the frozen HTML first. This temporary test copy
             # then opens two documents through the actual integrated editor controls.
-            $fixture = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'taskbar-documents.fixture.js'))
+            $fixture = ''
+            if ($TaskbarTabs) {
+                $fixture += [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'taskbar-documents.fixture.js'))
+            }
+            if ($CaptionCornerClick) {
+                $fixture += 'window.toolkitFixtureApproveExit = true;' + [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'session-close.fixture.js'))
+            }
             $source = [IO.File]::ReadAllText($installedHtml)
             $end = $source.LastIndexOf('</body>', [StringComparison]::Ordinal)
             if ($end -lt 0) { throw 'The packaged Toolkit has no document body.' }
@@ -126,7 +132,7 @@ try {
     if ($CaptionCorner -or $CaptionCornerClick) {
         $clicked = & (Join-Path $PSScriptRoot 'verify-caption-corner.ps1') -Window $hostProcess.MainWindowHandle -Click:$CaptionCornerClick
         if ($clicked -and !$hostProcess.WaitForExit(12000)) { throw 'Clicking the physical top-right pixel did not close the app.' }
-        if ($clicked) { Write-Host 'A physical top-right pointer click closed the maximized app.' }
+        if ($clicked) { Write-Host 'A physical top-right pointer click opened the exit confirmation and the confirmed app closed.' }
     }
     if ($TaskbarTabs) {
         & (Join-Path $PSScriptRoot 'verify-taskbar-documents.ps1') -App $hostProcess -Owner $hostProcess.MainWindowHandle

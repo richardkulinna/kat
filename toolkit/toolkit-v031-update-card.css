@@ -32,3 +32,17 @@
   #home-workspace #desktop-update-banner [data-update-install] { grid-column: 1; justify-self: start; grid-row: 2; }
   #desktop-update-later { grid-column: 2; grid-row: 1; }
 }
+
+#toolkit-startup-consent:not([hidden]) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .45rem .7rem;
+  padding: .65rem .8rem;
+  background: var(--studio-surface);
+  border-radius: var(--toolkit-control-radius);
+}
+#toolkit-startup-consent h2 { margin: 0; font-size: .9rem; }
+#toolkit-startup-consent p { margin: .2rem 0 0; }
+#toolkit-startup-consent [role=status]:empty { display: none; }
+#toolkit-startup-setting [role=status] { color: var(--studio-muted); }

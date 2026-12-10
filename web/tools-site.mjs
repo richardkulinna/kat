@@ -10,6 +10,8 @@ const productIcon = {
   file: '<path d="M6 3h8l4 4v14H6zm8 0v5h4M9 12h6m-6 4h6"/>',
   colors: '<path d="M12 20a8 8 0 1 1 8-8 2.5 2.5 0 0 1-2.5 2.5H16a1.5 1.5 0 0 0 0 3 2 2 0 0 1-2 2.5zM7 11h.01m3-4h.01m5 0h.01m3 4h.01"/>',
   type: '<path d="M4 18 10 5l6 13M6 14h8m3-5h4m-2 0v9"/>',
+  write: '<path d="M5 19l3.5-.75L20 6.75 17.25 4 5.75 15.5 5 19zm10-12.5 2.75 2.75"/>',
+  enter: '<path d="M10 17l5-5-5-5m5 5H3m10-8h6a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/>',
   grid: '<rect x="3" y="3" width="18" height="18" rx="1.5"/><path d="M9 3v18m6-18v18M3 9h18m-18 6h18"/>',
 };
 
@@ -26,7 +28,7 @@ const titles = {
   updates: ['Downloads · Kulinna Tools', 'Aktuelle Kulinna-Toolkit-Version für Windows und als eigenständige HTML-Datei herunterladen.'],
 };
 
-function page(request, key, content, status = 200) {
+function page(request, key, content, status = 200, accountLink = null) {
   const [title, description] = titles[key];
   const aboveFold = key === 'home' ? ' aria-current="page"' : '';
   const downloads = key === 'updates' ? ' aria-current="page"' : '';
@@ -40,6 +42,7 @@ function page(request, key, content, status = 200) {
   <title>${title}</title>
   <link rel="stylesheet" href="${assetRoot}portal.css">
   <script type="module" src="${assetRoot}motion.mjs"></script>
+  ${key === 'home' ? `<script type="module" src="${assetRoot}preview.mjs"></script>` : ''}
 </head>
 <body>
   <a class="portal-skip" href="#content">Zum Inhalt</a>
@@ -48,7 +51,8 @@ function page(request, key, content, status = 200) {
       <a class="portal-brand" href="/"${aboveFold}>kulinna<span>.art</span></a>
       <nav aria-label="Hauptnavigation">
         ${link(updateRoot, 'Downloads', 'download', 'nav', downloads)}
-        ${link('/konto/', 'Konto', 'account', 'nav')}
+        ${key === 'home' ? link('#vorschau', 'Ausprobieren', 'write', 'nav', ' data-portal-demo-nav') : ''}
+        ${link(accountLink ?? '/konto/', accountLink ? 'Anmelden' : 'Konto', 'account', 'nav')}
       </nav>
     </div>
   </header>
@@ -88,7 +92,61 @@ function windowsLink(version, kind = 'secondary') {
   return link(toolkitAsset(version, `Kulinna-Toolkit-${version}-Setup-win-x64.exe`), 'Windows-Setup ' + version, 'download', kind);
 }
 
-function portalHome(request, { browser, windows }) {
+function previewPanel(id, content, options = '') {
+  return `<div class="portal-demo-panel" id="demo-${id}" data-demo-panel="${id}" role="tabpanel" aria-labelledby="tab-${id}"${options}>${content}</div>`;
+}
+
+function productPreview() {
+  const tabs = [['write', 'Write'], ['colors', 'Colors'], ['type', 'Typostudio'], ['grid', 'Rasterstudio']];
+  return `<section class="portal-product" id="vorschau" aria-label="Interaktive Werkzeugvorschau">
+    <div class="portal-demo" data-portal-preview hidden>
+      <div class="portal-demo-tabs" role="tablist" aria-label="Werkzeug auswählen">
+        ${tabs.map(([id, name], index) => `<button id="tab-${id}" type="button" role="tab" data-demo-tab="${id}"
+          aria-controls="demo-${id}" aria-selected="${index === 0}" tabindex="${index === 0 ? 0 : -1}" title="${name}">${icon(id)}<span>${name}</span></button>`).join('')}
+      </div>
+      ${previewPanel('write', `
+        <div class="portal-demo-controls" aria-label="Absatzformat">
+          <button type="button" class="portal-demo-bold" aria-pressed="false" aria-label="Absatz fett formatieren" title="Fett">B</button>
+          <button type="button" class="portal-demo-italic" aria-pressed="false" aria-label="Absatz kursiv formatieren" title="Kursiv">I</button>
+          <label>Schriftfarbe <input id="demo-write-ink" type="color" value="#0f1728"></label>
+          <button type="button" class="portal-demo-reset">Zurücksetzen</button>
+        </div>
+        <div class="portal-demo-document">
+          <h2 tabindex="0" role="textbox" aria-label="Beispieltitel" contenteditable="plaintext-only">Ein freier Nachmittag</h2>
+          <p tabindex="0" role="textbox" aria-label="Beispielabsatz" aria-multiline="true" contenteditable="plaintext-only">Ein paar Zeilen reichen für den Anfang. Was möchtest du festhalten?</p>
+        </div>`)}
+      ${previewPanel('colors', `
+        <div class="portal-demo-controls"><label>Grundfarbe <input id="demo-colors-base" type="color" value="#a80052"></label></div>
+        <div class="portal-demo-swatches">
+          ${['#A80052', '#52A800', '#0052A8'].map(color => `<span><i></i><output>${color}</output></span>`).join('')}
+        </div>`, ' hidden')}
+      ${previewPanel('type', `
+        <div class="portal-demo-controls"><label for="demo-base-size">Grundgröße <output for="demo-base-size">16 px</output></label>
+          <input id="demo-base-size" type="range" min="12" max="22" value="16"></div>
+        <div class="portal-demo-scale"><p>Ein klarer Titel</p><p>Eine kurze Einführung</p><p>So beginnt der erste Absatz.</p></div>`, ' hidden')}
+      ${previewPanel('grid', `
+        <div class="portal-demo-controls"><label for="demo-columns">Spalten <output for="demo-columns">4</output></label>
+          <input id="demo-columns" type="range" min="2" max="8" value="4"></div>
+        <div class="portal-demo-grid" role="img" aria-label="Vier Spalten im Raster"></div>`, ' hidden')}
+    </div>
+    <noscript><img src="${assetRoot}write.webp" width="1152" height="758" alt="Write im Kulinna Toolkit mit einem Dokument und der Formatierungsleiste im dunklen Modus"></noscript>
+  </section>`;
+}
+
+function accountPreview(state) {
+  if (state !== 'sign-in') return '';
+  return `<section class="portal-login" id="anmelden" aria-labelledby="portal-login-title">
+    <h2 id="portal-login-title">Anmelden</h2>
+    <form method="post" action="/login">
+      <input type="hidden" name="next" value="/konto/">
+      <label>Nutzername <input type="text" name="username" required autocomplete="username" maxlength="40" autocapitalize="off" spellcheck="false"></label>
+      <label>Passwort <input type="password" name="password" required autocomplete="current-password" maxlength="160"></label>
+      <button type="submit" class="portal-link portal-link--primary" data-cursor-link>${icon('enter')}<span>Anmelden</span></button>
+    </form>
+  </section>`;
+}
+
+function portalHome(request, { browser, windows }, accountState) {
   const tools = [
     ['/colors/', 'Colors', 'Farbharmonien entwickeln und Kontraste prüfen.', 'colors'],
     ['/studio/type.html', 'Typostudio', 'Schriftgrößen und Zeilenabstände im Satzbild vergleichen.', 'type'],
@@ -104,10 +162,9 @@ function portalHome(request, { browser, windows }) {
         ${windows ? windowsLink(windows) : link(updateRoot, 'Downloads', 'download')}
       </div>
     </div>
-    <figure class="portal-product">
-      <img src="${assetRoot}write.webp" width="1152" height="758" alt="Write im Kulinna Toolkit mit einem Dokument und der Formatierungsleiste im dunklen Modus" fetchpriority="high">
-    </figure>
+    ${productPreview()}
   </section>
+  <div class="portal-product-directory${accountState === 'sign-in' ? ' portal-product-directory--with-account' : ''}">
   <section class="portal-tools" aria-labelledby="artistic-title">
     <h2 id="artistic-title">Kulinna Artistic Tools</h2>
     <ul class="portal-tool-list">
@@ -116,7 +173,9 @@ function portalHome(request, { browser, windows }) {
         <span class="portal-tool-copy"><strong>${name}</strong><span>${description}</span></span>${icon('arrow')}
       </a></li>`).join('')}
     </ul>
-  </section>`);
+  </section>
+  ${accountPreview(accountState)}
+  </div>`, 200, accountState === 'sign-in' ? '#anmelden' : null);
 }
 
 function portalUpdates(request, { browser, windows }) {
@@ -133,7 +192,9 @@ function portalUpdates(request, { browser, windows }) {
 
 function portalAsset(request, path, assets) {
   if (path === assetRoot + 'portal.css') return result(request, assets.css, 'text/css; charset=utf-8');
-  if (path === assetRoot + 'motion.mjs') return result(request, assets.motion, 'text/javascript; charset=utf-8');
+  const scripts = { 'motion.mjs': assets.motion, 'preview.mjs': assets.preview, 'color-math.mjs': assets.colors, 'values.mjs': assets.studio };
+  const script = path.slice(assetRoot.length);
+  if (Object.hasOwn(scripts, script)) return result(request, scripts[script], 'text/javascript; charset=utf-8');
   if (path === assetRoot + 'write.webp') {
     const bytes = Uint8Array.from(atob(assets.previewBase64), char => char.charCodeAt(0));
     return result(request, bytes, 'image/webp');
@@ -173,7 +234,10 @@ async function addVersionNote(response, env, loadRelease) {
   return new Response(marked, { status: response.status, headers });
 }
 
-export function withToolsSite(base, assets, { loadRelease = (request, env) => base.fetch(request, env) } = {}) {
+export function withToolsSite(base, assets, {
+  loadRelease = (request, env) => base.fetch(request, env),
+  accountPreviewState = () => 'unavailable',
+} = {}) {
   return { async fetch(request, env, ctx) {
     const { pathname, search } = new URL(request.url);
     const read = request.method === 'GET' || request.method === 'HEAD';
@@ -184,7 +248,11 @@ export function withToolsSite(base, assets, { loadRelease = (request, env) => ba
       const response = await base.fetch(request, env, ctx);
       return request.method === 'GET' && websiteSubpage(pathname) ? addVersionNote(response, env, loadRelease) : response;
     }
-    const [browser, windows] = await Promise.all(['browser', 'windows'].map(name => currentVersion(loadRelease, env, name)));
-    return (home ? portalHome : portalUpdates)(request, { browser, windows });
+    const [browser, windows, accountState] = await Promise.all([
+      currentVersion(loadRelease, env, 'browser'),
+      currentVersion(loadRelease, env, 'windows'),
+      home ? Promise.resolve().then(() => accountPreviewState(request, env)).catch(() => 'unavailable') : 'unavailable',
+    ]);
+    return home ? portalHome(request, { browser, windows }, accountState) : portalUpdates(request, { browser, windows });
   } };
 }

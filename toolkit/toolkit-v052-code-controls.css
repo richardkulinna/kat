@@ -1,0 +1,69 @@
+/* Reserve the Code control positions across language changes. The ribbon's existing overflow handles window width. */
+#text-workspace .app-ribbon-actions,
+#text-workspace .app-ribbon-actions > .code-controls {
+  flex-wrap: nowrap;
+}
+#text-tools-home > .code-ribbon-group {
+  flex: none;
+  margin-inline-start: 0;
+}
+#text-workspace .app-ribbon-actions :is(button, label) { white-space: nowrap; }
+#text-workspace .code-mode-tools :is(button, .frame-split-button)[hidden] {
+  display: flex !important;
+  visibility: hidden;
+  pointer-events: none;
+}
+:root[data-theme] body #code-language {
+  box-sizing: border-box;
+  flex: none;
+  inline-size: 15rem;
+  max-inline-size: none;
+  min-block-size: var(--toolkit-control-size);
+  align-items: center;
+  font: inherit;
+  line-height: 1.25;
+}
+#code-citation-style { inline-size: 6.5rem; }
+#code-citation-mode { inline-size: 11rem; }
+
+@supports (appearance: base-select) and selector(::picker(select)) {
+  :root[data-theme] body #code-language::picker(select) {
+    position-area: block-end span-inline-end;
+    justify-self: start;
+    margin-block-start: 4px;
+    position-try-fallbacks: flip-inline, flip-block, flip-block flip-inline;
+  }
+  :root[data-theme] body #code-language option {
+    justify-content: start;
+    text-align: start;
+  }
+}
+
+button[data-toolkit-sign] {
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1;
+}
+
+:root[data-theme] #editor .cm-searchMatch {
+  background: var(--toolkit-selection-overlay);
+  color: inherit;
+}
+:root[data-theme] #editor .cm-searchMatch-selected {
+  box-shadow: inset 0 -2px var(--toolkit-selection-accent);
+}
+:root[data-theme] #editor .cm-editor:has(.cm-selectionLayer .cm-selectionBackground) .cm-searchMatch-selected {
+  background: transparent;
+}
+@media (forced-colors: active) {
+  :root[data-theme] #editor :is(.cm-searchMatch, .cm-searchMatch *) {
+    forced-color-adjust: none;
+    color: MarkText;
+  }
+  :root[data-theme] #editor .cm-searchMatch,
+  :root[data-theme] #editor .cm-editor:has(.cm-selectionLayer .cm-selectionBackground) .cm-searchMatch-selected {
+    background: Mark;
+    box-shadow: none;
+  }
+  :root[data-theme] #editor .cm-searchMatch-selected { text-decoration: underline; }
+}

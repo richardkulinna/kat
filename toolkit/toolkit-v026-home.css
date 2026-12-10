@@ -316,7 +316,7 @@ html[data-theme] #home-workspace #home-presentation-templates[data-toolkit-contr
   text-decoration: none;
 }
 #home-workspace .toolkit-home-brand-domain { display: inline; white-space: nowrap; }
-#home-workspace .toolkit-home-brand-domain > span { color: #fb0c7f; font: inherit; vertical-align: baseline; }
+#home-workspace .toolkit-home-brand-domain > span { display: inline; position: static; color: #fb0c7f; font: inherit; vertical-align: baseline; }
 #home-workspace .toolkit-home-wordmark {
   display: inline-flex;
   justify-content: end;

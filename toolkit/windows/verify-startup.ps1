@@ -1,4 +1,4 @@
-param([Parameter(Mandatory = $true)][string]$HostExe, [switch]$Isolation, [switch]$ExistingFile, [switch]$SuiteQuit, [switch]$MultipleWindows)
+param([Parameter(Mandatory = $true)][string]$HostExe, [switch]$Isolation, [switch]$ExistingFile, [switch]$SuiteQuit, [switch]$MultipleWindows, [switch]$PinnedWorkspace)
 
 $ErrorActionPreference = 'Stop'
 $executable = (Resolve-Path -LiteralPath $HostExe).Path
@@ -214,6 +214,30 @@ try {
     $name = 'Kulinna-Cold-Startup.md'
     $file = Join-Path $fixture $name
     [IO.File]::WriteAllText($file, "# Native startup" + [Environment]::NewLine)
+    if ($PinnedWorkspace) {
+        # The installed integrated pin and the window's relaunch command both use this argument.
+        $process = Start-Process -PassThru -FilePath $executable -ArgumentList '--workspace slides'
+        $deadline = (Get-Date).AddSeconds(50)
+        do {
+            if ($process.HasExited) { throw 'The Present shortcut exited before opening Toolkit.' }
+            $current = @([KulinnaStartupProbe]::Current($process.Id))
+            $present = $current | Where-Object { $_.AppId -eq 'Kulinna.Toolkit.slides' -and $_.Title -eq 'Present | Kulinna Toolkit' }
+            $documents = $current | Where-Object { $_.AppId -eq 'Kulinna.Toolkit' -and $_.Title -eq 'Documents | Kulinna Toolkit' }
+            if ($present -and $documents) { break }
+            Start-Sleep -Milliseconds 100
+        } while ((Get-Date) -lt $deadline)
+        if (!$present -or !$documents -or $current.Count -ne 2) {
+            throw "The Present pin did not open exactly the shared Documents and Present windows. Found $($current.Title -join ', ')."
+        }
+        $relaunch = Start-Process -PassThru -FilePath $executable -ArgumentList '--workspace slides'
+        if (!$relaunch.WaitForExit(15000) -or $relaunch.ExitCode -ne 0) { throw 'The warm shortcut did not forward to the integrated process.' }
+        $current = @([KulinnaStartupProbe]::Current($process.Id))
+        if ($current.Count -ne 2 -or $present.Handle -notin $current.Handle -or $documents.Handle -notin $current.Handle) {
+            throw 'The warm Present pin duplicated or replaced a Toolkit window.'
+        }
+        Write-Host 'Present started within the integrated Toolkit with its own shell identity and reused the same workspace on relaunch.'
+        return
+    }
     if ($SuiteQuit) {
         $suiteExecutable = Copy-StartupFixture 'suite-quit.fixture.js'
         $process = Start-Process -PassThru -FilePath $suiteExecutable -ArgumentList ('--open "' + $file + '"')

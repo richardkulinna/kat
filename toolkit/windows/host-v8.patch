@@ -1718,7 +1718,7 @@
 +			child.Activated += MaximizeBackgroundWindow;
  		if (command != null)
  		{
-@@ -785,45 +1264,190 @@
+@@ -785,45 +1264,196 @@
  		try
  		{
  			child.Show();
@@ -1842,6 +1842,12 @@
 +	{
 +		if (Program.IsolatedArea != null) area = Program.IsolatedArea;
 +		if (area == "home") return ShowDocuments();
++		if (area != null && Program.IsolatedArea == null)
++		{
++			// A workspace shortcut leaves the shared Documents window available.
++			Windows().FirstOrDefault(w => w.documentsAnchor && w.borrowedOverview && w.taskbarWorkspace == area)
++				?.ReturnToDocuments();
++		}
 +		var candidates = Windows().Where(w => area == null || w.taskbarWorkspace == area)
 +			.OrderByDescending(w => w.taskbarActivity).ToArray();
 +		foreach (var target in candidates)
@@ -1933,7 +1939,7 @@
  
  	private static SuiteWindow[] Windows()
  	{
-@@ -832,17 +1456,121 @@
+@@ -832,17 +1462,121 @@
  			select w).ToArray();
  	}
  
@@ -2060,7 +2066,7 @@
  			});
  		}
  	}
-@@ -861,12 +1589,16 @@
+@@ -861,12 +1595,16 @@
  				view.CoreWebView2.PostWebMessageAsJson(Json.Serialize(new
  				{
  					type = "kulinna.explorer-file",
@@ -2078,7 +2084,7 @@
  				Program.StartupError(error);
  				return;
  			}
-@@ -874,14 +1606,18 @@
+@@ -874,14 +1612,18 @@
  		view.CoreWebView2.PostWebMessageAsJson(Json.Serialize(message));
  	}
  
@@ -2104,7 +2110,7 @@
  	}
  
  	private void ApplyCaptionColor(string area)
-@@ -945,13 +1681,16 @@
+@@ -945,13 +1687,16 @@
  		{
  			view.Margin = new Thickness(0.0);
  		}
@@ -2128,7 +2134,7 @@
  		}
  	}
  
-@@ -968,13 +1707,28 @@
+@@ -968,13 +1713,28 @@
  		}
  	}
  
@@ -2164,7 +2170,7 @@
  	}
  
  	private void DisplaysChanged(object? sender, EventArgs args)
-@@ -1139,7 +1893,30 @@
+@@ -1139,7 +1899,30 @@
  
  	private void OnClosing(object? sender, CancelEventArgs args)
  	{
@@ -2987,7 +2993,7 @@
  
  internal static class StartMenu
  {
-+	private static readonly (string Area, string Name, string Icon)[] Standalone =
++	private static readonly (string Area, string Name, string Icon)[] Workspaces =
 +	{
 +		("writer", "Write", "write"), ("slides", "Present", "present"), ("data", "Data", "data"),
 +		("design", "Design", "design"), ("motion", "Motion", "motion"), ("pdf", "PDF", "pdf"),
@@ -3034,7 +3040,7 @@
  	[ComImport]
  	[Guid("00021401-0000-0000-C000-000000000046")]
  	private class ShellLink
-@@ -62,7 +106,14 @@
+@@ -62,7 +106,18 @@
  
  	internal static void Remove(string root)
  	{
@@ -3042,7 +3048,11 @@
 +		string programs = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
 +		RemoveShortcut(Path.Combine(programs, "Kulinna Toolkit.lnk"), root);
 +		string group = Path.Combine(programs, "Kulinna Toolkit");
-+		foreach (var app in Standalone) RemoveShortcut(Path.Combine(group, "Kulinna " + app.Name + ".lnk"), root);
++		foreach (var app in Workspaces)
++		{
++			RemoveShortcut(Path.Combine(group, "Kulinna " + app.Name + ".lnk"), root);
++			RemoveShortcut(Path.Combine(group, "Kulinna " + app.Name + " im Toolkit.lnk"), root);
++		}
 +	}
 +
 +	private static void RemoveShortcut(string text, string root)
@@ -3050,16 +3060,20 @@
  		if (!File.Exists(text))
  		{
  			return;
-@@ -87,16 +138,29 @@
+@@ -87,16 +142,33 @@
  	internal static void Install(string application)
  	{
  		string folderPath = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
 +		InstallShortcut(application, folderPath, "Kulinna Toolkit", "kulinna-toolkit", "Kulinna.Toolkit",
 +			"Kulinna Toolkit – Dokumente und Arbeitsbereiche", "");
 +		string group = Path.Combine(folderPath, "Kulinna Toolkit");
-+		foreach (var app in Standalone)
++		foreach (var app in Workspaces)
++		{
++			InstallShortcut(application, group, "Kulinna " + app.Name + " im Toolkit", app.Icon, "Kulinna.Toolkit." + app.Area,
++				app.Name + " mit den offenen Dokumenten des Toolkits öffnen", "--workspace " + app.Area);
 +			InstallShortcut(application, group, "Kulinna " + app.Name, app.Icon, "Kulinna.Toolkit.Isolated." + app.Area,
 +				app.Name + " eigenständig öffnen", "--isolated " + app.Area);
++		}
 +	}
 +
 +	private static void InstallShortcut(string application, string folderPath, string name, string icon,

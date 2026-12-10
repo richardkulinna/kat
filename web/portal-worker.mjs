@@ -1,4 +1,6 @@
-import { withKulinnaAccounts } from './accounts.mjs';
+import { readKulinnaAccount, readPairedKulinnaAccount, withKulinnaAccounts } from './accounts.mjs';
+import { withManagedReferenceAI } from './managed-reference-ai.mjs';
+import { toolkitReferenceWebSearch } from './generated/managed-reference-provider.mjs';
 import { withLegacySessionReset } from './legacy-session-reset.mjs';
 import { withComponentUpdates } from './component-updates.mjs';
 import { withToolsSite } from './tools-site.mjs';
@@ -12,7 +14,9 @@ const origin = {
   },
 };
 
-const accounts = withKulinnaAccounts(origin, { files });
+const accounts = withManagedReferenceAI(withKulinnaAccounts(origin, { files }), {
+  readBrowser:readKulinnaAccount, readPaired:readPairedKulinnaAccount, search:toolkitReferenceWebSearch,
+});
 const legacy = withLegacySessionReset(origin);
 async function accountEnabled(env) {
   if (!env.KT_ACCOUNTS) return false;

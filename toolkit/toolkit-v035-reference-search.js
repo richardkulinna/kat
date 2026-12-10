@@ -1,31 +1,23 @@
-const toolkitReferenceSearchPreferences = "kulinna-references-ai-preferences-v1";
-const toolkitReferenceSearchKey = "kulinna-references-openai-key-v1";
-const toolkitReferenceSearchState = {id: null, request: null, undo: null, config: null, completedFingerprint: ""};
-function toolkitReferenceSearchConfig() {
-  const config = {model: toolkitReferenceDefaultSearchModel, notes: false, remember: false, apiKey: ""};
-  try {
-    const options = JSON.parse(localStorage.getItem(toolkitReferenceSearchPreferences));
-    if (typeof options?.model === "string" && options.model.trim()) config.model = options.model.trim();
-    config.notes = options?.notes === true;
-    config.remember = Boolean(localStorage.getItem(toolkitReferenceSearchKey));
-    config.apiKey = sessionStorage.getItem(toolkitReferenceSearchKey) || localStorage.getItem(toolkitReferenceSearchKey) || "";
-  } catch {}
-  return toolkitReferenceSearchState.config ?? config;
-}
+const toolkitReferenceSearchState = {id: null, request: null, undo: null, completedFingerprint: ""};
 
-function toolkitReferenceSearchPersist(config) {
-  try {
-    localStorage.setItem(toolkitReferenceSearchPreferences, JSON.stringify({model: config.model, notes: config.notes}));
-    (config.remember ? sessionStorage : localStorage).removeItem(toolkitReferenceSearchKey);
-    const store = config.remember ? localStorage : sessionStorage;
-    if (config.apiKey) store.setItem(toolkitReferenceSearchKey, config.apiKey);
-    else store.removeItem(toolkitReferenceSearchKey);
-    toolkitReferenceSearchState.config = null;
-    return true;
-  } catch {
-    toolkitReferenceSearchState.config = {...config, remember: false};
-    return false;
-  }
+async function toolkitManagedReferenceSearch(context, signal) {
+  const site = "https://tools.kulinna.art";
+  if (document.documentElement.hasAttribute("data-toolkit-website-preview")) return {code:"preview"};
+  const sameSite = location.origin === site;
+  const accountHeaders = typeof toolkitManagedAccountHeaders === "function" ? await toolkitManagedAccountHeaders() : {};
+  signal.throwIfAborted();
+  const headers = {"Content-Type":"application/json"};
+  if (!sameSite && !accountHeaders?.Authorization && !accountHeaders?.authorization) return {code:"account"};
+  if (!sameSite) Object.assign(headers, accountHeaders);
+  const response = await fetch(site + "/api/toolkit/account/reference-ai", {
+    method:"POST", headers, credentials:sameSite ? "same-origin" : "omit",
+    redirect:"error", cache:"no-store", referrerPolicy:"no-referrer", signal,
+    body:JSON.stringify(context),
+  });
+  const result = await response.json();
+  if (!response.ok) return {code:result?.code || "provider"};
+  if (!Array.isArray(result?.candidates) || !Array.isArray(result?.evidence)) return {code:"provider"};
+  return result;
 }
 
 function toolkitReferenceSearchStatus(message, tone = "neutral", searchComplete = false) {
@@ -140,7 +132,6 @@ function toolkitReferenceSearchControls() {
     });
   }
   Ne("refs-image-review").disabled = working;
-  Ne("refs-research-options").disabled = working;
   const form = Ne("refs-form");
   for (const link of form.querySelectorAll("[data-refs-open-link]")) {
     const field = link.dataset.refsOpenLink;
@@ -165,12 +156,10 @@ function toolkitReferenceSearchSource() {
   return draft;
 }
 
-function toolkitReferenceFinderContext(source, config, clues, pdf) {
+function toolkitReferenceFinderContext(source, clues, pdf) {
   const context = {csl: {...source.csl}};
   delete context.csl.id;
-  const notes = config.notes ? Ne("refs-notes-text").value.trim() : "";
-  const description = [clues, notes].filter(Boolean).join("\n");
-  if (description) context.description = description.slice(0, 1800);
+  if (clues) context.description = clues.slice(0, 1800);
   const attachmentName = source.attachment?.name || source.htmlItem?.title;
   if (attachmentName) context.attachmentName = attachmentName;
   if (pdf) {
@@ -405,7 +394,7 @@ async function toolkitReferenceFinderPdf(source, signal, stage) {
   return {...extracted, csl: incoming, identifiers: found.filter(entry => !existing.some(known => known.key === entry.key)), proposal};
 }
 
-async function toolkitReferenceFind(source, config, clues, signal, stage) {
+async function toolkitReferenceFind(source, clues, signal, stage) {
   const entries = toolkitReferenceFinderIdentifiers(source.csl, clues);
   const identifiers = await toolkitReferenceFinderRegistry(entries, signal, stage, "registry");
   if (identifiers.length) return {matches: identifiers, message: "Registereintrag gefunden. Prüfe die Angaben vor der Übernahme."};
@@ -436,20 +425,25 @@ async function toolkitReferenceFind(source, config, clues, signal, stage) {
     } catch { signal.throwIfAborted(); commonsMessage = cx.error; }
   }
   signal.throwIfAborted();
-  const context = toolkitReferenceFinderContext(source, config, clues, pdf?.conflict ? null : pdf);
+  const context = toolkitReferenceFinderContext(source, clues, pdf?.conflict ? null : pdf);
   const hasClue = Object.entries(context.csl).some(([field, value]) => field !== "type" && (Array.isArray(value) ? value.length : value)) ||
     context.attachmentName || context.description || context.attachmentExcerpt;
   const extra = pdf?.conflict ? "Die Kennung im PDF weicht von dieser Quelle ab." : commonsMessage;
   if (!hasClue) return {needsInput: true, message: "Ergänze einen Titel, eine DOI, eine ISBN oder einen Link und suche erneut."};
-  if (!config.apiKey) {
-    const checkedLocally = entries.length || source.attachment || (source.thumbnail && source.imageIdentity);
-    const reason = checkedLocally ? "Bei den ersten Prüfungen wurde keine Fundstelle gefunden." : "";
-    return {needsInput: !checkedLocally, message: [extra, reason,
-      "Für die KI-Suche kannst du einen OpenAI-Schlüssel einrichten."].filter(Boolean).join(" ")};
-  }
-
   stage("KI sucht nach dem Original im Web …", "ai");
-  const results = await toolkitReferenceWebSearch({apiKey: config.apiKey, model: config.model, context, signal});
+  const results = await toolkitManagedReferenceSearch(context, signal);
+  if (results.code) {
+    const status = {
+      account: "Melde dich in deinem Toolkit-Konto an, um freigegebene KI-Suche zu nutzen.",
+      grant: "Die KI-Suche ist für dein Konto noch nicht freigegeben.",
+      settings: "Für die zentrale KI-Suche ist noch kein Schlüssel eingerichtet.",
+      preview: "Die Vorschau verwendet die lokalen Quellenprüfungen.",
+      rate: "Die zentrale Suche ist gerade ausgelastet. Warte kurz und suche erneut.",
+      context: "Ergänze deine Quellenangaben oder weitere Hinweise.",
+      provider: "Die zentrale KI-Suche ist vorübergehend nicht erreichbar.",
+    };
+    return {message:[extra,status[results.code] || status.provider].filter(Boolean).join(" ")};
+  }
   stage("Fundstellen werden geprüft …", "verify");
   const verified = await toolkitVerifyReferenceCandidates({context, results, signal,
     lookupIdentifier: ({identifier, provider}, lookupSignal) => Sat({key: identifier, provider}, lookupSignal)});
@@ -462,7 +456,6 @@ async function toolkitReferenceSearchStart() {
   const state = toolkitReferenceSearchState;
   if (state.request || !Ah()) return;
   const source = toolkitReferenceSearchSource();
-  const config = toolkitReferenceSearchConfig();
   const clues = Ne("refs-research-hints").value.trim();
   const controller = new AbortController();
   const autosaveFingerprint = JSON.stringify(_s({...source, notes: Ne("refs-notes-text").value}));
@@ -484,7 +477,7 @@ async function toolkitReferenceSearchStart() {
   }
   stage("Quellenangaben werden geprüft …", "prepare");
   try {
-    const result = await toolkitReferenceFind(source, config, clues, signal, stage);
+    const result = await toolkitReferenceFind(source, clues, signal, stage);
     signal.throwIfAborted();
     if (state.request !== request || !toolkitReferenceSearchCurrent(request)) return;
     state.completedFingerprint = request.fingerprint;
@@ -505,35 +498,7 @@ async function toolkitReferenceSearchStart() {
   }
 }
 
-function toolkitReferenceSearchOpenOptions(trigger) {
-  const dialog = Ne("refs-research-dialog");
-  if (dialog.open) return;
-  const form = dialog.querySelector("form");
-  const config = toolkitReferenceSearchConfig();
-  const key = form.elements.apiKey;
-  key.value = "";
-  key.setCustomValidity("");
-  form.elements.model.setCustomValidity("");
-  key.placeholder = config.apiKey ? "Schlüssel hinterlegt" : "sk-…";
-  key.required = !config.apiKey;
-  form.elements.model.value = config.model;
-  form.elements.remember.checked = config.remember;
-  form.elements.remember.closest("label").hidden = !config.apiKey;
-  form.elements.notes.checked = config.notes;
-  Ne("refs-research-key-confirm").hidden = true;
-  Ne("refs-research-key-actions").hidden = false;
-  Ne("refs-research-remove-key").hidden = !config.apiKey;
-  Ne("refs-research-options-status").textContent = "";
-  dialog.addEventListener("close", () => { key.value = ""; trigger.focus({preventScroll: true}); }, {once: true});
-  dialog.showModal();
-  (config.apiKey ? form.elements.model : key).focus();
-}
-
 function toolkitReferenceSearchSetup() {
-  const dialog = Ne("refs-research-dialog");
-  const form = dialog.querySelector("form");
-  const key = form.elements.apiKey;
-  const model = form.elements.model;
   const finder = Ne("refs-source-finder");
   toolkitReferenceSearchControls();
   finder.onclick = () => {
@@ -562,74 +527,6 @@ function toolkitReferenceSearchSetup() {
       link.click();
     });
   }
-  Ne("refs-research-options").onclick = event => toolkitReferenceSearchOpenOptions(event.currentTarget);
-  Ne("refs-research-cancel").onclick = () => dialog.close();
-  const confirmation = Ne("refs-research-key-confirm");
-  const keyActions = Ne("refs-research-key-actions");
-  const rememberNew = form.elements.rememberNew;
-  let pending;
-  function showKeyConfirmation(open) {
-    confirmation.hidden = !open;
-    keyActions.hidden = open;
-    for (const field of [key, model, form.elements.remember, form.elements.notes]) field.disabled = open;
-  }
-  function saveSettings(config) {
-    const saved = toolkitReferenceSearchPersist(config);
-    dialog.close();
-    const next = Ne("refs-research-next");
-    const message = saved ? "KI-Quellensuche eingerichtet. Starte die Suche erneut." : "KI-Quellensuche ist für dieses Fenster aktiv.";
-    if (next.hidden && Ne("refs-research-result").hidden && Ne("refs-research-candidates").hidden && Ah()) {
-      toolkitReferenceFinderNext(toolkitReferenceSearchSource(), message, "neutral");
-    }
-    else toolkitReferenceSearchStatus(message);
-  }
-  dialog.addEventListener("close", () => { pending = undefined; showKeyConfirmation(false); });
-  Ne("refs-research-key-back").onclick = () => {
-    pending = undefined;
-    showKeyConfirmation(false);
-    key.focus();
-  };
-  Ne("refs-research-key-remember").onclick = () => {
-    if (pending) saveSettings({...pending, remember: rememberNew.checked});
-  };
-  Ne("refs-research-remove-key").onclick = () => {
-    const saved = toolkitReferenceSearchPersist({...toolkitReferenceSearchConfig(), apiKey: "", remember: false});
-    key.value = "";
-    key.setCustomValidity("");
-    key.placeholder = "sk-…";
-    key.required = true;
-    form.elements.remember.checked = false;
-    form.elements.remember.closest("label").hidden = true;
-    Ne("refs-research-remove-key").hidden = true;
-    Ne("refs-research-options-status").textContent = saved ? "API-Schlüssel entfernt." : "Der aktive Schlüssel wurde entfernt. Der Gerätespeicher ist gerade nicht verfügbar.";
-    key.focus();
-  };
-  for (const field of [key, model]) field.addEventListener("input", () => field.setCustomValidity(""));
-  form.addEventListener("submit", event => {
-    event.preventDefault();
-    if (pending) return;
-    const existing = toolkitReferenceSearchConfig();
-    const apiKey = key.value.trim() || existing.apiKey;
-    if (!apiKey || !/^sk-[A-Za-z0-9_-]+$/u.test(apiKey)) {
-      key.setCustomValidity("Gib einen gültigen OpenAI-API-Schlüssel ein.");
-      key.reportValidity();
-      return;
-    }
-    if (!/^[\w.:-]{1,100}$/u.test(model.value.trim())) {
-      model.setCustomValidity("Gib die Modell-ID aus der OpenAI-Dokumentation ein.");
-      model.reportValidity();
-      return;
-    }
-    const config = {apiKey, model: model.value.trim(), notes: form.elements.notes.checked, remember: form.elements.remember.checked};
-    if (apiKey !== existing.apiKey) {
-      pending = config;
-      rememberNew.checked = true;
-      showKeyConfirmation(true);
-      rememberNew.focus();
-      return;
-    }
-    saveSettings(config);
-  });
   Ne("refs-research-undo").onclick = async event => {
     const origin = event.currentTarget;
     const state = toolkitReferenceSearchState;

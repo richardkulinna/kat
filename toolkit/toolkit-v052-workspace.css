@@ -17,6 +17,20 @@
   pointer-events: none;
   user-select: none;
 }
+.toolkit-editor-sparks::before {
+  content: "";
+  position: absolute;
+  inset: -14%;
+  background: radial-gradient(ellipse at 29% 42%,
+    var(--workspace-ink, var(--toolkit-workspace-ground-ink)) 0%, transparent 62%);
+  opacity: .30;
+  animation: toolkit-workspace-gradient 34s ease-in-out infinite alternate;
+  will-change: transform;
+}
+@keyframes toolkit-workspace-gradient {
+  from { transform: translate(-4%, -1%); }
+  to { transform: translate(11%, 5%); }
+}
 .toolkit-editor-sparks > i {
   position: absolute;
   inset: -12px;
@@ -36,17 +50,18 @@
   45% { transform: translate(4px, 3px); opacity: .62; }
   100% { transform: translate(-4px, 7px); opacity: .46; }
 }
+:root[data-motion="reduce"] .toolkit-editor-sparks::before,
 :root[data-motion="reduce"] .toolkit-editor-sparks > i,
+body[data-ambient-motion="off"] .toolkit-editor-sparks::before,
 body[data-ambient-motion="off"] .toolkit-editor-sparks > i {
   animation: none;
   will-change: auto;
-  opacity: .42;
 }
 @media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) .toolkit-editor-sparks::before,
   :root:not([data-motion="full"]) .toolkit-editor-sparks > i {
     animation: none;
     will-change: auto;
-    opacity: .42;
   }
 }
 @media print, (forced-colors: active) {

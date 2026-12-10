@@ -79,7 +79,7 @@ def apply(header, bundle):
     bundle = replace(bundle, 'r.addEventListener("pointermove",u=>{a?.id!==u.pointerId||!a.moved&&Math.hypot(u.clientX-a.start.x,u.clientY-a.start.y)<3||(a.moved=!0,s(c(u)))}),r.addEventListener("pointerup",u=>{if(a?.id!==u.pointerId)return;let d=a.moved?c(u):null,h=n();if(l(),d&&h!=null){let f=jo(t.state.tr).setNodeMarkup(h,void 0,d);',
         '''r.addEventListener("pointermove",u=>{
           if(a?.id!==u.pointerId||!a.moved&&Math.hypot(u.clientX-a.start.x,u.clientY-a.start.y)<3)return;
-          a.moved=!0;const image=c(u);s(image);toolkitWriterHoldIsolatedImage(a.hold,image);
+          a.moved=!0;const image=c(u);s(image);toolkitWriterHoldIsolatedImage(a.hold,image);toolkitWriterQueueGroupFrame();
         }),r.addEventListener("pointerup",u=>{
           if(a?.id!==u.pointerId)return;
           let d=a.moved?c(u):null,h=n(),hold=a.hold;

@@ -2311,6 +2311,7 @@ function createToolkitInvoiceApp() {
       const outline = handles.querySelector(".invoice-editorial-group-outline");
       const members = isolated ? new Map(groupedKeys(selected).map(key => [key, boxes.get(key) ?? editableBox(key)])) : boxes;
       outline.classList.toggle("invoice-editorial-isolated-group", isolated);
+      handles.toggleAttribute("data-toolkit-invoice-group-selected", members.size > 1 && !isolated);
       outline.style.display = members.size < 2 ? "none" : "";
       if (members.size > 1) {
         const bounds = selectionBounds(members);
@@ -2376,6 +2377,7 @@ function createToolkitInvoiceApp() {
       return transform ? new DOMPoint(event.clientX, event.clientY).matrixTransform(transform.inverse()) : null;
     }
 
+    toolkitBindGroupClickGuard(paper,event=>event.target.closest("[data-box-key]")?.dataset.boxKey);
     paper.addEventListener("pointerdown", event => {
       const target = event.target.closest("[data-size-grip], [data-rotation-grip], [data-box-key]");
       if (!target || event.button !== 0 || !event.isPrimary || gesture) return;
@@ -2435,7 +2437,8 @@ function createToolkitInvoiceApp() {
     paper.addEventListener("dblclick", event => {
       const target = event.target.closest("[data-box-key]") ??
         document.elementFromPoint(event.clientX, event.clientY)?.closest("[data-box-key]");
-      if (!target || !paper.contains(target) || groupedKeys(target.dataset.boxKey).length < 2) return;
+      if (!target || !paper.contains(target) || groupedKeys(target.dataset.boxKey).length < 2 ||
+          !toolkitConfirmGroupDoubleClick(paper,target.dataset.boxKey)) return;
       event.preventDefault();
       select(target.dataset.boxKey, true, "isolate");
     });
@@ -2450,8 +2453,7 @@ function createToolkitInvoiceApp() {
       if (grouppable()) items.push({label:"Gruppieren", icon:"group", action:() => groupSelection(true)});
       if (groupedKeys(selected).length > 1) {
         items.push({label:"Gruppierung aufheben", icon:"ungroup", action:() => groupSelection(false)});
-        items.push(isolated ? {label:"Gruppe auswählen", icon:"group", action:() => select(key, true)} :
-          {label:"Einzelelement bearbeiten", icon:"ungroup", action:() => select(key, true, "isolate")});
+        if (isolated) items.push({label:"Gruppe auswählen", icon:"group", action:() => select(key, true)});
       }
       sd({x:event.clientX || bounds.left, y:event.clientY || bounds.bottom, anchor:target, items});
     }

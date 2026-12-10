@@ -202,11 +202,67 @@ function toolkitWriterNodeAtElement(view, element, type) {
 }
 
 let toolkitWriterIsolatedSourceGroup;
+let toolkitWriterGroupFrame;
+let toolkitWriterGroupFrameQueued;
+
+function toolkitWriterQueueGroupFrame() {
+  if (toolkitWriterGroupFrameQueued) return;
+  toolkitWriterGroupFrameQueued = requestAnimationFrame(() => {
+    toolkitWriterGroupFrameQueued = undefined;
+    toolkitWriterPaintGroupFrame(De);
+  });
+}
+
+function toolkitWriterPaintGroupFrame(current) {
+  const view = current?.editor?.view;
+  const paper = current?.paper;
+  if (toolkitWriterGroupFrame && toolkitWriterGroupFrame.parentElement !== paper) {
+    toolkitWriterGroupFrame.remove();
+    toolkitWriterGroupFrame = undefined;
+  }
+  const isolated = toolkitWriterIsolatedSourceGroup?.view === view && toolkitWriterIsolatedSourceGroup?.member?.isConnected
+    ? toolkitWriterIsolatedSourceGroup : null;
+  const selected = view?.state.selection.node;
+  const group = selected?.attrs.group;
+  const identity = selected?.type.name === "image" ? selected.attrs.objectId : selected?.attrs.captionFor;
+  let elements = isolated?.elements.filter(element => element.isConnected);
+  if (!elements && group && identity) {
+    const selector = '[data-writer-group="' + CSS.escape(group) + '"]';
+    const id = CSS.escape(identity);
+    elements = [...view.dom.querySelectorAll(selector + '[data-writer-object="' + id + '"],' +
+      selector + '[data-writer-source="' + id + '"]')];
+  }
+  if (!paper || !paper.offsetWidth || !elements || elements.length < 2) {
+    if (toolkitWriterGroupFrame) toolkitWriterGroupFrame.hidden = true;
+    return;
+  }
+  if (!toolkitWriterGroupFrame) {
+    toolkitWriterGroupFrame = Po("div", "", "toolkit-writer-group-frame");
+    toolkitWriterGroupFrame.setAttribute("aria-hidden", "true");
+    paper.append(toolkitWriterGroupFrame);
+  }
+  const frame = toolkitWriterGroupFrame;
+  const boxes = elements.map(element => element.getBoundingClientRect());
+  const bounds = paper.getBoundingClientRect();
+  const scale = bounds.width / paper.offsetWidth || 1;
+  const x = Math.min(...boxes.map(box => box.left));
+  const y = Math.min(...boxes.map(box => box.top));
+  Object.assign(frame.style,{
+    left:(x - bounds.left) / scale - paper.clientLeft + "px",
+    top:(y - bounds.top) / scale - paper.clientTop + "px",
+    width:(Math.max(...boxes.map(box => box.right)) - x) / scale + "px",
+    height:(Math.max(...boxes.map(box => box.bottom)) - y) / scale + "px",
+  });
+  frame.toggleAttribute("data-toolkit-writer-isolated", Boolean(isolated));
+  frame.hidden = false;
+}
+
 
 function toolkitWriterClearIsolatedSourceGroup() {
   if (!toolkitWriterIsolatedSourceGroup) return;
   for (const element of toolkitWriterIsolatedSourceGroup.elements) delete element.dataset.writerGroupIsolation;
   toolkitWriterIsolatedSourceGroup = undefined;
+  toolkitWriterQueueGroupFrame();
 }
 
 function toolkitWriterIsolateSourceGroup(view, node, position) {
@@ -216,8 +272,10 @@ function toolkitWriterIsolateSourceGroup(view, node, position) {
     .filter(element => element instanceof HTMLElement);
   if (elements.length < 2) return false;
   const member = view.nodeDOM(position);
-  for (const element of elements) element.dataset.writerGroupIsolation = element === member ? "member" : "related";
-  toolkitWriterIsolatedSourceGroup = {elements};
+  if (!(member instanceof HTMLElement)) return false;
+  member.dataset.writerGroupIsolation = "member";
+  toolkitWriterIsolatedSourceGroup = {elements, member, view};
+  toolkitWriterQueueGroupFrame();
   return true;
 }
 
@@ -253,6 +311,18 @@ function toolkitWriterSourceInteraction(current, view, event) {
   if (!found) return false;
   const {node, position} = found;
   const isImage = node.type.name === "image";
+  if (event.type === "pointerdown") {
+    if (isImage || event.button !== 0 || !event.isPrimary || event.ctrlKey || event.metaKey || event.altKey ||
+        toolkitWriterIsolatedSourceGroup?.member === caption) return false;
+    const image = toolkitWriterSourceGroup(view.state.doc,node).find(item=>item.node.type.name === "image");
+    if (!image) return false;
+    event.preventDefault();
+    view.domSel.suppressChanges();
+    view.dispatch(view.state.tr.setSelection(Nt.create(view.state.doc,image.position)));
+    view.focus();
+    toolkitWriterQueueGroupFrame();
+    return true;
+  }
   if (event.type === "dblclick") {
     if (!view.domObserver.stopped(() => toolkitWriterIsolateSourceGroup(view,node,position))) return false;
     event.preventDefault();
@@ -284,7 +354,7 @@ function toolkitWriterSourceInteraction(current, view, event) {
 function toolkitWriterInstallWrap() {
   document.addEventListener("pointerdown", event => {
     const group = toolkitWriterIsolatedSourceGroup;
-    if (group && !group.elements.some(element => element.contains(event.target))) toolkitWriterClearIsolatedSourceGroup();
+    if (group && !group.member.contains(event.target)) toolkitWriterClearIsolatedSourceGroup();
   }, {capture:true, passive:true});
   document.addEventListener("keydown", event => {
     if (event.key === "Escape") toolkitWriterClearIsolatedSourceGroup();

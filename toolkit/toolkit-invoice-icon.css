@@ -499,6 +499,10 @@ html[data-theme] :is(#invoice-workspace .toolkit-overview-feature,
   outline: none;
 }
 .invoice-editorial-box[aria-pressed="true"] { stroke-dasharray: none; }
+[data-toolkit-invoice-group-selected] .invoice-editorial-box[aria-pressed="true"]:not(:focus-visible) {
+  stroke: transparent;
+}
+
 .invoice-editorial-box:focus-visible { fill: #ffcf4624; }
 .invoice-editorial-group-outline {
   fill: none;

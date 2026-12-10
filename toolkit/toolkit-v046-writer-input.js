@@ -39,6 +39,7 @@ function toolkitWriterQueueViewport(current) {
 }
 
 function toolkitWriterAfterLayout(current) {
+  toolkitWriterPaintGroupFrame(current);
   toolkitWriterFinishZoom(current);
   if (toolkitWriterViewport?.current !== current || aa.hidden || !current.paper.getClientRects().length) return;
   const {left, top} = toolkitWriterViewport;
@@ -106,6 +107,7 @@ function toolkitWriterFollowCaret(current) {
 }
 
 function toolkitWriterSelectionChanged(current) {
+  toolkitWriterQueueGroupFrame();
   // Toolbar focus and mouse drags must never reposition the paper. Keyboard selection is handled in the plugin.
   if (current.toolkitFollowingCaret) toolkitWriterFollowCaret(current);
 }
@@ -430,6 +432,10 @@ function installToolkitWriterInput() {
   toolkitWriterInstallFormatHover();
   fC.addEventListener("contextmenu", event => {
     if (De) toolkitWriterSourceInteraction(De, De.editor.view, event);
+  }, {capture:true});
+  fC.addEventListener("pointerdown", event => {
+    if (!De || !event.target.closest?.("p[data-writer-source][data-writer-group]")) return;
+    if (toolkitWriterSourceInteraction(De, De.editor.view,event)) event.stopPropagation();
   }, {capture:true});
   window.addEventListener("dblclick", event => {
     if (!De || !fC.contains(event.target) || !event.target.closest?.("p[data-writer-source][data-writer-group]")) return;

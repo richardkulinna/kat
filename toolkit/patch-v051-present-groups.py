@@ -24,8 +24,9 @@ def apply(header, bundle):
     patch('function $O(t,e=!1){let n=Ho();if(e&&t){let i=yt().objects.find(l=>l.id===t),o=i?.group?yt().objects.filter(l=>l.group===i.group):[i].filter(Boolean)',
           'function $O(t,e=!1){if(t!==La||e)toolkitPresentIsolation=undefined;let n=Ho();if(e&&t){let i=yt().objects.find(l=>l.id===t),o=i?toolkitPresentLinkedObjects([i]):[]')
     patch('function IEt(t){let e=t.target.closest(".slide-object"),n=e&&yt().objects.find(i=>i.id===e.dataset.id);if(e&&n?.dataLink)',
-          'function IEt(t){let e=t.target.closest(".slide-object"),n=e&&yt().objects.find(i=>i.id===e.dataset.id);if(n&&!t.target.closest(".html-object-toolbar,.data-link-source,.slide-resize")&&toolkitPresentIsolateMember(n))return;if(e&&n?.dataLink)')
+          'function IEt(t){let e=t.target.closest(".slide-object"),n=e&&yt().objects.find(i=>i.id===e.dataset.id);if(n&&!t.target.closest(".html-object-toolbar,.data-link-source,.slide-resize")&&toolkitPresentIsolatedMember()!==n&&toolkitPresentLinkedObjects([n]).length>1){if(!toolkitConfirmGroupDoubleClick(Xt,n.id))return;if(toolkitPresentIsolateMember(n)&&n.dataLink)return;}if(e&&n?.dataLink)')
     patch('function BEt(){let t=(e,n)=>', '''function BEt(){
+      toolkitBindGroupClickGuard(Xt,event=>event.target.closest(".slide-object")?.dataset.id);
       Xt.addEventListener("keydown", event => {
         if(event.key!=="Escape"||event.defaultPrevented||qi||event.target.closest("input,textarea,select,[contenteditable]"))return;
         if(toolkitPresentExitIsolation()){event.preventDefault();event.stopPropagation()}
@@ -33,8 +34,7 @@ def apply(header, bundle):
       let t=(e,n)=>''')
     patch('function eqe(t,e,{x:n,y:r,restoreFocus:i}){let o=yt().objects.indexOf(t),a=[];',
           '''function eqe(t,e,{x:n,y:r,restoreFocus:i}){let o=yt().objects.indexOf(t),a=[];
-      if(toolkitPresentIsolatedMember()===t)a.push({label:"Gruppe auswählen",icon:"group",action:toolkitPresentExitIsolation});
-      else if(toolkitPresentLinkedObjects([t]).length>1)a.push({label:"Einzelelement bearbeiten",icon:"ungroup",action:()=>toolkitPresentIsolateMember(t)});''')
+      if(toolkitPresentIsolatedMember()===t)a.push({label:"Gruppe auswählen",icon:"group",action:toolkitPresentExitIsolation});''')
     patch('function Cy(t){t<0||t>=ze.slides.length||(Jr=t,na.clear()',
           'function Cy(t){t<0||t>=ze.slides.length||(toolkitPresentIsolation=undefined,Jr=t,na.clear()')
     patch('function TV(t,e=!1,n=$e()){Ey(),zi=n', 'function TV(t,e=!1,n=$e()){Ey(),toolkitPresentIsolation=undefined,zi=n')

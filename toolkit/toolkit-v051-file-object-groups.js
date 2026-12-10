@@ -72,7 +72,7 @@ function toolkitPdfSetLinkedSelection(page, mark, isolated) {
 function toolkitPdfLinkedClick(page, mark, event) {
   const [image] = toolkitPdfLinkedMarks(page, mark);
   if (!image) return false;
-  if (event.detail === 0 || event.detail === 2) {
+  if (event.detail === 2 && toolkitConfirmGroupDoubleClick(Dr,mark.id)) {
     toolkitPdfSetLinkedSelection(page, mark, true);
     // Continue through the normal inspector focus and field selection.
     return false;
@@ -217,6 +217,7 @@ function toolkitPdfDragLinkedGroup(event, page, mark, handle) {
 
 function toolkitPdfBindLinkedMark(element, page, mark) {
   if (!["image", "caption"].includes(mark.kind)) return;
+  toolkitBindGroupClickGuard(Dr,event=>event.target.closest("[data-mark-id]")?.dataset.markId);
   element.addEventListener("pointerdown", event => toolkitPdfDragLinkedGroup(event, page, mark, element), {capture: true});
   element.addEventListener("keydown", event => {
     if (event.key !== "Escape" || toolkitPdfIsolatedMarks.get(page) !== mark.id) return;

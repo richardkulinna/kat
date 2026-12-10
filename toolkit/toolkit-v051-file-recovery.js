@@ -168,6 +168,7 @@ function toolkitReviewCatalogue() {
   toolkitRecoveryScan = (async () => {
     const [records, locations] = await Promise.all([Br("documents"),Br("fileLocations")]);
     const bindings = new Map(locations.filter(item => item?.archiveId).map(item => [item.archiveId,item]));
+    const folders = toolkitDocumentsFolders(records);
     const pending = new Map(), hide = new Set();
     const live = toolkitCatalogueLiveKeys();
     for (const record of records) {
@@ -175,6 +176,8 @@ function toolkitReviewCatalogue() {
       const binding = toolkitCatalogueFileBinding(record,bindings);
       const native = binding.nativeFileId && toolkitTrackedNativeFiles.get(binding.nativeFileId)?.value;
       const physicallyBound = binding.nativeFileId || binding.browserFileHandle || binding.path;
+      if (!physicallyBound && record.blob instanceof Blob &&
+          toolkitDocumentsFolderPath(folders, record.folder).some(folder => folder.project)) continue;
       const unresolved = native?.locationState === "missing" || native?.locationState === "removed" ||
         toolkitBrowserRecoveryLocations.get(record.id) === "missing";
       if (physicallyBound && !unresolved) continue;

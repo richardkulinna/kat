@@ -23,7 +23,7 @@ const styles = `
 @supports(backdrop-filter:blur(1px)){@media(prefers-reduced-transparency:no-preference){.account-header{background:var(--glass);backdrop-filter:blur(20px)}}}
 .rail,main,footer{width:min(calc(100% - 2rem),72rem);margin-inline:auto}
 .rail{display:flex;align-items:center;justify-content:space-between;gap:.8rem;min-block-size:3.75rem}
-.brand{text-decoration:none;font:800 1.15rem/1.2 Montserrat,system-ui,sans-serif;white-space:nowrap}.brand span{color:var(--accent)}
+.brand{text-decoration:none;font:800 1.15rem/1.2 Montserrat,system-ui,sans-serif;white-space:nowrap}.brand span,footer .brand-suffix{color:#fb0c7f}
 main{padding-block:clamp(2rem,7vw,5.25rem) 4rem;animation:account-enter .24s cubic-bezier(.18,.7,.25,1) both}
 @keyframes account-enter{from{opacity:0;translate:0 6px}to{opacity:1;translate:0 0}}
 .compact{max-inline-size:28rem}.account-summary{max-inline-size:46rem}
@@ -58,12 +58,12 @@ export const accountPublic = Object.freeze({"content-type":"text/html; charset=u
 
 export function accountPage(request, title, markup, { status = 200, account = null, wide = false } = {}) {
   const panel = account ? `<form method="post" action="/logout"><button class="action" data-cursor-link type="submit">${icon.exit} Abmelden</button></form>`
-    : '<a class="action" data-cursor-link href="/login">Anmelden</a>';
+    : new URL(request.url).pathname === "/login" ? "" : '<a class="action" data-cursor-link href="/login">Anmelden</a>';
   const safeTitle = accountEscape(title);
   return new Response(request.method === "HEAD" ? null : `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${safeTitle} · Kulinna Tools</title><style>${styles}</style><script type="module" src="/assets/tools-portal/motion.mjs"></script></head>
 <body><header class="account-header"><div class="rail"><a class="brand" href="/">kulinna<span>.art</span></a>${panel}</div></header>
 <main class="${wide ? "" : "compact"}"><h1>${safeTitle}</h1>${markup}</main>
-<footer><a href="/">Kulinna Tools</a> <span aria-hidden="true">·</span> <a href="https://kulinna.art">kulinna.art</a></footer></body></html>`, {status, headers: accountPublic});
+<footer><a href="/">Kulinna Tools</a> <span aria-hidden="true">·</span> <a href="https://kulinna.art">kulinna<span class="brand-suffix">.art</span></a></footer></body></html>`, {status, headers: accountPublic});
 }
 
 function note(message, error = false) {
@@ -125,7 +125,7 @@ function userDevices(devices, account) {
     <input type="hidden" name="session" value="${accountEscape(device.id)}">${call("Trennen","close",false)}</form>` : ""}</li>`).join("")}</ul></section>`;
 }
 function adminAccounts(rows, account, page, hasMore) {
-  return `<section class="section" aria-labelledby="admin-heading"><h2 id="admin-heading">Konten und Freigaben</h2>
+  return `<section class="section" id="admin" aria-labelledby="admin-heading"><h2 id="admin-heading">Konten und Freigaben</h2>
   <details><summary>Konto anlegen</summary><form method="post" action="/konto/"><input type="hidden" name="action" value="create">
   ${input("Nutzername","username",{autocomplete:"off",max:40})}
   ${passwordInput("Temporäres Passwort","password",true)}
@@ -137,9 +137,9 @@ function adminAccounts(rows, account, page, hasMore) {
 export function dashboardView(request,{account, accounts:rows = [], devices = [], page = 1, hasMore = false,
     note:message,status = 200,next = "/konto/"} = {}) {
   const admin = account.role !== "member" && !account.must_change;
-  const title = account.must_change ? "Passwort festlegen" : admin ? "Administration" : "Mein Konto";
+  const title = account.must_change ? "Passwort festlegen" : "Mein Konto";
   const main = account.must_change ? '<p>Lege ein persönliches Passwort fest, um deine Produkte zu öffnen.</p>' :
-    `<p class="account-summary muted">${accountEscape(account.username)} · ${accountLabels[account.role]}</p>${account.products ?
+    `<p class="account-summary muted">${accountEscape(account.username)} · ${accountLabels[account.role]}</p>${admin ? '<a href="#admin" class="action" data-cursor-link>Konten verwalten ' + icon.arrow + '</a>' : ""}${account.products ?
     `<section class="section"><h2>Deine Produkte</h2><div class="products">
     ${account.products & 1 ? `<article class="product"><h3>Kulinna Toolkit</h3><a class="action" data-cursor-link href="/toolkit/studio/">Im Browser öffnen ${icon.arrow}</a><a class="action" data-cursor-link href="/toolkit/updates/">Windows herunterladen ${icon.arrow}</a><a class="action" data-cursor-link href="/toolkit/einstellungen/api/">Quellenfinder einstellen ${icon.arrow}</a></article>` : ""}
     ${account.products & 2 ? `<article class="product"><h3>Kulinna Artistic Tools</h3><a class="action" data-cursor-link href="/artistic-tools/">Werkzeuge öffnen ${icon.arrow}</a></article>` : ""}

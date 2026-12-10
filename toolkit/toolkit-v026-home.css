@@ -315,6 +315,7 @@ html[data-theme] #home-workspace #home-presentation-templates[data-toolkit-contr
   font: 700 .9rem/1.2 Montserrat, Inter, sans-serif;
   text-decoration: none;
 }
+#home-workspace .toolkit-home-brand-domain { display: inline; white-space: nowrap; }
 #home-workspace .toolkit-home-brand-domain > span { color: #fb0c7f; font: inherit; vertical-align: baseline; }
 #home-workspace .toolkit-home-wordmark {
   display: inline-flex;

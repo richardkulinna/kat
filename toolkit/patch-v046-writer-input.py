@@ -14,14 +14,15 @@ def replace(source, old, new):
 
 def apply(header, bundle):
     header = replace(header, '</head>', '<style>\n' +
-                     (ROOT / 'toolkit-v046-writer-input.css').read_text(encoding='utf-8') + '\n</style>\n</head>')
+                     (ROOT / 'toolkit-v046-writer-input.css').read_text(encoding='utf-8') + '\n' +
+                     (ROOT / 'toolkit-v052-writer.css').read_text(encoding='utf-8') + '\n</style>\n</head>')
     header = replace(header, '<select id="writer-block" aria-label="Absatzformat">', '''<button type="button" id="toolkit-writer-format" aria-label="Absatzformat: Standard" aria-haspopup="menu" aria-expanded="false" aria-controls="toolkit-writer-formats"><span>Standard</span><span data-ui-icon="chevron-down" aria-hidden="true"></span></button>
         <select id="writer-block" aria-label="Absatzformat" hidden>''')
     header = replace(header, '<label>Sprache <select id="writer-language">', '''<button type="button" id="toolkit-writer-autoheadings" data-ui-icon="heading" aria-pressed="false" title="Erkennt kurze Abschnittstitel beim Absatzwechsel">Überschriften erkennen</button>
       <label>Sprache <select id="writer-language">''')
     anchor = 'function jot(t){'
     bundle = replace(bundle, anchor, '\n'.join((ROOT / file).read_text(encoding='utf-8') for file in (
-        'toolkit-v046-writer-input.js', 'toolkit-v050-writer-interaction.js', 'toolkit-v051-writer-performance.js')) + '\n' + anchor)
+        'toolkit-v046-writer-input.js', 'toolkit-v050-writer-interaction.js', 'toolkit-v051-writer-performance.js', 'toolkit-v052-writer.js')) + '\n' + anchor)
     line_mapper_start = bundle.index('function Nen(t,e,n,r){')
     line_mapper_end = bundle.index('function Fen(', line_mapper_start)
     bundle = bundle[:line_mapper_start] + 'function Nen(t,e,n,r){return toolkitWriterVisualLines(t,e,n,r)}' + bundle[line_mapper_end:]
@@ -79,7 +80,7 @@ def apply(header, bundle):
     bundle = replace(bundle, 'r.addEventListener("pointermove",u=>{a?.id!==u.pointerId||!a.moved&&Math.hypot(u.clientX-a.start.x,u.clientY-a.start.y)<3||(a.moved=!0,s(c(u)))}),r.addEventListener("pointerup",u=>{if(a?.id!==u.pointerId)return;let d=a.moved?c(u):null,h=n();if(l(),d&&h!=null){let f=jo(t.state.tr).setNodeMarkup(h,void 0,d);',
         '''r.addEventListener("pointermove",u=>{
           if(a?.id!==u.pointerId||!a.moved&&Math.hypot(u.clientX-a.start.x,u.clientY-a.start.y)<3)return;
-          a.moved=!0;const image=c(u);s(image);toolkitWriterHoldIsolatedImage(a.hold,image);
+          a.moved=!0;const image=c(u);s(image);toolkitWriterHoldIsolatedImage(a.hold,image);toolkitWriterQueueGroupFrame();
         }),r.addEventListener("pointerup",u=>{
           if(a?.id!==u.pointerId)return;
           let d=a.moved?c(u):null,h=n(),hold=a.hold;
@@ -114,7 +115,9 @@ def apply(header, bundle):
         '')
     bundle = replace(bundle, 'let f=s===1?a.accent:s?a.secondary??a.accent:a.color;',
                      'let f=toolkitWriterFormatColor(De.settings,s?String(s):De.editor.isActive("blockquote")?"quote":"p",s===1?a.accent:s?a.secondary??a.accent:a.color);')
-    bundle = replace(bundle, 'installToolkitDocumentRowPreviews();', 'installToolkitWriterInput();installToolkitDocumentRowPreviews();')
+    bundle = replace(bundle, 'props:{decorations(t){let e=Ok.getState(t);', 'view:toolkitWatchWriterSearchContrast,props:{decorations(t){let e=Ok.getState(t);')
+    bundle = replace(bundle, 'installToolkitDocumentRowPreviews();',
+                     'installToolkitWriterInput();toolkitInstallWriterPageParts();installToolkitDocumentRowPreviews();')
     bundle = replace(bundle, '...typeof t.latexDraft=="string"&&{latexDraft:t.latexDraft},',
                      'autoHeadings:t.autoHeadings===true,...typeof t.latexDraft=="string"&&{latexDraft:t.latexDraft},')
     bundle = replace(bundle, 'extensions:[...hot(),toolkitCommentWriterHistory()]',

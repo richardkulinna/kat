@@ -344,34 +344,44 @@ function toolkitAnimateDocumentPeek(content, signal) {
   const viewport = content.parentElement;
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const appMotion = document.documentElement;
-  const speed = 28;
-  const pause = 780;
-  let animation;
-  let distance;
-  function update() {
-    const travel = content.offsetHeight - viewport.clientHeight;
+  const pixelsPerSecond = 28;
+  let animation, frame, distance;
+  function paint() {
+    frame = undefined;
+    if (signal.aborted) return;
+    const style = getComputedStyle(viewport);
+    const padding = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+    const travel = Math.max(0, content.offsetHeight - (viewport.clientHeight - padding));
     const scroll = travel > 2 && !motion.matches && appMotion.dataset.motion !== "reduce";
     if (scroll && travel === distance && animation) return;
     animation?.cancel();
     animation = undefined;
+    content.toggleAttribute("data-peek-moving", scroll);
     if (!scroll) return;
     distance = travel;
-    const pass = travel / speed * 1000;
-    const duration = (pause + pass) * 2;
-    const end = `translateY(${-travel}px)`;
     animation = content.animate([
-      {transform:"translateY(0)", offset:0}, {transform:"translateY(0)", offset:pause / duration},
-      {transform:end, offset:.5}, {transform:end, offset:.5 + pause / duration}, {transform:"translateY(0)", offset:1}
-    ], {duration, iterations:Infinity, easing:"linear"});
+      {transform:"translate3d(0, 0, 0)"},
+      {transform:`translate3d(0, ${-travel}px, 0)`},
+    ], {duration:travel / pixelsPerSecond * 1000, delay:480, iterations:Infinity,
+      direction:"alternate", easing:"linear"});
   }
-  const resize = new ResizeObserver(update);
+  function queue() {
+    if (frame === undefined) frame = requestAnimationFrame(paint);
+  }
+  const resize = new ResizeObserver(queue);
   resize.observe(content);
   resize.observe(viewport);
-  const preference = new MutationObserver(update);
+  const preference = new MutationObserver(queue);
   preference.observe(appMotion, {attributes:true, attributeFilter:["data-motion"]});
-  motion.addEventListener("change", update, {signal});
-  signal.addEventListener("abort", () => { resize.disconnect(); preference.disconnect(); animation?.cancel(); }, {once:true});
-  update();
+  motion.addEventListener("change", queue, {signal});
+  signal.addEventListener("abort", () => {
+    resize.disconnect();
+    preference.disconnect();
+    if (frame !== undefined) cancelAnimationFrame(frame);
+    animation?.cancel();
+    content.removeAttribute("data-peek-moving");
+  }, {once:true});
+  queue();
 }
 
 function toolkitShowDocumentPeek(anchor, record, readBlob, delay, tab = false) {
@@ -390,7 +400,7 @@ function toolkitShowDocumentPeek(anchor, record, readBlob, delay, tab = false) {
     const filename = toolkitDocumentRowNames.get(anchor)?.filename ?? toolkitHomeName(record, true);
     const heading = Po("strong", filename);
     const viewport = Po("div", "", "toolkit-document-peek-content");
-    const content = tab ? Po("div", "", "toolkit-document-peek-scroll") : viewport;
+    const content = Po("div", "", "toolkit-document-peek-scroll");
     const status = Po("p", "Vorschau wird geladen …", "toolkit-document-peek-status");
     panel.append(heading, viewport, status);
     document.body.append(panel);
@@ -410,7 +420,7 @@ function toolkitShowDocumentPeek(anchor, record, readBlob, delay, tab = false) {
       signal.throwIfAborted();
       status.textContent = available ? "" : "Keine Vorschau verfügbar.";
       status.hidden = Boolean(available);
-      if (available && tab) {
+      if (available) {
         viewport.append(content);
         toolkitAnimateDocumentPeek(content, controller.signal);
       }
@@ -441,8 +451,13 @@ function toolkitBindOpenDocumentPeek(button, getRecord) {
 
 function installToolkitDocumentRowPreviews() {
   toolkitRemoteDocumentPreviewChannel();
-  window.addEventListener("resize", toolkitPositionDocumentPeek);
-  document.addEventListener("scroll", toolkitPositionDocumentPeek, true);
+  let frame;
+  function queuePosition() {
+    if (!toolkitActiveDocumentPeek?.panel || frame !== undefined) return;
+    frame = requestAnimationFrame(() => { frame = undefined; toolkitPositionDocumentPeek(); });
+  }
+  window.addEventListener("resize", queuePosition);
+  document.addEventListener("scroll", queuePosition, {capture:true, passive:true});
   document.addEventListener("keydown", event => {
     if (event.key !== "Escape" || !toolkitActiveDocumentPeek) return;
     toolkitStopDocumentPeek();
@@ -508,6 +523,17 @@ function toolkitCompactDocumentVisual(main, record, filename, original, readBlob
 function toolkitHomeDocumentVisual(main, record, archive) {
   toolkitCompactDocumentVisual(main, record, toolkitHomeName(record, archive), main.querySelector(".home-doc-icon"),
     () => toolkitOpenDocumentPreviewFile(record));
+}
+
+function toolkitStyleTrashFilename(caption) {
+  const {name, extension, filename} = toolkitDocumentRowNames.get(caption);
+  if (!name) return;
+  const label = Po("span", "", "toolkit-trash-file-name");
+  name.before(label);
+  label.append(name, extension);
+  extension.hidden = !toolkitDocumentNameParts(filename).extension;
+  extension.removeAttribute("aria-hidden");
+  caption.classList.add("toolkit-trash-file-label");
 }
 
 async function toolkitOverviewSnapshotFile(record, snapshot) {

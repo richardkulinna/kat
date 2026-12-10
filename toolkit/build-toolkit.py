@@ -15,7 +15,7 @@ else:
 if hashlib.sha256(original_bytes).hexdigest() != expected_hash:
     raise ValueError("The Toolkit 0.21.1 baseline does not match its published SHA-256.")
 original = original_bytes.decode("utf-8")
-version = "0.51.0"
+version = "0.52.0"
 start = original.index("<script>") + len("<script>")
 end = original.index("</script>", start)
 header = original[:start]
@@ -360,6 +360,11 @@ release_051_patches = (
 patch_generations.update(dict.fromkeys(release_051_patches, "051"))
 if "KULINNA_BUILD_PATCHES" not in os.environ:
     patches.extend(release_051_patches)
+
+release_052_patches = ("code-controls", "docs-polish", "workspace-finish")
+patch_generations.update(dict.fromkeys(release_052_patches, "052"))
+if "KULINNA_BUILD_PATCHES" not in os.environ:
+    patches.extend(release_052_patches)
 
 for module_name in patches:
     generation = patch_generations.get(module_name, "026")

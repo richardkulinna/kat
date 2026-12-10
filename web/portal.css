@@ -79,12 +79,13 @@ svg { inline-size: 1.175rem; block-size: 1.175rem; flex: 0 0 auto; }
   letter-spacing: .005em;
   font-variant-ligatures: no-common-ligatures;
 }
-.portal-brand span, .portal-footer a:first-child span { color: var(--pink-ink); }
+.portal-brand > span, .portal-domain > span { color: var(--pink); }
+.portal-domain { display: inline; white-space: nowrap; }
 
 .portal-hero {
   min-block-size: 30rem;
   display: grid;
-  grid-template-columns: minmax(0, .81fr) minmax(0, 1.36fr);
+  grid-template-columns: minmax(12rem, .69fr) minmax(0, 1.64fr);
   align-items: center;
   gap: clamp(2rem, 5vw, 5.75rem);
   padding-block: clamp(2.5rem, 6vw, 5.75rem);
@@ -117,12 +118,9 @@ svg { inline-size: 1.175rem; block-size: 1.175rem; flex: 0 0 auto; }
   border-radius: max(var(--radius), .24rem);
   box-shadow: 0 6px 25px #0f17282b;
 }
-.portal-product > img { height: auto; }
-.portal-product iframe {
-  min-block-size: clamp(25rem, 39vw, 35rem);
-  background: #0f1728;
-}
-.portal-preview-note { margin: .55rem .1rem 0; color: var(--quiet); font-size: .79rem; }
+.portal-product > h2 { font: 800 1rem/1.2 var(--heading); margin: 0 0 .55rem; }
+.portal-product > :is(img, iframe) { aspect-ratio: 16 / 9; background: #0f1728; }
+.portal-product > img { height: auto; object-fit: cover; }
 
 .portal-link {
   position: relative;
@@ -144,10 +142,12 @@ svg { inline-size: 1.175rem; block-size: 1.175rem; flex: 0 0 auto; }
 .portal-link--primary { padding-inline: .92rem; color: var(--primary-text); background: var(--primary); }
 .portal-link--primary:hover { background: var(--primary-hover); }
 .portal-link--secondary { border-color: var(--line); }
-.portal-link:not(.portal-link--primary):is(:hover, [aria-current]) { background: var(--wash); }
+.portal-link:not(.portal-link--primary, .portal-link--launch):is(:hover, [aria-current]) { background: var(--wash); }
+.portal-link--launch { color: #fff; background: #0f1728; border-color: var(--pink); }
+.portal-link--launch:hover { background: #291a34; box-shadow: 0 0 1.35rem var(--wash); }
 
 .portal-product-directory { margin-block: 0 clamp(3rem, 8vw, 6rem); }
-.portal-tools h2, .portal-login h2, .portal-release-list h2 { font: 800 clamp(1.35rem, 3vw, 2.15rem)/1.2 var(--heading); margin: 0 0 .4rem; }
+.portal-tools h2, .portal-release-list h2 { font: 800 clamp(1.35rem, 3vw, 2.15rem)/1.2 var(--heading); margin: 0 0 .4rem; }
 .portal-tool-list, .portal-release-list { margin: 0; padding: 0; list-style: none; }
 .portal-tool-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1rem, 3vw, 2.75rem); margin-block-start: 1.1rem; }
 .portal-tool-list a {
@@ -166,30 +166,6 @@ svg { inline-size: 1.175rem; block-size: 1.175rem; flex: 0 0 auto; }
 .portal-tool-copy > span { color: var(--quiet); font-size: .87rem; line-height: 1.35; }
 .portal-tool-list a > svg { color: var(--focus); }
 .portal-tool-list a:is(:hover, :focus-visible) strong { text-decoration: underline; text-underline-offset: .2em; }
-
-.portal-product-directory--with-account {
-  display: grid;
-  grid-template-columns: minmax(0, 1.66fr) minmax(16rem, .8fr);
-  gap: clamp(1.7rem, 6vw, 6rem);
-}
-.portal-product-directory--with-account .portal-tool-list { grid-template-columns: 1fr; gap: .15rem; }
-.portal-product-directory--with-account .portal-tool-list a { min-block-size: 3.45rem; }
-.portal-login { min-width: 0; scroll-margin-block-start: 5.25rem; }
-.portal-login form { display: grid; gap: .7rem; margin-block-start: 1rem; }
-.portal-login label { display: grid; gap: .25rem; font-size: .88rem; font-weight: 650; }
-.portal-login input {
-  min-inline-size: 0;
-  inline-size: 100%;
-  min-block-size: 2.75rem;
-  padding: .5rem .65rem;
-  border: 1px solid color-mix(in srgb, var(--quiet) 58%, var(--canvas));
-  border-radius: var(--radius);
-  background: var(--canvas);
-  color: var(--ink);
-  font: inherit;
-  font-size: 1rem;
-}
-.portal-login button { justify-self: start; cursor: pointer; margin-block-start: .2rem; }
 
 .portal-downloads { width: min(52rem, 100%); margin-inline: auto; padding-block: clamp(3rem, 10vw, 7rem); }
 .portal-downloads h1 { font-size: clamp(2.15rem, 6vw, 4.7rem); }
@@ -222,8 +198,6 @@ svg { inline-size: 1.175rem; block-size: 1.175rem; flex: 0 0 auto; }
   .portal-hero-heading { grid-template-columns: max-content minmax(0, 1fr); align-items: center; }
   .portal-hero-copy > p { margin-block: 1rem 1.25rem; }
   .portal-product { max-inline-size: 35rem; }
-  .portal-product-directory--with-account { grid-template-columns: minmax(0, 1fr); }
-  .portal-login { max-inline-size: 27rem; }
   .portal-tool-list { grid-template-columns: 1fr; gap: .15rem; }
   .portal-tool-list a { min-block-size: 3.6rem; }
   .portal-release-list li { flex-direction: column; align-items: flex-start; }
@@ -278,6 +252,6 @@ svg { inline-size: 1.175rem; block-size: 1.175rem; flex: 0 0 auto; }
 
 @media (forced-colors: active) {
   .portal-header { background: Canvas; backdrop-filter: none; }
-  .portal-link--primary { border-color: ButtonText; }
+  .portal-link--primary, .portal-link--launch { color: ButtonText; background: ButtonFace; border-color: ButtonText; }
   .portal-product > :is(img, iframe) { border: 1px solid CanvasText; }
 }

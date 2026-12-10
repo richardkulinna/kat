@@ -36,7 +36,7 @@
 :root[data-theme] :is(dialog.toolkit-dialog, dialog.suite-dialog, .toolkit-context-menu, #overview-template-popover) {
   border-radius: var(--toolkit-control-radius);
 }
-:root[data-theme] body button[data-toolkit-control]:not([role="tab"], [aria-pressed="true"], [aria-selected="true"], .primary, .suite-primary, .overview-primary, #home-create-toggle, .home-area-toggle, .home-document-open, .workspace-switch button, .global-document-close, #workspace-title, #toolkit-options, #toolkit-commands) {
+:root[data-theme] body button[data-toolkit-control]:not([role="tab"], [aria-pressed="true"], [aria-selected="true"], .primary, .suite-primary, .overview-primary, #home-create-toggle, .home-area-toggle, .home-document-open, .workspace-switch button, .global-document-close, #workspace-title, #toolkit-options, #toolkit-commands, .toolkit-context-menu *) {
   background-color: var(--studio-sheet);
   color: var(--studio-ink);
 }

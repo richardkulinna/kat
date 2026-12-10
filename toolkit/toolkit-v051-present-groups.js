@@ -80,6 +80,7 @@ function toolkitPresentGroupFrame(selection) {
   const members = isolated ? toolkitPresentLinkedObjects([isolated]) : selection;
   const visibleMembers = isolated && selection[0]?.id === isolated.id
     ? members.map(item => item.id === isolated.id ? selection[0] : item) : members;
+  Xt.toggleAttribute("data-toolkit-present-group-selected", visibleMembers.length > 1 && !isolated);
   if (visibleMembers.length < 2) { frame?.remove(); return; }
   if (!frame) {
     frame = Po("div", "", "slide-group-frame");

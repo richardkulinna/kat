@@ -24,10 +24,22 @@
   }
 }
 
-.writer-document [data-writer-group-isolation] {
+.toolkit-writer-group-frame {
+  position: absolute;
+  z-index: 6;
+  box-sizing: border-box;
   outline: 1.5px solid var(--toolkit-selection-accent, currentColor);
   outline-offset: 3px;
+  pointer-events: none;
 }
-.writer-document [data-writer-group-isolation="related"] {
+.toolkit-writer-group-frame[data-toolkit-writer-isolated] {
   outline-style: dotted;
+}
+.writer-paper:has(> .toolkit-writer-group-frame:not([hidden],[data-toolkit-writer-isolated]))
+  .writer-image-object.ProseMirror-selectednode {
+  outline: none;
+}
+.writer-document [data-writer-group-isolation="member"] {
+  outline: 1.5px solid var(--toolkit-selection-accent, currentColor);
+  outline-offset: 3px;
 }

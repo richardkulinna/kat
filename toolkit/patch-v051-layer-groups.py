@@ -3,6 +3,40 @@
 def apply(header, bundle):
     anchors = {
         'function HU(t,e){': '''const toolkitIsolatedCanvasMembers = new WeakMap();
+const toolkitGroupClickGuards = new WeakMap();
+
+function toolkitBindGroupClickGuard(surface, memberAt) {
+  if (toolkitGroupClickGuards.has(surface)) return;
+  const guard = {press:null, last:null, pair:null};
+  toolkitGroupClickGuards.set(surface, guard);
+  surface.addEventListener("pointerdown", event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    guard.pair = null;
+    const member = memberAt(event);
+    guard.press = member ? {member, id:event.pointerId, x:event.clientX, y:event.clientY} : null;
+    if (!guard.press) guard.last = null;
+  }, true);
+  surface.addEventListener("pointerup", event => {
+    const press = guard.press;
+    if (!press || press.id !== event.pointerId) return;
+    guard.press = null;
+    if (Math.hypot(event.clientX - press.x, event.clientY - press.y) > 5) { guard.last = null; return; }
+    const now = performance.now();
+    const last = guard.last;
+    if (last?.member === press.member && now - last.time <= 650 &&
+        Math.hypot(last.x - press.x, last.y - press.y) <= 8) guard.pair = press.member;
+    guard.last = {...press, time:now};
+  }, true);
+  surface.addEventListener("pointercancel", () => { guard.press = guard.last = guard.pair = null; }, true);
+}
+
+function toolkitConfirmGroupDoubleClick(surface, member) {
+  const guard = toolkitGroupClickGuards.get(surface);
+  if (!member || guard?.pair !== member) return false;
+  guard.pair = guard.last = null;
+  return true;
+}
+
 function toolkitRotateGroupLayer(object, frame, degrees) {
   const x = frame.x + frame.width / 2;
   const y = frame.y + frame.height / 2;
@@ -26,7 +60,7 @@ function HU(t,e){''',
         '''const isolated = !e && toolkitIsolatedCanvasMember(Re, t);
     if (!isolated) toolkitIsolatedCanvasMembers.delete(Re);
     if(t){let r=isolated ? [t] : HU(Re.document.layers,Re.document.layers.find(i=>i.id===t)).map(i=>i.id);''',
-        'function $st(t){for(let e of t)qst(e,t.length===1);':
+        'function $st(t){for(let e of t)qst(e,t.length===1);t.length>1&&t.every(e=>!e.locked)&&qst({...tlt(t),id:t[0].id})}':
         '''function toolkitPaintDesignGroup(t){
   const isolated = toolkitIsolatedCanvasMember(Re, t[0]?.id);
   if (isolated) {
@@ -40,7 +74,9 @@ function HU(t,e){''',
 }
 function $st(t){
   toolkitPaintDesignGroup(t);
-  for(let e of t)qst(e,t.length===1);''',
+  if(t.length===1)qst(t[0]);
+  else if(t.length>1)qst({...tlt(t),id:t[0].id,locked:t.some(layer=>layer.locked)});
+}''',
         'let{layer:e,layers:n,anchor:r,origin:i,corner:o}=ss,a=rL(t),s={x:a.x-i.x,y:a.y-i.y};':
         'let{layer:e,layers:n,anchor:r,origin:i,corner:o}=ss;if(e.group&&q0().some(layer=>layer.group===e.group&&layer.locked))return;let a=rL(t),s={x:a.x-i.x,y:a.y-i.y};',
         'if(HT(ti,t,!0),gA.classList.toggle("design-transparent",t.transparent),t.grid&&Snn(t),tc?.session===Re){ti.querySelector(':
@@ -91,9 +127,17 @@ function $st(t){
     frame.hidden = false;
 }
 function zu(){''',
+        'function lrn(){let t=Ye("canvas"),e=Ye("viewport");e.addEventListener("dblclick",i=>{':
+        '''function lrn(){let t=Ye("canvas"),e=Ye("viewport");
+    toolkitBindGroupClickGuard(e,event=>{
+      if(!Ue || event.target.closest("button,[data-motion-corner]"))return;
+      return QT(qt(),Ue.time,wA(event))?.id;
+    });
+    e.addEventListener("dblclick",i=>{''',
         '!Ue||i.target.closest("button, [data-motion-corner]")||mY(QT(qt(),Ue.time,wA(i)))': '''if (!Ue || i.target.closest("button, [data-motion-corner]")) return;
     const member = QT(qt(),Ue.time,wA(i));
-    if (member?.group) {
+    if (member?.group && HU(qt().layers,member).length > 1) {
+      if (!toolkitConfirmGroupDoubleClick(e,member.id)) return;
       toolkitIsolatedCanvasMembers.set(Ue,{id:member.id,group:member.group});
       Qk(member);
     }

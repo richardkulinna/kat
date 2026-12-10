@@ -160,9 +160,6 @@
 }
 .toolkit-documents-tree-row[data-document-drop] { background: var(--studio-selected); }
 .toolkit-documents-tree-row > input[type="checkbox"] { flex: 0 0 auto; }
-.toolkit-documents-tree-file .toolkit-documents-tree-row::before { content: ""; flex: 0 0 var(--toolkit-control-size, 2rem); }
-.toolkit-documents-tree .toolkit-documents-tree-disclosure { flex: 0 0 1.65rem; inline-size: 1.65rem; }
-.toolkit-documents-tree .toolkit-documents-tree-disclosure:disabled { visibility: hidden; }
 .toolkit-documents-tree .toolkit-documents-tree-name {
   display: inline-flex;
   flex: 1 1 auto;
@@ -248,4 +245,45 @@
 @media (max-width: 32rem) {
   .toolkit-publish-tree .toolkit-documents-tree-row { flex-wrap: wrap; }
   .toolkit-publish-tree .toolkit-documents-tree-rename { flex: 1 0 90%; }
+}
+
+/* Folders share a text edge. Tree guides expose deeper ancestry in the gutter. */
+.toolkit-documents-tree-row {
+  --branch-step: .54rem;
+  position: relative;
+  padding-inline-start: calc(.84rem + var(--depth, 0) * var(--branch-step));
+}
+.toolkit-documents-tree[data-tree-layout="folders"] .toolkit-documents-tree-row,
+.toolkit-documents-tree[data-tree-layout="projects"] .toolkit-documents-tree-row {
+  padding-inline-start: .84rem;
+}
+.toolkit-documents-branches {
+  position: absolute;
+  inset: -.07rem 0;
+  pointer-events: none;
+  color: var(--studio-muted);
+}
+.toolkit-documents-branches > i {
+  position: absolute;
+  inset-inline-start: calc(.34rem + var(--rail, 0) * var(--branch-step));
+  border-inline-start: 1px solid currentColor;
+  opacity: .48;
+}
+.toolkit-documents-branch-rail { inset-block: 0; }
+.toolkit-documents-branch-elbow {
+  inset-block: 0;
+  inline-size: .45rem;
+}
+.toolkit-documents-branch-elbow[data-last] { inset-block-end: 50%; }
+.toolkit-documents-branch-elbow::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 50%;
+  border-block-start: 1px solid currentColor;
+}
+.toolkit-documents-branch-elbow[data-last]::after { inset-block-start: 100%; }
+@media (forced-colors: active) {
+  .toolkit-documents-branches { color: GrayText; }
+  .toolkit-documents-branches > i { opacity: 1; }
 }

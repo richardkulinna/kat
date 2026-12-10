@@ -121,6 +121,13 @@ dialog .toolkit-context-menu[popover="manual"] {
   background-color: var(--studio-selected);
 }
 
+/* Selection feedback shares the panel's glass instead of stacking another fill on top. */
+:root[data-theme] body .toolkit-context-menu :is([role="menuitem"], [role="menuitemcheckbox"],
+  [role="menuitemradio"]):is(:hover, :focus-visible, [aria-checked="true"]):not(:disabled, [aria-disabled="true"]) {
+  background-color: transparent;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--studio-action) 70%, transparent);
+}
+
 @supports (appearance: base-select) and selector(::picker(select)) {
   :root[data-theme] body select:not([multiple], [size]:not([size="1"])) {
     appearance: base-select;
@@ -211,10 +218,10 @@ dialog .toolkit-context-menu[popover="manual"] {
 [data-above="true"], [data-toolkit-menu-above] { --toolkit-menu-direction: -1; }
 /* A subpixel wind-up and one 1px peak keep the options usable throughout the entrance. */
 @keyframes toolkit-menu-anticipate {
-  0% { translate: 0 0; opacity: .9; box-shadow: inset 0 0 0 1px var(--toolkit-menu-edge), 0 3px 8px #11162922; }
-  16% { translate: 0 calc(-.6px * var(--toolkit-menu-direction)); opacity: .96; box-shadow: inset 0 -1px 0 var(--toolkit-menu-edge), 0 -1px 6px #11162927; }
-  74% { translate: 0 calc(1px * var(--toolkit-menu-direction)); opacity: 1; box-shadow: inset 0 1px 0 var(--toolkit-menu-edge), 0 5px 13px #11162930; }
-  100% { translate: none; opacity: 1; box-shadow: var(--toolkit-menu-shadow); }
+  0% { translate: 0 0; box-shadow: inset 0 0 0 1px var(--toolkit-menu-edge), 0 3px 8px #11162922; }
+  16% { translate: 0 calc(-.6px * var(--toolkit-menu-direction)); box-shadow: inset 0 -1px 0 var(--toolkit-menu-edge), 0 -1px 6px #11162927; }
+  74% { translate: 0 calc(1px * var(--toolkit-menu-direction)); box-shadow: inset 0 1px 0 var(--toolkit-menu-edge), 0 5px 13px #11162930; }
+  100% { translate: none; box-shadow: var(--toolkit-menu-shadow); }
 }
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   :root[data-motion="full"] body :is(.toolkit-context-menu, .workspace-menu, .studio-popover,

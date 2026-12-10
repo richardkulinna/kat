@@ -142,9 +142,14 @@ function toolkitDataBindLinkedGroups(layer, current, select) {
     const item = sheet?.media.get(key);
     return target && item?.caption && {target,member,key,sheet,item};
   };
+  toolkitBindGroupClickGuard(layer,event=>{
+    const hit = material(event);
+    return hit && `${hit.key}:${hit.member}`;
+  });
   layer.addEventListener("dblclick", event => {
     const hit = material(event);
-    if (!hit || event.target.closest(".data-layout-resize,.toolkit-linked-chart-control")) return;
+    if (!hit || event.target.closest(".data-layout-resize,.toolkit-linked-chart-control") ||
+        !toolkitConfirmGroupDoubleClick(layer,`${hit.key}:${hit.member}`)) return;
     event.preventDefault();
     event.stopPropagation();
     select(hit.key);

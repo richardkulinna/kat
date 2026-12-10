@@ -452,38 +452,6 @@ function toolkitWriterOpenTocOptions(trigger, value, update) {
   heading.focus({preventScroll:true});
 }
 
-function toolkitWriterEditPagePart(part) {
-  const label = part === "header" ? "Kopfzeile" : "Fußzeile";
-  const settings = De.settings;
-  B1(label, [
-    {label, name:"text", kind:"textarea", maxLength:280, value:settings[part]},
-    {label:"Ausrichtung", name:"alignment", value:settings[part + "Alignment"], options:[
-      {value:"left", label:"Links"}, {value:"center", label:"Mittig"}, {value:"right", label:"Rechts"},
-    ]},
-  ], ({text, alignment}) => Ek({[part]:text, [part + "Alignment"]:alignment}));
-  const body = ft("writer-dialog-body");
-  const field = body.querySelector('textarea[name="text"]');
-  const actions = Po("div", "", "writer-page-tokens");
-  actions.setAttribute("role", "group");
-  actions.setAttribute("aria-label", "Automatische Felder einfügen");
-  function add(text, icon, token) {
-    actions.append(toolkitDocumentsControl(text, icon, () => {
-      const {selectionStart, selectionEnd, value, maxLength} = field;
-      if (value.length - (selectionEnd - selectionStart) + token.length > maxLength) {
-        field.setCustomValidity("Für dieses Feld sind höchstens " + maxLength + " Zeichen verfügbar.");
-        field.reportValidity();
-        return;
-      }
-      field.setRangeText(token, selectionStart, selectionEnd, "end");
-      field.dispatchEvent(new Event("input", {bubbles:true}));
-      field.focus({preventScroll:true});
-    }));
-  }
-  add("Seitenzahl", "hash", "{PAGE}");
-  add("Seitenanzahl", "files", "{NUMPAGES}");
-  field.closest("label").after(actions);
-}
-
 function toolkitWriterTocIsDefault(attrs) {
   const settings = toolkitWriterTocSettings(attrs?.settings);
   return !attrs?.edits?.entries?.length && settings.levels.length === 6 && settings.titleStyle === "normal" &&

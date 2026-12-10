@@ -2,11 +2,11 @@ function gct() {
   const notices = {
     "manual-available": ["Windows-Setup öffnen", "Speichere deine Arbeit vor der Installation."],
     "browser-available": ["Browser-Version öffnen", "Die neue Version öffnet in einem eigenen Tab."],
-    available: ["Update herunterladen", "Das Update lädt die neuen Anwendungsinhalte."],
+    available: ["Update herunterladen", "Das Toolkit lädt das Update und übernimmt es beim nächsten Start."],
     host: ["Windows-Setup öffnen", "Für diese Version ist ein neues Windows-Setup verfügbar."],
     "setup-available": ["Windows-Setup herunterladen", "Das Windows-Setup steht zum Download bereit."],
     "setup-saved": ["Im Explorer anzeigen", "Speichere deine Arbeit, bevor du das Setup startest."],
-    staged: [null, "Speichere deine Arbeit, schließe alle Toolkit-Fenster und starte das Toolkit erneut."],
+    staged: [null, "Starte das Toolkit nach dem Speichern neu, um das Update anzuwenden."],
   };
   const settings = document.getElementById("desktop-update-settings");
   const banner = document.getElementById("desktop-update-banner");
@@ -60,7 +60,10 @@ function gct() {
   });
   if (go) toolkitInstallStartupPreference();
 
-  let release = savedResult();
+  const cachedRelease = savedResult();
+  const verifyCachedSetup = go && navigator.onLine &&
+    ["manual-available", "host"].includes(cachedRelease?.state);
+  let release = verifyCachedSetup ? null : cachedRelease;
   let busy = false;
   let noticeText = "";
   let downloadError = "";
@@ -135,6 +138,7 @@ function gct() {
     render();
     try {
       const result = await (go ? nativeUpdate(action) : browserUpdate());
+      if (action === "install" && result.message) throw new Error(result.message);
       if (go && validVersion(result.current) && result.current !== installed) {
         throw new Error(`Die Oberfläche zeigt ${installed}. Windows meldet ${result.current}. Starte das Toolkit neu.`);
       }
@@ -169,15 +173,16 @@ function gct() {
     if (navigator.onLine && (!busy || remaining)) automaticTimer = window.setTimeout(automatic, Math.max(1000, remaining));
   }
 
-  async function automatic() {
+  async function automatic(setupCacheBefore = 0) {
+    const due = () => setupCacheBefore ? (Number(read("attempted")) || 0) < setupCacheBefore : !remainingTime();
     try {
-      if (busy || !navigator.onLine || remainingTime()) return;
+      if (busy || !navigator.onLine || !due()) return;
       if (!navigator.locks) return await request("check", false);
       try {
         await navigator.locks.request(key("check"), {ifAvailable:true}, lock => {
-          if (lock && !remainingTime()) return request("check", false);
+          if (lock && due()) return request("check", false);
         });
-      } catch { if (!remainingTime()) await request("check", false); }
+      } catch { if (due()) await request("check", false); }
     } finally { scheduleAutomatic(); }
   }
 
@@ -205,9 +210,12 @@ function gct() {
     if (event.key === key("attempted")) scheduleAutomatic();
     if (event.key === backgroundKey) backgroundToggle.checked = backgroundEnabled();
   });
-  window.addEventListener("online", automatic);
+  window.addEventListener("online", () => automatic());
   window.addEventListener("offline", scheduleAutomatic);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) automatic(); });
   render();
-  queueMicrotask(automatic);
+  queueMicrotask(async () => {
+    await automatic(verifyCachedSetup ? Date.now() - 15000 : 0);
+    if (!release && verifyCachedSetup) { release = savedResult(); render(); }
+  });
 }

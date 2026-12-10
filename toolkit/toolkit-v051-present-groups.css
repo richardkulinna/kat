@@ -1,9 +1,13 @@
 #slides-workspace .slide-group-frame {
   outline-style: solid;
+  z-index: 4;
 }
 #slides-workspace .slide-group-frame[data-present-isolated] {
   outline-style: dotted;
 }
 #slides-workspace .slide-group-frame [data-group-corner][hidden] {
   display: none;
+}
+#slides-stage[data-toolkit-present-group-selected] > .slide-object.selected {
+  outline: none;
 }

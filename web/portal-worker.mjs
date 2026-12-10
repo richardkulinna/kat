@@ -1,4 +1,5 @@
 import { readKulinnaAccount, withKulinnaAccounts } from './accounts.mjs';
+import { withLegacySessionReset } from './legacy-session-reset.mjs';
 import { withComponentUpdates } from './component-updates.mjs';
 import { withToolsSite } from './tools-site.mjs';
 import { files } from './generated/assets.mjs';
@@ -12,6 +13,7 @@ const origin = {
 };
 
 const accounts = withKulinnaAccounts(origin, { files });
+const legacy = withLegacySessionReset(origin);
 const accountEnabled = env => env.KT_ACCOUNTS && env.KT_ACCOUNT_SIGNING_KEY;
 const portal = {
   fetch(request, env, ctx) {
@@ -21,7 +23,7 @@ const portal = {
         (url.pathname === "/konto" || url.pathname === "/konto/")) {
       return Response.redirect(new URL("/login", url), 302);
     }
-    return origin.fetch(request, env);
+    return legacy.fetch(request, env, ctx);
   },
 };
 

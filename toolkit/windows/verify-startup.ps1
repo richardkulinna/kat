@@ -39,6 +39,7 @@ public static class KulinnaStartupProbe
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out int process);
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr window);
     [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr window);
+    [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr window);
     [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int command);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr window, StringBuilder title, int count);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr window, StringBuilder name, int count);
@@ -162,25 +163,37 @@ function Assert-Standalone([Diagnostics.Process]$app, [string]$expected, [string
     throw "$scenario did not open $expected. Found $($current.Title -join ', ')."
 }
 
+function Copy-StartupFixture([string]$script) {
+    $testApp = Join-Path $fixture 'LifecycleApp'
+    $null = New-Item -ItemType Directory -Path $testApp
+    Get-ChildItem -LiteralPath (Split-Path -Parent $executable) -Force |
+        Where-Object { $_.FullName -ne $fixture } |
+        Copy-Item -Destination $testApp -Recurse -Force
+    $htmlPath = Join-Path $testApp 'index.html'
+    $html = [IO.File]::ReadAllText($htmlPath)
+    $injection = [IO.File]::ReadAllText((Join-Path $PSScriptRoot $script))
+    $bodyEnd = $html.LastIndexOf('</body>', [StringComparison]::Ordinal)
+    if ($bodyEnd -lt 0) { throw 'The packaged Toolkit has no document body.' }
+    [IO.File]::WriteAllText($htmlPath, $html.Insert($bodyEnd, '<script>' + $injection + '</script>'), [Text.UTF8Encoding]::new($false))
+    return Join-Path $testApp (Split-Path -Leaf $executable)
+}
+
+function Assert-SuiteClose([Diagnostics.Process]$app, [IntPtr]$owner, [int]$windows) {
+    [void][KulinnaStartupProbe]::PostMessage($owner, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
+    Start-Sleep -Milliseconds 500
+    if ($app.HasExited -or @([KulinnaStartupProbe]::Current($app.Id)).Count -ne $windows) {
+        throw 'Cancelling suite exit changed the open windows or closed the app.'
+    }
+    [void][KulinnaStartupProbe]::PostMessage($owner, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
+    if (!$app.WaitForExit(20000) -or $app.ExitCode -ne 0) { throw 'The confirmed suite exit did not close the app.' }
+}
+
 try {
     $name = 'Kulinna-Cold-Startup.md'
     $file = Join-Path $fixture $name
     [IO.File]::WriteAllText($file, "# Native startup" + [Environment]::NewLine)
     if ($SuiteQuit) {
-        # Running WebViews keep index.html open, so leave the scanned extraction
-        # and standalone editor alone and inject into a temporary copy.
-        $suiteApp = Join-Path $fixture 'SuiteQuitApp'
-        $null = New-Item -ItemType Directory -Path $suiteApp
-        Get-ChildItem -LiteralPath (Split-Path -Parent $executable) -Force |
-            Where-Object { $_.FullName -ne $fixture } |
-            Copy-Item -Destination $suiteApp -Recurse -Force
-        $suiteExecutable = Join-Path $suiteApp (Split-Path -Leaf $executable)
-        $htmlPath = Join-Path $suiteApp 'index.html'
-        $html = [IO.File]::ReadAllText($htmlPath)
-        $injection = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'suite-quit.fixture.js'))
-        $bodyEnd = $html.LastIndexOf('</body>', [StringComparison]::Ordinal)
-        if ($bodyEnd -lt 0) { throw 'The packaged Toolkit has no document body.' }
-        [IO.File]::WriteAllText($htmlPath, $html.Insert($bodyEnd, '<script>' + $injection + '</script>'), [Text.UTF8Encoding]::new($false))
+        $suiteExecutable = Copy-StartupFixture 'suite-quit.fixture.js'
         $process = Start-Process -PassThru -FilePath $suiteExecutable -ArgumentList ('--open "' + $file + '"')
         $windows = Assert-ColdStartup $process $name 'Suite-quit fixture startup'
 
@@ -221,6 +234,7 @@ try {
         Write-Host 'Ctrl+Shift+Q quit the integrated Windows process while standalone Code kept its own document.'
         return
     }
+    $executable = Copy-StartupFixture 'session-close.fixture.js'
     if ($MultipleWindows) {
         $writeTitle = 'Kulinna-Cold-Startup-Write'
         $writeFile = Join-Path $fixture ($writeTitle + '.kwrite')
@@ -234,31 +248,32 @@ try {
         [IO.File]::WriteAllText($writeFile, ($writeDocument | ConvertTo-Json -Depth 10 -Compress))
         $process = Start-Process -PassThru -FilePath $executable -ArgumentList ('--open "' + $writeFile + '" "' + $file + '"')
         $windows = Assert-ColdStartup $process $name 'Cold Write and Code file launch' $writeTitle
-        Start-Sleep -Milliseconds 1600
-        foreach ($editorHandle in @($windows[0], $windows[2])) {
-            [void][KulinnaStartupProbe]::PostMessage($editorHandle, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
+        Assert-SuiteClose $process $windows[1] 3
+
+        $process = Start-Process -PassThru -FilePath $executable
+        $windows = Assert-ColdStartup $process $name 'Cold Write and Code session restore' $writeTitle
+        foreach ($window in $windows) {
+            if (![KulinnaStartupProbe]::IsZoomed($window)) { throw 'A restored Toolkit window was not maximized.' }
         }
+        [void][KulinnaStartupProbe]::PostMessage($windows[2], 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
         $deadline = (Get-Date).AddSeconds(10)
         do {
             $remaining = @([KulinnaStartupProbe]::Current($process.Id))
-            if ($remaining.Count -eq 1 -and $remaining[0].Handle -eq $windows[1]) { break }
+            if ($remaining.Count -eq 2 -and $windows[2] -notin $remaining.Handle) { break }
             Start-Sleep -Milliseconds 50
         } while ((Get-Date) -lt $deadline)
-        if ($remaining.Count -ne 1 -or $remaining[0].Handle -ne $windows[1]) { throw 'Closing the two editor windows did not leave Documents.' }
-        [void][KulinnaStartupProbe]::PostMessage($windows[1], 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
-        if (!$process.WaitForExit(10000)) { throw 'Closing Documents did not end the Toolkit process.' }
-
+        if ($remaining.Count -ne 2 -or $windows[2] -in $remaining.Handle) { throw 'Closing Write did not remove its window.' }
+        Assert-SuiteClose $process $windows[1] 2
         $process = Start-Process -PassThru -FilePath $executable
-        $null = Assert-ColdStartup $process $name 'Cold Write and Code session restore' $writeTitle
+        $null = Assert-ColdStartup $process $name 'Cold session with previously closed Write'
+        Start-Sleep -Milliseconds 1000
+        if (@([KulinnaStartupProbe]::Current($process.Id)).Count -ne 2) { throw 'An explicitly closed editor window returned at startup.' }
+        Write-Host 'The confirmed exit preserved open documents, every restored window was maximized and an explicitly closed editor stayed closed.'
         return
     }
     $process = Start-Process -PassThru -FilePath $executable -ArgumentList ('--open "' + $file + '"')
     $windows = Assert-ColdStartup $process $name 'Cold file launch'
-    Start-Sleep -Milliseconds 1600
-    foreach ($window in $windows) {
-        [void][KulinnaStartupProbe]::PostMessage($window, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
-    }
-    if (!$process.WaitForExit(10000)) { throw 'Closing the clean fixture did not end the Toolkit process.' }
+    Assert-SuiteClose $process $windows[1] 2
 
     $process = Start-Process -PassThru -FilePath $executable
     $windows = Assert-ColdStartup $process $name 'Cold saved-session restore'
@@ -288,16 +303,14 @@ try {
         if ($integrated.Count -ne 2 -or ($integrated | Where-Object { $_.Title.Contains($isolatedName) })) {
             throw 'Isolated launch changed the integrated session.'
         }
-        [void][KulinnaStartupProbe]::PostMessage($windows[1], 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
-        $deadline = (Get-Date).AddSeconds(5)
-        while (![KulinnaStartupProbe]::IsIconic($windows[1]) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 50 }
-        if (![KulinnaStartupProbe]::IsIconic($windows[1])) { throw 'The integrated Documents anchor closed instead of minimizing.' }
+        Assert-SuiteClose $process $windows[1] 2
+        if ($standalone.HasExited) { throw 'The confirmed suite exit closed the standalone app.' }
         Start-Sleep -Milliseconds 1600
         [void][KulinnaStartupProbe]::PostMessage($isolatedHandle, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
         if (!$standalone.WaitForExit(10000)) { throw 'The clean standalone Code fixture failed to close.' }
-        $standalone = Start-Process -PassThru -FilePath $executable -ArgumentList '--isolated text'
-        $null = Assert-Standalone $standalone $isolatedName $name 'Standalone saved-session restore'
-        Write-Host 'Standalone Code opened in its own process and group, restored only its own file, and left integrated Documents and Code intact.'
+        $standalone = Start-Process -PassThru -FilePath $executable -ArgumentList ('--isolated text --open "' + $isolatedFile + '"')
+        $null = Assert-Standalone $standalone $isolatedName $name 'Standalone second file launch'
+        Write-Host 'Standalone Code opened in its own process and group and stayed open when the integrated app exited.'
     }
 } finally {
     if ($standalone -and !$standalone.HasExited) { Stop-Process -Id $standalone.Id }

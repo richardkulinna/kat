@@ -574,7 +574,7 @@ function toolkitForceDocumentItem(record, anchor, apps = Ls) {
     action: () => toolkitCloseDocument(record, apps, anchor, {force:true})};
 }
 
-async function toolkitCloseDocument(record, apps, anchor, {discard = false, grouped = false, force = false} = {}) {
+async function toolkitCloseDocument(record, apps, anchor, {discard = false, grouped = false, force = false, background = false} = {}) {
   if (record.nativeWindow) {
     if (force) kE(record, "force-close");
     else a7e(record, apps);
@@ -628,6 +628,7 @@ async function toolkitCloseDocument(record, apps, anchor, {discard = false, grou
     if (toolkitPendingClose?.key === key) toolkitPendingClose.resolve();
     return finish("force");
   }
+  if (background && live.dirty && !empty) return finish("save");
   if (discard || !live.dirty || empty) {
     return finish(discard || empty || app.saveLocal ? "discard" : "save");
   }

@@ -7,6 +7,74 @@ const toolkitTextPreview = /^(?:txt|md|markdown|log|ini|tex|latex|json|xml|html?
 const toolkitOfficePreview = /^(?:odt|odp|xlsx|docm|dotx|dotm)$/u;
 const toolkitMarkdownFormat = /^(?:\.?md|\.?markdown|text\/markdown)(?:;.*)?$/iu;
 const toolkitPreviewLimit = 32 * 1024 * 1024;
+const toolkitDocumentPeekDwell = {pointer:175, keyboard:105};
+const toolkitDocumentPeekCache = new Map();
+const toolkitDocumentPeekIdentities = new WeakMap();
+let toolkitDocumentPeekIdentity = 0;
+let toolkitDocumentPeekCacheBytes = 0;
+
+function toolkitDocumentPeekToken(value) {
+  if (!value || typeof value !== "object") return value;
+  if (!toolkitDocumentPeekIdentities.has(value)) toolkitDocumentPeekIdentities.set(value, ++toolkitDocumentPeekIdentity);
+  return "object:" + toolkitDocumentPeekIdentities.get(value);
+}
+
+function toolkitDocumentPeekSource(record, filename) {
+  const app = Ls[record.workspace];
+  const localId = !record.nativeWindow && !record.snapshotId &&
+    (record.documentKey ? record.id : record.documentId);
+  let local = localId && app?.documents().find(item => item.id === localId);
+  const remote = record.nativeWindow ? record : localId && !local && !record.documentKey
+    ? Cwt().find(item => item.workspace === record.workspace && item.id === localId) : null;
+  let key, revision;
+  if (local && local.revision !== undefined && !local.pending) {
+    key = ["live", record.workspace, local.id, local.filename || local.title || filename];
+    revision = toolkitDocumentPeekToken(local.revision);
+  } else if (!remote && !local) {
+    if (record.blob instanceof Blob) {
+      key = ["file", record.workspace, toolkitDocumentPeekToken(record.blob), filename];
+      revision = record.blob.size;
+    } else if (record.snapshotId && Number.isFinite(record.updated)) {
+      key = ["snapshot", record.workspace, record.snapshotId, filename];
+      revision = record.updated;
+    }
+  }
+  if (local) local = {...local, workspace:record.workspace};
+  return {local, remote, key:key && JSON.stringify([...key, ma()]), revision};
+}
+
+function toolkitCloneDocumentPeek(content) {
+  const clone = content.cloneNode(true);
+  const canvases = clone.querySelectorAll("canvas");
+  for (const [index, original] of [...content.querySelectorAll("canvas")].entries()) {
+    if (original.width && original.height) canvases[index].getContext("2d")?.drawImage(original, 0, 0);
+  }
+  return clone;
+}
+
+function toolkitSaveDocumentPeek(source, content) {
+  if (!source.key || content.querySelector("video, iframe, object, embed")) return;
+  const {key, revision} = source;
+  const nodes = content.querySelectorAll("*").length;
+  if (nodes > 600 || content.textContent.length > 32_000) return;
+  const bytes = 4096 + nodes * 384 + content.textContent.length * 2 +
+    (typeof revision === "string" ? revision.length * 2 : 0) +
+    [...content.querySelectorAll("canvas")].reduce((total, canvas) => total + canvas.width * canvas.height * 4, 0) +
+    [...content.querySelectorAll("img")].reduce((total, image) => total + image.src.length * 2 + image.naturalWidth * image.naturalHeight * 4, 0);
+  const limit = 16 * 1024 * 1024;
+  if (bytes > limit / 2) return;
+  const old = toolkitDocumentPeekCache.get(key);
+  if (old) toolkitDocumentPeekCacheBytes -= old.bytes;
+  toolkitDocumentPeekCache.delete(key);
+  toolkitDocumentPeekCache.set(key, {revision, bytes, node:toolkitCloneDocumentPeek(content)});
+  toolkitDocumentPeekCacheBytes += bytes;
+  while (toolkitDocumentPeekCache.size > 12 || toolkitDocumentPeekCacheBytes > limit) {
+    const [first, entry] = toolkitDocumentPeekCache.entries().next().value;
+    toolkitDocumentPeekCache.delete(first);
+    toolkitDocumentPeekCacheBytes -= entry.bytes;
+  }
+}
+
 
 function toolkitPreviewExtension(name) {
   return String(name ?? "").split(".").at(-1).toLowerCase();
@@ -83,7 +151,9 @@ async function toolkitOfficeSnapshot(file, extension, panel, signal) {
   }
   const names = new Set(["Thumbnails/thumbnail.png", "docProps/thumbnail.png", "content.xml",
     "xl/sharedStrings.xml", "xl/worksheets/sheet1.xml"]);
-  const entries = Lm(new Uint8Array(await file.arrayBuffer()), {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  signal.throwIfAborted();
+  const entries = Lm(bytes, {
     filter: ({name, originalSize}) => names.has(name) && originalSize <= 4 * 1024 * 1024,
   });
   const image = entries["Thumbnails/thumbnail.png"] || entries["docProps/thumbnail.png"];
@@ -119,6 +189,7 @@ async function toolkitOfficeSnapshot(file, extension, panel, signal) {
 }
 
 async function toolkitRenderDocumentPreview(record, panel, signal, compact = false) {
+  signal.throwIfAborted();
   const extension = toolkitPreviewExtension(record.filename);
   const type = toolkitDocumentMedia[extension];
   const format = toolkitFileFormat(record.filename);
@@ -134,13 +205,16 @@ async function toolkitRenderDocumentPreview(record, panel, signal, compact = fal
   if (toolkitOfficePreview.test(extension)) return toolkitOfficeSnapshot(file, extension, panel, signal);
   if (toolkitTextPreview.test(extension)) {
     const text = await file.slice(0, compact ? 2400 : 32000).text();
+    signal.throwIfAborted();
     if (!text.trim()) return false;
     panel.append(Po("pre", text));
     return true;
   }
   if (extension === "zip") {
     const files = [];
-    Lm(new Uint8Array(await file.arrayBuffer()), {filter: ({name}) => {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    signal.throwIfAborted();
+    Lm(bytes, {filter: ({name}) => {
       if (!name.endsWith("/") && files.length < 16) files.push(name);
       return false;
     }});
@@ -151,7 +225,9 @@ async function toolkitRenderDocumentPreview(record, panel, signal, compact = fal
     return true;
   }
   if (["krech", "krech-archive", "kinv-archive", "kstd", "kulinnastandard", "kdoc"].includes(extension)) {
-    const data = JSON.parse(await file.text());
+    const text = await file.text();
+    signal.throwIfAborted();
+    const data = JSON.parse(text);
     if (!data || typeof data !== "object") return false;
     const document = Po("article");
     const title = data.form?.recipientName ?? data.title ?? data.name ?? record.title;
@@ -164,7 +240,9 @@ async function toolkitRenderDocumentPreview(record, panel, signal, compact = fal
     return true;
   }
   if (workspace === "motion" && compact) {
-    const project = aH(await file.text());
+    const text = await file.text();
+    signal.throwIfAborted();
+    const project = aH(text);
     const frame = Po("canvas");
     const player = Vje(frame, project, signal, 220);
     await player.loaded;
@@ -201,6 +279,7 @@ const toolkitDocumentRowNames = new WeakMap();
 let toolkitActiveDocumentPeek;
 let toolkitDocumentPeekChannel;
 const toolkitDocumentPeekRequests = new Map();
+const toolkitRemoteDocumentPeekBuilds = new Map();
 
 function toolkitPreviewJsonFile(source, extension) {
   return new File([source], "Vorschau." + extension, {type: "application/json"});
@@ -257,16 +336,25 @@ function toolkitRemoteDocumentPreviewChannel() {
         toolkitDocumentPeekRequests.get(data.request)?.(data.blob);
         return;
       }
-      if (data.type !== "request" || typeof data.sender !== "string") return;
+      if (typeof data.sender !== "string") return;
+      if (data.type === "cancel") {
+        const active = toolkitRemoteDocumentPeekBuilds.get(data.request);
+        if (active?.sender === data.sender) active.canceled = true;
+        return;
+      }
+      if (data.type !== "request") return;
       const record = ure(Ls).find(item => item.documentKey === data.documentKey);
       if (!record) return;
-      try {
-        const blob = await toolkitOpenDocumentPreviewFile(record);
-        toolkitDocumentPeekChannel.postMessage({type: "preview", target: data.sender, request: data.request,
-          blob: blob instanceof Blob && blob.size <= toolkitPreviewLimit ? blob : null});
-      } catch {
-        toolkitDocumentPeekChannel.postMessage({type: "preview", target: data.sender, request: data.request, blob: null});
-      }
+      const active = {sender:data.sender, canceled:false};
+      toolkitRemoteDocumentPeekBuilds.set(data.request, active);
+      let blob;
+      try { blob = await toolkitOpenDocumentPreviewFile(record); }
+      catch { /* The receiving window will show the unavailable state. */ }
+      finally { toolkitRemoteDocumentPeekBuilds.delete(data.request); }
+      if (!active.canceled) toolkitDocumentPeekChannel.postMessage({
+        type:"preview", target:data.sender, request:data.request,
+        blob:blob instanceof Blob && blob.size <= toolkitPreviewLimit ? blob : null,
+      });
     };
   } catch { return null; }
   return toolkitDocumentPeekChannel;
@@ -277,14 +365,19 @@ function toolkitReadRemoteDocumentPreview(record, signal) {
   if (!channel || !record.owner || !record.documentKey) return null;
   return new Promise(resolve => {
     const request = $e();
-    const timeout = setTimeout(() => finish(null), 3000);
+    const timeout = setTimeout(() => cancel(), 3000);
     function finish(blob) {
       clearTimeout(timeout);
       signal.removeEventListener("abort", cancel);
       toolkitDocumentPeekRequests.delete(request);
       resolve(blob instanceof Blob ? blob : null);
     }
-    const cancel = () => finish(null);
+    const cancel = () => {
+      if (toolkitDocumentPeekRequests.has(request)) {
+        try { channel.postMessage({type:"cancel", target:record.owner, sender:nb, request}); } catch {}
+      }
+      finish(null);
+    };
     if (signal.aborted) { cancel(); return; }
     signal.addEventListener("abort", cancel, {once:true});
     toolkitDocumentPeekRequests.set(request, finish);
@@ -323,21 +416,84 @@ function toolkitPositionDocumentPeek() {
   const x = upright ? bounds.left : fitsRight ? bounds.right + gap : bounds.left - width - gap;
   const y = !upright ? bounds.top
     : bounds.bottom + height + 2 * gap <= viewportHeight ? bounds.bottom + gap : bounds.top - height - gap;
-  panel.style.left = Math.max(gap, Math.min(x, viewportWidth - width - gap)) + "px";
-  panel.style.top = Math.max(gap, Math.min(y, viewportHeight - height - gap)) + "px";
+  const left = Math.max(gap, Math.min(x, viewportWidth - width - gap)) + "px";
+  const top = Math.max(gap, Math.min(y, viewportHeight - height - gap)) + "px";
+  if (panel.style.left !== left) panel.style.left = left;
+  if (panel.style.top !== top) panel.style.top = top;
 }
 
-async function toolkitFillDocumentPeek(record, filename, content, signal, readBlob) {
-  const live = record.documentKey ? record : record.documentId && !record.snapshotId && sp(Ls).find(item =>
-    item.workspace === record.workspace && item.id === record.documentId);
-  const remote = live?.nativeWindow ? live : record.nativeWindow ? record : null;
-  const current = remote ? await toolkitReadRemoteDocumentPreview(remote, signal)
-    : live ? await toolkitOpenDocumentPreviewFile(live) : null;
+function toolkitRenderOpenDocumentModelPeek(record, panel, signal) {
+  if (record.workspace === "writer") {
+    const doc = Ui.find(({documentId}) => documentId === record.id)?.editor.state.doc;
+    if (!doc) return undefined;
+    // The preview needs the beginning of the document. Read the editor model directly
+    // so hovering never serializes and parses every page and picture of an open file.
+    let nodes = 320;
+    let characters = 16_000;
+    function slice(node) {
+      if (nodes <= 0 || characters <= 0) return null;
+      nodes--;
+      if (node.isText) {
+        const text = node.text.slice(0, characters);
+        characters -= text.length;
+        return {...node.toJSON(), text};
+      }
+      const children = [];
+      for (let index = 0; index < node.childCount && nodes > 0 && characters > 0; index++) {
+        const child = slice(node.child(index));
+        if (child) children.push(child);
+      }
+      return {type:node.type.name, attrs:node.attrs, content:children};
+    }
+    const model = slice(doc);
+    signal.throwIfAborted();
+    if (model) panel.append(fet(model));
+    panel.dataset.area = "writer";
+    return Boolean(panel.textContent.trim() || panel.querySelector("img,table"));
+  }
+  if (record.workspace === "slides") {
+    const deck = Pc.get(record.id)?.deck;
+    if (!deck?.slides.length) return undefined;
+    const slide = Po("div");
+    const count = wqe(deck, slide, 0, true);
+    signal.throwIfAborted();
+    panel.append(slide,Po("p", "Folie 1 von " + count));
+    panel.dataset.area = "slides";
+    return true;
+  }
+  return undefined;
+}
+
+async function toolkitFillDocumentPeek(record, filename, content, signal, readBlob, source = toolkitDocumentPeekSource(record, filename)) {
+  signal.throwIfAborted();
+  const saved = toolkitDocumentPeekCache.get(source.key);
+  if (saved && Object.is(source.revision, saved.revision)) {
+    toolkitDocumentPeekCache.delete(source.key);
+    toolkitDocumentPeekCache.set(source.key, saved);
+    const prior = toolkitCloneDocumentPeek(saved.node);
+    if (prior.dataset.area) content.dataset.area = prior.dataset.area;
+    content.append(...prior.childNodes);
+    return true;
+  }
+  if (source.local) {
+    const available = toolkitRenderOpenDocumentModelPeek(source.local, content, signal);
+    if (available !== undefined) {
+      if (available) toolkitSaveDocumentPeek(source, content);
+      return available;
+    }
+  }
+  const current = source.remote ? await toolkitReadRemoteDocumentPreview(source.remote, signal)
+    : source.local ? await toolkitOpenDocumentPreviewFile(source.local) : null;
+  signal.throwIfAborted();
   const blob = current ?? record.blob ?? await readBlob?.();
   signal.throwIfAborted();
-  return blob instanceof Blob && await toolkitRenderDocumentPreview({...record,
+  if (!(blob instanceof Blob)) return false;
+  const available = await toolkitRenderDocumentPreview({...record,
     filename: blob.name || (blob.type === "application/pdf" ? "Vorschau.pdf" : filename), blob
   }, content, signal, true);
+  signal.throwIfAborted();
+  if (available && (!source.local || current)) toolkitSaveDocumentPeek(source, content);
+  return available;
 }
 
 function toolkitAnimateDocumentPeek(content, signal) {
@@ -345,6 +501,7 @@ function toolkitAnimateDocumentPeek(content, signal) {
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const appMotion = document.documentElement;
   const pixelsPerSecond = 28;
+  const delay = 140;
   let animation, frame, distance;
   function paint() {
     frame = undefined;
@@ -354,16 +511,22 @@ function toolkitAnimateDocumentPeek(content, signal) {
     const travel = Math.max(0, content.offsetHeight - (viewport.clientHeight - padding));
     const scroll = travel > 2 && !motion.matches && appMotion.dataset.motion !== "reduce";
     if (scroll && travel === distance && animation) return;
+    const previous = animation?.effect.getComputedTiming();
+    const position = (previous?.progress ?? 0) * (distance ?? 0);
     animation?.cancel();
     animation = undefined;
     content.toggleAttribute("data-peek-moving", scroll);
     if (!scroll) return;
     distance = travel;
+    const duration = travel / pixelsPerSecond * 1000;
     animation = content.animate([
       {transform:"translate3d(0, 0, 0)"},
       {transform:`translate3d(0, ${-travel}px, 0)`},
-    ], {duration:travel / pixelsPerSecond * 1000, delay:480, iterations:Infinity,
-      direction:"alternate", easing:"linear"});
+    ], {duration, delay, iterations:Infinity, direction:"alternate", easing:"linear"});
+    if (previous?.progress != null) {
+      const current = Math.min(1, position / travel);
+      animation.currentTime = delay + duration * (previous.currentIteration % 2 ? 2 - current : current);
+    }
   }
   function queue() {
     if (frame === undefined) frame = requestAnimationFrame(paint);
@@ -408,11 +571,14 @@ function toolkitShowDocumentPeek(anchor, record, readBlob, delay, tab = false) {
     toolkitPositionDocumentPeek();
     const resize = new ResizeObserver(toolkitPositionDocumentPeek);
     resize.observe(panel);
-    const removal = new MutationObserver(() => { if (!anchor.isConnected) toolkitStopDocumentPeek(anchor); });
-    removal.observe(document.body, {subtree:true, childList:true});
+    const container = anchor.closest("#global-document-tabs, #overview-list, #home-workspace");
+    const removal = container && new MutationObserver(() => {
+      if (!anchor.isConnected) toolkitStopDocumentPeek(anchor);
+    });
+    removal?.observe(container, {subtree:true, childList:true});
     controller.signal.addEventListener("abort", () => {
       resize.disconnect();
-      removal.disconnect();
+      removal?.disconnect();
     }, {once:true});
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]);
     try {
@@ -436,13 +602,13 @@ function toolkitBindOpenDocumentPeek(button, getRecord) {
   button.addEventListener("pointerenter", event => {
     if (event.pointerType === "touch" || va("toolkit-open-documents-panel").matches(":popover-open")) return;
     hover = true;
-    show(230);
+    show(toolkitDocumentPeekDwell.pointer);
   });
   button.addEventListener("pointerleave", () => {
     hover = false;
     if (!button.matches(":focus-visible")) toolkitStopDocumentPeek(button);
   });
-  button.addEventListener("focus", () => { if (button.matches(":focus-visible")) show(150); });
+  button.addEventListener("focus", () => { if (button.matches(":focus-visible")) show(toolkitDocumentPeekDwell.keyboard); });
   button.addEventListener("blur", () => { if (!hover) toolkitStopDocumentPeek(button); });
   for (const event of ["click", "contextmenu", "dragstart"]) {
     button.addEventListener(event, () => toolkitStopDocumentPeek(button), true);
@@ -460,13 +626,20 @@ function installToolkitDocumentRowPreviews() {
   document.addEventListener("scroll", queuePosition, {capture:true, passive:true});
   document.addEventListener("keydown", event => {
     if (event.key !== "Escape" || !toolkitActiveDocumentPeek) return;
+    const visible = Boolean(toolkitActiveDocumentPeek.panel);
     toolkitStopDocumentPeek();
+    if (!visible) return;
     event.preventDefault();
     event.stopPropagation();
   }, true);
-  for (const event of ["kulinna:workspace-changed", "kulinna:overview"]) {
+  for (const event of ["kulinna:workspace-changed", "kulinna:overview", "kulinna:account-change"]) {
     document.addEventListener(event, () => toolkitStopDocumentPeek());
   }
+  document.addEventListener("visibilitychange", () => { if (document.hidden) toolkitStopDocumentPeek(); });
+  document.addEventListener("kulinna:account-change", () => {
+    toolkitDocumentPeekCache.clear();
+    toolkitDocumentPeekCacheBytes = 0;
+  });
 }
 
 function toolkitUpdateRowFilename(main, filename) {
@@ -506,14 +679,14 @@ function toolkitCompactDocumentVisual(main, record, filename, original, readBlob
   main.addEventListener("pointerenter", event => {
     if (event.pointerType === "touch") return;
     hover = true;
-    toolkitShowDocumentPeek(main, record, readBlob, 220);
+    toolkitShowDocumentPeek(main, record, readBlob, toolkitDocumentPeekDwell.pointer);
   });
   main.addEventListener("pointerleave", () => {
     hover = false;
     if (!main.matches(":focus-visible")) toolkitStopDocumentPeek(main);
   });
   main.addEventListener("focus", () => {
-    if (main.matches(":focus-visible")) toolkitShowDocumentPeek(main, record, readBlob, 120);
+    if (main.matches(":focus-visible")) toolkitShowDocumentPeek(main, record, readBlob, toolkitDocumentPeekDwell.keyboard);
   });
   main.addEventListener("blur", () => { if (!hover) toolkitStopDocumentPeek(main); });
   main.addEventListener("click", () => toolkitStopDocumentPeek(main), true);

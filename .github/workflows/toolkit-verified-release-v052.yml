@@ -1,0 +1,37 @@
+name: Publish the verified Toolkit 0.52.0 assets
+on:
+  push:
+    branches: [toolkit/upload-v0.52.0]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERIFIED_RUN: '48635142566'
+    steps:
+      - name: Publish the assets from the successful Windows run
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh run view "$VERIFIED_RUN" -R "$GITHUB_REPOSITORY" --json conclusion,headSha --jq '[.conclusion,.headSha] | join(" ")')" = 'success 48bcbe0477c57ecc8fd9c6b66fb53db1192e4e4c'
+          mkdir assets
+          gh run download "$VERIFIED_RUN" -R "$GITHUB_REPOSITORY" -n Kulinna-Toolkit-0.52.0-verified-Windows --dir assets
+          gh run download "$VERIFIED_RUN" -R "$GITHUB_REPOSITORY" -n Kulinna-Toolkit-0.52.0-verified-HTML --dir assets
+          cd assets
+          sha256sum -c <<'HASHES'
+          ebf5edea1c70fd342b0d8d6d8be71d85df55c0c42859963cb29a3da6cdc639f9  Kulinna-Toolkit-0.52.0-Setup-win-x64.exe
+          6390befbf54a334c5e61435c0df2c3438bf24b30cc3c1fc7551e6f4b97d03688  Kulinna-Toolkit-0.52.0-Portable-win-x64.zip
+          10a36ebd4bd65fb17542c0587ce0e9cb6f32c924bfe01ea2eb27d232ae3e40cf  kulinna-toolkit.html
+          42143881cb824f5ab3f28342e75e006f6441ce2bc7fd3a3b979d8496fab0fd18  kulinna-ui-v8.html.gz
+          HASHES
+          sha256sum -c SHA256SUMS.txt
+          cat > release.md <<'NOTES'
+          Documents zeigt Ordnerbeziehungen mit kleinen Ästen. Die Editorflächen haben dezente Hintergründe und der Mausrad-Zoom reagiert in ganzen Prozenten. Write bearbeitet Kopf- und Fußzeilen direkt, und die Suche in Write und Code markiert alle Treffer.
+
+          Das Update von 0.51.0 wird direkt im Windows-Toolkit geladen und beim Neustart aktiv.
+          NOTES
+          gh release create toolkit-v0.52.0 -R "$GITHUB_REPOSITORY" --title 'Kulinna Toolkit 0.52.0' --target d343d32b48dafa9b9ab3e421408f7586cb546fb0 --latest --notes-file release.md Kulinna-Toolkit-0.52.0-Setup-win-x64.exe Kulinna-Toolkit-0.52.0-Portable-win-x64.zip kulinna-toolkit.html kulinna-ui-v8.html.gz SHA256SUMS.txt

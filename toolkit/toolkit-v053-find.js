@@ -121,7 +121,7 @@ document.addEventListener("keydown", event => {
       (!event.ctrlKey && !event.metaKey) || event.key.toLowerCase() !== "f") return;
   const field = event.target;
   if (!(field instanceof HTMLInputElement) || !field.matches(
-    "#writer-query, #editor .cm-search input[name=search], #home-filter, #overview-filter, #slides-find-query, #pdf-search-query, #refs-search"
+    "#writer-query, #editor .cm-search input[name=search], #home-filter, #overview-document-search, #slides-find-query, #pdf-search-query, #refs-search, #refs-pdf-search, #design-layer-search, #invoice-filter"
   )) return;
   event.preventDefault();
   event.stopPropagation();

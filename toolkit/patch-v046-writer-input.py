@@ -21,6 +21,10 @@ def apply(header, bundle):
       <label>Sprache <select id="writer-language">''')
     anchor = 'function jot(t){'
     bundle = replace(bundle, anchor, (ROOT / 'toolkit-v046-writer-input.js').read_text(encoding='utf-8') + '\n' + anchor)
+    bundle = replace(bundle, 'n.style.backgroundColor=t.value,e.disabled=t.disabled',
+                     'toolkitWriterPaintColorIcon(t,n),e.disabled=t.disabled')
+    bundle = replace(bundle, 'let f=s===1?a.accent:s?a.secondary??a.accent:a.color;',
+                     'let f=toolkitWriterFormatColor(De.settings,s?String(s):De.editor.isActive("blockquote")?"quote":"p",s===1?a.accent:s?a.secondary??a.accent:a.color);')
     bundle = replace(bundle, 'installToolkitDocumentRowPreviews();', 'installToolkitWriterInput();installToolkitDocumentRowPreviews();')
     bundle = replace(bundle, '...typeof t.latexDraft=="string"&&{latexDraft:t.latexDraft},',
                      'autoHeadings:t.autoHeadings===true,...typeof t.latexDraft=="string"&&{latexDraft:t.latexDraft},')

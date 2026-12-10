@@ -348,7 +348,7 @@
 }
 #slides-stage :is(.slide-inline-edit, .slide-table-cell-edit)::selection {
   background-color: var(--toolkit-selection-overlay);
-  color: var(--slide-inline-ink);
+  color: var(--toolkit-selection-field-ink, var(--slide-inline-ink));
 }
 @media (forced-colors: active) {
   #slides-stage :is(.slide-inline-edit, .slide-table-cell-edit)::selection {

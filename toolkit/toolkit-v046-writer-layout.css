@@ -1,11 +1,65 @@
-:is(.writer-document, .writer-print-content) :is(h1, h2, h3, h4, h5, h6) {
-  margin-block-end: var(--writer-heading-after, .3em);
+:is(.writer-document, .writer-print-content) h1 {
+  color: var(--writer-format-1-color, var(--heading-color, #0f1728));
+  margin-block-end: var(--writer-format-1-after, var(--writer-heading-after, .3em));
+  break-after: var(--writer-format-1-keep, auto);
+  break-before: var(--writer-format-1-start, auto);
 }
+:is(.writer-document, .writer-print-content) h2 {
+  color: var(--writer-format-2-color, var(--subtitle-color, var(--heading-color, #0f1728)));
+  margin-block-end: var(--writer-format-2-after, var(--writer-heading-after, .3em));
+  break-after: var(--writer-format-2-keep, auto);
+  break-before: var(--writer-format-2-start, auto);
+}
+:is(.writer-document, .writer-print-content) h3 {
+  color: var(--writer-format-3-color, var(--heading-color, #0f1728));
+  margin-block-end: var(--writer-format-3-after, var(--writer-heading-after, .3em));
+  break-after: var(--writer-format-3-keep, auto);
+  break-before: var(--writer-format-3-start, auto);
+}
+:is(.writer-document, .writer-print-content) h4 {
+  color: var(--writer-format-4-color, var(--heading-color, #0f1728));
+  margin-block-end: var(--writer-format-4-after, var(--writer-heading-after, .3em));
+  break-after: var(--writer-format-4-keep, auto);
+  break-before: var(--writer-format-4-start, auto);
+}
+:is(.writer-document, .writer-print-content) h5 {
+  color: var(--writer-format-5-color, var(--heading-color, #0f1728));
+  margin-block-end: var(--writer-format-5-after, var(--writer-heading-after, .3em));
+  break-after: var(--writer-format-5-keep, auto);
+  break-before: var(--writer-format-5-start, auto);
+}
+:is(.writer-document, .writer-print-content) h6 {
+  color: var(--writer-format-6-color, var(--heading-color, #0f1728));
+  margin-block-end: var(--writer-format-6-after, var(--writer-heading-after, .3em));
+  break-after: var(--writer-format-6-keep, auto);
+  break-before: var(--writer-format-6-start, auto);
+}
+:is(.writer-document, .writer-print-content) :where(p) {
+  color: var(--writer-format-p-color, inherit);
+  margin-block-end: var(--writer-format-p-after, var(--paragraph-gap, .7em));
+}
+:is(.writer-document, .writer-print-content) blockquote {
+  color: var(--writer-format-quote-color, var(--writer-format-p-color, inherit));
+  margin-block-end: var(--writer-format-quote-after, 1em);
+}
+:is(.writer-document, .writer-print-content) blockquote > p { color: inherit; }
+:is(.writer-document, .writer-print-content) .writer-toc[data-title-style="heading-1"] .writer-toc-title {
+  color: var(--writer-format-1-color, var(--heading-color, currentColor));
+}
+:is(.writer-document, .writer-print-content) .writer-toc[data-title-style="heading-2"] .writer-toc-title {
+  color: var(--writer-format-2-color, var(--subtitle-color, currentColor));
+}
+@media print {
+  :is(.writer-document, .writer-print-content) h1:first-child, :is(.writer-document, .writer-print-content) h2:first-child,
+  :is(.writer-document, .writer-print-content) h3:first-child, :is(.writer-document, .writer-print-content) h4:first-child,
+  :is(.writer-document, .writer-print-content) h5:first-child, :is(.writer-document, .writer-print-content) h6:first-child { break-before: auto; }
+}
+
 
 :is(.writer-document, .writer-print-content) blockquote {
   position: relative;
   padding: .65em 2.45em;
-  margin: .75em 0 1em;
+  margin: .75em 0 var(--writer-format-quote-after, 1em);
   border: 0;
   border-radius: 0;
   text-align: center;
@@ -165,4 +219,29 @@
 }
 @media print {
   #writer-toc-panel, .writer-toc .writer-toc-options { display: none !important; }
+}
+
+
+#standards-type-pane .standards-writer-formats {
+  display: grid;
+  gap: var(--space, .5rem);
+  margin-block-start: 1.15rem;
+}
+#standards-type-pane .standards-writer-format {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+  align-items: end;
+  gap: .45rem .7rem;
+  padding-block: .35rem;
+}
+#standards-type-pane .standards-writer-format strong { grid-column: 1 / -1; }
+#standards-type-pane .standards-writer-format label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+  align-self: center;
+  gap: .42rem;
+}
+#standards-type-pane .standards-writer-format label > :is(select, input[type="number"]) {
+  min-inline-size: 0;
+  inline-size: 100%;
 }

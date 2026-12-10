@@ -1,3 +1,88 @@
+const toolkitWriterFormatKeys = ["p", "1", "2", "3", "4", "5", "6", "quote"];
+
+function toolkitWriterStandardFormats(saved) {
+  return Object.fromEntries(toolkitWriterFormatKeys.map(key => {
+    const row = saved?.[key];
+    return [key, {
+      colorId: pOe(row?.colorId) ? row.colorId : "",
+      after: toolkitWriterHeadingSpacing(row?.after),
+      ...(Number(key) && {keepNext: row?.keepNext !== false, pageStart: row?.pageStart === true,
+        next: row?.next === "same" ? "same" : "p"}),
+    }];
+  }));
+}
+
+function toolkitWriterRefreshStandardColors(fields, swatches) {
+  for (const key of toolkitWriterFormatKeys) {
+    const control = fields["writer-color-" + key];
+    const current = control.value;
+    control.replaceChildren(new Option("Automatisch", ""), ...swatches.map(swatch => new Option(swatch.name, swatch.id)));
+    control.value = swatches.some(swatch => swatch.id === current) ? current : "";
+  }
+}
+
+function toolkitWriterReadStandardFormats(fields) {
+  return Object.fromEntries(toolkitWriterFormatKeys.map(key => [key, {
+    colorId: fields["writer-color-" + key].value,
+    after: fields["writer-after-" + key].value,
+    ...(Number(key) && {keepNext: fields["writer-keep-" + key].checked,
+      pageStart: fields["writer-start-" + key].checked, next: fields["writer-next-" + key].value}),
+  }]));
+}
+
+function toolkitWriterWriteStandardFormats(fields, profile) {
+  toolkitWriterRefreshStandardColors(fields, profile.swatches);
+  for (const [key, row] of Object.entries(profile.writerFormats)) {
+    const color = fields["writer-color-" + key];
+    color.value = profile.swatches.some(swatch => swatch.id === row.colorId) ? row.colorId : "";
+    fields["writer-after-" + key].value = row.after ?? "";
+    if (!Number(key)) continue;
+    fields["writer-keep-" + key].checked = row.keepNext;
+    fields["writer-start-" + key].checked = row.pageStart;
+    fields["writer-next-" + key].value = row.next;
+  }
+}
+
+function toolkitWriterFormatRule(settings, key) {
+  return !settings.useDocumentStyle && settings.standard?.writerFormats?.[key] || undefined;
+}
+
+function toolkitWriterFormatColor(settings, key, fallback) {
+  const role = toolkitWriterFormatRule(settings, key)?.colorId;
+  return settings.standard?.swatches.find(swatch => swatch.id === role)?.color ?? fallback;
+}
+
+function toolkitWriterFormatAfter(settings, key) {
+  const after = toolkitWriterFormatRule(settings, key)?.after;
+  return Number(key) ? settings.writerHeadingAfter ?? after ?? toolkitWriterHeadingSpacingResolved(settings) : after ?? null;
+}
+
+function toolkitWriterFormatVariables(settings) {
+  const variables = {};
+  for (const key of toolkitWriterFormatKeys) {
+    const color = toolkitWriterFormatColor(settings, key, "");
+    const after = toolkitWriterFormatAfter(settings, key);
+    const rule = toolkitWriterFormatRule(settings, key);
+    variables["--writer-format-" + key + "-color"] = color || "initial";
+    variables["--writer-format-" + key + "-after"] = after === null ? "initial" : after + "pt";
+    if (Number(key)) {
+      variables["--writer-format-" + key + "-keep"] = rule?.keepNext ? "avoid-page" : "auto";
+      variables["--writer-format-" + key + "-start"] = rule?.pageStart ? "page" : "auto";
+    }
+  }
+  return variables;
+}
+
+function toolkitWriterNextBlock(view, position) {
+  const node = view.state.doc.nodeAt(position);
+  if (!node?.isTextblock) return null;
+  const element = view.nodeDOM(position);
+  if (!(element instanceof HTMLElement)) return null;
+  const bounds = element.getBoundingClientRect();
+  const scale = bounds.height / element.offsetHeight || 1;
+  return {top: bounds.top, line: (parseFloat(getComputedStyle(element).lineHeight) || 16) * scale};
+}
+
 function toolkitWriterHeadingSpacing(value) {
   return FQ(value, 0, 72);
 }
@@ -21,12 +106,16 @@ function toolkitWriterHeadingDialog() {
   ], ({spacing}) => Ek({writerHeadingAfter:toolkitWriterHeadingSpacing(spacing)}));
 }
 
-function toolkitWriterWordSpacing(node, settings) {
-  const result = {};
-  if (node.attrs?.lineSpacing) result.line = Math.round(node.attrs.lineSpacing * 240);
-  const after = toolkitWriterHeadingSpacingResolved(settings);
-  if (node.type === "heading" && after !== null) result.after = Math.round(after * 20);
-  return Object.keys(result).length ? {spacing:result} : {};
+function toolkitWriterWordSpacing(node, settings, quote) {
+  const spacing = {};
+  if (node.attrs?.lineSpacing) spacing.line = Math.round(node.attrs.lineSpacing * 240);
+  const key = node.type === "heading" ? String(node.attrs?.level ?? 1) : quote ? "quote" : "p";
+  const after = toolkitWriterFormatAfter(settings, key);
+  if (after !== null) spacing.after = Math.round(after * 20);
+  const rule = toolkitWriterFormatRule(settings, key);
+  return {...Object.keys(spacing).length && {spacing},
+    ...Number(key) && rule && {keepNext:rule.keepNext},
+    ...rule?.pageStart && {pageBreakBefore:true}};
 }
 
 function toolkitWriterTocSettings(saved = {}) {

@@ -543,6 +543,15 @@
   #invoice-list time { grid-area: date; justify-self: end; }
   #invoice-list .invoice-register-amount { grid-area: amount; }
 }
+@media (max-width: 46rem), (max-height: 46rem) {
+  #invoice-workspace #invoice-dashboard:not([hidden]) {
+    min-block-size: min-content;
+  }
+  :root[data-theme] #invoice-workspace .invoice-register-table,
+  :root[data-theme] #invoice-workspace #invoice-list {
+    flex: none;
+  }
+}
 @container invoice-draft (max-width: 48rem) {
   :root[data-theme] #invoice-workspace .invoice-document-layout {
     block-size: auto;

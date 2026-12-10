@@ -24,7 +24,7 @@ def apply(header, bundle):
     patch('function $O(t,e=!1){let n=Ho();if(e&&t){let i=yt().objects.find(l=>l.id===t),o=i?.group?yt().objects.filter(l=>l.group===i.group):[i].filter(Boolean)',
           'function $O(t,e=!1){if(t!==La||e)toolkitPresentIsolation=undefined;let n=Ho();if(e&&t){let i=yt().objects.find(l=>l.id===t),o=i?toolkitPresentLinkedObjects([i]):[]')
     patch('function IEt(t){let e=t.target.closest(".slide-object"),n=e&&yt().objects.find(i=>i.id===e.dataset.id);if(e&&n?.dataLink)',
-          'function IEt(t){let e=t.target.closest(".slide-object"),n=e&&yt().objects.find(i=>i.id===e.dataset.id);if(n&&!t.target.closest(".html-object-toolbar,.data-link-source,.slide-resize")&&toolkitPresentIsolatedMember()!==n&&toolkitPresentLinkedObjects([n]).length>1){if(!toolkitConfirmGroupDoubleClick(Xt,n.id))return;if(toolkitPresentIsolateMember(n)&&n.dataLink)return;}if(e&&n?.dataLink)')
+          'function IEt(t){let e=t.target.closest(".slide-object"),n=e&&yt().objects.find(i=>i.id===e.dataset.id);if(n&&!t.target.closest(".html-object-toolbar,.data-link-source,.slide-resize")&&toolkitPresentIsolatedMember()!==n&&toolkitPresentLinkedObjects([n]).length>1){if(!toolkitConfirmGroupDoubleClick(Xt,n.id))return;if(toolkitPresentIsolateMember(n))return;}if(e&&n?.dataLink)')
     patch('function BEt(){let t=(e,n)=>', '''function BEt(){
       toolkitBindGroupClickGuard(Xt,event=>event.target.closest(".slide-object")?.dataset.id);
       Xt.addEventListener("keydown", event => {

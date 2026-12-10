@@ -1,5 +1,6 @@
 #slides-workspace .slide-group-frame {
   outline-style: solid;
+  z-index: 4;
 }
 #slides-workspace .slide-group-frame[data-present-isolated] {
   outline-style: dotted;

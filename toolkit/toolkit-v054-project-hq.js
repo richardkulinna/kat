@@ -26,6 +26,7 @@ function toolkitInstallProjectHq(explorer, {create, openFolder, openFile, reload
   let selected = typeof recent === "string" ? recent : "";
   let mountedDefault = null;
   let externalSequence = 0;
+  let externalRows = new Map();
 
   function report(message = "", error = false) {
     feedback.textContent = message;
@@ -211,13 +212,21 @@ function toolkitInstallProjectHq(explorer, {create, openFolder, openFile, reload
       if (!isCurrent()) return;
       const previous = otherList.contains(document.activeElement) ? document.activeElement.dataset.projectExternalId : "";
       if (!records.length) {
+        externalRows.clear();
         empty(otherList, "Lege Bilder, PDFs, Briefings oder andere Dateien als Kopie oder Verknüpfung ab.");
         return;
       }
       records.sort((a, b) => toolkitDocumentsCollator.compare(a.name, b.name));
-      const rows = records.map(file => ({file, ...externalRow(project, file)}));
-      otherList.replaceChildren(...rows.map(({row}) => row));
-      if (previous) rows.find(({file}) => file.id === previous)?.openFileControl.focus({preventScroll: true});
+      const rows = records.map(file => {
+        const signature = JSON.stringify([project.id, file, toolkitProjectFiles.canLink(), toolkitProjectFiles.canReveal(file)]);
+        const existing = externalRows.get(file.id);
+        return existing?.signature === signature ? existing : {file, signature, ...externalRow(project, file)};
+      });
+      externalRows = new Map(rows.map(entry => [entry.file.id, entry]));
+      if (otherList.children.length !== rows.length || rows.some(({row}, index) => otherList.children[index] !== row)) {
+        otherList.replaceChildren(...rows.map(({row}) => row));
+        if (previous) rows.find(({file}) => file.id === previous)?.openFileControl.focus({preventScroll: true});
+      }
       const descriptions = {missing:"Quelle fehlt", permission:"Zugriff bestätigen",
         unsupported:toolkitProjectFiles.canLink() ? "Neu verknüpfen" : "Quelle fehlt"};
       for (const {file, row, availability} of rows) {
@@ -299,12 +308,14 @@ function toolkitInstallProjectHq(explorer, {create, openFolder, openFile, reload
     if (!project) {
       externalSequence++;
       mountedDefault = null;
+      externalRows.clear();
       standard.replaceChildren();
       return;
     }
     toolkitRecords(project);
     if (mountedDefault !== project.id) {
       mountedDefault = project.id;
+      externalRows.clear();
       standard.replaceChildren();
       if (typeof toolkitRenderProjectDefaults === "function") void toolkitRenderProjectDefaults(project.id, standard, openFile);
       empty(otherList, "Projektdateien werden geladen …");

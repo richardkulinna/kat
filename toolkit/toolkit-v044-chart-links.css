@@ -23,6 +23,10 @@
 .toolkit-linked-chart-control svg { inline-size: 16px; block-size: 16px; }
 .toolkit-linked-chart-dialog { inline-size: min(58rem, calc(100vw - 2rem)); }
 .toolkit-linked-chart-dialog .toolkit-linked-chart-status { color: var(--studio-muted); }
+.toolkit-linked-data-sources { overflow-wrap: anywhere; }
+.toolkit-linked-data-sources:empty { display: none; }
+.toolkit-linked-data-sources h3 { margin-block: .55rem .25rem; font-size: .95rem; }
+.toolkit-linked-data-sources ul { margin-block: .25rem .75rem; padding-inline-start: 1.3rem; }
 .toolkit-linked-chart-previews { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .75rem; }
 .toolkit-linked-chart-previews figure { margin: 0; min-inline-size: 0; }
 .toolkit-linked-chart-previews img { display: block; inline-size: 100%; aspect-ratio: 25 / 14; object-fit: contain; border-radius: var(--toolkit-control-radius); }

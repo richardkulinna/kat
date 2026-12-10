@@ -10,6 +10,19 @@ const origin = {
   },
 };
 
-export default withToolsSite(withKulinnaAccounts(origin, { files }), portalAssets, {
+const accounts = withKulinnaAccounts(origin, { files });
+const portal = {
+  fetch(request, env, ctx) {
+    if (env.KT_ACCOUNT_SIGNING_KEY) return accounts.fetch(request, env, ctx);
+    const url = new URL(request.url);
+    if ((request.method === "GET" || request.method === "HEAD") &&
+        (url.pathname === "/konto" || url.pathname === "/konto/")) {
+      return Response.redirect(new URL("/login", url), 302);
+    }
+    return origin.fetch(request, env);
+  },
+};
+
+export default withToolsSite(portal, portalAssets, {
   loadRelease: (request, env) => origin.fetch(request, env),
 });

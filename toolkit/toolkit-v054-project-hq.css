@@ -3,6 +3,9 @@
   scroll-padding: .45rem;
 }
 #home-workspace #home-projects-pane [hidden] { display: none !important; }
+#home-workspace .home-library:has(> #home-projects-pane:not([hidden])) > .home-list-filter {
+  display: none;
+}
 .toolkit-project-hq {
   display: grid;
   grid-template-columns: minmax(9.5rem, .34fr) minmax(0, 1fr);
@@ -48,7 +51,22 @@
   min-block-size: var(--toolkit-control-size, 2rem);
   border-radius: var(--toolkit-control-radius);
 }
-.toolkit-project-button > svg, .toolkit-project-pick > svg { flex: none; inline-size: 1rem; block-size: 1rem; }
+.toolkit-project-button > [aria-hidden="true"],
+.toolkit-project-pick > [aria-hidden="true"],
+.toolkit-project-more > [aria-hidden="true"] {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+.toolkit-project-button > [aria-hidden="true"] :is(svg,img),
+.toolkit-project-pick > [aria-hidden="true"] :is(svg,img),
+.toolkit-project-more > [aria-hidden="true"] :is(svg,img) {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
 .toolkit-project-nav .toolkit-project-actions > :first-child { color: var(--studio-action); }
 .toolkit-project-pick, .toolkit-project-name {
   max-inline-size: 100%;

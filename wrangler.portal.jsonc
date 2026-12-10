@@ -1,0 +1,26 @@
+{
+  "name": "kulinna-tools-portal",
+  "main": "web/portal-worker.mjs",
+  "compatibility_date": "2026-11-22",
+  "workers_dev": false,
+  "preview_urls": false,
+  "build": {
+    "command": "node web/build.mjs && node web/portal-build.mjs"
+  },
+  "routes": [
+    { "pattern": "tools.kulinna.art/*", "zone_name": "kulinna.art" }
+  ],
+  "services": [
+    { "binding": "TOOLS_ORIGIN", "service": "kulinna-artistic-tools" }
+  ],
+  "d1_databases": [
+    {
+      "binding": "KT_ACCOUNTS",
+      "database_name": "kulinna-tools-accounts",
+      "database_id": "27f2394d-20d5-400c-a52f-b6cc811063f3"
+    }
+  ],
+  "kv_namespaces": [
+    { "binding": "KT_COMPONENTS", "id": "19a4069d6fb640e8bbf599415eb02294" }
+  ]
+}

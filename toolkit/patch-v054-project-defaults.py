@@ -13,7 +13,10 @@ def apply(header, bundle):
     style = """<style>
 .toolkit-project-default-actions { display: flex; flex-wrap: wrap; gap: .45rem; }
 .toolkit-project-default-actions button { min-block-size: 2.25rem; display: inline-flex; gap: .44rem; align-items: center; }
-.toolkit-project-default-actions button > svg { inline-size: 1rem; block-size: 1rem; flex: none; }
+.toolkit-project-default-actions button > [aria-hidden="true"] {
+  display: grid; place-items: center; inline-size: 1rem; block-size: 1rem; flex: none;
+}
+.toolkit-project-default-actions button > [aria-hidden="true"] svg { inline-size: 100%; block-size: 100%; }
 .toolkit-project-default-caption { margin: 0 0 .4rem; }
 .toolkit-project-default-feedback:empty { display: none; }
 </style>

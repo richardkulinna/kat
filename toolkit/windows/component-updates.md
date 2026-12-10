@@ -6,7 +6,7 @@ Die App prüft die SHA-256-Werte der Ausgangsdatei, des Downloads und der wieder
 
 ## Veröffentlichung
 
-Erzeuge nach der Buildprüfung die Komponenten mit `python3 toolkit/windows/component-package.py kulinna-toolkit.html dist/components --bridge 1 --baseline prior-toolkit.html`. Für mehrere noch unterstützte Basisversionen lässt sich `--baseline` wiederholen. Bridge 1 steht für die von Toolkit 0.50 unterstützte native Schnittstelle.
+Erzeuge nach der Buildprüfung die Komponenten mit `python3 toolkit/windows/component-package.py kulinna-toolkit.html dist/components --bridge 2 --baseline prior-toolkit.html`. Für mehrere noch unterstützte Basisversionen lässt sich `--baseline` wiederholen. Bridge 2 gilt ab Toolkit 0.51.0. Toolkit 0.50.0 verwendet Bridge 1 und benötigt für das Upgrade auf 0.51.0 das Windows-Setup.
 
 Der Portal-Worker liefert die Dateien unter `/toolkit/components/v<Version>/` aus seinem Binding `KT_COMPONENTS`. Veröffentliche zuerst die Dateien `interface.gz` und `from-<Basisversion>.gz`, dann `manifest.json`. Die KV-Schlüssel lauten `component:v<Version>:<Dateiname>`. Erst nach bestätigten Prüfsummen an den öffentlichen URLs wird die neue Version im Update-Feed angeboten. Ein Release, das einen inkompatiblen Windows-Host braucht, erhält kein Manifest für Bridge 1.
 

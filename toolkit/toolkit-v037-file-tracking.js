@@ -182,26 +182,84 @@ async function toolkitRememberNativeRename(item) {
   });
 }
 
+async function toolkitRelinkNativeOriginal(id) {
+  const response = await qU("relink", {fileId:id});
+  const item = response.state === "linked" && response.items?.[0];
+  if (!item) return null;
+  await toolkitRememberNativeRename(item);
+  toolkitNativeLinkChanged(item);
+  return item;
+}
+
+async function toolkitWritableNativeOriginal(id) {
+  const item = await toolkitResolveNativeLink(id,true);
+  if (item?.canRename) return item;
+  if (!await Kt("Verknüpfte Originaldatei auswählen", [{message:
+    "Für diese Verknüpfung braucht Toolkit eine eindeutig bestätigte Windows-Datei. Wähle das passende Original aus."}], "Datei auswählen")) return null;
+  const linked = await toolkitRelinkNativeOriginal(id);
+  if (linked && !linked.canRename) throw new Error("Windows lässt für diese Datei keine eindeutig geprüfte Änderung zu.");
+  return linked;
+}
+
+function toolkitRenameFilename(value, extension) {
+  const entered = value.trim();
+  const base = extension && entered.toLowerCase().endsWith(extension.toLowerCase())
+    ? entered.slice(0,-extension.length).trimEnd() : entered;
+  if (!base || /[<>:"/\\|?*\u0000-\u001f]|[. ]$/u.test(base))
+    throw new Error("Gib einen gültigen Dateinamen ein.");
+  return base + extension;
+}
+
 async function toolkitRenameNativeOriginal(id) {
-  const item = await toolkitResolveNativeLink(id, true);
-  if (!item?.canRename) throw new Error("Das Original ist zum Umbenennen nicht verfügbar. Prüfe die Verknüpfung und deine Windows-Dateiberechtigungen.");
+  const item = await toolkitWritableNativeOriginal(id);
+  if (!item) return null;
   const parts = toolkitDocumentNameParts(item.filename);
   const choice = await Kt("Datei umbenennen", [
-    {name:"name", label:"Dateiname ohne Endung", value:parts.name, required:true, maxLength:180},
+    {name:"name",label:"Dateiname ohne Endung",value:parts.name,required:true,maxLength:180},
   ], "Umbenennen");
   if (!choice) return null;
-  const filename = choice.name.trim() + parts.extension;
+  const filename = toolkitRenameFilename(choice.name,parts.extension);
   if (filename === item.filename) return null;
-  const response = await qU("native-rename", {fileId:id, filename});
-  const renamed = response.state === "renamed" && response.items?.[0];
-  if (!renamed) return null;
+  return toolkitFinishNativeFileChange(await qU("native-rename",{fileId:id,filename}),"renamed","Datei umbenannt.");
+}
+
+async function toolkitMoveNativeOriginal(id) {
+  const item = await toolkitWritableNativeOriginal(id);
+  if (!item) return null;
+  return toolkitFinishNativeFileChange(await qU("native-move",{fileId:id}),"moved","Datei im Windows-Explorer verschoben.");
+}
+
+async function toolkitFinishNativeFileChange(response, state, message) {
+  const item = response.state === state && response.items?.[0];
+  if (!item) return null;
   let updated = true;
-  try { await toolkitRememberNativeRename(renamed); }
+  try { await toolkitRememberNativeRename(item); }
   catch { updated = false; }
-  toolkitNativeLinkChanged(renamed);
+  toolkitNativeLinkChanged(item);
   document.dispatchEvent(new Event("kulinna:documents"));
-  P1(updated ? "Datei umbenannt." : "Datei umbenannt. Die lokale Ablage konnte gerade nicht aktualisiert werden.");
-  return renamed;
+  P1(updated ? message : message + " Die lokale Ablage konnte gerade nicht aktualisiert werden.");
+  return item;
+}
+
+function toolkitCatalogueRenameItem(record, status = e4) {
+  if (!(record.blob instanceof Blob) || toolkitNativeLinkId(record) || record.browserFileHandle) return null;
+  return {icon:"pencil",label:"In Documents umbenennen",action:async () => {
+    try {
+      const current = await Br("documents",record.id);
+      if (!current) throw new Error("Die Datei ist nicht mehr in der Ablage.");
+      const parts = toolkitDocumentNameParts(toolkitHomeName(current,true));
+      const choice = await Kt("In Documents umbenennen", [{name:"name",label:"Dateiname ohne Endung",
+        value:parts.name,required:true,maxLength:180}], "Umbenennen");
+      if (!choice) return;
+      const filename = toolkitRenameFilename(choice.name,parts.extension);
+      await toolkitDocumentsMutate(entries => {
+        const latest = entries.find(item => item.id === record.id);
+        if (!latest || latest.nativeFileId || latest.browserFileHandle) throw new Error("Die Verknüpfung wurde inzwischen geändert.");
+        return [[latest.id,{...latest,filename,title:toolkitDocumentNameParts(filename).name}]];
+      });
+      P1("Datei in Documents umbenannt.");
+    } catch (issue) { status(issue.message); }
+  }};
 }
 
 async function toolkitRenameBoundFromTab(record) {
@@ -235,8 +293,9 @@ function toolkitNativeOriginalActions(record, status) {
     return [action("rotate-ccw", "Original wiederherstellen", () => toolkitRestoreNativeOriginal(id))];
   if (linked?.locationState === "removed") return [];
   const items = [];
-  if (toolkitNativeRenameSupported && (linked?.canRename === true || !linked && record.exists !== false)) {
-    items.push(action("pencil", "Datei umbenennen", () => toolkitRenameNativeOriginal(id)));
+  if (toolkitNativeRenameSupported && linked?.locationState !== "windows-trash") {
+    items.push(action("pencil","Datei umbenennen",() => toolkitRenameNativeOriginal(id)),
+      action("folder-input","Im Windows-Explorer verschieben …",() => toolkitMoveNativeOriginal(id)));
   }
   if (linked?.locationState === "windows-trash") items.push(action("external-link", "Windows-Papierkorb öffnen",
     () => qU("windows-recycle-bin")));
@@ -286,13 +345,15 @@ async function toolkitNativeTrashRows(filter, listed = new Set()) {
   return {rows, total:items.length};
 }
 
-async function toolkitResolveBrowserLink(record) {
+const toolkitBrowserRecoveryLocations = new Map();
+
+async function toolkitResolveBrowserLink(record, result) {
   const current = record.browserFileHandle;
   if (!current) return null;
   try {
     const file = await current.getFile();
     return {file, path:file.name};
-  } catch { /* A retained browser handle can become inaccessible after a move. */ }
+  } catch (issue) { result?.(issue.name === "NotFoundError" ? "missing" : "unavailable"); }
   let remaining = 240;
   const stop = performance.now() + 500;
   for (const root of await toolkitTrackingFolders()) {
@@ -322,9 +383,16 @@ async function toolkitResolveLinkedLocation(record, original) {
     if (toolkitTrackingLiveRows.size > 200) toolkitTrackingLiveRows.delete(toolkitTrackingLiveRows.values().next().value);
     const value = await toolkitResolveNativeLink(id);
     if (value) return {...base, ...value, nativeFileId:id};
-  } else if (record.browserFileHandle) {
-    const live = await toolkitResolveBrowserLink(record);
-    return live ? {...base, filename:live.file.name, path:live.path, exists:true} : {...base, exists:false};
+  } else if (record.browserFileHandle || base?.browserFileHandle) {
+    let state;
+    const live = await toolkitResolveBrowserLink({...record,browserFileHandle:record.browserFileHandle ?? base.browserFileHandle},
+      result => { state = result; });
+    const previous = toolkitBrowserRecoveryLocations.get(record.id);
+    if (live) toolkitBrowserRecoveryLocations.delete(record.id);
+    else toolkitBrowserRecoveryLocations.set(record.id,state);
+    if ((previous === "missing") !== (!live && state === "missing")) toolkitScheduleCatalogueReview();
+    return live ? {...base,filename:live.file.name,path:live.path,exists:true} :
+      {...base,exists:false,locationState:state};
   }
   return base;
 }
@@ -333,14 +401,10 @@ function toolkitLinkedFileMenu(record, status) {
   const nativeId = toolkitNativeLinkId(record);
   if (gy() && toolkitLinkedNativeSupported && nativeId) return {icon:"link", label:"Datei neu verknüpfen", action:async () => {
     try {
-      const response = await qU("relink", {fileId:nativeId});
-      if (response.state !== "linked") return;
-      toolkitRememberNativeLink(response.items?.[0]);
-      document.dispatchEvent(new Event("kulinna:archive-changed"));
-      P1("Datei neu verknüpft.");
+      if (await toolkitRelinkNativeOriginal(nativeId)) P1("Datei neu verknüpft.");
     } catch (error) { status(error.message); }
   }};
-  if (!gy() && record.id && record.blob instanceof Blob && typeof showOpenFilePicker === "function") {
+  if (!gy() && record.id && (record.blob instanceof Blob || record.keepForRelink) && typeof showOpenFilePicker === "function") {
     return {icon:"link", label:record.browserFileHandle ? "Datei neu verknüpfen" : "Datei verknüpfen", action:async () => {
       try {
         const [handle] = await showOpenFilePicker({id:"kulinna-link-file", multiple:false});
@@ -532,7 +596,9 @@ function toolkitBindWorkspaceFileMenu(row, record) {
     }));
     sd({x:event.clientX || box.left, y:event.clientY || box.bottom, anchor:trigger, items:[
       {icon:"folder-open", label:"Öffnen", action:() => trigger.click()},
-      toolkitShareFileItem(record, trigger), toolkitDocumentTrashItem(record), ...shortcuts,
+      toolkitShareFileItem(record, trigger), toolkitDocumentTrashItem(record),
+      ...[toolkitCatalogueRenameItem(record),toolkitLinkedFileMenu(record,e4)].filter(Boolean),
+      ...toolkitNativeOriginalActions(record,e4), ...shortcuts,
     ]});
   };
   trigger.setAttribute("aria-haspopup", "menu");

@@ -25,9 +25,9 @@ def apply(header, bundle):
           'let h=await jG(s,c.id);toolkitDocumentVersions.observe(s,c,h);e.push({table:"decks",key:u,value:h})')
     patch('active:r.active!==!1,dirty:!!r.dirty,owner:nb,documentKey:i',
           'active:r.active!==!1,dirty:!!r.dirty&&!toolkitDocumentVersions.isSaved(e,r.id,r),owner:nb,documentKey:i')
-    patch('''{name:e.name,bytes:e.originalBytes,text:e.state.doc.toString(),savedText:e.savedText.toString(),named:e.named,''',
+    patch('''{name:e.name,bytes:e.originalBytes,text:toolkitCodeSourceText(e),savedText:toolkitCodeSourceText(e,e.savedText),named:e.named,''',
           '''{name:e.name,filename:yK(e),bytes:e.originalBytes,format:e.format,lineEnding:e.lineEnding,
-originalUnchanged:e.state.doc.eq(e.originalText),text:e.state.doc.toString(),savedText:e.savedText.toString(),named:e.named,''')
+originalUnchanged:e.state.doc.eq(e.originalText),text:toolkitCodeSourceText(e),savedText:toolkitCodeSourceText(e,e.savedText),named:e.named,''')
     patch('async function Pve(t){if(await AB,Q9e(t.name))',
           'async function Pve(t,{restoreId}={}){if(await AB,Q9e(t.name))')
     patch('let e=await oh(t);return eC(e),e}function ont(',

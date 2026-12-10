@@ -1,6 +1,7 @@
 param(
     [Parameter(Mandatory = $true)][string]$HostExe,
-    [Parameter(Mandatory = $true)][Version]$Version
+    [Parameter(Mandatory = $true)][Version]$Version,
+    [ValidateSet(1,2)][int]$Bridge = 2
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Net.Http
@@ -87,7 +88,7 @@ try {
     $fixtureHtml = "<meta name=`"kulinna-version`" content=`"$current`"><main>" + [Convert]::ToBase64String($data) + "</main>"
     [IO.File]::WriteAllText($bundled, $fixtureHtml)
     [IO.File]::WriteAllText($next, $fixtureHtml.Replace("content=`"$current`"", "content=`"$latest`"").Replace('<main>',"<main>Updated interface. "))
-    & python (Join-Path $PSScriptRoot 'component-package.py') $next $components --baseline $bundled --bridge 1
+    & python (Join-Path $PSScriptRoot 'component-package.py') $next $components --baseline $bundled --bridge $Bridge
     if ($LASTEXITCODE) { throw 'Component fixture packaging failed.' }
     $expected = (Get-FileHash -LiteralPath $next).Hash
     foreach ($corrupt in @($false, $true)) {

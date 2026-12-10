@@ -31,6 +31,13 @@ public static class ToolkitLinkedFileFixture
         return type.GetMethod("RenameNative", Flags).Invoke(null, new object[] { entry, name });
     }
 
+    public static object Move(Type type, string id, string path)
+    {
+        object entry = Read(type, "Resolve", id);
+        if (entry == null) throw new InvalidOperationException("The fixture binding is missing.");
+        return type.GetMethod("MoveNative", Flags).Invoke(null, new object[] { entry, path });
+    }
+
     public static string RenameRejection(Type type, string id, string name)
     {
         try { Rename(type, id, name); }
@@ -150,6 +157,15 @@ try {
         [ToolkitLinkedFileFixture]::Read($files, 'Resolve', $id).path -cne $updatedPath) {
         throw 'Renaming did not preserve the path and original identity in the live registry.'
     }
+    $movedDestination = Join-Path $nested 'Neuer Name.txt'
+    $physical = [ToolkitLinkedFileFixture]::Move($files, $id, $movedDestination)
+    if ($physical.id -ne $id -or $physical.path -cne $movedDestination -or
+        [ToolkitLinkedFileFixture]::Read($files, 'Resolve', $id).path -cne $movedDestination -or
+        $capture.Invoke($movedDestination) -ne $identity -or (Test-Path -LiteralPath $updatedPath)) {
+        throw 'Cross-folder move did not retain the exact original and its registry binding.'
+    }
+    $null = [ToolkitLinkedFileFixture]::Move($files, $id, $updatedPath)
+    Write-Host 'Native physical moves retain the original file ID, update the registry, and remain reversible.'
     if ([ToolkitLinkedFileFixture]::Read($files, 'SuggestedSaveFolder', $original) -cne $origin) {
         throw 'An unconfigured save folder did not fall back to the existing document folder.'
     }

@@ -1,0 +1,9 @@
+#slides-workspace .slide-group-frame {
+  outline-style: solid;
+}
+#slides-workspace .slide-group-frame[data-present-isolated] {
+  outline-style: dotted;
+}
+#slides-workspace .slide-group-frame [data-group-corner][hidden] {
+  display: none;
+}

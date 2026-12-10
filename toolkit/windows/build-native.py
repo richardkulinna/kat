@@ -208,7 +208,7 @@ def main():
         subprocess.run(["git", "-c", "core.autocrlf=false", "apply", "--unsafe-paths", "-"],
                        input=patch, cwd=working, check=True)
         runpy.run_path(str(HERE / "update-integration.py"))["apply"](host_source)
-        for source in ("TaskbarDocuments.cs", "LinkedFileMoves.cs", "ClipboardFiles.cs", "ComponentUpdates.cs", "StartupPreference.cs"):
+        for source in ("TaskbarDocuments.cs", "LinkedFileMoves.cs", "ClipboardFiles.cs", "ComponentUpdates.cs", "StartupPreference.cs", "WindowSessionLayout.cs"):
             shutil.copyfile(HERE / source, host_source / source)
         icon_handler = build_explorer_icon_handler(args.zig, working, formats,
                                                    setup_source / "Kulinna.Toolkit.Explorer" / "FileKinds.cs")

@@ -201,8 +201,8 @@ function toolkitCommentAnchor(scope, target, event) {
   if (event && !inWorkspace) return null;
   if (area === "home") return {kind: "file", label: scope.title, rowId: scope.rowId};
   if (area === "text" && (!event || zn.contentDOM.contains(target))) {
-    const {main} = zn.state.selection;
-    return toolkitCommentTextTarget(zn.state.doc.toString(), main.from, main.to);
+    const {doc, selection: {main}} = zn.state;
+    return main.empty ? null : toolkitCommentTextTarget(toolkitCodeSourceText(nt, doc), main.from, main.to);
   }
   if (area === "writer") {
     if (target?.id === "writer-tex-source") return toolkitCommentTextTarget(target.value, target.selectionStart, target.selectionEnd, "latex");

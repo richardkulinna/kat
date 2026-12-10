@@ -123,6 +123,26 @@ function toolkitWriterNodeAtElement(view, element, type) {
   return result;
 }
 
+let toolkitWriterIsolatedSourceGroup;
+
+function toolkitWriterClearIsolatedSourceGroup() {
+  if (!toolkitWriterIsolatedSourceGroup) return;
+  for (const element of toolkitWriterIsolatedSourceGroup.elements) delete element.dataset.writerGroupIsolation;
+  toolkitWriterIsolatedSourceGroup = undefined;
+}
+
+function toolkitWriterIsolateSourceGroup(view, node, position) {
+  toolkitWriterClearIsolatedSourceGroup();
+  const elements = toolkitWriterSourceGroup(view.state.doc,node)
+    .map(item => view.nodeDOM(item.position))
+    .filter(element => element instanceof HTMLElement);
+  if (elements.length < 2) return false;
+  const member = view.nodeDOM(position);
+  for (const element of elements) element.dataset.writerGroupIsolation = element === member ? "member" : "related";
+  toolkitWriterIsolatedSourceGroup = {elements};
+  return true;
+}
+
 function toolkitWriterSourceInteraction(current, view, event) {
   if (current !== De || !view.editable || event.shiftKey) return false;
   const target = event.target instanceof Element && event.target;
@@ -156,7 +176,7 @@ function toolkitWriterSourceInteraction(current, view, event) {
   const {node, position} = found;
   const isImage = node.type.name === "image";
   if (event.type === "dblclick") {
-    if (!toolkitWriterHasSource(node)) return false;
+    if (!toolkitWriterIsolateSourceGroup(view,node,position)) return false;
     event.preventDefault();
     view.dispatch(view.state.tr.setSelection(Nt.create(view.state.doc, position)));
     view.focus();
@@ -183,6 +203,14 @@ function toolkitWriterSourceInteraction(current, view, event) {
 }
 
 function toolkitWriterInstallWrap() {
+  document.addEventListener("pointerdown", event => {
+    const group = toolkitWriterIsolatedSourceGroup;
+    if (group && !group.elements.some(element => element.contains(event.target))) toolkitWriterClearIsolatedSourceGroup();
+  }, {capture:true, passive:true});
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") toolkitWriterClearIsolatedSourceGroup();
+  });
+
   const select = ft("writer-image-wrap");
   const control = ft("toolkit-writer-wrap");
   const menu = Po("div", "", "toolkit-context-menu");

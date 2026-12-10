@@ -8,6 +8,35 @@
   line-height: 1;
   isolation: isolate;
 }
+.toolkit-document-name-viewport {
+  position: relative;
+  min-inline-size: 0;
+  overflow: hidden;
+}
+.toolkit-document-name-viewport > .toolkit-document-name-idle {
+  display: block;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+.toolkit-document-name-viewport > .toolkit-document-name-moving {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: max-content;
+  visibility: hidden;
+  white-space: pre;
+  pointer-events: none;
+}
+.toolkit-document-name-viewport[data-document-name-moving] > .toolkit-document-name-moving { visibility: visible; }
+.toolkit-document-name-viewport[data-document-name-moving] > .toolkit-document-name-idle { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  .toolkit-document-name-viewport[data-document-name-moving] > .toolkit-document-name-idle { visibility: visible; }
+  .toolkit-document-name-viewport[data-document-name-moving] > .toolkit-document-name-moving { visibility: hidden; }
+}
+:root[data-motion="reduce"] .toolkit-document-name-viewport[data-document-name-moving] > .toolkit-document-name-idle { visibility: visible; }
+:root[data-motion="reduce"] .toolkit-document-name-viewport[data-document-name-moving] > .toolkit-document-name-moving { visibility: hidden; }
 .toolkit-document-visual .toolkit-document-badge {
   display: grid;
   place-items: center;

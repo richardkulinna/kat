@@ -81,6 +81,28 @@ dialog .toolkit-context-menu[popover="manual"] {
   margin: 0;
 }
 
+:root[data-theme] body .toolkit-context-menu {
+  background-color: var(--toolkit-overlay-system-background, var(--toolkit-overlay-glass, var(--toolkit-overlay-tint)));
+  backdrop-filter: var(--toolkit-overlay-filter, none);
+}
+.toolkit-context-menu[data-toolkit-menu-empty] {
+  display: grid;
+  place-items: center;
+  min-inline-size: 0;
+  inline-size: var(--toolkit-control-size);
+  block-size: var(--toolkit-control-size);
+  padding: 0;
+}
+.toolkit-context-menu[data-toolkit-menu-empty] > [role="menuitem"] {
+  display: grid;
+  place-items: center;
+  min-inline-size: 0;
+  inline-size: 100%;
+  min-block-size: 0;
+  block-size: 100%;
+  padding: 0;
+}
+
 :root[data-theme] body :is(.workspace-switch, .studio-utilities, .suite-toolbar, .writer-tool-row,
   .app-ribbon-actions, .home-heading-actions, .home-section-heading) button:not(
   .primary, .suite-primary, .overview-primary, .home-create, #home-create-toggle, .palette-panel *,

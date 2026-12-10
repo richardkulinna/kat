@@ -172,7 +172,12 @@ async function toolkitCheckLegacySession() {
   });
   if (!response.ok || !response.headers.get("content-type")?.startsWith("application/json")) return;
   const policy = await response.json();
-  if (policy?.protocol === 1 && policy.legacy === false && ticket === Q6 && generation === Eb) {
+  if (policy?.protocol !== 1 || ticket !== Q6 || generation !== Eb) return;
+  const cutoff = policy.legacyIssuedAfter;
+  const expiration = toolkitReadTicketClaims(ticket)?.exp;
+  const expiredByReset = Number.isSafeInteger(cutoff) && cutoff > 0 &&
+    (!Number.isSafeInteger(expiration) || expiration <= cutoff + 30 * 86_400);
+  if (policy.legacy === false || expiredByReset) {
     await toolkitDisableRevokedAccount(ticket,generation);
   }
 }
@@ -271,11 +276,14 @@ function toolkitPollAccountPairing(code,signal,legacy) {
     Twe("account/device/status",{method:"POST",signal,headers:{Authorization:"Bearer " + code}});
 }
 
+function toolkitReadTicketClaims(ticket) {
+  try { return JSON.parse(pae.decode(fae(ticket.split(".")[0]))); }
+  catch { return null; }
+}
+
 function toolkitAccountClaims(ticket) {
-  try {
-    const data = JSON.parse(pae.decode(fae(ticket.split(".")[0])));
-    return data.iss === toolkitAccountIssuer ? data : null;
-  } catch { return null; }
+  const data = toolkitReadTicketClaims(ticket);
+  return data?.iss === toolkitAccountIssuer ? data : null;
 }
 
 function toolkitAccountIdentity(ticket) {

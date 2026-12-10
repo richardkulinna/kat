@@ -504,7 +504,7 @@ function toolkitHomeFitNames() {
       toolkitHomeNameCanvas.font = [style.fontWeight, style.fontSize, style.fontFamily].join(" ");
       const measure = value => toolkitHomeNameCanvas.measureText(value).width;
       if (measure(filename) <= width - 1) {
-        name.textContent = filename;
+        toolkitSetDocumentNameMotion(name, filename);
         continue;
       }
       const characters = Array.from(filename);
@@ -512,7 +512,7 @@ function toolkitHomeFitNames() {
       const left = width * .66 - measure("…");
       for (let i = 0; i < characters.length && measure(head + characters[i]) < left; i++) head += characters[i];
       for (let i = characters.length - 1; i >= head.length && measure(head + "…" + characters[i] + tail) < width - 1; i--) tail = characters[i] + tail;
-      name.textContent = head + "…" + tail;
+      toolkitSetDocumentNameMotion(name, filename, head + "…" + tail);
     }
   });
 }

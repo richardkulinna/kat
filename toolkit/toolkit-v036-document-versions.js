@@ -498,6 +498,26 @@ const toolkitDocumentVersions = (() => {
     });
   }
 
+  async function pin(workspace, id) {
+    if (!supports(workspace, id)) return null;
+    const entry = getEntry(workspace, id);
+    return enqueue(entry, async () => {
+      if (entry.suppressed) return null;
+      const snapshot = await toolkitDocumentVersionCapture(workspace, id);
+      if (!snapshot?.data || entry.suppressed) return null;
+      const record = {updated: snapshot.updated, snapshot, ...await toolkitDocumentVersionFingerprint(snapshot)};
+      if (entry.suppressed) return null;
+      const result = await toolkitDocumentVersionCommit(entry.key, record, {
+        saveLatest: false, force: "manual", interval: settings.interval,
+      });
+      if (result.version) {
+        toolkitDocumentVersionEvent(workspace, id);
+        void prune().catch(() => {});
+      }
+      return result.accepted ? Boolean(result.version) : null;
+    });
+  }
+
   async function cancel(workspace, id) {
     const entry = getEntry(workspace, id);
     entry.suppressed = true;
@@ -634,5 +654,5 @@ const toolkitDocumentVersions = (() => {
   });
 
   return {ready, settings: () => ({...settings}), configure, supports, list, current, read, restore,
-    observe, referenceChanged, flush, cancel, closed, resume, canAutoClose, isSaved, hasUnsaved};
+    observe, referenceChanged, flush, pin, cancel, closed, resume, canAutoClose, isSaved, hasUnsaved};
 })();

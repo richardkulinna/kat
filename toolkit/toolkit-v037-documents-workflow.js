@@ -82,6 +82,30 @@ async function toolkitDocumentsMutate(change) {
   document.dispatchEvent(new Event("kulinna:archive-changed"));
 }
 
+async function toolkitMoveCatalogEntry(record, to) {
+  if (to === undefined) {
+    const folders = toolkitDocumentsFolders(await Br("documents"));
+    const options = [{label:"Ohne Ordner",value:""}, ...toolkitDocumentsFolderOrder(folders).map(({folder}) =>
+      ({label:toolkitDocumentsFolderPath(folders,folder.id).map(entry => entry.name).join(" / "),value:folder.id}))];
+    if (options.length === 1) throw new Error("Lege in Documents zuerst einen Ordner an.");
+    const choice = await Kt("In Documents verschieben", [
+      {name:"folder",label:"Zielordner",value:folders.has(record.folder) ? record.folder : "",options},
+    ], "Verschieben");
+    if (!choice) return null;
+    to = choice.folder;
+  }
+  let folder;
+  await toolkitDocumentsMutate((entries, folders) => {
+    const entry = entries.find(item => item.id === record.id && item.kind !== "folder");
+    if (!entry || !(entry.blob instanceof Blob || entry.nativeFileId || entry.browserFileHandle))
+      throw new Error("Die Datei ist nicht mehr in der Ablage.");
+    if (to && !folders.has(to)) throw new Error("Der Zielordner wurde inzwischen entfernt.");
+    folder = toolkitDocumentsFolderPath(folders,to).map(item => item.name).join(" / ");
+    return (entry.folder ?? "") === to ? [] : [[entry.id,{...entry,folder:to}]];
+  });
+  return folder || "Ohne Ordner";
+}
+
 function toolkitDocumentsControl(text, icon, click, iconOnly = false) {
   const button = Po("button", "", iconOnly ? "toolkit-icon-only" : "");
   button.type = "button";
@@ -407,18 +431,8 @@ function toolkitInstallDocumentsExplorer(host, {render, status, clearSearch, ope
       .map(({folder: entry}) => ({label: pathName(entry.id), value: entry.id}))];
   }
   async function moveFile(record, to) {
-    if (to === undefined) {
-      const input = await Kt("Datei verschieben", [{name: "folder", label: "Zielordner", value: record.folder ?? "", options: targets()}], "Verschieben");
-      if (!input) return;
-      to = input.folder;
-    }
-    await toolkitDocumentsMutate((entries, latest) => {
-      const previous = entries.find(entry => entry.id === record.id && entry.blob instanceof Blob);
-      if (!previous) throw new Error("Die Datei ist inzwischen nicht mehr in der Ablage.");
-      if (to && !latest.has(to)) throw new Error("Der Zielordner wurde inzwischen entfernt.");
-      return previous.folder === to ? [] : [[previous.id, {...previous, folder: to}]];
-    });
-    status("Datei im Documents-Explorer verschoben.");
+    const folder = await toolkitMoveCatalogEntry(record,to);
+    if (folder) status("In Documents verschoben · " + folder);
   }
   async function moveFolder(id) {
     const entry = folders.get(id);

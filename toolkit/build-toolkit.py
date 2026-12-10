@@ -355,7 +355,7 @@ if "KULINNA_BUILD_PATCHES" not in os.environ:
     patches.append("file-import")
 
 release_051_patches = (
-    "preview", "session-save", "layer-groups", "present-groups", "file-recovery", "file-object-groups",
+    "preview", "session-save", "layer-groups", "present-groups", "file-recovery", "file-object-groups", "data-groups",
 )
 patch_generations.update(dict.fromkeys(release_051_patches, "051"))
 if "KULINNA_BUILD_PATCHES" not in os.environ:

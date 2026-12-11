@@ -159,8 +159,12 @@
   --invoice-ledger-gap: .7rem;
   --invoice-sticky-tabs: 2.8rem;
 }
+:root[data-theme] #invoice-workspace { scrollbar-gutter: stable both-edges; }
+:root[data-theme] #invoice-workspace:has(#invoice-dashboard:not([hidden])) { overflow: hidden; }
 :root[data-theme] #invoice-workspace[data-invoice-section]:has(#invoice-dashboard) > .toolkit-invoice-content {
+  inline-size: min(100%, 103rem);
   gap: .7rem;
+  padding-inline: clamp(.8rem, 2.45vw, 2.2rem);
   padding-block-start: clamp(.45rem, 1.65vh, .95rem);
 }
 :root[data-theme] #invoice-workspace[data-invoice-section] .toolkit-invoice-content > header {
@@ -227,7 +231,6 @@
 /* Keep the paper and the editor's flat sections visible in independently scrolling panes. */
 :root[data-theme] #invoice-workspace[data-invoice-section="invoices"][data-invoice-editor="true"] > .toolkit-invoice-content {
   display: grid;
-  inline-size: min(100%, 103rem);
   block-size: 100%;
   grid-template-rows: auto minmax(0, 1fr) auto;
   gap: .15rem;
@@ -395,6 +398,89 @@
   max-inline-size: min(40rem, max(16rem, calc((100cqh - .15rem) * .70707)));
   box-shadow: 0 .23rem 1.1rem #0f172836;
 }
+#invoice-editor .invoice-inline-layout-frame {
+  grid-row: 3;
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+#invoice-editor .invoice-live-preview:not([data-invoice-inline-editorial]) .invoice-inline-layout-frame,
+#invoice-editor .invoice-live-preview[data-invoice-inline-editorial] > .invoice-live-pages {
+  display: none;
+}
+#invoice-editor .invoice-inline-editorial {
+  block-size: 100%;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  gap: 0;
+}
+#invoice-editor .invoice-inline-editorial .invoice-editorial-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .28rem;
+  padding: .38rem clamp(.62rem, 1.8vw, 1.45rem);
+  border-block-end: 1px solid var(--studio-rule);
+}
+#invoice-editor .invoice-inline-editorial .invoice-editorial-grid-controls:has(button[aria-pressed="false"]) > label { display: none; }
+#invoice-editor .invoice-inline-editorial .invoice-editorial-status {
+  min-block-size: 0;
+  padding-inline: .75rem;
+  margin-block: .4rem;
+}
+#invoice-editor .invoice-inline-editorial .invoice-editorial-status:empty { margin: 0; }
+#invoice-editor .invoice-inline-editorial .invoice-editorial-workspace {
+  display: grid;
+  grid-row: 3;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  min-block-size: 0;
+  align-items: stretch;
+  gap: 0;
+}
+#invoice-editor .invoice-inline-editorial .invoice-editorial-paper-scroll {
+  container-type: size;
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: .8rem;
+  border-radius: 0;
+  background: transparent;
+}
+#invoice-editor .invoice-inline-editorial .invoice-editorial-paper-scroll[data-fit-page] .invoice-editorial-paper {
+  inline-size: min(100%, 40rem, max(10rem, calc((100cqh - .15rem) * .70707)));
+}
+#invoice-editor .invoice-inline-editorial .invoice-editorial-paper {
+  box-shadow: 0 .23rem 1.1rem #0f172836;
+}
+#invoice-editor .invoice-inline-layout-frame:not([data-invoice-selection]) :is(.invoice-editorial-grips, .invoice-editorial-group-outline) {
+  visibility: hidden;
+}
+#invoice-editor .invoice-inline-layout-frame:not([data-invoice-selection]) .invoice-editorial-box:not(:hover, :focus-visible) {
+  stroke: transparent;
+}
+#invoice-editor .invoice-inline-layout-controls {
+  min-inline-size: 0;
+  border-block-end: 1px solid var(--studio-rule);
+}
+#invoice-editor .invoice-inline-layout-controls > summary {
+  padding: .44rem .16rem;
+  border: 0;
+  background: transparent;
+  color: var(--studio-action);
+}
+#invoice-editor .invoice-inline-layout-controls > summary:hover { background: var(--studio-selected); }
+#invoice-editor .invoice-inline-layout-controls .invoice-editorial-inspector {
+  position: static;
+  max-block-size: none;
+  padding: .18rem 0 .7rem;
+  overflow: visible;
+}
+#invoice-editor .invoice-inline-layout-controls :is(.invoice-editorial-global, .invoice-editorial-fields) {
+  padding-inline: 0;
+  border-inline: 0;
+  border-block-end: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
 #invoice-editor .invoice-issued-metadata {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -558,6 +644,7 @@
     grid-template: "heading" auto "preview" auto "edit" auto / minmax(0, 1fr);
   }
   #invoice-editor .invoice-live-pages { block-size: clamp(13rem, 39dvh, 23rem); }
+  #invoice-editor .invoice-inline-layout-frame { block-size: clamp(17rem, 45dvh, 31rem); }
   #invoice-editor .invoice-live-paper {
     max-inline-size: min(40rem, max(11rem, calc((100cqh - .15rem) * .70707)));
   }

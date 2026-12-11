@@ -1927,6 +1927,7 @@ function createToolkitInvoiceApp() {
 
   function editInvoiceLayout(initial, onChange, options = {}) {
     const section = Po("div", "", "invoice-template-editor invoice-editorial");
+    if (options.inspectorHost) section.classList.add("invoice-inline-editorial");
     const toolbar = Po("div", "", "toolkit-inline-actions invoice-editorial-tools");
     const workspace = Po("div", "", "invoice-editorial-workspace");
     const inspector = Po("div", "", "invoice-editorial-inspector");
@@ -2019,7 +2020,7 @@ function createToolkitInvoiceApp() {
         if (kinds.split(",").includes("Custom") && (previous?.custom !== current.customFont?.regular || previous?.bold !== current.customFont?.bold || !customFaces.length)) {
           const loaded = await Promise.all([[current.customFont.regular, "400"], [current.customFont.bold, "700"]]
             .filter(([source]) => source).map(([source, weight]) => new FontFace(customFaceName, toolkitInvoiceFontBytes(source), {weight}).load()));
-          if (faceCache?.loading === loading) {
+          if (faceCache?.loading === loading && section.isConnected) {
             for (const font of customFaces) document.fonts.delete(font);
             customFaces = loaded;
             for (const font of customFaces) document.fonts.add(font);
@@ -2107,8 +2108,11 @@ function createToolkitInvoiceApp() {
           return page;
         }));
         status.textContent = plan.errors[0] ?? "";
+        options.onPreview?.(!plan.errors.length);
       } catch (error) {
-        if (revision === paintRevision) status.textContent = error.message || "Die Vorschau konnte nicht aufgebaut werden.";
+        if (revision !== paintRevision) return;
+        status.textContent = error.message || "Die Vorschau konnte nicht aufgebaut werden.";
+        options.onPreview?.(false);
       }
     }
 
@@ -2241,6 +2245,7 @@ function createToolkitInvoiceApp() {
       renderInspector();
       syncHandles();
       if (shouldFocus) handles.querySelector('[data-box-key="' + CSS.escape(key) + '"]')?.focus({preventScroll: true});
+      options.onSelect?.(key);
     }
 
     function grouppable() {
@@ -2747,21 +2752,26 @@ function createToolkitInvoiceApp() {
       if (type === "text") inspector.querySelector("[name=decoration-text]")?.select();
     }
 
-    const addRule = tool("Trennlinie", "minus", () => decoration("rule"));
-    const addText = tool("Freitext", "type", () => decoration("text"));
+    const addRule = tool("Trennlinie", "minus", () => decoration("rule"), Boolean(options.inspectorHost));
+    const addText = tool("Freitext", "type", () => decoration("text"), Boolean(options.inspectorHost));
     const fitPage = tool("Ganze Seite einpassen", "maximize", () => {
       const fitted = scroll.toggleAttribute("data-fit-page");
       fitPage.setAttribute("aria-pressed", String(fitted));
       fitPage.title = fitted ? "Auf Seitenbreite zurücksetzen" : "Ganze Seite einpassen";
       fitPage.setAttribute("aria-label", fitPage.title);
     }, true);
-    fitPage.setAttribute("aria-pressed", "false");
+    if (options.inspectorHost) scroll.setAttribute("data-fit-page", "");
+    fitPage.setAttribute("aria-pressed", String(Boolean(options.inspectorHost)));
+    if (options.inspectorHost) {
+      fitPage.title = "Auf Seitenbreite zurücksetzen";
+      fitPage.setAttribute("aria-label", fitPage.title);
+    }
     const gridTools = Po("div", "", "invoice-editorial-grid-controls");
     const gridToggle = tool("Am Raster ausrichten", "grid-3x3", () => {
       const {grid} = layout.editorial;
       update({editorial: {...layout.editorial, grid: {...grid, enabled: !grid.enabled}}});
       syncHandles();
-    });
+    }, Boolean(options.inspectorHost));
     gridToggle.title = "Rasterfang beim Ziehen mit Alt vorübergehend lösen";
     gridTools.append(gridToggle);
     const gridSpacing = choice(gridTools, "Rasterweite", "grid-spacing", layout.editorial?.grid.spacing ?? 10,
@@ -2785,6 +2795,8 @@ function createToolkitInvoiceApp() {
     paperWatcher.observe(paper);
     const observer = new MutationObserver(() => {
       if (section.isConnected) return;
+      cancelAnimationFrame(scheduled);
+      paintRevision++;
       for (const font of customFaces) document.fonts.delete(font);
       customFaces = [];
       paperWatcher.disconnect();
@@ -2793,8 +2805,11 @@ function createToolkitInvoiceApp() {
     observer.observe(root, {childList: true, subtree: true});
     paper.append(gridDefinitions, gridLayer, artwork, handles);
     scroll.append(paper, nextPages);
-    workspace.append(scroll, legacy, inspector);
+    workspace.append(scroll, legacy);
+    if (options.inspectorHost) options.inspectorHost.append(inspector);
+    else workspace.append(inspector);
     section.append(toolbar, status, workspace);
+    options.setRefresh?.(schedule);
     addRule.hidden = !layout.editorial;
     addText.hidden = !layout.editorial;
     fitPage.hidden = gridTools.hidden = !layout.editorial;
@@ -3302,11 +3317,11 @@ function createToolkitInvoiceApp() {
     return toolkitInvoicePreviewInput(form, {corrects: original?.number, correctsDate: original?.date});
   }
 
-  function invoicePaper(showPreview) {
+  function invoicePaper(showPreview, label = "Vorschau") {
     const pane = Po("section", "", "invoice-live-preview");
     pane.setAttribute("aria-labelledby", "invoice-live-preview-title");
     const head = Po("header", "", "invoice-live-preview-head");
-    const heading = Po("h3", "Vorschau");
+    const heading = Po("h3", label);
     heading.id = "invoice-live-preview-title";
     const pages = Po("div", "", "invoice-live-pages");
     pages.tabIndex = 0;
@@ -3344,9 +3359,9 @@ function createToolkitInvoiceApp() {
   }
 
   function draftPreview(entry) {
-    let committedPdf;
-    let committedMissing = "";
     let prepared;
+    let refreshLayout;
+    let rasterFeedback = false;
 
     function documentPdf(form, draft = draftPreviewInput(form)) {
       const watermarked = toolkitInvoiceHasWatermark();
@@ -3360,50 +3375,94 @@ function createToolkitInvoiceApp() {
       prepared = build;
       return build.work;
     }
-    const {pane, head, pages, feedback, enlarge, initialPaper} = invoicePaper(() => toolkitPreview({
-      workspace: "pdf", filename: "Rechnungsentwurf.pdf", title: "Rechnungsentwurf", blob: committedPdf,
-      previewNotice: committedMissing,
-    }));
+    const {pane, pages, feedback, enlarge, initialPaper} = invoicePaper(async () => {
+      const form = draftExportForm(entry.form);
+      const draft = draftPreviewInput(form);
+      const {pdf} = await documentPdf(form, draft);
+      return toolkitPreview({
+        workspace: "pdf", filename: "Rechnungsentwurf.pdf", title: "Rechnungsentwurf", blob: pdf,
+        previewNotice: toolkitInvoiceMissingMessage(draft.missing),
+      });
+    }, "Rechnungslayout");
+    const mount = Po("div", "", "invoice-inline-layout-frame");
+    pane.append(mount);
 
     let timer;
     let revision = 0;
     let rendering = false;
+    const usesEditorial = () => Boolean(toolkitInvoiceDraftLayout(entry.form).editorial);
+
     async function paint() {
       clearTimeout(timer);
       timer = undefined;
-      if (rendering || !pane.isConnected) return;
+      if (rendering || !pane.isConnected || usesEditorial()) return;
       rendering = true;
       const version = revision;
       try {
-        const form = draftExportForm(entry.form);
-        const draft = draftPreviewInput(form);
-        const {pdf} = await documentPdf(form, draft);
+        const {pdf} = await documentPdf(draftExportForm(entry.form));
         if (version !== revision || !pane.isConnected) return;
         const next = await renderInvoicePaper(pdf, () => version === revision && pane.isConnected);
         if (version === revision && pane.isConnected && next.length) {
           pages.replaceChildren(...next);
-          committedPdf = pdf;
-          committedMissing = toolkitInvoiceMissingMessage(draft.missing);
+          rasterFeedback = true;
           enlarge.disabled = false;
           feedback.textContent = "";
         }
       } catch (error) {
         if (version === revision && pane.isConnected) {
-          committedPdf = undefined;
+          rasterFeedback = false;
           enlarge.disabled = true;
           pages.replaceChildren(initialPaper);
           feedback.textContent = error.message || "Die Rechnungsvorschau konnte nicht geladen werden.";
         }
       } finally {
         rendering = false;
-        if (version !== revision && pane.isConnected && timer === undefined) timer = setTimeout(paint, 140);
+        if (version !== revision && pane.isConnected && timer === undefined && !usesEditorial()) timer = setTimeout(paint, 140);
       }
     }
+
     function schedule() {
       revision++;
       clearTimeout(timer);
-      timer = setTimeout(paint, committedPdf ? 140 : 0);
+      timer = undefined;
+      refreshLayout?.();
+      if (!usesEditorial()) timer = setTimeout(paint, rasterFeedback ? 140 : 0);
     }
+
+    function syncMode() {
+      const editorial = usesEditorial();
+      pane.toggleAttribute("data-invoice-inline-editorial", editorial);
+      if (editorial) feedback.textContent = "";
+    }
+
+    function bindLayout(details, controls, onEdit) {
+      enlarge.disabled = true;
+      controls.replaceChildren();
+      const layoutEditor = editInvoiceLayout(toolkitInvoiceDraftLayout(entry.form), next => {
+        const {form} = entry;
+        if (form.links?.template) {
+          form.links.template = {...form.links.template, layout: next};
+          delete form.invoiceLayout;
+        } else form.invoiceLayout = next;
+        syncMode();
+        onEdit();
+      }, {
+        preview: invoiceLayout => draftPreviewInput({...draftExportForm(entry.form), invoiceLayout}),
+        templateId: "invoice-draft-" + entry.id,
+        inspectorHost: controls,
+        setRefresh: refresh => { refreshLayout = refresh; },
+        onSelect() {
+          details.open = true;
+          mount.setAttribute("data-invoice-selection", "");
+        },
+        onPreview(valid) { if (layoutEditor.isConnected && usesEditorial()) enlarge.disabled = !valid; },
+      });
+      mount.removeAttribute("data-invoice-selection");
+      mount.replaceChildren(layoutEditor);
+      syncMode();
+      schedule();
+    }
+
     const connection = new MutationObserver(() => {
       if (pane.isConnected) return;
       clearTimeout(timer);
@@ -3412,58 +3471,7 @@ function createToolkitInvoiceApp() {
     });
     document.addEventListener("kulinna:account-change", schedule);
     connection.observe(editor, {childList: true, subtree: true});
-    return {pane, head, schedule, documentPdf};
-  }
-
-  function openDraftLayout(entry, onCommit, trigger) {
-    const form = entry.form;
-    const base = toolkitInvoiceDraftLayout(form);
-    const previewForm = draftExportForm(form);
-    const original = recordFor(previewForm.correctsId)?.issue;
-    let pending = base;
-    const same = () => toolkitInvoiceLayoutEqual(base, pending);
-    const dialog = Po("dialog", "", "toolkit-dialog invoice-draft-layout-dialog");
-    dialog.setAttribute("aria-label", "Rechnungslayout bearbeiten");
-    const header = Po("header", "", "invoice-draft-layout-dialog-head");
-    function apply() {
-      if (!same()) {
-        if (form.links?.template) {
-          form.links.template = {...form.links.template, layout: pending};
-          delete form.invoiceLayout;
-        } else form.invoiceLayout = pending;
-        onCommit();
-      }
-      return true;
-    }
-    const requestExit = toolkitMenuExit({dirty: () => !same(), save: apply, name: () => "Rechnungslayout"});
-    const close = () => { if (!requestExit(() => dialog.close(), dismiss)) dialog.close(); };
-    const dismiss = iconAction("", "x", close);
-    dismiss.setAttribute("aria-label", "Rechnungslayout schließen");
-    dismiss.title = "Rechnungslayout schließen";
-    const save = iconAction("Für diese Rechnung übernehmen", "check", () => { if (apply()) dialog.close(); }, "primary");
-    const controls = Po("div", "", "toolkit-inline-actions");
-    controls.append(save, dismiss);
-    header.append(Po("h2", "Rechnungslayout"), controls);
-
-    function actualPreview(layout) {
-      const snapshot = {...previewForm, invoiceLayout: layout};
-      if (typeof toolkitInvoicePreviewInput === "function") {
-        return toolkitInvoicePreviewInput(snapshot, {corrects: original?.number, correctsDate: original?.date});
-      }
-      const title = snapshot.delivery === "xrechnung" ? "XRechnung · Lesefassung" : "Rechnungsentwurf";
-      return {title, sections: draftPreviewSections(snapshot)};
-    }
-
-    dialog.append(header, editInvoiceLayout(base, layout => { pending = layout; }, {
-      preview: actualPreview, templateId: "invoice-draft-" + entry.id,
-    }));
-    dialog.addEventListener("cancel", event => { event.preventDefault(); close(); });
-    dialog.addEventListener("close", () => {
-      dialog.remove();
-      trigger?.focus({preventScroll: true});
-    }, {once: true});
-    editor.append(dialog);
-    dialog.showModal();
+    return {pane, schedule, documentPdf, bindLayout};
   }
 
   function renderDraft(entry) {
@@ -3471,6 +3479,13 @@ function createToolkitInvoiceApp() {
     const fields = Po("div", "", "toolkit-invoice-fields");
     const edits = new Map();
     const preview = draftPreview(entry);
+    const layoutControls = Po("details", "", "invoice-inline-layout-controls");
+    const layoutSummary = Po("summary");
+    layoutSummary.append(kv("layout-template"), Po("span", "Layout und Gestaltung"), kv("chevron-down", "invoice-draft-chevron"));
+    const layoutFields = Po("div");
+    layoutControls.append(layoutSummary, layoutFields);
+    function rebuildLayout() { preview.bindLayout(layoutControls, layoutFields, change); }
+
     const deliveryFields = Po("fieldset", "", "toolkit-invoice-fields");
     deliveryFields.setAttribute("aria-labelledby", "invoice-draft-delivery-title");
     const deliveryHint = Po("p", "", "invoice-delivery-hint");
@@ -3771,9 +3786,8 @@ function createToolkitInvoiceApp() {
             return true;
           });
           const placeholder = {
-            company: "Unternehmen wählen", customer: "Kunde oder Firma",
-            bank: "Bankkonto wählen", project: "Ohne Projekt", template: "Standardlayout",
-          }[relation];
+            project: "Ohne Projekt", template: "Standardlayout",
+          }[relation] ?? "Auswählen";
           select.replaceChildren(new Option(placeholder, ""));
           let value = linked?.id ?? "";
           if (relation === "customer") {
@@ -3869,6 +3883,7 @@ function createToolkitInvoiceApp() {
           }
           populate();
           syncNoticeFields();
+          if (relation === "template") rebuildLayout();
           change();
           return;
         }
@@ -3918,6 +3933,7 @@ function createToolkitInvoiceApp() {
         if (relation === "bank") assign({iban: detail.iban});
         populate();
         syncNoticeFields();
+        if (relation === "template") rebuildLayout();
         change();
       }
       for (const [relation, caption] of captions) {
@@ -3965,13 +3981,10 @@ function createToolkitInvoiceApp() {
     const notices = Po("section", "", "invoice-draft-tax");
     notices.append(Po("h3", "Steuer und Hinweise"), tax, noticeFields);
 
-    const editLayout = iconAction("Layout bearbeiten", "layout-template", () => openDraftLayout(entry, change, editLayout));
-    editLayout.setAttribute("aria-label", "Layout bearbeiten");
-    editLayout.title = "Layout bearbeiten";
-    preview.head.insertBefore(editLayout, preview.head.lastChild);
-    body.append(parties, lineSection, delivery, notices, choices);
+    body.append(layoutControls, parties, lineSection, delivery, notices, choices);
     layout.append(header, preview.pane, body);
     editor.append(layout);
+    rebuildLayout();
     syncNoticeFields();
     renderLines();
     refreshTotals();

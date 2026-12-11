@@ -2286,8 +2286,10 @@ function createToolkitInvoiceApp() {
     function resetElements(keys) {
       const boxes = resetTargets(keys);
       if (!boxes.size) return;
+      const focus = inspector.contains(document.activeElement);
       applyBoxes(boxes);
       renderInspector();
+      if (focus) handles.querySelector('[data-box-key="' + CSS.escape(selected) + '"]')?.focus({preventScroll: true});
       report(boxes.size > 1 ? "Elemente an den Vorlagenpositionen." : "Element an der Vorlagenposition.");
     }
 
@@ -3176,7 +3178,9 @@ function createToolkitInvoiceApp() {
       if (eligibility) throw new Error(eligibility);
     } catch (error) {
       const {missing} = toolkitInvoiceDraftReview(form, confirmedOn);
-      const messages = [...new Set([error.message, ...Object.values(missing).map(item => item.label + " prüfen.")])];
+      const messages = [error.message, ...Object.values(missing)
+        .filter(item => !error.message.includes("„" + item.label + "“"))
+        .map(item => item.label + " prüfen.")];
       const confirmed = await Kt("Rechnung noch unvollständig", [
         ...messages.map(message => ({message})),
         {message: "Du kannst den Entwurf mit den markierten Angaben exportieren. Eine Rechnungsnummer wird erst beim vollständigen Ausstellen vergeben."},
@@ -4129,7 +4133,7 @@ function createToolkitInvoiceApp() {
     body.append(layoutControls, parties, lineSection, delivery, notices, choices);
     layout.append(header, preview.pane, body);
     layout.addEventListener("pointerdown", event => {
-      if (!event.target.closest(".invoice-inline-layout-frame, .invoice-inline-layout-controls, .invoice-live-preview-head")) preview.deselect();
+      if (!event.target.closest(".invoice-editorial-paper, .invoice-editorial-tools, .invoice-inline-layout-controls, .invoice-live-preview-head")) preview.deselect();
     });
     editor.append(layout);
     rebuildLayout();

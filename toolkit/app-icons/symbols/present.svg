@@ -1,9 +1,3 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
-<title>Present · Symbol</title>
-<defs><clipPath id="present-mono-seam" clipPathUnits="userSpaceOnUse"><path clip-rule="evenodd"
-  transform="matrix(1 -.18 0 1 36 80.28) translate(71 41.5) scale(1.063) translate(-71 -41.5)" d="M-400 -400H400V400H-400Z M17 0H125Q142 0 142 17V66Q142 83 125 83H17Q0 83 0 66V17Q0 0 17 0Z"/></clipPath></defs>
-<g fill="#000000">
-  <g clip-path="url(#present-mono-seam)"><path d="M17 0H125Q142 0 142 17V66Q142 83 125 83H17Q0 83 0 66V17Q0 0 17 0Z" transform="matrix(1 -.18 0 1 15 57.28)"/></g>
-  <path fill-rule="evenodd" d="M17 0H125Q142 0 142 17V66Q142 83 125 83H17Q0 83 0 66V17Q0 0 17 0Z M43 23V42H61A19 19 0 1 1 43 23Z M49 22A19 19 0 0 1 63 36H49Z M80.5 29h32a3.5 3.5 0 0 1 0 7h-32a3.5 3.5 0 0 1 0 -7Z M80.5 43h26a3.5 3.5 0 0 1 0 7h-26a3.5 3.5 0 0 1 0 -7Z M80.5 57h15a3.5 3.5 0 0 1 0 7h-15a3.5 3.5 0 0 1 0 -7Z" transform="matrix(1 -.18 0 1 36 80.28)"/>
-</g>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<title>Present – Monochrom</title><path d="M29 33L93 21Q101 20 103 28L111 70Q112 76 107 79V47Q107 35 95 35H29Q27 35 29 33Z" fill="#000000" fill-rule="evenodd"/><path d="M30 39H94a9 9 0 0 1 9 9V87a9 9 0 0 1 -9 9H30a9 9 0 0 1 -9 -9V48a9 9 0 0 1 9 -9Z M47 52V66H61A14 14 0 1 1 47 52Z M51 52A13 13 0 0 1 62 63H51ZM72.5 57.5H89.5a3.5 3.5 0 0 1 3.5 3.5V61a3.5 3.5 0 0 1 -3.5 3.5H72.5a3.5 3.5 0 0 1 -3.5 -3.5V61a3.5 3.5 0 0 1 3.5 -3.5ZM72.5 72.5H82.5a3.5 3.5 0 0 1 3.5 3.5V76a3.5 3.5 0 0 1 -3.5 3.5H72.5a3.5 3.5 0 0 1 -3.5 -3.5V76a3.5 3.5 0 0 1 3.5 -3.5Z" fill="#000000" fill-rule="evenodd"/>
 </svg>

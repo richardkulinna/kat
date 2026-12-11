@@ -1,40 +1,51 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
-<title>Motion · Glas</title>
-<defs>
-  <linearGradient id="motion-color-rear" x2="95%" y2="100%"><stop offset="0%" stop-color="#FABD64"/><stop offset="44%" stop-color="#FBA529"/><stop offset="83%" stop-color="#B77C29"/><stop offset="100%" stop-color="#835D28"/></linearGradient>
-  <linearGradient id="motion-color-front" x2="95%" y2="100%"><stop offset="0%" stop-color="#966829"/><stop offset="47%" stop-color="#513F28"/><stop offset="72%" stop-color="#725328"/><stop offset="100%" stop-color="#B77C29"/></linearGradient>
-  <linearGradient id="motion-color-edge" x2="95%" y2="100%"><stop offset="0%" stop-color="#F9E0BC"/><stop offset="31%" stop-color="#FABF6A"/><stop offset="72%" stop-color="#916529"/><stop offset="100%" stop-color="#FACA83"/></linearGradient>
-  <linearGradient id="motion-color-paper" x2="95%" y2="100%"><stop offset="0%" stop-color="#F8FAFB"/><stop offset="74%" stop-color="#F8FAFB"/><stop offset="100%" stop-color="#CFD7E8"/></linearGradient>
-  <linearGradient id="motion-color-acc" x2="95%" y2="100%"><stop offset="0%" stop-color="#FAB95B"/><stop offset="62%" stop-color="#FBA529"/><stop offset="100%" stop-color="#FBA529"/></linearGradient>
-  <radialGradient id="motion-color-glow" cx="98%" cy="107%" r="80%">
-    <stop stop-color="#FACE8E" stop-opacity=".65"/>
-    <stop offset=".46" stop-color="#FBA529" stop-opacity=".17"/>
-    <stop offset="1" stop-color="#FBA529" stop-opacity="0"/>
-  </radialGradient>
-  <filter id="motion-color-depth" x="-35%" y="-40%" width="170%" height="190%" color-interpolation-filters="sRGB">
-    <feGaussianBlur in="SourceAlpha" stdDeviation="3.3"/><feOffset dx="0" dy="4"/>
-    <feComponentTransfer><feFuncA type="linear" slope=".28"/></feComponentTransfer>
-  </filter>
-  <filter id="motion-color-mark" x="-25%" y="-28%" width="150%" height="155%">
-    <feGaussianBlur in="SourceAlpha" stdDeviation="1.25"/><feOffset dy="1.25"/>
-    <feComponentTransfer><feFuncA type="linear" slope=".39"/></feComponentTransfer>
-  </filter>
-  <g id="motion-color-glyph"><path fill="url(#motion-color-paper)" fill-rule="evenodd" d="M88 18Q93 16 92 21L72 43L84 44Q88 45 85 48L43 76Q38 79 40 74L55 52L43 51Q39 50 42 46Z"/>
-<path fill="url(#motion-color-paper)" fill-rule="evenodd" d="M27.0 30h15a3.0 3.0 0 0 1 0 6h-15a3.0 3.0 0 0 1 0 -6Z"/>
-<path fill="url(#motion-color-paper)" fill-rule="evenodd" d="M24.0 42h7a3.0 3.0 0 0 1 0 6h-7a3.0 3.0 0 0 1 0 -6Z"/></g>
-</defs>
-<g transform="matrix(1 -.18 0 1 23.5 51.25)">
-  <path d="M19 0H111Q125 0 123 15L114 78Q112 92 97 92H15Q0 92 2 77L6 16Q8 0 19 0Z" filter="url(#motion-color-depth)"/>
-  <path d="M19 0H111Q125 0 123 15L114 78Q112 92 97 92H15Q0 92 2 77L6 16Q8 0 19 0Z" transform="translate(0 2.0)" fill="#805B28" fill-opacity=".46"/>
-  <path d="M19 0H111Q125 0 123 15L114 78Q112 92 97 92H15Q0 92 2 77L6 16Q8 0 19 0Z" fill="url(#motion-color-rear)" fill-opacity=".94" stroke="url(#motion-color-edge)" stroke-width="1.12"/>
-</g>
-<g transform="matrix(1 -.18 0 1 44.5 74.25)">
-  <path d="M20 0H109Q125 0 122 17L111 76Q108 92 93 92H15Q0 92 1 77L6 17Q7 0 20 0Z" filter="url(#motion-color-depth)"/>
-  <path d="M20 0H109Q125 0 122 17L111 76Q108 92 93 92H15Q0 92 1 77L6 17Q7 0 20 0Z" transform="translate(0 2.2)" fill="#A47029" fill-opacity=".42"/>
-  <path d="M20 0H109Q125 0 122 17L111 76Q108 92 93 92H15Q0 92 1 77L6 17Q7 0 20 0Z" fill="url(#motion-color-front)" fill-opacity=".87"/>
-  <path d="M20 0H109Q125 0 122 17L111 76Q108 92 93 92H15Q0 92 1 77L6 17Q7 0 20 0Z" fill="url(#motion-color-glow)" stroke="url(#motion-color-edge)" stroke-width="1.45"/>
-
-  <use href="#motion-color-glyph" filter="url(#motion-color-mark)"/>
-  <use href="#motion-color-glyph"/>
-</g>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <filter id="glass-shell" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" x="-24" y="-24" width="176" height="176">
+      <feOffset in="SourceAlpha" dx="2.0" dy="4" result="offset" />
+      <feComposite in="SourceAlpha" in2="offset" operator="out" result="rim" />
+      <feFlood flood-color="#F8FAFB" flood-opacity="0.72" result="paint" />
+      <feComposite in="paint" in2="rim" operator="in" result="light" />
+      <feOffset in="SourceAlpha" dx="-2.0" dy="-4" result="offset" />
+      <feComposite in="SourceAlpha" in2="offset" operator="out" result="rim" />
+      <feFlood flood-color="#0F1728" flood-opacity="0.76" result="paint" />
+      <feComposite in="paint" in2="rim" operator="in" result="depth" />
+      <feMerge>
+        <feMergeNode in="SourceGraphic" />
+        <feMergeNode in="depth" />
+        <feMergeNode in="light" />
+      </feMerge>
+    </filter>
+    <filter id="glass-mark" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" x="-24" y="-24" width="176" height="176">
+      <feOffset in="SourceAlpha" dx="0.825" dy="1.65" result="offset" />
+      <feComposite in="SourceAlpha" in2="offset" operator="out" result="rim" />
+      <feFlood flood-color="#F8FAFB" flood-opacity="0.67" result="paint" />
+      <feComposite in="paint" in2="rim" operator="in" result="light" />
+      <feOffset in="SourceAlpha" dx="-0.825" dy="-1.65" result="offset" />
+      <feComposite in="SourceAlpha" in2="offset" operator="out" result="rim" />
+      <feFlood flood-color="#0F1728" flood-opacity="0.47" result="paint" />
+      <feComposite in="paint" in2="rim" operator="in" result="depth" />
+      <feMerge>
+        <feMergeNode in="SourceGraphic" />
+        <feMergeNode in="depth" />
+        <feMergeNode in="light" />
+      </feMerge>
+    </filter>
+    <linearGradient id="glass-paint-1" x1="16%" y1="0%" x2="76%" y2="100%">
+      <stop offset="0%" stop-color="#FBA529" stop-opacity="0.68" />
+      <stop offset="15%" stop-color="#FBA529" stop-opacity="0.81" />
+      <stop offset="32%" stop-color="#FBA529" stop-opacity="1" />
+      <stop offset="64%" stop-color="#FBA529" stop-opacity="1" />
+      <stop offset="84%" stop-color="#FBA529" stop-opacity="0.89" />
+      <stop offset="100%" stop-color="#FBA529" stop-opacity="0.73" />
+    </linearGradient>
+    <linearGradient id="glass-paint-2" x1="16%" y1="0%" x2="76%" y2="100%">
+      <stop offset="0%" stop-color="#F8FAFB" stop-opacity="0.78" />
+      <stop offset="24%" stop-color="#F8FAFB" stop-opacity="1" />
+      <stop offset="72%" stop-color="#F8FAFB" stop-opacity="1" />
+      <stop offset="100%" stop-color="#F8FAFB" stop-opacity="0.84" />
+    </linearGradient>
+  </defs>
+  <title>Motion</title>
+  <path d="M28 0H100a28 28 0 0 1 28 28V100a28 28 0 0 1 -28 28H28a28 28 0 0 1 -28 -28V28a28 28 0 0 1 28 -28Z" fill="url(#glass-paint-1)" fill-rule="evenodd" filter="url(#glass-shell)" />
+  <path d="M48 0L30 35L63 76L46 128L61 128L90 75L67 36L100 0Z" fill="url(#glass-paint-2)" fill-rule="evenodd" filter="url(#glass-mark)" />
 </svg>

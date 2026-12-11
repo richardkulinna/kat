@@ -3,6 +3,7 @@ const toolkitDesignFragmentOffers = new Map();
 const toolkitDesignFragmentJobs = new Map();
 const toolkitDesignFragmentStates = new WeakMap();
 let toolkitDesignFragmentChannel;
+let toolkitDesignFragmentPeer;
 let toolkitDesignFragmentBusy = false;
 let toolkitDesignFragmentTimer;
 
@@ -121,16 +122,31 @@ async function toolkitRequestDesignFragment(link, edit) {
   const query = {link, edit};
   const local = toolkitDesignFragmentApply(query);
   if (local || !toolkitDesignFragmentChannel) return local;
+  if (!edit) return (await toolkitSendDesignFragmentQuery(query))?.result;
+  const source = await toolkitSendDesignFragmentQuery({link}, null, true);
+  if (source?.result?.state !== "available") return source?.result;
+  return (await toolkitSendDesignFragmentQuery(query, source.peer))?.result;
+}
+
+function toolkitSendDesignFragmentQuery(query, target, discover = false) {
   const id = $e();
   return new Promise(resolve => {
-    const timeout = setTimeout(() => finish(null), 650);
+    const sources = new Map();
+    const timeout = setTimeout(() => {
+      if (sources.size > 1) finish({result:{state:"ambiguous"}});
+      else finish(sources.values().next().value ?? null);
+    }, discover ? 350 : 650);
     function finish(result) {
       clearTimeout(timeout);
       toolkitDesignFragmentJobs.delete(id);
       resolve(result);
     }
-    toolkitDesignFragmentJobs.set(id, finish);
-    toolkitDesignFragmentChannel.postMessage({type:"request", id, query});
+    toolkitDesignFragmentJobs.set(id, message => {
+      if (target && message.peer !== target) return;
+      if (discover) sources.set(message.peer, message);
+      else finish(message);
+    });
+    toolkitDesignFragmentChannel.postMessage({type:"request", id, query, target});
   });
 }
 
@@ -217,13 +233,15 @@ async function toolkitRefreshDesignFragments() {
 
 function toolkitInstallDesignFragments() {
   try {
+    toolkitDesignFragmentPeer = $e();
     toolkitDesignFragmentChannel = new BroadcastChannel("kulinna-design-fragments-v1" + toolkitIsolationChannel());
     toolkitDesignFragmentChannel.onmessage = ({data}) => {
       if (!toolkitClipboardValidId(data?.id)) return;
-      if (data.type === "reply") toolkitDesignFragmentJobs.get(data.id)?.(data.result);
-      if (data.type === "request") {
+      if (data.type === "reply" && toolkitClipboardValidId(data.peer)) toolkitDesignFragmentJobs.get(data.id)?.(data);
+      if (data.type === "request" && (!data.target || data.target === toolkitDesignFragmentPeer) &&
+          (!data.query?.edit || data.target === toolkitDesignFragmentPeer)) {
         const result = toolkitDesignFragmentApply(data.query ?? {});
-        if (result) toolkitDesignFragmentChannel.postMessage({type:"reply", id:data.id, result});
+        if (result) toolkitDesignFragmentChannel.postMessage({type:"reply", id:data.id, result, peer:toolkitDesignFragmentPeer});
       }
     };
   } catch {}

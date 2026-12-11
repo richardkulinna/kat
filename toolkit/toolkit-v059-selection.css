@@ -1,0 +1,15 @@
+#pdf-page-list button[aria-pressed=true] {
+  background: var(--studio-selected);
+  outline: 1px solid var(--toolkit-selection-accent, var(--studio-action));
+  outline-offset: -1px;
+}
+
+#pdf-page-list button[aria-pressed=true]:focus-visible {
+  outline: 2px solid var(--studio-action);
+}
+
+#home-archived-documents [data-toolkit-file-selected] {
+  background: var(--studio-selected);
+  outline: 1px solid var(--toolkit-selection-accent, var(--studio-action));
+  outline-offset: -1px;
+}

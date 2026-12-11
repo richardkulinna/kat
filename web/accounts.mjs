@@ -85,7 +85,7 @@ function optionalEmail(value) {
   return address;
 }
 function validPassword(password) {
-  return typeof password === "string" && password.trim().length >= 14 && password.length <= 160;
+  return typeof password === "string" && password.length > 0 && password.length <= 160;
 }
 function constantEqual(left,right) {
   let diff = left.length ^ right.length;
@@ -110,7 +110,7 @@ async function passwordHash(password) {
   return "scrypt-v1." + encode(salt) + "." + encode(await derivePassword(password,salt));
 }
 async function passwordValid(password, stored) {
-  if (typeof password !== "string" || password.length > 160) return false;
+  if (!validPassword(password)) return false;
   const [scheme, salt, digest] = (stored || "").split(".");
   const valid = (scheme === "scrypt-v1" || scheme === "pbkdf2-v1") && /^[A-Za-z0-9_-]{22}$/.test(salt) && tokenPattern.test(digest);
   const proof = await derivePassword(password,valid ? decode(salt) : new Uint8Array(16),valid ? scheme : undefined);
@@ -243,7 +243,8 @@ async function handleSetup(request, env) {
   const code = data.get("setup") || "", password = data.get("password");
   const valid = tokenPattern.test(code) && constantEqual(utf8.encode(code),utf8.encode(bootstrap));
   if (!valid) return setupView(request,{status:403,note:"Der Einrichtungscode stimmt nicht."});
-  if (!validPassword(password) || password !== data.get("confirmation") || password === code) return setupView(request,{status:400,note:"Prüfe die Wiederholung und verwende mindestens 14 Zeichen."});
+  if (!validPassword(password) || password !== data.get("confirmation") || password === code)
+    return setupView(request,{status:400,note:"Gib ein Passwort mit bis zu 160 Zeichen ein und prüfe die Wiederholung."});
   const result = await query(env,`INSERT OR IGNORE INTO kulinna_accounts (username,password,role,products,managed_reference_ai,created_at) VALUES (?,?,'owner',3,1,?)`,
     owner,await passwordHash(password),now()).run();
   if (result.meta.changes !== 1) return reply(404);
@@ -298,7 +299,7 @@ async function administer(env, session, action, form) {
   }
   if (username === owner) return [400,"Dieser Nutzername kann hier nicht bearbeitet werden."];
   const password = form.get("password") || "";
-  if ((action === "create" || password) && !validPassword(password)) return [400,"Das temporäre Passwort braucht mindestens 14 Zeichen."];
+  if ((action === "create" || password) && !validPassword(password)) return [400,"Gib ein temporäres Passwort mit bis zu 160 Zeichen ein."];
   const role = form.get("admin") === "1" ? "admin" : "member";
   if (role === "admin" && session.role !== "owner") return [403,"Nur der Inhaber kann Adminrechte vergeben."];
   const email = optionalEmail(form.get("email"));
@@ -390,7 +391,7 @@ async function handleDashboard(request,env,url) {
     if (await rateLimited(request,env,"password",8)) return finish(429,"Bitte warte einen Moment.");
     const password = data.get("password");
     if (!validPassword(password) || password !== data.get("confirmation") || password === data.get("current"))
-      return finish(400,"Verwende ein neues Passwort mit mindestens 14 Zeichen und prüfe die Wiederholung.");
+      return finish(400,"Gib ein neues Passwort mit bis zu 160 Zeichen ein und prüfe die Wiederholung.");
     const row = await query(env,"SELECT password FROM kulinna_accounts WHERE username=? AND password_version=?",account.username,account.password_version).first();
     if (!await passwordValid(data.get("current"),row?.password)) return finish(401,"Das aktuelle Passwort stimmt nicht.");
     const update = await query(env,`UPDATE kulinna_accounts SET password=?,password_version=password_version+1,must_change=0

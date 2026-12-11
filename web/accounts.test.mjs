@@ -100,6 +100,47 @@ test("sign-in accepts a provisioned, standard scrypt password record", async t =
   assert.match(cookies(loggedIn),/__Host-kulinna-account=[A-Za-z0-9_-]{43}/);
 });
 
+test("owner setup, temporary resets and personal passwords accept exact nonempty values", async t => {
+  const {binding,database} = sql();
+  t.after(() => database.close());
+  const main = withKulinnaAccounts(origin,{files:modules});
+  const env = {KT_ACCOUNTS:binding,KT_OWNER_BOOTSTRAP:setupCode};
+  const post = (path,data,jar) => main.fetch(request(path,{method:"POST",data,jar}),env);
+  const login = (username,password) => post("/login",{username,password});
+  const setup = password => post("/konto/einrichten/",{setup:setupCode,password,confirmation:password});
+  assert.equal((await setup("")).status,400);
+  assert.equal((await setup("x".repeat(161))).status,400);
+  assert.equal((await setup("a")).status,303);
+  const ownerLogin = await login("richardkulinna","a");
+  assert.equal(ownerLogin.status,303);
+  const owner = cookies(ownerLogin);
+  const username = "short-password-user";
+  const change = (jar,current,password) => post("/konto/",{action:"password",current,password,confirmation:password},jar);
+  const create = password => post("/konto/",{action:"create",username,password,toolkit:"1"},owner);
+  const edit = password => post("/konto/",{action:"update",username,password,active:"1",toolkit:"1"},owner);
+  assert.equal((await create("")).status,400);
+  assert.equal((await create("b")).status,200);
+  const firstLogin = await login(username,"b");
+  assert.equal(firstLogin.status,303);
+  const first = cookies(firstLogin);
+  assert.equal((await change(first,"b","")).status,400);
+  assert.equal((await change(first,"b","x".repeat(161))).status,400);
+  const personalLogin = await change(first,"b","é");
+  assert.equal(personalLogin.status,303);
+  const personal = cookies(personalLogin);
+  assert.equal((await login(username,"é")).status,303);
+  assert.equal((await edit("")).status,200);
+  assert(await readKulinnaAccount(request("/konto/",{jar:personal}),env));
+  assert.equal((await edit(" ")).status,200);
+  assert.equal(await readKulinnaAccount(request("/konto/",{jar:personal}),env),null);
+  assert.equal((await login(username,"")).status,401);
+  const resetLogin = await login(username," ");
+  assert.equal(resetLogin.status,303);
+  assert.match(resetLogin.headers.get("location"),/^\/konto\/\?next=/);
+  assert.equal((await change(cookies(resetLogin)," ","x".repeat(160))).status,303);
+  assert.equal((await login(username,"x".repeat(160))).status,303);
+});
+
 test("owner bootstrap, role and product grants, personal passwords, bound devices and revocation", async t => {
   const {binding,database} = sql();
   t.after(() => database.close());

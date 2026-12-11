@@ -40,6 +40,12 @@ window.addEventListener('DOMContentLoaded', () => {
             window.chrome.webview.postMessage({type:'kulinna.open', workspace:'writer', view:'overview', instance:crypto.randomUUID()});
             await sleep(900);
             window.chrome.webview.postMessage({type:'kulinna.detach-window', workspace:'home', main:true});
+            if (window.toolkitFixtureTaskbarIcons) {
+                const key = 'kulinna-toolkit-preferences-v1';
+                const settings = JSON.parse(localStorage.getItem(key)) || {};
+                localStorage.setItem(key, JSON.stringify({...settings, appIconStyle:'glass'}));
+                window.chrome.webview.postMessage({type:'kulinna.app-icon-style', style:'glass'});
+            }
         }
     })().catch(error => { document.title = 'Toolkit taskbar fixture: ' + error.message; });
   }, 2400);

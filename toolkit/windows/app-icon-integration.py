@@ -22,16 +22,84 @@ def assets():
 
 
 def apply(source):
-    target = source / 'Kulinna.Toolkit.Host' / 'SuiteWindow.cs'
+    host = source / 'Kulinna.Toolkit.Host'
+    target = host / 'SuiteWindow.cs'
     text = target.read_text(encoding='utf-8')
     changes = [
         ('''private static string IconPath(string area) => Path.Combine(AppDomain.CurrentDomain.BaseDirectory,
 \t\t"Icons", TaskbarIdentity.IconStem(area) + ".ico");''',
-         'private static string IconPath(string area) => AppIconPreference.Resolve(area);'),
+         '''private static string IconPath(string area) => AppIconPreference.Resolve(area);
+
+	private string? appliedTaskbarIcon;
+	private bool taskbarIconRefreshQueued;
+
+	private void WatchTaskbarIcons(HwndSource source)
+	{
+		source.AddHook(delegate(IntPtr handle, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
+		{
+			if (!closing && !taskbarIconRefreshQueued && AppIconPreference.IsChangeMessage(message))
+			{
+				taskbarIconRefreshQueued = true;
+				Dispatcher.BeginInvoke((Action)(() =>
+				{
+					taskbarIconRefreshQueued = false;
+					if (!closing) RefreshTaskbarIcons();
+				}));
+			}
+			return IntPtr.Zero;
+		});
+	}
+
+	private void RefreshTaskbarIcons()
+	{
+		ApplyTaskbarWorkspace(taskbarWorkspace, refreshIcon: true);
+		if (Program.IsolatedArea == null && Application.Current is Application app) InstallStandaloneTasks(app);
+	}'''),
+        ("suiteWindow.taskbarDocuments = new TaskbarDocuments(source, suiteWindow, suiteWindow.view, Icons,",
+         "suiteWindow.taskbarDocuments = new TaskbarDocuments(source, suiteWindow, suiteWindow.view,"),
+        ("suiteWindow.taskbarDocuments.SetWindowTitle(taskbarWorkspace, WorkspaceTitle(taskbarWorkspace));",
+         "suiteWindow.taskbarDocuments.SetWindowTitle(taskbarWorkspace, WorkspaceTitle(taskbarWorkspace));\n\t\t\t\t\tsuiteWindow.WatchTaskbarIcons(source);"),
+        ('''string path = IconPath(area);
+		if (File.Exists(path)) Icon = BitmapFrame.Create(new Uri(path), BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);''',
+         '''string path = IconPath(area);
+		if (path == appliedTaskbarIcon || !File.Exists(path)) return;
+		try
+		{
+			Icon = BitmapFrame.Create(new Uri(path), BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
+			appliedTaskbarIcon = path;
+		}
+		catch (Exception error) when (error is IOException || error is NotSupportedException) { }'''),
+        ("private void ApplyTaskbarWorkspace(string area, bool initial = false)",
+         "private void ApplyTaskbarWorkspace(string area, bool initial = false, bool refreshIcon = false)"),
+        ('''if (!initial && taskbarWorkspace == area) return;
+		taskbarWorkspace = area;
+		ApplyIcon(area);''',
+         '''if (!initial && !refreshIcon && taskbarWorkspace == area) return;
+		string? previousIcon = appliedTaskbarIcon;
+		ApplyIcon(area);
+		bool iconChanged = previousIcon != appliedTaskbarIcon;
+		if (!initial && taskbarWorkspace == area && !iconChanged) return;
+		taskbarWorkspace = area;'''),
+        ('TaskbarIdentity.Apply(new WindowInteropHelper(this).Handle, id, area, IconPath(area),',
+         'TaskbarIdentity.Apply(new WindowInteropHelper(this).Handle, id, area, appliedTaskbarIcon ?? IconPath(area),'),
+        ('taskbarDocuments?.ChangeApplicationId(id);',
+         'taskbarDocuments?.ChangeApplicationId(id);\n\t\tif (iconChanged) taskbarDocuments?.RefreshIcons();'),
+        ('''internal static void InstallStandaloneTasks(Application application)
+	{
+		try''',
+         '''private static string? jumpIconVariant;
+
+	internal static void InstallStandaloneTasks(Application application)
+	{
+		string variant = AppIconPreference.Variant();
+		if (variant == jumpIconVariant) return;
+		try'''),
+        ('JumpList.SetJumpList(application, tasks);',
+         'JumpList.SetJumpList(application, tasks);\n\t\t\tjumpIconVariant = variant;'),
         ('''if (text == "kulinna.default-apps")''', '''if (text == "kulinna.app-icon-style")
 \t\t\t{
 \t\t\t\tif (AppIconPreference.Set(Field("style")))
-\t\t\t\t\tforeach (var window in Windows()) window.ApplyTaskbarWorkspace(window.taskbarWorkspace, initial: true);
+\t\t\t\t\tforeach (var window in Windows()) window.RefreshTaskbarIcons();
 \t\t\t\treturn;
 \t\t\t}
 \t\t\tif (text == "kulinna.default-apps")'''),
@@ -41,3 +109,9 @@ def apply(source):
             raise ValueError(f'Native app icons expected one match for {old[:100]!r}')
         text = text.replace(old, new)
     target.write_text(text, encoding='utf-8', newline='\n')
+    identity = host / 'TaskbarIdentity.cs'
+    text = identity.read_text(encoding='utf-8')
+    unquoted = 'Write(store, 3, icon + ",0");'
+    if text.count(unquoted) != 1:
+        raise ValueError('Native taskbar relaunch icon anchor changed.')
+    identity.write_text(text.replace(unquoted, r'Write(store, 3, "\"" + icon + "\",0");'), encoding='utf-8', newline='\n')

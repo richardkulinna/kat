@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Security;
 using Microsoft.Win32;
 
@@ -10,6 +11,9 @@ internal static class AppIconPreference
     private const string SettingsKey = @"Software\Kulinna\Toolkit";
     private const string ChoiceName = "AppIconStyle";
     private const string WindowsColorsKey = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
+    private static uint styleChanged;
+    private static uint StyleChanged =>
+        styleChanged != 0 ? styleChanged : styleChanged = RegisterWindowMessage("Kulinna.Toolkit.AppIconStyleChanged");
     private static string? sessionChoice;
 
     private static bool Valid(string? choice) => choice is "original" or "symbols" or "glass";
@@ -29,6 +33,7 @@ internal static class AppIconPreference
     internal static bool Set(string style)
     {
         if (!Valid(style)) return false;
+        bool changed = Read() != style;
         try
         {
             using var settings = Registry.CurrentUser.CreateSubKey(SettingsKey);
@@ -37,6 +42,8 @@ internal static class AppIconPreference
             sessionChoice = settings == null ? style : null;
         }
         catch (Exception error) when (error is IOException || error is UnauthorizedAccessException || error is SecurityException) { sessionChoice = style; }
+        if (changed && sessionChoice == null && StyleChanged != 0)
+            PostMessage(new IntPtr(0xffff), StyleChanged, IntPtr.Zero, IntPtr.Zero);
         return true;
     }
 
@@ -50,17 +57,37 @@ internal static class AppIconPreference
         catch (Exception error) when (error is IOException || error is UnauthorizedAccessException || error is SecurityException) { return false; }
     }
 
-    internal static string Resolve(string area)
+    private static string Root => Path.Combine(
+        Path.GetDirectoryName(typeof(AppIconPreference).Assembly.Location) ?? AppDomain.CurrentDomain.BaseDirectory,
+        "Icons");
+
+    internal static string Variant(bool preview = false)
     {
-        string appRoot = Path.GetDirectoryName(typeof(AppIconPreference).Assembly.Location)
-            ?? AppDomain.CurrentDomain.BaseDirectory;
-        string root = Path.Combine(appRoot, "Icons");
-        string original = TaskbarIdentity.IconStem(area) + ".ico";
         string style = Read();
-        if (style == "original") return Path.Combine(root, original);
-        if (style == "symbols" && !LightTaskbar()) style = "symbols-dark";
-        string stem = area == "invoice" ? "rechnungen.ico" : original;
-        string candidate = Path.Combine(root, "AppStyles", style, stem);
-        return File.Exists(candidate) ? candidate : Path.Combine(root, original);
+        return style == "symbols" && (preview || !LightTaskbar()) ? "symbols-dark" : style;
     }
+
+    internal static string Resolve(string area, bool preview = false) => ResolveAsset(Root, area, Variant(preview));
+
+    internal static string ResolveAsset(string root, string area, string variant)
+    {
+        string original = Path.Combine(root, TaskbarIdentity.IconStem(area) + ".ico");
+        if (variant == "original") return original;
+        // The invoice ICO has its historical name in the original Windows palette.
+        string stem = area == "invoice" ? "rechnungen.ico" : Path.GetFileName(original);
+        string candidate = Path.Combine(root, "AppStyles", variant, stem);
+        return File.Exists(candidate) ? candidate : original;
+    }
+
+    internal static string FileMark(string stem) =>
+        Path.Combine(Root, stem.Replace('/', Path.DirectorySeparatorChar) + ".ico");
+
+    internal static bool IsChangeMessage(int message) =>
+        message is 0x001A or 0x031A || StyleChanged != 0 && (uint)message == StyleChanged;
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern uint RegisterWindowMessage(string name);
+
+    [DllImport("user32.dll", EntryPoint = "PostMessageW")]
+    private static extern bool PostMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
 }

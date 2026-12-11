@@ -16,6 +16,11 @@ $htmlPath = (Resolve-Path -LiteralPath $AppHtml).Path
 $runtimeRoot = Join-Path ([IO.Path]::GetTempPath()) ('kulinna-smoke-' + [Guid]::NewGuid())
 $null = New-Item -ItemType Directory -Path $runtimeRoot
 $hostProcess = $null
+$testTaskbarIcons = $TaskbarTabs -and $Version -ge [Version]'0.59.0'
+$iconSettingsKey = 'HKCU:\Software\Kulinna\Toolkit'
+if ($testTaskbarIcons) {
+    $previousIconStyle = (Get-ItemProperty -LiteralPath $iconSettingsKey -Name AppIconStyle -ErrorAction SilentlyContinue).AppIconStyle
+}
 
 try {
     $setupVersion = [Reflection.AssemblyName]::GetAssemblyName($setupPath).Version
@@ -99,6 +104,7 @@ try {
             # then opens two documents through the actual integrated editor controls.
             $fixture = ''
             if ($TaskbarTabs) {
+                if ($testTaskbarIcons) { $fixture += 'window.toolkitFixtureTaskbarIcons = true;' }
                 $fixture += [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'taskbar-documents.fixture.js'))
             }
             if ($CaptionCornerClick) {
@@ -135,11 +141,15 @@ try {
         if ($clicked) { Write-Host 'A physical top-right pointer click opened the exit confirmation and the confirmed app closed.' }
     }
     if ($TaskbarTabs) {
-        & (Join-Path $PSScriptRoot 'verify-taskbar-documents.ps1') -App $hostProcess -Owner $hostProcess.MainWindowHandle
+        & (Join-Path $PSScriptRoot 'verify-taskbar-documents.ps1') -App $hostProcess -Owner $hostProcess.MainWindowHandle -IconStyles:$testTaskbarIcons
     }
 } finally {
     if ($hostProcess -and !$hostProcess.HasExited) {
         Stop-Process -Id $hostProcess.Id
+    }
+    if ($testTaskbarIcons) {
+        if ($null -eq $previousIconStyle) { Remove-ItemProperty -LiteralPath $iconSettingsKey -Name AppIconStyle -ErrorAction SilentlyContinue }
+        else { Set-ItemProperty -LiteralPath $iconSettingsKey -Name AppIconStyle -Value $previousIconStyle }
     }
     Remove-Item -LiteralPath $runtimeRoot -Recurse -Force -ErrorAction SilentlyContinue
 }

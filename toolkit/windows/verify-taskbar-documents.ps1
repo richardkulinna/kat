@@ -1,6 +1,7 @@
 param(
     [Parameter(Mandatory = $true)][Diagnostics.Process]$App,
-    [Parameter(Mandatory = $true)][IntPtr]$Owner
+    [Parameter(Mandatory = $true)][IntPtr]$Owner,
+    [switch]$IconStyles
 )
 
 $ErrorActionPreference = 'Stop'
@@ -53,12 +54,16 @@ public static class ToolkitTaskbarProbe
     [DllImport("ole32.dll")]
     private static extern int PropVariantClear(ref PropVariant value);
 
-    public static string AppId(IntPtr window)
+    public static string AppId(IntPtr window) { return ReadProperty(window, 5); }
+    public static string RelaunchIcon(IntPtr window) { return ReadProperty(window, 3); }
+    public static string RelaunchCommand(IntPtr window) { return ReadProperty(window, 2); }
+
+    private static string ReadProperty(IntPtr window, uint id)
     {
         Guid iid = typeof(IPropertyStore).GUID;
         IPropertyStore store;
         SHGetPropertyStoreForWindow(window, ref iid, out store);
-        var key = new PropertyKey { Format = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"), Id = 5 };
+        var key = new PropertyKey { Format = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"), Id = id };
         var value = new PropVariant();
         try
         {
@@ -88,6 +93,13 @@ public static class ToolkitTaskbarProbe
     public static extern bool ShowWindow(IntPtr window, int command);
     [DllImport("user32.dll", SetLastError = true)]
     private static extern IntPtr SendMessageTimeout(IntPtr window, uint message, IntPtr wparam, IntPtr lparam, uint flags, uint timeout, out IntPtr result);
+
+    public static bool HasSmallIcon(IntPtr window)
+    {
+        IntPtr icon;
+        return SendMessageTimeout(window, 0x7f, IntPtr.Zero, IntPtr.Zero, 2, 3000, out icon) != IntPtr.Zero &&
+            icon != IntPtr.Zero;
+    }
 
     public static Entry[] Read(IntPtr owner)
     {
@@ -145,6 +157,37 @@ $proxies = @($allPreviews | Where-Object {
     [ToolkitTaskbarProbe]::AppId($_.Handle) -eq 'Kulinna.Toolkit.text'
 })
 if ($proxies.Count -ne 3) { throw ('Expected three named preview HWNDs. Observed: ' + ($allPreviews.Title -join ', ')) }
+if ($IconStyles) {
+    $running = @(
+        @{ Window = $Owner; Stem = 'kulinna-toolkit'; Area = 'home' }
+        @{ Window = $main.Handle; Stem = 'code'; Area = 'text' }
+        @{ Window = $detached.Handle; Stem = 'code'; Area = 'text' }
+        @{ Window = $writer.Handle; Stem = 'write'; Area = 'writer' }
+    )
+    $deadline = (Get-Date).AddSeconds(10)
+    do {
+        $stale = @($running | Where-Object {
+            [ToolkitTaskbarProbe]::RelaunchIcon($_.Window) -notmatch
+                ('[/\\]Icons[/\\]AppStyles[/\\]glass[/\\]' + $_.Stem + '\.ico"?,0$')
+        })
+        if ($stale.Count -eq 0) { break }
+        Start-Sleep -Milliseconds 150
+    } while ((Get-Date) -lt $deadline)
+    if ($stale.Count) {
+        throw ('Native window icons did not switch to glass. Observed: ' +
+            (($stale | ForEach-Object { [ToolkitTaskbarProbe]::RelaunchIcon($_.Window) }) -join ', '))
+    }
+    foreach ($entry in $running) {
+        if (![ToolkitTaskbarProbe]::HasSmallIcon($entry.Window) -or
+            [ToolkitTaskbarProbe]::RelaunchCommand($entry.Window) -notlike ('* --workspace ' + $entry.Area)) {
+            throw 'The window lost its native icon or grouped relaunch command during an icon style change.'
+        }
+    }
+    if (@($proxies | Where-Object { ![ToolkitTaskbarProbe]::HasSmallIcon($_.Handle) }).Count) {
+        throw 'A document preview HWND has no native application icon.'
+    }
+    Write-Host 'The existing grouped windows and preview HWNDs retain their native icons after switching to the glass style.'
+}
 $firstPreview = $proxies | Where-Object { $_.Title -match 'Taskbar-Probe-First' }
 $secondPreview = $proxies | Where-Object { $_.Title -match 'Taskbar-Probe-Second' }
 $detachedPreview = $proxies | Where-Object { $_.Title -match 'Taskbar-Second-Window' }

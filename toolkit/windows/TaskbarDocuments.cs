@@ -34,7 +34,6 @@ internal sealed class TaskbarDocuments : IDisposable
     private readonly HwndSource owner;
     private readonly Window window;
     private readonly WebView2 view;
-    private readonly IReadOnlyDictionary<string, string> icons;
     private readonly string group;
     private readonly Action<string, string, string> command;
     private readonly Action<string> windowCommand;
@@ -57,13 +56,12 @@ internal sealed class TaskbarDocuments : IDisposable
     private bool disposed;
 
     public TaskbarDocuments(HwndSource owner, Window window, WebView2 view,
-        IReadOnlyDictionary<string, string> icons, int number, string applicationId,
+        int number, string applicationId,
         Action<string, string, string> command, Action<string> windowCommand)
     {
         this.owner = owner;
         this.window = window;
         this.view = view;
-        this.icons = icons;
         this.command = command;
         this.windowCommand = windowCommand;
         this.applicationId = applicationId;
@@ -131,9 +129,20 @@ internal sealed class TaskbarDocuments : IDisposable
 
     public void SetWindowTitle(string area, string title)
     {
-        if (area != workspace) windowCaptured = default;
-        workspace = area;
+        if (area != workspace)
+        {
+            workspace = area;
+            windowPreview = null;
+            windowCaptured = default;
+            foreach (var tab in linkedPreviews) tab.RefreshIcon();
+        }
         windowTitle = title;
+    }
+
+    public void RefreshIcons()
+    {
+        if (disposed) return;
+        foreach (var tab in ordered.Concat(windowOrder).Concat(linkedPreviews).Distinct()) tab.RefreshIcon();
     }
 
     public void Update(IEnumerable<Dictionary<string, object>> documents, string workspace, string visibleId)
@@ -283,17 +292,16 @@ internal sealed class TaskbarDocuments : IDisposable
 
     private BitmapSource? Mark(string workspace, string? fileIcon = null)
     {
-        string? icon = fileIcon;
-        if (icon == null && !icons.TryGetValue(workspace, out icon)) icon = "kulinna-toolkit";
-        if (icon == null) return null;
-        if (marks.TryGetValue(icon, out var saved)) return saved;
+        string path = fileIcon == null ? AppIconPreference.Resolve(workspace, preview: true) : AppIconPreference.FileMark(fileIcon);
+        if (fileIcon != null && !File.Exists(path)) path = AppIconPreference.Resolve(workspace, preview: true);
+        if (marks.TryGetValue(path, out var saved)) return saved;
         try
         {
-            var uri = new Uri(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Icons", icon + ".ico"));
+            var uri = new Uri(path);
             var decoder = BitmapDecoder.Create(uri, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
             var frame = decoder.Frames.OrderBy(item => Math.Abs(item.PixelWidth - 48)).First();
             frame.Freeze();
-            marks.Add(icon, frame);
+            marks.Add(path, frame);
             return frame;
         }
         catch (Exception error) when (error is IOException || error is NotSupportedException || error is ArgumentException)
@@ -424,6 +432,9 @@ internal sealed class TaskbarDocuments : IDisposable
         public byte[]? Preview { get; set; }
         public DateTime Captured { get; set; }
         public string? FileIcon { get; private set; }
+        private string? iconPath;
+        private IntPtr smallIcon;
+        private IntPtr largeIcon;
 
         public Tab(TaskbarDocuments host, string workspace, string id, TaskbarDocuments? previewOwner = null)
         {
@@ -445,12 +456,45 @@ internal sealed class TaskbarDocuments : IDisposable
             DwmSetWindowAttribute(Handle, ForceIconicRepresentation, ref enabled, sizeof(int));
             DwmSetWindowAttribute(Handle, HasIconicBitmap, ref enabled, sizeof(int));
             ApplyGroup(host.applicationId);
+            RefreshIcon();
         }
 
         public void ApplyGroup(string id)
         {
             try { TaskbarIdentity.Apply(Handle, id); }
             catch (COMException) { }
+        }
+
+        public void RefreshIcon()
+        {
+            if (Disposed) return;
+            string path = AppIconPreference.Resolve(PreviewWorkspace);
+            if (path != iconPath)
+            {
+                IntPtr small = LoadIconFile(IntPtr.Zero, path, 1, GetSystemMetrics(49), GetSystemMetrics(50), 0x0010);
+                IntPtr large = LoadIconFile(IntPtr.Zero, path, 1, GetSystemMetrics(11), GetSystemMetrics(12), 0x0010);
+                if (small != IntPtr.Zero && large != IntPtr.Zero)
+                {
+                    SendIcon(Handle, 0x0080, IntPtr.Zero, small);
+                    SendIcon(Handle, 0x0080, new IntPtr(1), large);
+                    ReleaseIcons();
+                    smallIcon = small;
+                    largeIcon = large;
+                    iconPath = path;
+                }
+                else
+                {
+                    if (small != IntPtr.Zero) DestroyIcon(small);
+                    if (large != IntPtr.Zero) DestroyIcon(large);
+                }
+            }
+            DwmInvalidateIconicBitmaps(Handle);
+        }
+
+        private void ReleaseIcons()
+        {
+            if (smallIcon != IntPtr.Zero) DestroyIcon(smallIcon);
+            if (largeIcon != IntPtr.Zero) DestroyIcon(largeIcon);
         }
 
         public void SetFileFormat(Dictionary<string, object> document)
@@ -535,6 +579,7 @@ internal sealed class TaskbarDocuments : IDisposable
             PreviewOwner?.linkedPreviews.Remove(this);
             if (Registered) host.shell?.UnregisterTab(Handle);
             source.Dispose();
+            ReleaseIcons();
             Preview = null;
         }
     }
@@ -593,6 +638,14 @@ internal sealed class TaskbarDocuments : IDisposable
 
     [DllImport("user32.dll")]
     private static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
+    [DllImport("user32.dll")]
+    private static extern int GetSystemMetrics(int index);
+    [DllImport("user32.dll", EntryPoint = "LoadImageW", CharSet = CharSet.Unicode)]
+    private static extern IntPtr LoadIconFile(IntPtr instance, string file, uint type, int width, int height, uint flags);
+    [DllImport("user32.dll", EntryPoint = "SendMessageW")]
+    private static extern IntPtr SendIcon(IntPtr window, uint message, IntPtr iconKind, IntPtr icon);
+    [DllImport("user32.dll")]
+    private static extern bool DestroyIcon(IntPtr icon);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern uint RegisterWindowMessage(string message);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]

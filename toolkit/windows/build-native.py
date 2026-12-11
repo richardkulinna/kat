@@ -209,6 +209,7 @@ def main():
         subprocess.run(["git", "-c", "core.autocrlf=false", "apply", "--unsafe-paths", "-"],
                        input=patch, cwd=working, check=True)
         runpy.run_path(str(HERE / "update-integration.py"))["apply"](host_source)
+        runpy.run_path(str(HERE / "caption-integration.py"))["apply"](host_source)
         runpy.run_path(str(HERE / "paired-account-integration.py"))["apply"](host_source)
         icon_integration["apply"](host_source)
         for source in ("AppIconPreference.cs", "TaskbarDocuments.cs", "LinkedFileMoves.cs", "ClipboardFiles.cs",

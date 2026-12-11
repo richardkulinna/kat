@@ -171,9 +171,33 @@ def apply(header, bundle):
     }''')
     bundle = replace_one(bundle, 'document.documentElement.toggleAttribute("data-desktop-caption",!a.fullscreen)',
         'document.documentElement.toggleAttribute("data-desktop-caption",!a.fullscreen),document.documentElement.toggleAttribute("data-desktop-maximized",a.maximized&&!a.fullscreen)')
+    header = replace_one(header, '<header class="workspace-header">',
+        '<header class="workspace-header">\n    <div class="toolkit-caption-grip" aria-hidden="true"></div>')
+    bundle = replace_one(bundle, 'i("close","close","Fenster schlie\\xDFen"),e.addEventListener("message",',
+        '''i("close","close","Fenster schlie\xDFen");
+document.querySelector(".toolkit-caption-grip")?.addEventListener("pointerdown", event => {
+  if (event.isTrusted && event.pointerType === "mouse" && event.button === 0) n("move");
+});
+e.addEventListener("message",''')
     styles = """
-      :root[data-desktop-caption] .workspace-header { padding-inline-end: 0; }
+      .toolkit-caption-grip { display: none; }
+      :root[data-desktop-caption] .workspace-header {
+        grid-template-rows: 12px auto;
+        row-gap: 0;
+        padding-block-start: 0;
+        padding-inline-end: 0;
+      }
+      :root[data-desktop-caption] .workspace-header > :is(.kit-brand, .workspace-switch) { grid-row: 2; }
+      :root[data-desktop-caption] .toolkit-caption-grip {
+        display: block;
+        grid-area: 1 / 1 / 2 / 3;
+        align-self: stretch;
+        -webkit-app-region: drag;
+        app-region: drag;
+      }
       :root[data-desktop-caption] .workspace-header .studio-utilities {
+        grid-column: 3;
+        grid-row: 1 / span 2;
         justify-self: end;
         -webkit-app-region: no-drag;
         app-region: no-drag;

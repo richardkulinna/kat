@@ -2,6 +2,7 @@ const toolkitWriterPreviewKey = new Nr("toolkit-writer-format-preview");
 const toolkitWriterScrollState = new WeakMap();
 const toolkitCodeScrollState = new WeakMap();
 const toolkitWriterDragExclusions = "a, button, input, textarea, select, [contenteditable]:not(.writer-document, .writer-page-spacer), .column-resize-handle";
+const toolkitWriterTextTarget = ".writer-document :is(p,h1,h2,h3,h4,h5,h6,pre,td,th,li)";
 const toolkitWriterCursorKeys = new Set(["Enter", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown"]);
 const toolkitWriterHeadingNames = /^(?:abstract|aufbau|ausblick|bibliografie|discussion|diskussion|einf(?:ü|ue)hrung|einleitung|ergebnisse|fassung|fazit|grundlagen|hintergrund|inhalt|literatur|methoden|methodik|motivation|quellen|schluss(?:folgerung)?|überblick|zusammenfassung|background|conclusions?|findings|introduction|methodology|methods|overview|references|results|summary)$/iu;
 let toolkitWriterViewport;
@@ -401,16 +402,32 @@ function toolkitWriterEditorPoint(view, left, top) {
 }
 
 function toolkitWriterBlankPoint(view, event) {
-  const head = toolkitWriterEditorPoint(view, event.clientX, event.clientY);
-  const position = view.state.doc.resolve(head);
-  const target = view.coordsAtPos(head);
-  if (target.top <= event.clientY + 2 || position.depth === 0) return head;
-  // In a page gap or the space ahead of a block, place the caret on the previous text line.
-  const before = position.before();
-  const previous = tn.findFrom(view.state.doc.resolve(before), -1, true);
-  if (!previous) return head;
-  const line = view.coordsAtPos(previous.head);
-  return toolkitWriterEditorPoint(view, event.clientX, (line.top + line.bottom) / 2);
+  const {doc} = view.state;
+  const {clientX, clientY} = event;
+  const start = () => tn.findFrom(doc.resolve(0), 1, true)?.head ?? tn.atStart(doc).head;
+  const head = toolkitWriterEditorPoint(view, clientX, clientY);
+  const hit = doc.resolve(head);
+  const lines = [view.coordsAtPos(head, 1), view.coordsAtPos(head, -1)];
+  if (hit.parent.inlineContent && lines.some(line => line.top <= clientY && line.bottom >= clientY)) return head;
+
+  let text = hit;
+  if (!hit.parent.inlineContent) text = tn.findFrom(hit, -1, true)?.$head;
+  else if (view.coordsAtPos(hit.start(), 1).top > clientY) {
+    text = tn.findFrom(doc.resolve(hit.before()), -1, true)?.$head;
+  }
+  if (!text) return start();
+
+  // The hit can be at the beginning of a wrapped line or next to a page spacer.
+  // Find the last rendered caret on or above the click within that text block.
+  let low = text.start();
+  let high = text.end();
+  if (view.coordsAtPos(high, -1).top <= clientY) return high;
+  while (low < high) {
+    const middle = Math.ceil((low + high) / 2);
+    if (view.coordsAtPos(middle, -1).top <= clientY) low = middle;
+    else high = middle - 1;
+  }
+  return low;
 }
 
 function toolkitEndWriterDrag() {
@@ -470,7 +487,7 @@ function installToolkitWriterInput() {
     const {view} = De.editor;
     if (!view.editable || view.composing) return;
     toolkitWriterCancelCaretMove();
-    const textBlock = event.target.closest(".writer-document :is(p,h1,h2,h3,h4,h5,h6,pre,td,th,li)");
+    const textBlock = event.target.closest(toolkitWriterTextTarget);
     const blank = !textBlock || !view.dom.contains(textBlock);
     const position = blank ? toolkitWriterBlankPoint(view, event) : toolkitWriterEditorPoint(view, event.clientX, event.clientY);
     const anchor = event.shiftKey ? view.state.selection.anchor : position;
@@ -522,7 +539,7 @@ function installToolkitWriterInput() {
     touchStart = undefined;
     if (moved > 8 || !De || !(event.target instanceof Element) ||
         event.target.closest(toolkitWriterDragExclusions) ||
-        event.target.closest(".writer-page-header, .writer-page-footer, .writer-document :is(p,h1,h2,h3,h4,h5,h6,pre,td,th,li)")) return;
+        event.target.closest(".writer-page-header, .writer-page-footer, " + toolkitWriterTextTarget)) return;
     const {view} = De.editor;
     if (!view.editable || view.composing) return;
     toolkitWriterCancelCaretMove();

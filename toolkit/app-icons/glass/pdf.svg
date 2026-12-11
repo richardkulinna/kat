@@ -1,35 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
   <defs>
-    <filter id="glass-shell" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" x="-24" y="-24" width="176" height="176">
-      <feOffset in="SourceAlpha" dx="2.0" dy="4" result="offset" />
-      <feComposite in="SourceAlpha" in2="offset" operator="out" result="rim" />
-      <feFlood flood-color="#F8FAFB" flood-opacity="0.72" result="paint" />
-      <feComposite in="paint" in2="rim" operator="in" result="light" />
-      <feOffset in="SourceAlpha" dx="-2.0" dy="-4" result="offset" />
-      <feComposite in="SourceAlpha" in2="offset" operator="out" result="rim" />
-      <feFlood flood-color="#0F1728" flood-opacity="0.76" result="paint" />
-      <feComposite in="paint" in2="rim" operator="in" result="depth" />
-      <feMerge>
-        <feMergeNode in="SourceGraphic" />
-        <feMergeNode in="depth" />
-        <feMergeNode in="light" />
-      </feMerge>
-    </filter>
-    <filter id="glass-mark" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" x="-24" y="-24" width="176" height="176">
-      <feOffset in="SourceAlpha" dx="0.825" dy="1.65" result="offset" />
-      <feComposite in="SourceAlpha" in2="offset" operator="out" result="rim" />
-      <feFlood flood-color="#F8FAFB" flood-opacity="0.67" result="paint" />
-      <feComposite in="paint" in2="rim" operator="in" result="light" />
-      <feOffset in="SourceAlpha" dx="-0.825" dy="-1.65" result="offset" />
-      <feComposite in="SourceAlpha" in2="offset" operator="out" result="rim" />
-      <feFlood flood-color="#0F1728" flood-opacity="0.47" result="paint" />
-      <feComposite in="paint" in2="rim" operator="in" result="depth" />
-      <feMerge>
-        <feMergeNode in="SourceGraphic" />
-        <feMergeNode in="depth" />
-        <feMergeNode in="light" />
-      </feMerge>
-    </filter>
     <linearGradient id="glass-paint-1" x1="16%" y1="0%" x2="76%" y2="100%">
       <stop offset="0%" stop-color="#0F1728" stop-opacity="0.68" />
       <stop offset="15%" stop-color="#0F1728" stop-opacity="0.81" />
@@ -38,21 +8,81 @@
       <stop offset="84%" stop-color="#0F1728" stop-opacity="0.89" />
       <stop offset="100%" stop-color="#0F1728" stop-opacity="0.73" />
     </linearGradient>
+    <filter id="glass-depth-1" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" x="-24" y="-24" width="176" height="176">
+      <feOffset in="SourceAlpha" dx="-2.0" dy="-4" result="offset" />
+      <feComposite in="SourceAlpha" in2="offset" operator="out" result="rim" />
+      <feFlood flood-color="#0F1728" flood-opacity="0.76" result="paint" />
+      <feComposite in="paint" in2="rim" operator="in" result="depth" />
+      <feOffset in="SourceAlpha" dx="2.0" dy="4" result="offset" />
+      <feComposite in="SourceAlpha" in2="offset" operator="out" result="rim" />
+      <feFlood flood-color="#ADB1B7" flood-opacity="0.32" result="paint" />
+      <feComposite in="paint" in2="rim" operator="in" result="reflection" />
+      <feOffset in="SourceAlpha" dx="0.76" dy="1.52" result="offset" />
+      <feComposite in="SourceAlpha" in2="offset" operator="out" result="rim" />
+      <feFlood flood-color="#FFFFFF" flood-opacity="0.9" result="paint" />
+      <feComposite in="paint" in2="rim" operator="in" result="highlight" />
+      <feMerge>
+        <feMergeNode in="SourceGraphic" />
+        <feMergeNode in="depth" />
+        <feMergeNode in="reflection" />
+        <feMergeNode in="highlight" />
+      </feMerge>
+    </filter>
     <linearGradient id="glass-paint-2" x1="16%" y1="0%" x2="76%" y2="100%">
       <stop offset="0%" stop-color="#F8FAFB" stop-opacity="0.78" />
       <stop offset="24%" stop-color="#F8FAFB" stop-opacity="1" />
       <stop offset="72%" stop-color="#F8FAFB" stop-opacity="1" />
       <stop offset="100%" stop-color="#F8FAFB" stop-opacity="0.84" />
     </linearGradient>
+    <filter id="glass-depth-2" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" x="-24" y="-24" width="176" height="176">
+      <feOffset in="SourceAlpha" dx="-0.825" dy="-1.65" result="offset" />
+      <feComposite in="SourceAlpha" in2="offset" operator="out" result="rim" />
+      <feFlood flood-color="#B8D5F0" flood-opacity="0.24" result="paint" />
+      <feComposite in="paint" in2="rim" operator="in" result="depth" />
+      <feOffset in="SourceAlpha" dx="0.825" dy="1.65" result="offset" />
+      <feComposite in="SourceAlpha" in2="offset" operator="out" result="rim" />
+      <feFlood flood-color="#F8FAFB" flood-opacity="0.32" result="paint" />
+      <feComposite in="paint" in2="rim" operator="in" result="reflection" />
+      <feOffset in="SourceAlpha" dx="0.3135" dy="0.627" result="offset" />
+      <feComposite in="SourceAlpha" in2="offset" operator="out" result="rim" />
+      <feFlood flood-color="#FFFFFF" flood-opacity="0.9" result="paint" />
+      <feComposite in="paint" in2="rim" operator="in" result="highlight" />
+      <feMerge>
+        <feMergeNode in="SourceGraphic" />
+        <feMergeNode in="depth" />
+        <feMergeNode in="reflection" />
+        <feMergeNode in="highlight" />
+      </feMerge>
+    </filter>
     <linearGradient id="glass-paint-3" x1="16%" y1="0%" x2="76%" y2="100%">
       <stop offset="0%" stop-color="#FC4D4D" stop-opacity="0.78" />
       <stop offset="24%" stop-color="#FC4D4D" stop-opacity="1" />
       <stop offset="72%" stop-color="#FC4D4D" stop-opacity="1" />
       <stop offset="100%" stop-color="#FC4D4D" stop-opacity="0.84" />
     </linearGradient>
+    <filter id="glass-depth-3" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" x="-24" y="-24" width="176" height="176">
+      <feOffset in="SourceAlpha" dx="-0.825" dy="-1.65" result="offset" />
+      <feComposite in="SourceAlpha" in2="offset" operator="out" result="rim" />
+      <feFlood flood-color="#B03C41" flood-opacity="0.39" result="paint" />
+      <feComposite in="paint" in2="rim" operator="in" result="depth" />
+      <feOffset in="SourceAlpha" dx="0.825" dy="1.65" result="offset" />
+      <feComposite in="SourceAlpha" in2="offset" operator="out" result="rim" />
+      <feFlood flood-color="#F9C3C3" flood-opacity="0.32" result="paint" />
+      <feComposite in="paint" in2="rim" operator="in" result="reflection" />
+      <feOffset in="SourceAlpha" dx="0.3135" dy="0.627" result="offset" />
+      <feComposite in="SourceAlpha" in2="offset" operator="out" result="rim" />
+      <feFlood flood-color="#FFFFFF" flood-opacity="0.9" result="paint" />
+      <feComposite in="paint" in2="rim" operator="in" result="highlight" />
+      <feMerge>
+        <feMergeNode in="SourceGraphic" />
+        <feMergeNode in="depth" />
+        <feMergeNode in="reflection" />
+        <feMergeNode in="highlight" />
+      </feMerge>
+    </filter>
   </defs>
   <title>PDF</title>
-  <path d="M28 0H100a28 28 0 0 1 28 28V100a28 28 0 0 1 -28 28H28a28 28 0 0 1 -28 -28V28a28 28 0 0 1 28 -28Z" fill="url(#glass-paint-1)" fill-rule="evenodd" filter="url(#glass-shell)" />
-  <path d="M42 23H72Q77 23 81 27L96 42Q101 47 101 53V92A12 12 0 0 1 89 104H42A12 12 0 0 1 30 92V35A12 12 0 0 1 42 23ZM73 31L91 49H80Q73 49 73 42Z" fill="url(#glass-paint-2)" fill-rule="evenodd" filter="url(#glass-mark)" />
-  <path d="M47 63H84a7 7 0 0 1 7 7V80a7 7 0 0 1 -7 7H47a7 7 0 0 1 -7 -7V70a7 7 0 0 1 7 -7ZM52 72H79a3 3 0 0 1 3 3V75a3 3 0 0 1 -3 3H52a3 3 0 0 1 -3 -3V75a3 3 0 0 1 3 -3Z" fill="url(#glass-paint-3)" fill-rule="evenodd" filter="url(#glass-mark)" />
+  <path d="M28 0H100a28 28 0 0 1 28 28V100a28 28 0 0 1 -28 28H28a28 28 0 0 1 -28 -28V28a28 28 0 0 1 28 -28Z" fill="url(#glass-paint-1)" fill-rule="evenodd" filter="url(#glass-depth-1)" />
+  <path d="M42 23H72Q77 23 81 27L96 42Q101 47 101 53V92A12 12 0 0 1 89 104H42A12 12 0 0 1 30 92V35A12 12 0 0 1 42 23ZM73 31L91 49H80Q73 49 73 42Z" fill="url(#glass-paint-2)" fill-rule="evenodd" filter="url(#glass-depth-2)" />
+  <path d="M47 63H84a7 7 0 0 1 7 7V80a7 7 0 0 1 -7 7H47a7 7 0 0 1 -7 -7V70a7 7 0 0 1 7 -7ZM52 72H79a3 3 0 0 1 3 3V75a3 3 0 0 1 -3 3H52a3 3 0 0 1 -3 -3V75a3 3 0 0 1 3 -3Z" fill="url(#glass-paint-3)" fill-rule="evenodd" filter="url(#glass-depth-3)" />
 </svg>

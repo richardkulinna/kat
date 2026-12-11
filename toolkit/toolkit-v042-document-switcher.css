@@ -1,6 +1,5 @@
-#toolkit-open-documents-panel:popover-open {
+#toolkit-open-documents-panel {
   --open-documents-space: max(0px, min(36rem, calc(var(--toolkit-interface-height, 100dvh) - var(--open-documents-y, 5rem) - .65rem)));
-  display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-rows: minmax(0, 1fr);
   gap: .6rem;
@@ -8,6 +7,7 @@
   max-block-size: var(--open-documents-space);
   overflow: clip;
 }
+#toolkit-open-documents-panel:popover-open { display: grid; }
 .toolkit-switcher-list {
   display: flex;
   flex-direction: column;
@@ -71,7 +71,7 @@
 }
 #toolkit-open-documents-panel .toolkit-switcher-peek-button { display: none; }
 @media (max-width: 720px), (pointer: coarse) {
-  #toolkit-open-documents-panel:popover-open {
+  #toolkit-open-documents-panel {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
   }

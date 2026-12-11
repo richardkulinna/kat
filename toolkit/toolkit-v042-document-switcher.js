@@ -42,6 +42,7 @@ function toolkitInstallDocumentSwitcher(apps, goTo, current) {
   let focusSearch = true;
   let preview;
   let intent;
+  let clearClosedPanel;
 
   function cancelIntent(row) {
     if (!intent || row && intent.row !== row) return;
@@ -293,18 +294,35 @@ function toolkitInstallDocumentSwitcher(apps, goTo, current) {
     }
   });
   panel.addEventListener("beforetoggle", event => {
-    if (event.newState === "open") { toolkitStopDocumentPeek(); position(); update(true); }
-    else {
-      cancelIntent();
+    function cleanClosedContents() {
+      clearTimeout(clearClosedPanel);
+      clearClosedPanel = undefined;
+      search.value = "";
       clearPreview();
-      for (const row of rows.values()) row.hover = false;
     }
+    if (event.newState === "open") {
+      if (clearClosedPanel !== undefined) cleanClosedContents();
+      panel.inert = false;
+      toolkitStopDocumentPeek();
+      position();
+      update(true);
+      return;
+    }
+    cancelIntent();
+    preview?.controller.abort();
+    for (const row of rows.values()) row.hover = false;
+    if (panel.contains(document.activeElement)) trigger.focus({preventScroll: true});
+    panel.inert = true;
+    const animate = document.documentElement.dataset.motion !== "reduce" &&
+      matchMedia("(prefers-reduced-motion: no-preference) and (forced-colors: none)").matches &&
+      CSS.supports("transition-behavior", "allow-discrete");
+    if (animate) clearClosedPanel = setTimeout(cleanClosedContents, 180);
+    else cleanClosedContents();
   });
   panel.addEventListener("toggle", event => {
     const open = event.newState === "open";
     trigger.setAttribute("aria-expanded", String(open));
     if (open && focusSearch) search.focus({preventScroll:true});
-    if (!open) search.value = "";
     focusSearch = true;
   });
   trigger.addEventListener("keydown", event => {

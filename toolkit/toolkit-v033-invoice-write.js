@@ -98,10 +98,10 @@ function toolkitInvoiceWriteBlock(type, value, options = {}) {
 
 function toolkitInvoiceWriteStyle(block, layout, standardFont = layout.standard?.bodyFont) {
   if (!block) return {};
-  const {font, fontSize, color, align, lineHeight} = block;
+  const {font, fontSize, color, align, lineHeight, weight} = block;
   const inherits = standardFont && toolkitInvoiceStandardFont(standardFont, layout) === font;
   return {font: font && !inherits ? toolkitInvoiceWriteFont(font, layout) : null,
-    fontSize, color, align, lineHeight};
+    fontSize, color, align, lineHeight, ...(weight && {bold: weight === "bold"})};
 }
 
 function toolkitInvoiceWriteTable(rows, widths, hasHeader = false) {
@@ -187,8 +187,8 @@ function toolkitInvoiceWriteFlow(content, layout, width) {
       return [...heading, toolkitInvoiceWriteServices(content, layout, width)];
     }
     return [...heading, ...(content.blocks[key] ?? []).map((line, index, lines) =>
-      toolkitInvoiceWriteBlock("paragraph", line, {...style, bold: (key === "issuer" || key === "recipient") && index === 0 ||
-        key === "totals" && index === lines.length - 1, align: key === "totals" ? style.align ?? "right" : style.align}))];
+      toolkitInvoiceWriteBlock("paragraph", line, {...style, bold: style.bold ?? ((key === "issuer" || key === "recipient") && index === 0 ||
+        key === "totals" && index === lines.length - 1), align: key === "totals" ? style.align ?? "right" : style.align}))];
   };
   const nodes = [];
   for (let index = 0; index < positions.length; index++) {

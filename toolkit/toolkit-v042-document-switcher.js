@@ -184,7 +184,6 @@ function toolkitInstallDocumentSwitcher(apps, goTo, current) {
       row.title = title;
       row.filename = filename;
       row.label = fullName + " · " + app;
-      row.button.title = row.label;
       row.peek.setAttribute("aria-label", "Vorschau für " + fullName);
       toolkitSetDocumentNameMotion(row.name, name);
       row.type.textContent = extension;
@@ -194,6 +193,7 @@ function toolkitInstallDocumentSwitcher(apps, goTo, current) {
       row.words = toolkitDocumentSearchWords([fullName, filename, app, record.workspace, extension].join(" "));
     }
     const accessibleName = row.label + (record.dirty ? " · Ungespeicherte Änderungen" : "");
+    if (row.button.title !== accessibleName) row.button.title = accessibleName;
     if (row.button.getAttribute("aria-label") !== accessibleName) row.button.setAttribute("aria-label", accessibleName);
     row.button.toggleAttribute("data-dirty", !!record.dirty);
     const active = !record.nativeWindow && record.active && record.workspace === area;

@@ -85,63 +85,70 @@ function toolkitOpenDirectZoom() {
 }
 
 function toolkitInstallWorkspaceGround() {
-  const areas = {
+  const targets = {
     writer:"#writer-scroll", slides:"#slides-viewport",
-    data:"#data-scroll", design:"#design-viewport", motion:"#motion-viewport",
+    data:"#data-workspace .data-workbench", design:"#design-viewport", motion:"#motion-viewport",
     pdf:"#pdf-viewer", references:"#refs-body", text:"#text-workspace .cm-editor",
-    invoice:"#invoice-workspace .invoice-editorial-paper-scroll:not([hidden]), #invoice-workspace",
+    invoice:'#invoice-workspace[data-invoice-section="invoices"][data-invoice-editor="true"]',
   };
   const accent = {writer:"#0c7ffb",slides:"#fc4d4d",data:"#04dea6",design:"#7d67fc",
     motion:"#fba529",pdf:"#fc4d4d",references:"#7d67fc",text:"#0c7ffb",invoice:"#ffcf46"};
-  let current;
-  let shift;
+  const layers = new WeakMap();
+  let active;
   let refresh;
-  const update = () => {
-    const area = document.body.dataset.activeWorkspace;
-    const workspace = document.getElementById(area + "-workspace");
-    const viewport = areas[area] && [...document.querySelectorAll(areas[area])].reverse().find(node => !node.closest("[hidden]"));
-    const drawn = viewport && !document.body.dataset.overview && !workspace?.hidden;
-    if (current?.viewport === viewport && drawn) return;
-    if (current) {
-      current.controller.abort();
-      current.glass.remove();
-      current.viewport.classList.remove("toolkit-editor-ground", "toolkit-editor-ground-position");
-      current.viewport.style.removeProperty("--toolkit-workspace-ground-ink");
-      current = undefined;
-    }
-    cancelAnimationFrame(shift);
-    shift = undefined;
-    if (!drawn) return;
-    viewport.classList.add("toolkit-editor-ground");
-    if (getComputedStyle(viewport).position === "static") viewport.classList.add("toolkit-editor-ground-position");
-    viewport.style.setProperty("--toolkit-workspace-ground-ink", accent[area]);
+
+  function mount(viewport, area) {
     const glass = document.createElement("div");
     glass.className = "toolkit-editor-ambient";
     glass.setAttribute("aria-hidden", "true");
     viewport.prepend(glass);
-    const controller = new AbortController();
-    const position = () => {
-      shift = undefined;
-      glass.style.translate = `${viewport.scrollLeft}px ${viewport.scrollTop}px`;
-    };
-    viewport.addEventListener("scroll", () => {
-      shift ??= requestAnimationFrame(position);
-    }, {passive:true,signal:controller.signal});
-    current = {viewport,glass,controller};
-    position();
-  };
-  const schedule = () => {
-    refresh ??= requestAnimationFrame(() => { refresh = undefined; update(); });
-  };
+    viewport.classList.add("toolkit-editor-ground");
+    if (getComputedStyle(viewport).position === "static") viewport.classList.add("toolkit-editor-ground-position");
+    viewport.style.setProperty("--toolkit-workspace-ground-ink", accent[area]);
+
+    // Code scrolls within its own scroller and Data paints its cells inside
+    // a separate scroller. Their backdrops stay stationary without listeners.
+    if (!["data","references","text","invoice"].includes(area)) {
+      let scrollFrame;
+      const position = () => {
+        scrollFrame = undefined;
+        if (viewport === active) glass.style.translate = `${viewport.scrollLeft}px ${viewport.scrollTop}px`;
+      };
+      viewport.addEventListener("scroll", () => {
+        if (viewport === active) scrollFrame ??= requestAnimationFrame(position);
+      }, {passive:true});
+      layers.set(viewport, position);
+    } else layers.set(viewport, null);
+  }
+
+  function update() {
+    refresh = undefined;
+    const area = document.body.dataset.activeWorkspace;
+    const viewport = !document.body.dataset.overview && targets[area] ? document.querySelector(targets[area]) : null;
+    const next = viewport && !viewport.closest("[hidden]") ? viewport : null;
+    if (active === next) return;
+    active?.removeAttribute("data-toolkit-ground-active");
+    active = next;
+    if (!active) return;
+    if (!layers.has(active)) mount(active, area);
+    active.setAttribute("data-toolkit-ground-active", "");
+    layers.get(active)?.();
+  }
+  function schedule() {
+    refresh ??= requestAnimationFrame(update);
+  }
   for (const change of ["kulinna:workspace-changed","kulinna:documents","kulinna:settings-saved"]) {
     document.addEventListener(change, schedule);
   }
-  // The invoice paper is created lazily after selecting an invoice layout.
+  function setVisibility() {
+    document.documentElement.toggleAttribute("data-toolkit-ground-paused", document.hidden);
+  }
+  document.addEventListener("visibilitychange", setVisibility);
+  setVisibility();
+
   const invoice = document.getElementById("invoice-workspace");
-  if (invoice) new MutationObserver(records => {
-    if (document.body.dataset.activeWorkspace === "invoice" && records.some(record =>
-        Array.from(record.addedNodes).some(node => node.nodeType === 1 &&
-          (node.matches(".invoice-editorial-paper-scroll") || node.querySelector(".invoice-editorial-paper-scroll"))))) schedule();
-  }).observe(invoice,{childList:true,subtree:true});
+  if (invoice) new MutationObserver(schedule).observe(invoice, {
+    attributes:true, attributeFilter:["data-invoice-editor","data-invoice-section","hidden"],
+  });
   schedule();
 }

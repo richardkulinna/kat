@@ -426,8 +426,9 @@ function toolkitPaintDocumentTab(tab, record, {area, selected, tabStop}) {
     button.setAttribute("aria-label", name + (dirty ? " · Ungespeicherte Änderungen" : ""));
   }
   if (renamed) close?.setAttribute("aria-label", name + " schließen");
-  if (renamed || previous?.nativeWindow !== nativeWindow) {
-    button.title = name + " · " + record.app.name + (nativeWindow ? "" : " · Doppelklick zum Umbenennen");
+  if (renamed || previous?.nativeWindow !== nativeWindow || previous?.dirty !== dirty) {
+    button.title = name + " · " + record.app.name +
+      (dirty ? " · Ungespeicherte Änderungen" : "") + (nativeWindow ? "" : " · Doppelklick zum Umbenennen");
   }
 }
 

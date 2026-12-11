@@ -1,4 +1,4 @@
-.toolkit-editor-ground {
+.toolkit-editor-ground[data-toolkit-ground-active] {
   isolation: isolate;
   --toolkit-ground-color: var(--toolkit-workspace-ground-ink, #7d67fc);
 }
@@ -12,6 +12,7 @@
   pointer-events: none;
   user-select: none;
 }
+.toolkit-editor-ground:not([data-toolkit-ground-active]) > .toolkit-editor-ambient { display:none; }
 .toolkit-editor-ambient::before,
 .toolkit-editor-ambient::after {
   content: "";
@@ -21,15 +22,16 @@
 .toolkit-editor-ambient::before {
   inset: -28%;
   background:
-    radial-gradient(ellipse at 29% 42%, color-mix(in srgb, var(--toolkit-ground-color) 35%, transparent), transparent 68%),
-    radial-gradient(ellipse at 77% 66%, color-mix(in srgb, var(--toolkit-ground-color) 32%, transparent), transparent 68%);
+    radial-gradient(ellipse at 29% 42%, color-mix(in srgb, var(--toolkit-ground-color) 62%, transparent), transparent 68%),
+    radial-gradient(ellipse at 77% 66%, color-mix(in srgb, var(--toolkit-ground-color) 52%, transparent), transparent 68%);
   opacity: .5;
   animation: toolkit-workspace-gradient 22.67s ease-in-out infinite alternate;
   will-change: transform;
 }
 .toolkit-editor-ambient::after {
   background: color-mix(in srgb, var(--studio-surface, Canvas) 70%, transparent);
-  backdrop-filter: blur(12px);
+  /* The two soft fields underneath already diffuse the light. The tint and
+     texture form the glass without resampling the scrolling document. */
   background-image: radial-gradient(circle, color-mix(in srgb, var(--toolkit-ground-color) 13%, transparent) .8px, transparent 1.15px);
   background-size: 28px 28px;
 }
@@ -38,6 +40,7 @@
   to { transform: translate(11.25%, 4.5%); }
 }
 :root[data-toolkit-workspace-light="off"] .toolkit-editor-ambient::before { display:none; }
+:root[data-toolkit-ground-paused] .toolkit-editor-ambient::before { animation-play-state:paused; }
 :root[data-motion="reduce"] .toolkit-editor-ambient::before,
 :root[data-toolkit-ambient-motion="off"] .toolkit-editor-ambient::before {
   animation: none;
@@ -52,4 +55,49 @@
 @media print, (forced-colors: active) {
   .toolkit-editor-ambient { display: none; }
   .toolkit-editor-ground { background-image: none; }
+}
+
+/* Put the material behind the actual editor surfaces, while retaining the
+   document canvas, cell styles, selections and input controls. */
+:root[data-theme] #editor .cm-editor[data-toolkit-ground-active],
+:root[data-theme] #editor .cm-editor[data-toolkit-ground-active] .cm-scroller {
+  background-color:var(--studio-surface);
+}
+:root[data-theme] #editor .cm-editor[data-toolkit-ground-active] .cm-scroller { background-color:transparent; }
+:root[data-theme] #editor .cm-editor[data-toolkit-ground-active] .cm-gutters {
+  background-color:color-mix(in srgb,var(--studio-desk) 64%,transparent);
+}
+:root[data-theme] #data-workspace .data-workbench[data-toolkit-ground-active] {
+  background-color:var(--studio-surface);
+}
+:root[data-theme] #data-workspace .data-workbench[data-toolkit-ground-active] :is(#data-scroll,#data-sheet,.data-grid-paint) {
+  background-color:transparent;
+}
+:root[data-theme] #data-workspace .data-workbench[data-toolkit-ground-active] .data-grid-cell:not(
+  [aria-selected="true"],.data-drop-target,.data-current-cell,[style*="background"]) {
+  background-color:color-mix(in srgb,var(--cell-paper,var(--studio-sheet)) 26%,transparent);
+}
+:root[data-theme] #references-workspace #refs-body[data-toolkit-ground-active] {
+  background-color:var(--studio-surface);
+}
+:root[data-theme] #references-workspace #refs-body[data-toolkit-ground-active] :is(
+  .refs-navigation,.refs-records:not(.refs-drop-active),.refs-inspector,.refs-list-heading) {
+  background-color:transparent;
+}
+:root[data-theme] #references-workspace #refs-body[data-toolkit-ground-active] .refs-records thead {
+  background-color:color-mix(in srgb,var(--studio-desk) 88%,transparent);
+}
+:root[data-theme] #references-workspace #refs-body[data-toolkit-ground-active] .refs-navigation[data-open] {
+  background-color:var(--studio-desk);
+}
+:root[data-theme] #invoice-workspace[data-toolkit-ground-active] {
+  background-color:var(--studio-surface);
+}
+:root[data-theme] #invoice-workspace[data-toolkit-ground-active] :is(
+  .toolkit-invoice-content,#invoice-editor,.invoice-document-layout,.invoice-draft-header,
+  .invoice-live-preview,.invoice-inline-layout-frame,.invoice-inline-editorial,.invoice-editorial-paper-scroll) {
+  background-color:transparent;
+}
+:root[data-theme] #invoice-workspace[data-toolkit-ground-active] .invoice-inline-layout-controls {
+  background-color:var(--studio-sheet);
 }

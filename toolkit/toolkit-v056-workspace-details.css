@@ -1,0 +1,29 @@
+/* Attach the save state to its app icon so it inherits tab dimming. */
+#global-document-tabs .global-document-tab[data-dirty] > [role="tab"]::after { content:none; }
+#global-document-tabs .global-document-tab > [role="tab"] > .module-mark,
+#toolkit-open-documents-panel button > .module-mark { position:relative; }
+#global-document-tabs .global-document-tab[data-dirty] > [role="tab"] > .module-mark::after,
+#toolkit-open-documents-panel button[data-dirty] > .module-mark::after {
+  content:"";
+  position:absolute;
+  inset:auto -.09rem -.07rem auto;
+  inline-size:.28rem;
+  block-size:.28rem;
+  border-radius:50%;
+  background:#0c7ffb;
+  box-shadow:0 0 0 1px var(--studio-surface);
+  pointer-events:none;
+}
+#toolkit-open-documents-panel .toolkit-open-document-dirty { display:none; }
+
+/* Resting toolbar controls leave the editor's surface visible. The active
+   states and input swatches keep the affordance specific to their role. */
+:root[data-theme] :is(#writer-workspace,section:has([data-toolkit-ground-active]),#invoice-workspace[data-toolkit-ground-active])
+  :is(.suite-toolbar,.writer-tools,.writer-sections,.app-ribbon-tabs,.suite-tabs,.invoice-navigation, .invoice-workspace-navigation)
+  button:not(:hover,:focus-visible,:active,.primary,.active,.selected,[aria-pressed="true"],[aria-selected="true"],
+    [aria-expanded="true"],[aria-checked="true"],[data-color],[type="submit"]) {
+  background-color:transparent !important;
+}
+:root[data-toolkit-theme="symbols"] .toolkit-editor-ground[data-toolkit-ground-active] {
+  --toolkit-ground-color:var(--studio-muted);
+}

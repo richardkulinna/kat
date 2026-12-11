@@ -1,0 +1,76 @@
+:root {
+  --toolkit-spell-error-ink: #c32857;
+  --toolkit-spell-rule-ink: #285bb3;
+}
+
+:root[data-theme="dark"] {
+  --toolkit-spell-error-ink: #ff6588;
+  --toolkit-spell-rule-ink: #8eb6ff;
+}
+
+::highlight(toolkit-spell),
+::highlight(toolkit-spell-rule) {
+  text-decoration-line: underline;
+  text-decoration-style: wavy;
+  text-decoration-thickness: .055em;
+  text-decoration-skip-ink: none;
+}
+
+::highlight(toolkit-spell) {
+  text-decoration-color: var(--toolkit-spell-error-ink);
+}
+
+::highlight(toolkit-spell-rule) {
+  text-decoration-color: var(--toolkit-spell-rule-ink);
+}
+
+.toolkit-spell-overlay {
+  position: fixed !important;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  background: transparent;
+  color: transparent;
+  --toolkit-spell-wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 3' preserveAspectRatio='none'%3E%3Cpath d='M0 1.5C1-.1 2-.1 3 1.5S5 3.1 6 1.5' fill='none' stroke='black' stroke-width='1.1'/%3E%3C/svg%3E");
+}
+
+.toolkit-spell-overlay > div {
+  position: absolute;
+  box-sizing: border-box;
+  color: transparent;
+  margin: 0;
+}
+
+.toolkit-spell-overlay span {
+  background-color: var(--toolkit-spell-error-ink);
+  mask: var(--toolkit-spell-wave) left bottom / 6px 2.1px repeat-x;
+  padding-block-end: .12em;
+}
+
+.toolkit-spell-overlay span[data-proofing-rule] {
+  background-color: var(--toolkit-spell-rule-ink);
+}
+
+@media (forced-colors: active) {
+  :root, :root[data-theme="dark"] {
+    --toolkit-spell-error-ink: CanvasText;
+    --toolkit-spell-rule-ink: LinkText;
+  }
+
+  .toolkit-spell-overlay span {
+    forced-color-adjust: none;
+  }
+}
+
+#toolkit-pref-spell-licenses {
+  margin-block-start: .5rem;
+}
+
+#toolkit-pref-spell-licenses a {
+  text-underline-offset: .15em;
+}

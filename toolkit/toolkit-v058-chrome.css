@@ -1,11 +1,12 @@
 /* One row sized to the icon controls, including narrow windows. */
 :root body .workspace-header {
-  --chrome-button-height: 32px;
+  --chrome-button-height: 29px;
   min-block-size: 0;
   grid-template: var(--chrome-button-height) / minmax(0, 1fr) minmax(0, max-content) minmax(max-content, 1fr);
   column-gap: 6px;
   row-gap: 0;
-  padding-block: 0;
+  padding-block: 2px 0;
+  align-items: center;
 }
 :root body .workspace-header > .kit-brand { grid-area: 1 / 1; }
 :root body .workspace-header > .workspace-switch {
@@ -22,6 +23,15 @@
 :root body .workspace-header .workspace-switch > [data-workspace] {
   flex: none;
   padding-block: 0;
+  min-block-size: var(--chrome-button-height);
+  block-size: var(--chrome-button-height);
+  align-items: center;
+}
+:root body .workspace-header > :is(.kit-brand, .studio-utilities) { align-items: center; }
+:root body .workspace-header > .studio-utilities > button {
+  min-block-size: var(--chrome-button-height);
+  block-size: var(--chrome-button-height);
+  align-items: center;
 }
 
 /* The drag lane occupies its own column. It never covers an app button. */
@@ -29,10 +39,11 @@
   grid-template: var(--chrome-button-height) / 18px minmax(0, 1fr) minmax(0, max-content) minmax(max-content, 1fr);
   padding-inline: 0;
 }
-:root[data-desktop-caption] body .workspace-header > .toolkit-caption-grip { grid-area: 1 / 1; }
+:root[data-desktop-caption] body .workspace-header > .toolkit-caption-grip { grid-area: 1 / 1; margin-block-start: -2px; }
 :root[data-desktop-caption] body .workspace-header > .kit-brand { grid-area: 1 / 2; }
 :root[data-desktop-caption] body .workspace-header > .workspace-switch { grid-area: 1 / 3; }
 :root[data-desktop-caption] body .workspace-header > .studio-utilities { grid-area: 1 / 4; }
+:root[data-desktop-caption] body .workspace-header .desktop-caption-buttons { margin-block-start: -2px; }
 
 @media (max-width: 1120px) {
   :root body .workspace-header {

@@ -1,0 +1,68 @@
+// Run with: node toolkit/motion-ui.browser.mjs path/to/built-toolkit.html
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import {createRequire} from "node:module";
+
+const require = createRequire(import.meta.url);
+const {chromium} = require(process.env.PLAYWRIGHT_MODULE || "playwright");
+const site = "https://tools.kulinna.art/toolkit/studio/";
+const html = fs.readFileSync(process.argv[2], "utf8");
+const browser = await chromium.launch({executablePath: process.env.CHROMIUM || "/usr/bin/chromium", args: ["--no-sandbox"]});
+
+try {
+  for (const reducedMotion of ["no-preference", "reduce"]) {
+    const page = await browser.newPage({viewport: {width: 1440, height: 900}, reducedMotion});
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.route("**/*", route => route.request().url() === site
+      ? route.fulfill({body: html, contentType: "text/html; charset=utf-8"}) : route.abort());
+    await page.addInitScript(() => {
+      if (window !== window.top) return;
+      localStorage.setItem("kulinna-toolkit-preferences-v1", JSON.stringify({appIconStyle: "glass", motion: "full"}));
+      window.titleMotion = [];
+      document.addEventListener("animationstart", event => {
+        if (event.animationName !== "toolkit-depth-arrive") return;
+        const heading = event.target.closest("h1");
+        if (heading) titleMotion.push({
+          name: heading.textContent.trim(),
+          text: event.target.classList.contains("toolkit-depth-type"),
+        });
+      });
+    });
+    await page.goto(site);
+    await page.locator("#home-title .toolkit-depth-face").waitFor();
+    const write = page.locator(".workspace-switch [data-workspace=writer]");
+    await write.hover({position: {x: 14, y: 7}});
+    if (reducedMotion === "no-preference") {
+      await write.locator("xpath=self::*[@data-toolkit-ui-pull]").waitFor();
+      const pulls = await write.evaluate(control => ["x", "y"].map(axis => Math.abs(parseFloat(control.style.getPropertyValue("--toolkit-control-pull-" + axis)))));
+      assert(pulls.some(value => value > 0) && pulls.every(value => value <= 2));
+    } else {
+      assert.equal(await write.getAttribute("data-toolkit-ui-pull"), null);
+    }
+    await write.click();
+    const title = page.getByRole("heading", {name: "Write", exact: true});
+    const face = title.locator(".toolkit-depth-face");
+    await face.waitFor();
+    assert.equal(await face.evaluate(node => getComputedStyle(node).textShadow), "none");
+    assert.match(await face.evaluate(node => getComputedStyle(node).backgroundImage), /linear-gradient/);
+    if (reducedMotion === "no-preference") {
+      await page.waitForFunction(() => titleMotion.filter(item => item.name === "Write").length === 2);
+      assert.deepEqual((await page.evaluate(() => titleMotion.filter(item => item.name === "Write").map(item => item.text))).sort(), [false, true]);
+      await title.locator("xpath=self::*[not(@data-toolkit-depth-enter)]").waitFor();
+    } else assert.deepEqual(await page.evaluate(() => titleMotion), []);
+    await page.locator("#overview-new").click();
+    await page.locator("#writer-workspace .ProseMirror[contenteditable=true]:visible").first().fill("Ein Test für Vorlesen.");
+    await page.locator("#toolkit-advanced-writer-open").click();
+    const speech = page.locator("#toolkit-speech-play");
+    await speech.waitFor();
+    await page.mouse.move(0, 100);
+    await page.waitForFunction(() => getComputedStyle(document.getElementById("toolkit-speech-play")).backgroundColor === "rgb(12, 127, 251)");
+    assert.equal(await speech.evaluate(node => getComputedStyle(node).backgroundImage), "none");
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+  console.log("The title and its icon enter together. Text has no shadow. Control motion respects reduced motion and Read Aloud uses exact brand blue.");
+} finally {
+  await browser.close();
+}

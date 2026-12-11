@@ -33,11 +33,6 @@ body[data-app-icon-style="symbols"] .module-mark > .toolkit-app-icon-symbols { d
     box-shadow: inset 0 1px #ffffff21, inset 0 -1px #090e1682;
   }
 
-  :root[data-toolkit-theme="glass"] :is(#home-title, #overview-title, #invoice-title,
-    #toolkit-preferences-title, #refs-ribbon-tools > h1, .refs-list-heading h2) {
-    text-shadow: 0 -1px #ffffff4d, 0 1px #77818d, 0 2px #111a28, 0 3px #090e16, 0 .22em .4em #080c146b;
-  }
-
   :root[data-toolkit-theme="glass"] body button:is(.primary, .suite-primary, .overview-primary, #home-create-toggle):enabled,
   :root[data-toolkit-theme="glass"] body :is(.dialog-actions, .overview-actions) button[data-toolkit-control]:enabled:not(.toolkit-icon-only, .danger, .destructive) {
     background-image: linear-gradient(165deg, #ffffff23, transparent 46%, #090e162e);

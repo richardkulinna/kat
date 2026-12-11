@@ -11,45 +11,16 @@
     box-shadow: inset 0 1px #ffffff35, inset 0 -2px #090e16a6, 0 3px 8px #090e1638;
   }
 
-  :root[data-toolkit-theme="glass"] .workspace-switch [data-workspace] > span {
-    text-shadow: 0 1px #0f1728, 0 2px 2px #0a101a;
-  }
-
   :root[data-toolkit-theme="glass"] .workspace-switch [data-workspace][aria-pressed="true"] {
     background-image: linear-gradient(163deg, #ffffff21, transparent 52%, #090e1629);
     box-shadow: inset 0 1px #ffffff59, inset 0 -2px #090e1699, 0 2px 4px #090e1673;
   }
 
   :root[data-toolkit-theme="glass"] .toolkit-depth-type {
-    position: relative;
-    isolation: isolate;
     display: inline-block;
     min-inline-size: 0;
     transform-origin: 50% 80%;
     text-shadow: none;
-  }
-
-  :root[data-toolkit-theme="glass"] .toolkit-depth-edge {
-    position: absolute;
-    z-index: -1;
-    inset: 0;
-    pointer-events: none;
-    user-select: none;
-    --toolkit-depth-side: color-mix(in srgb, var(--workspace-ink, #7d67fc) 45%, #20324a);
-  }
-
-  :root[data-toolkit-theme="glass"] .toolkit-depth-edge::before {
-    content: attr(data-depth-label);
-    color: transparent;
-    text-shadow:
-      .022em .037em 0 #92a4b8,
-      .044em .070em 0 var(--toolkit-depth-side),
-      .066em .103em 0 var(--toolkit-depth-side),
-      .088em .136em 0 #223249,
-      .110em .169em 0 #172639,
-      .132em .202em 0 #111c2c,
-      .145em .212em .06em #0b1425,
-      .22em .28em .30em #090f1bc2;
   }
 
   :root[data-toolkit-theme="glass"] .toolkit-depth-face {
@@ -59,15 +30,27 @@
 
   @supports (background-clip: text) {
     :root[data-toolkit-theme="glass"] .toolkit-depth-face {
-      --toolkit-depth-face-tint: color-mix(in srgb, var(--workspace-ink, #7d67fc) 12%, #d2e0eb);
+      --toolkit-depth-face-tint: color-mix(in srgb, var(--workspace-ink, #7d67fc) 17%, #bdcfe0);
+      --toolkit-depth-upper: #fff;
+      --toolkit-depth-lip: #e2ecf6;
       background-image:
         linear-gradient(116deg, transparent 37%, #ffffffb3 48%, #fff 50%, #ffffff2e 54%, transparent 60%),
-        linear-gradient(177deg, #fff 5%, #f8fafb 42%, #d5e0ea 69%, var(--toolkit-depth-face-tint) 94%);
+        linear-gradient(174deg, var(--toolkit-depth-upper) 12%, var(--toolkit-depth-lip) 42%,
+          var(--toolkit-depth-upper) 49%, #cbd9e8 70%, var(--toolkit-depth-face-tint) 94%);
       background-size: 265% 100%, 100% 100%;
       background-position: -65% 0, 0 0;
       background-repeat: no-repeat;
       background-clip: text;
       color: transparent;
+    }
+    :root[data-theme="light"][data-toolkit-theme="glass"] .toolkit-depth-face {
+      --toolkit-depth-upper: #152037;
+      --toolkit-depth-lip: #38465f;
+      --toolkit-depth-face-tint: #263d59;
+      background-image: linear-gradient(174deg, var(--toolkit-depth-upper) 14%, var(--toolkit-depth-lip) 43%,
+        var(--toolkit-depth-upper) 50%, var(--toolkit-depth-face-tint) 88%);
+      background-size: 100% 100%;
+      background-position: 0 0;
     }
     :root[data-toolkit-theme="glass"] .toolkit-depth-face::selection { color: #0f1728; background: #d7e4f0; }
   }
@@ -89,17 +72,17 @@
 }
 
 @media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-  :root[data-toolkit-theme="glass"]:not([data-motion="reduce"]) .toolkit-depth-type[data-toolkit-depth-enter] {
+  :root[data-toolkit-theme="glass"]:not([data-motion="reduce"]) [data-toolkit-depth-enter] > :is(.toolkit-depth-type, svg, img, .module-mark) {
     animation: toolkit-depth-arrive 520ms cubic-bezier(.15, .74, .22, 1) both;
   }
 
-  :root[data-toolkit-theme="glass"]:not([data-motion="reduce"]) .toolkit-depth-type[data-toolkit-depth-enter] .toolkit-depth-face {
+  :root[data-toolkit-theme="glass"]:not([data-theme="light"], [data-motion="reduce"]) [data-toolkit-depth-enter] .toolkit-depth-face {
     animation: toolkit-depth-reflection 490ms ease-out 30ms both;
   }
 
   @keyframes toolkit-depth-arrive {
     0% { opacity: .78; transform: perspective(16rem) translateY(.19em) rotateX(-24deg) scale(.93); }
-    68% { opacity: 1; transform: perspective(16rem) translateY(-.04em) rotateX(5deg) scale(1.015); }
+    74% { opacity: 1; transform: perspective(16rem) translateY(-.026em) rotateX(3deg) scale(1.01); }
     100% { opacity: 1; transform: none; }
   }
 

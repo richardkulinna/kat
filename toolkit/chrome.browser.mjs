@@ -26,11 +26,12 @@ try {
   async function checkHeader() {
     const row = await header.evaluate(element => ({
       height:element.getBoundingClientRect().height,
+      top:element.querySelector('[data-workspace="home"]').getBoundingClientRect().top - element.getBoundingClientRect().top,
       control:element.querySelector('[data-workspace="home"]').getBoundingClientRect().height,
       right:element.querySelector(".studio-utilities").getBoundingClientRect().right,
       viewport:innerWidth,
     }));
-    assert.ok(row.height <= row.control + 2, JSON.stringify(row));
+    assert.ok(row.height <= row.control + 4 && row.height <= 33 && row.top >= 1 && row.top <= 4, JSON.stringify(row));
     assert.ok(row.right <= row.viewport + 1, JSON.stringify(row));
   }
   await checkHeader();

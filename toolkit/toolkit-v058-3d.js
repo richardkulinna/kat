@@ -12,20 +12,16 @@ function installToolkitDepthTheme() {
       if (original.nodeType !== Node.TEXT_NODE || !original.data.trim()) continue;
       const type = document.createElement("span");
       type.className = "toolkit-depth-type";
-      const edge = document.createElement("span");
-      edge.className = "toolkit-depth-edge";
-      edge.dataset.depthLabel = original.data;
-      edge.setAttribute("aria-hidden", "true");
       const face = document.createElement("span");
       face.className = "toolkit-depth-face";
       face.textContent = original.data;
-      type.append(edge, face);
+      type.append(face);
       original.replaceWith(type);
     }
   }
 
   function stopMotion(heading) {
-    heading.querySelectorAll("[data-toolkit-depth-enter]").forEach(type => type.removeAttribute("data-toolkit-depth-enter"));
+    heading.removeAttribute("data-toolkit-depth-enter");
   }
 
   function enter(heading) {
@@ -33,7 +29,7 @@ function installToolkitDepthTheme() {
     const type = heading.querySelector(":scope > .toolkit-depth-type");
     if (!type || played.get(heading) === type.textContent) return;
     played.set(heading, type.textContent);
-    type.dataset.toolkitDepthEnter = "";
+    heading.dataset.toolkitDepthEnter = "";
   }
 
   function sync() {
@@ -87,7 +83,7 @@ function installToolkitDepthTheme() {
   }
 
   for (const heading of headings) heading.addEventListener("animationend", event => {
-    if (event.animationName === "toolkit-depth-arrive") event.target.removeAttribute("data-toolkit-depth-enter");
+    if (event.animationName === "toolkit-depth-arrive" && event.target.classList.contains("toolkit-depth-type")) stopMotion(heading);
   });
   new MutationObserver(sync).observe(root, {attributes: true, attributeFilter: ["data-toolkit-theme", "data-motion"]});
   document.addEventListener("visibilitychange", sync);

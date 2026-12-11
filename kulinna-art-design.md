@@ -2,6 +2,11 @@
 
 ## Apps und Web
 
+### Typografie und Bewegung
+
+- Schrift bleibt schattenfrei. Verwende für Fließtext, Beschriftungen, Überschriften und App-Namen keinen Textschatten oder Schlagschatten an Buchstaben. Bei räumlicher Typografie entsteht Tiefe durch Licht- und Farbverläufe innerhalb der Buchstaben. Halte die Kontrastvorgaben in jeder Zielgröße ein.
+- Führe eine räumliche Zustandsänderung mit einem kurzen Gegenimpuls, einem leichten Überschwingen und einer exakten Endposition aus. Beim Schließen führt eine kürzere, gedämpfte Kurve zurück. Bedienfläche, Fokus und Auswahl reagieren direkt. Ziehen, Zoomen und Schieberegler folgen der Eingabe. Bei reduzierter Bewegung erfolgt der Zustandswechsel ohne räumliche Bewegung. [Ein Bounce, dann Snap](https://app.notion.com/p/4302804dbc69810cbe13c890bc447e2c)
+
 ### Schaltflächen
 
 - Beginne bei Schaltflächen mit einem verständlichen Symbol. Ergänze sichtbaren Text, wenn er die Handlung im jeweiligen Kontext erklärt. Ist das Schriftzeichen selbst eindeutig, übernimmt es die Funktion des Symbols, etwa ein fettes B für Fettschrift. Ein zweites Symbol entfällt. Reine Symbolschaltflächen brauchen einen zugänglichen Namen.

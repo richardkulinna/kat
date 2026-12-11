@@ -56,8 +56,13 @@ jobs:
           if (-not $status.AntivirusEnabled -or $status.AMRunningMode -ne 'Normal') { throw 'The Microsoft Defender antivirus engine is unavailable.' }
           $mp = Get-ChildItem (Join-Path $env:ProgramData 'Microsoft\Windows Defender\Platform') -Directory | Sort-Object Name -Descending | ForEach-Object { Join-Path $_.FullName 'MpCmdRun.exe' } | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
           if (-not $mp) { $mp = Join-Path $env:ProgramFiles 'Windows Defender\MpCmdRun.exe' }
-          & $mp -SignatureUpdate
-          if ($LASTEXITCODE -ne 0) { throw 'Defender signature refresh failed.' }
+          $signatureRefreshed = $false
+          foreach ($delay in 0, 10, 20, 30, 45) {
+            if ($delay -gt 0) { Start-Sleep -Seconds $delay }
+            & $mp -SignatureUpdate
+            if ($LASTEXITCODE -eq 0) { $signatureRefreshed = $true; break }
+          }
+          if (-not $signatureRefreshed) { throw 'Defender signature refresh failed after five attempts.' }
           if (-not (Get-MpComputerStatus).RealTimeProtectionEnabled) {
             try { Set-MpPreference -DisableRealtimeMonitoring $false -ErrorAction Stop }
             catch { Write-Warning 'The hosted runner did not permit activating real-time Defender monitoring.' }

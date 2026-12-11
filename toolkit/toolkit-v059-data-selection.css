@@ -1,0 +1,24 @@
+:root[data-theme] body #data-workspace #data-scroll :is([role="gridcell"][aria-selected="true"], .data-grid-index.data-axis-selection) {
+  background: #04dea6 !important;
+  color: #101827 !important;
+}
+
+:root[data-theme] body #data-workspace #data-scroll .data-current-cell[aria-selected="true"] {
+  outline-color: #101827;
+}
+
+:root[data-theme] body #data-workspace :is(#data-editor, #data-expression)::selection {
+  background: #04dea6;
+  color: #101827;
+}
+
+@media (forced-colors: active) {
+  :root[data-theme] body #data-workspace #data-scroll :is([role="gridcell"][aria-selected="true"], .data-grid-index.data-axis-selection) {
+    forced-color-adjust: none;
+    background: Highlight !important;
+    color: HighlightText !important;
+  }
+  :root[data-theme] body #data-workspace #data-scroll .data-current-cell[aria-selected="true"] {
+    outline-color: HighlightText;
+  }
+}

@@ -41,7 +41,7 @@ function toolkitImageAttribution(text, credit, bibliography = false) {
   const provenance = credit?.imageProvenance;
   if (!provenance?.changes?.length) return text;
   const original = provenance.original;
-  const source = original?.sourceUrl || credit.sourceUrl;
+  const source = original?.sourceUrl;
   const description = bibliography ? "Im Dokument in bearbeiteter Fassung verwendet" : "Bearbeitete Fassung";
   const missingOriginal = source ? !text.includes(source) && source :
     [original?.title, original?.author, original?.creditLine].filter(value => value && !text.includes(value)).join(", ");
@@ -52,7 +52,7 @@ function toolkitImageAttribution(text, credit, bibliography = false) {
 function toolkitImageFrameCredit(credit, {shape, width, height, image}) {
   const renderedRatio = width / height;
   const imageRatio = image.naturalWidth / image.naturalHeight;
-  const cropped = renderedRatio > 0 && Math.abs(Math.log(imageRatio / renderedRatio)) > .02;
+  const cropped = width > 0 && height > 0 && Math.abs(Math.log(imageRatio / renderedRatio)) > .02;
   if (cropped) credit = toolkitImageChangedCredit(credit, "crop");
   if (shape && shape !== "rectangle") credit = toolkitImageChangedCredit(credit, "mask");
   return credit;

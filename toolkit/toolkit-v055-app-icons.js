@@ -12,11 +12,14 @@ function toolkitIconPreferences(settings) {
     settings.appIconStyle = settings.monochrome === true ? "symbols" : "original";
   }
   delete settings.monochrome;
+  delete settings.theme;
   return settings;
 }
 
 function toolkitApplyAppIconStyle(style) {
+  const changed = document.body.dataset.appIconStyle !== style;
+  document.documentElement.dataset.toolkitTheme = style;
   document.body.dataset.appIconStyle = style;
   document.body.dataset.logos = style === "symbols" ? "mono" : "color";
-  if (go) bE({type:"kulinna.app-icon-style", style});
+  if (go && changed) bE({type:"kulinna.app-icon-style", style});
 }

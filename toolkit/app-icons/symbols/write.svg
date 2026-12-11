@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+<title>Write · Symbol</title>
+<defs><clipPath id="write-mono-seam" clipPathUnits="userSpaceOnUse"><path clip-rule="evenodd"
+  transform="matrix(1 -.18 0 1 58 55.32) translate(49 62.5) scale(1.063) translate(-49 -62.5)" d="M-400 -400H400V400H-400Z M15 0H70Q75 0 79 4L94 19Q98 23 98 28V110Q98 125 83 125H15Q0 125 0 110V15Q0 0 15 0Z"/></clipPath></defs>
+<g fill="#000000">
+  <g clip-path="url(#write-mono-seam)"><path d="M17 0H81Q98 0 98 17V108Q98 125 81 125H17Q0 125 0 108V17Q0 0 17 0Z" transform="matrix(1 -.18 0 1 37 32.32)"/></g>
+  <path fill-rule="evenodd" d="M15 0H70Q75 0 79 4L94 19Q98 23 98 28V110Q98 125 83 125H15Q0 125 0 110V15Q0 0 15 0Z M23.5 33h31a3.5 3.5 0 0 1 0 7h-31a3.5 3.5 0 0 1 0 -7Z M23.5 48h23a3.5 3.5 0 0 1 0 7h-23a3.5 3.5 0 0 1 0 -7Z M23.5 63h15a3.5 3.5 0 0 1 0 7h-15a3.5 3.5 0 0 1 0 -7Z M38 96L44 79L70 50Q74 46 78 49L84 54Q88 58 84 62L58 91Q56 93 52 94L40 99Q36 100 38 96Z M44.5 105h17a3.5 3.5 0 0 1 0 7h-17a3.5 3.5 0 0 1 0 -7Z M75 5L93 24H81Q75 24 75 18Z" transform="matrix(1 -.18 0 1 58 55.32)"/>
+</g>
+</svg>

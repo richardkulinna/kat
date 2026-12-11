@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+<title>Documents · Glas</title>
+<defs>
+  <linearGradient id="documents-color-rear" x2="95%" y2="100%"><stop offset="0%" stop-color="#FA4FA2"/><stop offset="44%" stop-color="#FB0C7F"/><stop offset="83%" stop-color="#B70F66"/><stop offset="100%" stop-color="#831253"/></linearGradient>
+  <linearGradient id="documents-color-front" x2="95%" y2="100%"><stop offset="0%" stop-color="#96115A"/><stop offset="47%" stop-color="#511440"/><stop offset="72%" stop-color="#72124D"/><stop offset="100%" stop-color="#B70F66"/></linearGradient>
+  <linearGradient id="documents-color-edge" x2="95%" y2="100%"><stop offset="0%" stop-color="#F9B3D6"/><stop offset="31%" stop-color="#FA56A5"/><stop offset="72%" stop-color="#911158"/><stop offset="100%" stop-color="#FA72B4"/></linearGradient>
+  <linearGradient id="documents-color-paper" x2="95%" y2="100%"><stop offset="0%" stop-color="#F8FAFB"/><stop offset="74%" stop-color="#F8FAFB"/><stop offset="100%" stop-color="#CFD7E8"/></linearGradient>
+  <linearGradient id="documents-color-acc" x2="95%" y2="100%"><stop offset="0%" stop-color="#FA459D"/><stop offset="62%" stop-color="#FB0C7F"/><stop offset="100%" stop-color="#FB0C7F"/></linearGradient>
+  <radialGradient id="documents-color-glow" cx="98%" cy="107%" r="80%">
+    <stop stop-color="#FA7EBB" stop-opacity=".65"/>
+    <stop offset=".46" stop-color="#FB0C7F" stop-opacity=".17"/>
+    <stop offset="1" stop-color="#FB0C7F" stop-opacity="0"/>
+  </radialGradient>
+  <filter id="documents-color-depth" x="-35%" y="-40%" width="170%" height="190%" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="3.3"/><feOffset dx="0" dy="4"/>
+    <feComponentTransfer><feFuncA type="linear" slope=".28"/></feComponentTransfer>
+  </filter>
+  <filter id="documents-color-mark" x="-25%" y="-28%" width="150%" height="155%">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="1.25"/><feOffset dy="1.25"/>
+    <feComponentTransfer><feFuncA type="linear" slope=".39"/></feComponentTransfer>
+  </filter>
+  <g id="documents-color-glyph"><path fill="url(#documents-color-paper)" fill-rule="evenodd" d="M29 38H48Q53 38 56 41L63 47H93Q96 47 96 50Q96 53 93 53H60L49 45H29Q25 45 25 41.5Q25 38 29 38Z"/>
+<path fill="url(#documents-color-paper)" fill-rule="evenodd" d="M41.0 66h46a4.0 4.0 0 0 1 0 8h-46a4.0 4.0 0 0 1 0 -8Z"/></g>
+</defs>
+<g transform="matrix(1 -.18 0 1 23 48.84)">
+  <path d="M14 0H43Q49 0 53 5L59 17Q63 20 68 20H112Q126 20 126 34V81Q126 97 110 97H16Q0 97 0 81V14Q0 0 14 0Z" filter="url(#documents-color-depth)"/>
+  <path d="M14 0H43Q49 0 53 5L59 17Q63 20 68 20H112Q126 20 126 34V81Q126 97 110 97H16Q0 97 0 81V14Q0 0 14 0Z" transform="translate(0 2.0)" fill="#801252" fill-opacity=".46"/>
+  <path d="M14 0H43Q49 0 53 5L59 17Q63 20 68 20H112Q126 20 126 34V81Q126 97 110 97H16Q0 97 0 81V14Q0 0 14 0Z" fill="url(#documents-color-rear)" fill-opacity=".94" stroke="url(#documents-color-edge)" stroke-width="1.12"/>
+</g>
+<g transform="matrix(1 -.18 0 1 44 71.84)">
+  <path d="M14 0H36Q42 0 46 5L52 12Q56 15 61 15H112Q126 15 126 29V81Q126 97 110 97H16Q0 97 0 81V14Q0 0 14 0Z" filter="url(#documents-color-depth)"/>
+  <path d="M14 0H36Q42 0 46 5L52 12Q56 15 61 15H112Q126 15 126 29V81Q126 97 110 97H16Q0 97 0 81V14Q0 0 14 0Z" transform="translate(0 2.2)" fill="#A4105F" fill-opacity=".42"/>
+  <path d="M14 0H36Q42 0 46 5L52 12Q56 15 61 15H112Q126 15 126 29V81Q126 97 110 97H16Q0 97 0 81V14Q0 0 14 0Z" fill="url(#documents-color-front)" fill-opacity=".87"/>
+  <path d="M14 0H36Q42 0 46 5L52 12Q56 15 61 15H112Q126 15 126 29V81Q126 97 110 97H16Q0 97 0 81V14Q0 0 14 0Z" fill="url(#documents-color-glow)" stroke="url(#documents-color-edge)" stroke-width="1.45"/>
+
+  <use href="#documents-color-glyph" filter="url(#documents-color-mark)"/>
+  <use href="#documents-color-glyph"/>
+</g>
+</svg>

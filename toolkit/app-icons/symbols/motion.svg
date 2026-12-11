@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+<title>Motion · Symbol</title>
+<defs><clipPath id="motion-mono-seam" clipPathUnits="userSpaceOnUse"><path clip-rule="evenodd"
+  transform="matrix(1 -.18 0 1 44.5 74.25) translate(62.5 46) scale(1.063) translate(-62.5 -46)" d="M-400 -400H400V400H-400Z M20 0H109Q125 0 122 17L111 76Q108 92 93 92H15Q0 92 1 77L6 17Q7 0 20 0Z"/></clipPath></defs>
+<g fill="#000000">
+  <g clip-path="url(#motion-mono-seam)"><path d="M19 0H111Q125 0 123 15L114 78Q112 92 97 92H15Q0 92 2 77L6 16Q8 0 19 0Z" transform="matrix(1 -.18 0 1 23.5 51.25)"/></g>
+  <path fill-rule="evenodd" d="M20 0H109Q125 0 122 17L111 76Q108 92 93 92H15Q0 92 1 77L6 17Q7 0 20 0Z M88 18Q93 16 92 21L72 43L84 44Q88 45 85 48L43 76Q38 79 40 74L55 52L43 51Q39 50 42 46Z M27.0 30h15a3.0 3.0 0 0 1 0 6h-15a3.0 3.0 0 0 1 0 -6Z M24.0 42h7a3.0 3.0 0 0 1 0 6h-7a3.0 3.0 0 0 1 0 -6Z" transform="matrix(1 -.18 0 1 44.5 74.25)"/>
+</g>
+</svg>

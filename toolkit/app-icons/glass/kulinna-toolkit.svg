@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+<title>Kulinna Toolkit · Glas</title>
+<defs>
+  <linearGradient id="kulinna-toolkit-color-rear" x2="95%" y2="100%"><stop offset="0%" stop-color="#FA4FA2"/><stop offset="44%" stop-color="#FB0C7F"/><stop offset="83%" stop-color="#B70F66"/><stop offset="100%" stop-color="#831253"/></linearGradient>
+  <linearGradient id="kulinna-toolkit-color-front" x2="95%" y2="100%"><stop offset="0%" stop-color="#96115A"/><stop offset="47%" stop-color="#511440"/><stop offset="72%" stop-color="#72124D"/><stop offset="100%" stop-color="#B70F66"/></linearGradient>
+  <linearGradient id="kulinna-toolkit-color-edge" x2="95%" y2="100%"><stop offset="0%" stop-color="#F9B3D6"/><stop offset="31%" stop-color="#FA56A5"/><stop offset="72%" stop-color="#911158"/><stop offset="100%" stop-color="#FA72B4"/></linearGradient>
+  <linearGradient id="kulinna-toolkit-color-paper" x2="95%" y2="100%"><stop offset="0%" stop-color="#F8FAFB"/><stop offset="74%" stop-color="#F8FAFB"/><stop offset="100%" stop-color="#CFD7E8"/></linearGradient>
+  <linearGradient id="kulinna-toolkit-color-acc" x2="95%" y2="100%"><stop offset="0%" stop-color="#FA459D"/><stop offset="62%" stop-color="#FB0C7F"/><stop offset="100%" stop-color="#FB0C7F"/></linearGradient>
+  <radialGradient id="kulinna-toolkit-color-glow" cx="98%" cy="107%" r="80%">
+    <stop stop-color="#FA7EBB" stop-opacity=".65"/>
+    <stop offset=".46" stop-color="#FB0C7F" stop-opacity=".17"/>
+    <stop offset="1" stop-color="#FB0C7F" stop-opacity="0"/>
+  </radialGradient>
+  <filter id="kulinna-toolkit-color-depth" x="-35%" y="-40%" width="170%" height="190%" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="3.3"/><feOffset dx="0" dy="4"/>
+    <feComponentTransfer><feFuncA type="linear" slope=".28"/></feComponentTransfer>
+  </filter>
+  <filter id="kulinna-toolkit-color-mark" x="-25%" y="-28%" width="150%" height="155%">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="1.25"/><feOffset dy="1.25"/>
+    <feComponentTransfer><feFuncA type="linear" slope=".39"/></feComponentTransfer>
+  </filter>
+  <g id="kulinna-toolkit-color-glyph"><path fill="url(#kulinna-toolkit-color-paper)" fill-rule="evenodd" d="M59 21L90 35L59 49L28 35Z"/>
+<path fill="url(#kulinna-toolkit-color-paper)" fill-rule="evenodd" d="M27 48L59 62L91 48V57L59 72L27 57Z"/>
+<path fill="url(#kulinna-toolkit-color-paper)" fill-rule="evenodd" d="M23 66L59 82L95 66V75L59 92L23 75Z"/></g>
+</defs>
+<g transform="matrix(1 -.18 0 1 27.5 42.53)">
+  <path d="M22 0H95Q117 0 117 22V86Q117 108 95 108H22Q0 108 0 86V22Q0 0 22 0Z" filter="url(#kulinna-toolkit-color-depth)"/>
+  <path d="M22 0H95Q117 0 117 22V86Q117 108 95 108H22Q0 108 0 86V22Q0 0 22 0Z" transform="translate(0 2.0)" fill="#801252" fill-opacity=".46"/>
+  <path d="M22 0H95Q117 0 117 22V86Q117 108 95 108H22Q0 108 0 86V22Q0 0 22 0Z" fill="url(#kulinna-toolkit-color-rear)" fill-opacity=".94" stroke="url(#kulinna-toolkit-color-edge)" stroke-width="1.12"/>
+</g>
+<g transform="matrix(1 -.18 0 1 48.5 65.53)">
+  <path d="M22 0H95Q117 0 117 22V86Q117 108 95 108H22Q0 108 0 86V22Q0 0 22 0Z" filter="url(#kulinna-toolkit-color-depth)"/>
+  <path d="M22 0H95Q117 0 117 22V86Q117 108 95 108H22Q0 108 0 86V22Q0 0 22 0Z" transform="translate(0 2.2)" fill="#A4105F" fill-opacity=".42"/>
+  <path d="M22 0H95Q117 0 117 22V86Q117 108 95 108H22Q0 108 0 86V22Q0 0 22 0Z" fill="url(#kulinna-toolkit-color-front)" fill-opacity=".87"/>
+  <path d="M22 0H95Q117 0 117 22V86Q117 108 95 108H22Q0 108 0 86V22Q0 0 22 0Z" fill="url(#kulinna-toolkit-color-glow)" stroke="url(#kulinna-toolkit-color-edge)" stroke-width="1.45"/>
+
+  <use href="#kulinna-toolkit-color-glyph" filter="url(#kulinna-toolkit-color-mark)"/>
+  <use href="#kulinna-toolkit-color-glyph"/>
+</g>
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+<title>Design · Symbol</title>
+<defs><clipPath id="design-mono-seam" clipPathUnits="userSpaceOnUse"><path clip-rule="evenodd"
+  transform="matrix(1 -.18 0 1 50.5 64.67) translate(56.5 54.5) scale(1.063) translate(-56.5 -54.5)" d="M-400 -400H400V400H-400Z M18 0H94Q113 0 113 19V66Q113 72 109 76L79 105Q75 109 68 109H18Q0 109 0 91V18Q0 0 18 0Z"/></clipPath></defs>
+<g fill="#000000">
+  <g clip-path="url(#design-mono-seam)"><path d="M18 0H94Q113 0 113 19V69Q113 76 108 81L83 105Q79 109 73 109H18Q0 109 0 91V18Q0 0 18 0Z" transform="matrix(1 -.18 0 1 29.5 41.67)"/></g>
+  <path fill-rule="evenodd" d="M18 0H94Q113 0 113 19V66Q113 72 109 76L79 105Q75 109 68 109H18Q0 109 0 91V18Q0 0 18 0Z M24 70C34 70 40 62 48 51C59 35 70 29 88 29V37C73 37 65 43 54 57C45 70 37 78 24 78Z M20 53a5 5 0 1 1 10 0a5 5 0 0 1-10 0Z M78 53a5 5 0 1 1 10 0a5 5 0 0 1-10 0Z" transform="matrix(1 -.18 0 1 50.5 64.67)"/>
+</g>
+</svg>

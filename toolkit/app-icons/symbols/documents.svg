@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+<title>Documents · Symbol</title>
+<defs><clipPath id="documents-mono-seam" clipPathUnits="userSpaceOnUse"><path clip-rule="evenodd"
+  transform="matrix(1 -.18 0 1 44 71.84) translate(63 48.5) scale(1.063) translate(-63 -48.5)" d="M-400 -400H400V400H-400Z M14 0H36Q42 0 46 5L52 12Q56 15 61 15H112Q126 15 126 29V81Q126 97 110 97H16Q0 97 0 81V14Q0 0 14 0Z"/></clipPath></defs>
+<g fill="#000000">
+  <g clip-path="url(#documents-mono-seam)"><path d="M14 0H43Q49 0 53 5L59 17Q63 20 68 20H112Q126 20 126 34V81Q126 97 110 97H16Q0 97 0 81V14Q0 0 14 0Z" transform="matrix(1 -.18 0 1 23 48.84)"/></g>
+  <path fill-rule="evenodd" d="M14 0H36Q42 0 46 5L52 12Q56 15 61 15H112Q126 15 126 29V81Q126 97 110 97H16Q0 97 0 81V14Q0 0 14 0Z M29 38H48Q53 38 56 41L63 47H93Q96 47 96 50Q96 53 93 53H60L49 45H29Q25 45 25 41.5Q25 38 29 38Z M41.0 66h46a4.0 4.0 0 0 1 0 8h-46a4.0 4.0 0 0 1 0 -8Z" transform="matrix(1 -.18 0 1 44 71.84)"/>
+</g>
+</svg>

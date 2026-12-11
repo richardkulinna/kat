@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+<title>References · Glas</title>
+<defs>
+  <linearGradient id="references-color-rear" x2="95%" y2="100%"><stop offset="0%" stop-color="#9F90FC"/><stop offset="44%" stop-color="#7D67FC"/><stop offset="83%" stop-color="#5D50BF"/><stop offset="100%" stop-color="#453E90"/></linearGradient>
+  <linearGradient id="references-color-front" x2="95%" y2="100%"><stop offset="0%" stop-color="#4E45A1"/><stop offset="47%" stop-color="#2E2D63"/><stop offset="72%" stop-color="#3D3981"/><stop offset="100%" stop-color="#5D50BF"/></linearGradient>
+  <linearGradient id="references-color-edge" x2="95%" y2="100%"><stop offset="0%" stop-color="#D3CEFB"/><stop offset="31%" stop-color="#A395FC"/><stop offset="72%" stop-color="#4C439D"/><stop offset="100%" stop-color="#B2A6FC"/></linearGradient>
+  <linearGradient id="references-color-paper" x2="95%" y2="100%"><stop offset="0%" stop-color="#F8FAFB"/><stop offset="74%" stop-color="#F8FAFB"/><stop offset="100%" stop-color="#CFD7E8"/></linearGradient>
+  <linearGradient id="references-color-acc" x2="95%" y2="100%"><stop offset="0%" stop-color="#9B8AFC"/><stop offset="62%" stop-color="#7D67FC"/><stop offset="100%" stop-color="#7D67FC"/></linearGradient>
+  <radialGradient id="references-color-glow" cx="98%" cy="107%" r="80%">
+    <stop stop-color="#B8AEFC" stop-opacity=".65"/>
+    <stop offset=".46" stop-color="#7D67FC" stop-opacity=".17"/>
+    <stop offset="1" stop-color="#7D67FC" stop-opacity="0"/>
+  </radialGradient>
+  <filter id="references-color-depth" x="-35%" y="-40%" width="170%" height="190%" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="3.3"/><feOffset dx="0" dy="4"/>
+    <feComponentTransfer><feFuncA type="linear" slope=".28"/></feComponentTransfer>
+  </filter>
+  <filter id="references-color-mark" x="-25%" y="-28%" width="150%" height="155%">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="1.25"/><feOffset dy="1.25"/>
+    <feComponentTransfer><feFuncA type="linear" slope=".39"/></feComponentTransfer>
+  </filter>
+  <g id="references-color-glyph"><path fill="url(#references-color-acc)" fill-rule="evenodd" d="M23 31h24q5 0 5 5v15q0 8 -6 15l-10 10q-2 2 -6 0q-3 -2 0 -6l8 -11H23q-5 0 -5 -5V36q0 -5 5 -5Z"/>
+<path fill="url(#references-color-paper)" fill-rule="evenodd" d="M67 31h24q5 0 5 5v15q0 8 -6 15l-10 10q-2 2 -6 0q-3 -2 0 -6l8 -11H67q-5 0 -5 -5V36q0 -5 5 -5Z"/></g>
+</defs>
+<g transform="matrix(1 -.18 0 1 27.5 43.53)">
+  <path d="M22 0H95Q117 0 117 22V84Q117 106 95 106H22Q0 106 0 84V22Q0 0 22 0Z" filter="url(#references-color-depth)"/>
+  <path d="M22 0H95Q117 0 117 22V84Q117 106 95 106H22Q0 106 0 84V22Q0 0 22 0Z" transform="translate(0 2.0)" fill="#443D8E" fill-opacity=".46"/>
+  <path d="M22 0H95Q117 0 117 22V84Q117 106 95 106H22Q0 106 0 84V22Q0 0 22 0Z" fill="url(#references-color-rear)" fill-opacity=".94" stroke="url(#references-color-edge)" stroke-width="1.12"/>
+</g>
+<g transform="matrix(1 -.18 0 1 48.5 66.53)">
+  <path d="M22 0H95Q117 0 117 22V84Q117 106 95 106H22Q0 106 0 84V22Q0 0 22 0Z" filter="url(#references-color-depth)"/>
+  <path d="M22 0H95Q117 0 117 22V84Q117 106 95 106H22Q0 106 0 84V22Q0 0 22 0Z" transform="translate(0 2.2)" fill="#5449AE" fill-opacity=".42"/>
+  <path d="M22 0H95Q117 0 117 22V84Q117 106 95 106H22Q0 106 0 84V22Q0 0 22 0Z" fill="url(#references-color-front)" fill-opacity=".87"/>
+  <path d="M22 0H95Q117 0 117 22V84Q117 106 95 106H22Q0 106 0 84V22Q0 0 22 0Z" fill="url(#references-color-glow)" stroke="url(#references-color-edge)" stroke-width="1.45"/>
+
+  <use href="#references-color-glyph" filter="url(#references-color-mark)"/>
+  <use href="#references-color-glyph"/>
+</g>
+</svg>

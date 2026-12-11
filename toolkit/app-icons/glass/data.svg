@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+<title>Data · Glas</title>
+<defs>
+  <linearGradient id="data-color-rear" x2="95%" y2="100%"><stop offset="0%" stop-color="#48E6BE"/><stop offset="44%" stop-color="#04DEA6"/><stop offset="83%" stop-color="#07A481"/><stop offset="100%" stop-color="#0A7966"/></linearGradient>
+  <linearGradient id="data-color-front" x2="95%" y2="100%"><stop offset="0%" stop-color="#098870"/><stop offset="47%" stop-color="#0C4F4B"/><stop offset="72%" stop-color="#0A6B5D"/><stop offset="100%" stop-color="#07A481"/></linearGradient>
+  <linearGradient id="data-color-edge" x2="95%" y2="100%"><stop offset="0%" stop-color="#AFF2E2"/><stop offset="31%" stop-color="#50E7C0"/><stop offset="72%" stop-color="#09846D"/><stop offset="100%" stop-color="#6DEACB"/></linearGradient>
+  <linearGradient id="data-color-paper" x2="95%" y2="100%"><stop offset="0%" stop-color="#F8FAFB"/><stop offset="74%" stop-color="#F8FAFB"/><stop offset="100%" stop-color="#CFD7E8"/></linearGradient>
+  <linearGradient id="data-color-acc" x2="95%" y2="100%"><stop offset="0%" stop-color="#3FE5BA"/><stop offset="62%" stop-color="#04DEA6"/><stop offset="100%" stop-color="#04DEA6"/></linearGradient>
+  <radialGradient id="data-color-glow" cx="98%" cy="107%" r="80%">
+    <stop stop-color="#79EBCF" stop-opacity=".65"/>
+    <stop offset=".46" stop-color="#04DEA6" stop-opacity=".17"/>
+    <stop offset="1" stop-color="#04DEA6" stop-opacity="0"/>
+  </radialGradient>
+  <filter id="data-color-depth" x="-35%" y="-40%" width="170%" height="190%" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="3.3"/><feOffset dx="0" dy="4"/>
+    <feComponentTransfer><feFuncA type="linear" slope=".28"/></feComponentTransfer>
+  </filter>
+  <filter id="data-color-mark" x="-25%" y="-28%" width="150%" height="155%">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="1.25"/><feOffset dy="1.25"/>
+    <feComponentTransfer><feFuncA type="linear" slope=".39"/></feComponentTransfer>
+  </filter>
+  <g id="data-color-glyph"><path fill="url(#data-color-acc)" fill-rule="evenodd" d="M26.0 25h59a4.0 4.0 0 0 1 0 8h-59a4.0 4.0 0 0 1 0 -8Z"/>
+<path fill="url(#data-color-paper)" fill-rule="evenodd" d="M25.5 45h8a3.5 3.5 0 0 1 0 7h-8a3.5 3.5 0 0 1 0 -7Z"/>
+<path fill="url(#data-color-paper)" fill-rule="evenodd" d="M47.5 45h38a3.5 3.5 0 0 1 0 7h-38a3.5 3.5 0 0 1 0 -7Z"/>
+<path fill="url(#data-color-paper)" fill-rule="evenodd" d="M25.5 60h8a3.5 3.5 0 0 1 0 7h-8a3.5 3.5 0 0 1 0 -7Z"/>
+<path fill="url(#data-color-paper)" fill-rule="evenodd" d="M47.5 60h38a3.5 3.5 0 0 1 0 7h-38a3.5 3.5 0 0 1 0 -7Z"/>
+<path fill="url(#data-color-paper)" fill-rule="evenodd" d="M25.5 75h8a3.5 3.5 0 0 1 0 7h-8a3.5 3.5 0 0 1 0 -7Z"/>
+<path fill="url(#data-color-paper)" fill-rule="evenodd" d="M47.5 75h38a3.5 3.5 0 0 1 0 7h-38a3.5 3.5 0 0 1 0 -7Z"/></g>
+</defs>
+<g transform="matrix(1 -.18 0 1 30.5 43.49)">
+  <path d="M19 0H92Q111 0 111 19V86Q111 105 92 105H19Q0 105 0 86V19Q0 0 19 0Z" filter="url(#data-color-depth)"/>
+  <path d="M19 0H92Q111 0 111 19V86Q111 105 92 105H19Q0 105 0 86V19Q0 0 19 0Z" transform="translate(0 2.0)" fill="#0A7764" fill-opacity=".46"/>
+  <path d="M19 0H92Q111 0 111 19V86Q111 105 92 105H19Q0 105 0 86V19Q0 0 19 0Z" fill="url(#data-color-rear)" fill-opacity=".94" stroke="url(#data-color-edge)" stroke-width="1.12"/>
+</g>
+<g transform="matrix(1 -.18 0 1 51.5 66.49)">
+  <path d="M19 0H92Q111 0 111 19V86Q111 105 92 105H19Q0 105 0 86V19Q0 0 19 0Z" filter="url(#data-color-depth)"/>
+  <path d="M19 0H92Q111 0 111 19V86Q111 105 92 105H19Q0 105 0 86V19Q0 0 19 0Z" transform="translate(0 2.2)" fill="#089477" fill-opacity=".42"/>
+  <path d="M19 0H92Q111 0 111 19V86Q111 105 92 105H19Q0 105 0 86V19Q0 0 19 0Z" fill="url(#data-color-front)" fill-opacity=".87"/>
+  <path d="M19 0H92Q111 0 111 19V86Q111 105 92 105H19Q0 105 0 86V19Q0 0 19 0Z" fill="url(#data-color-glow)" stroke="url(#data-color-edge)" stroke-width="1.45"/>
+
+  <use href="#data-color-glyph" filter="url(#data-color-mark)"/>
+  <use href="#data-color-glyph"/>
+</g>
+</svg>

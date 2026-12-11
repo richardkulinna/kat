@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+<title>Code · Symbol</title>
+<defs><clipPath id="code-mono-seam" clipPathUnits="userSpaceOnUse"><path clip-rule="evenodd"
+  transform="matrix(1 -.18 0 1 41 75.38) translate(66 45.5) scale(1.063) translate(-66 -45.5)" d="M-400 -400H400V400H-400Z M18 0H114Q132 0 132 18V73Q132 91 114 91H18Q0 91 0 73V18Q0 0 18 0Z"/></clipPath></defs>
+<g fill="#000000">
+  <g clip-path="url(#code-mono-seam)"><path d="M18 0H114Q132 0 132 18V73Q132 91 114 91H18Q0 91 0 73V18Q0 0 18 0Z" transform="matrix(1 -.18 0 1 20 52.38)"/></g>
+  <path fill-rule="evenodd" d="M18 0H114Q132 0 132 18V73Q132 91 114 91H18Q0 91 0 73V18Q0 0 18 0Z M32 29Q35 26 39 29L60 45Q64 48 60 51L39 66Q35 69 32 66Q28 62 32 59L48 48L32 36Q28 33 32 29Z M77.0 58h19a4.0 4.0 0 0 1 0 8h-19a4.0 4.0 0 0 1 0 -8Z" transform="matrix(1 -.18 0 1 41 75.38)"/>
+</g>
+</svg>

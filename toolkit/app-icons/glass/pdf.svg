@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+<title>PDF · Glas</title>
+<defs>
+  <linearGradient id="pdf-color-rear" x2="95%" y2="100%"><stop offset="0%" stop-color="#6C727C"/><stop offset="44%" stop-color="#0F1728"/><stop offset="83%" stop-color="#0F1728"/><stop offset="100%" stop-color="#0F1728"/></linearGradient>
+  <linearGradient id="pdf-color-front" x2="95%" y2="100%"><stop offset="0%" stop-color="#0F1728"/><stop offset="47%" stop-color="#0F1728"/><stop offset="72%" stop-color="#0F1728"/><stop offset="100%" stop-color="#0F1728"/></linearGradient>
+  <linearGradient id="pdf-color-edge" x2="95%" y2="100%"><stop offset="0%" stop-color="#B2B6BC"/><stop offset="31%" stop-color="#575D69"/><stop offset="72%" stop-color="#0F1728"/><stop offset="100%" stop-color="#737983"/></linearGradient>
+  <linearGradient id="pdf-color-paper" x2="95%" y2="100%"><stop offset="0%" stop-color="#F8FAFB"/><stop offset="74%" stop-color="#F8FAFB"/><stop offset="100%" stop-color="#CFD7E8"/></linearGradient>
+  <linearGradient id="pdf-color-acc" x2="95%" y2="100%"><stop offset="0%" stop-color="#FB7777"/><stop offset="62%" stop-color="#FC4D4D"/><stop offset="100%" stop-color="#FC4D4D"/></linearGradient>
+  <radialGradient id="pdf-color-glow" cx="98%" cy="107%" r="80%">
+    <stop stop-color="#7F848D" stop-opacity=".65"/>
+    <stop offset=".46" stop-color="#0F1728" stop-opacity=".17"/>
+    <stop offset="1" stop-color="#0F1728" stop-opacity="0"/>
+  </radialGradient>
+  <filter id="pdf-color-depth" x="-35%" y="-40%" width="170%" height="190%" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="3.3"/><feOffset dx="0" dy="4"/>
+    <feComponentTransfer><feFuncA type="linear" slope=".28"/></feComponentTransfer>
+  </filter>
+  <filter id="pdf-color-mark" x="-25%" y="-28%" width="150%" height="155%">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="1.25"/><feOffset dy="1.25"/>
+    <feComponentTransfer><feFuncA type="linear" slope=".39"/></feComponentTransfer>
+  </filter>
+  <g id="pdf-color-glyph"><path fill="url(#pdf-color-paper)" fill-rule="evenodd" d="M24.5 46h45a3.5 3.5 0 0 1 0 7h-45a3.5 3.5 0 0 1 0 -7Z"/>
+<path fill="url(#pdf-color-paper)" fill-rule="evenodd" d="M24.5 61h33a3.5 3.5 0 0 1 0 7h-33a3.5 3.5 0 0 1 0 -7Z"/>
+<path fill="url(#pdf-color-acc)" fill-rule="evenodd" d="M27.5 78h44a7.5 7.5 0 0 1 0 15h-44a7.5 7.5 0 0 1 0 -15ZM30.5 83h38a2.5 2.5 0 0 1 0 5h-38a2.5 2.5 0 0 1 0 -5Z"/></g>
+</defs>
+<g transform="matrix(1 -.18 0 1 36 35.5)">
+  <path d="M18 0H82Q100 0 100 18V101Q100 119 82 119H18Q0 119 0 101V18Q0 0 18 0Z" filter="url(#pdf-color-depth)"/>
+  <path d="M18 0H82Q100 0 100 18V101Q100 119 82 119H18Q0 119 0 101V18Q0 0 18 0Z" transform="translate(0 2.0)" fill="#0F1728" fill-opacity=".46"/>
+  <path d="M18 0H82Q100 0 100 18V101Q100 119 82 119H18Q0 119 0 101V18Q0 0 18 0Z" fill="url(#pdf-color-rear)" fill-opacity=".94" stroke="url(#pdf-color-edge)" stroke-width="1.12"/>
+</g>
+<g transform="matrix(1 -.18 0 1 57 58.5)">
+  <path d="M15 0H66Q71 0 75 4L96 25Q100 29 100 34V104Q100 119 85 119H15Q0 119 0 104V15Q0 0 15 0Z" filter="url(#pdf-color-depth)"/>
+  <path d="M15 0H66Q71 0 75 4L96 25Q100 29 100 34V104Q100 119 85 119H15Q0 119 0 104V15Q0 0 15 0Z" transform="translate(0 2.2)" fill="#0F1728" fill-opacity=".42"/>
+  <path d="M15 0H66Q71 0 75 4L96 25Q100 29 100 34V104Q100 119 85 119H15Q0 119 0 104V15Q0 0 15 0Z" fill="url(#pdf-color-front)" fill-opacity=".87"/>
+  <path d="M15 0H66Q71 0 75 4L96 25Q100 29 100 34V104Q100 119 85 119H15Q0 119 0 104V15Q0 0 15 0Z" fill="url(#pdf-color-glow)" stroke="url(#pdf-color-edge)" stroke-width="1.45"/>
+  <path fill="url(#pdf-color-paper)" d="M71 5L95 29H80Q71 29 71 20Z"/>
+  <use href="#pdf-color-glyph" filter="url(#pdf-color-mark)"/>
+  <use href="#pdf-color-glyph"/>
+</g>
+</svg>

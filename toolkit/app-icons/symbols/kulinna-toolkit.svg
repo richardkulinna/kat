@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+<title>Kulinna Toolkit · Symbol</title>
+<defs><clipPath id="kulinna-toolkit-mono-seam" clipPathUnits="userSpaceOnUse"><path clip-rule="evenodd"
+  transform="matrix(1 -.18 0 1 48.5 65.53) translate(58.5 54) scale(1.063) translate(-58.5 -54)" d="M-400 -400H400V400H-400Z M22 0H95Q117 0 117 22V86Q117 108 95 108H22Q0 108 0 86V22Q0 0 22 0Z"/></clipPath></defs>
+<g fill="#000000">
+  <g clip-path="url(#kulinna-toolkit-mono-seam)"><path d="M22 0H95Q117 0 117 22V86Q117 108 95 108H22Q0 108 0 86V22Q0 0 22 0Z" transform="matrix(1 -.18 0 1 27.5 42.53)"/></g>
+  <path fill-rule="evenodd" d="M22 0H95Q117 0 117 22V86Q117 108 95 108H22Q0 108 0 86V22Q0 0 22 0Z M59 21L90 35L59 49L28 35Z M27 48L59 62L91 48V57L59 72L27 57Z M23 66L59 82L95 66V75L59 92L23 75Z" transform="matrix(1 -.18 0 1 48.5 65.53)"/>
+</g>
+</svg>

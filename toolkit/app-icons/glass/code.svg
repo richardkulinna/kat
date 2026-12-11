@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+<title>Code · Glas</title>
+<defs>
+  <linearGradient id="code-color-rear" x2="95%" y2="100%"><stop offset="0%" stop-color="#4EA1FB"/><stop offset="44%" stop-color="#0C7FFB"/><stop offset="83%" stop-color="#0D61BE"/><stop offset="100%" stop-color="#0E4A8F"/></linearGradient>
+  <linearGradient id="code-color-front" x2="95%" y2="100%"><stop offset="0%" stop-color="#0D52A0"/><stop offset="47%" stop-color="#0E3463"/><stop offset="72%" stop-color="#0E4381"/><stop offset="100%" stop-color="#0D61BE"/></linearGradient>
+  <linearGradient id="code-color-edge" x2="95%" y2="100%"><stop offset="0%" stop-color="#B1D5FB"/><stop offset="31%" stop-color="#55A5FB"/><stop offset="72%" stop-color="#0D509C"/><stop offset="100%" stop-color="#71B4FB"/></linearGradient>
+  <linearGradient id="code-color-paper" x2="95%" y2="100%"><stop offset="0%" stop-color="#F8FAFB"/><stop offset="74%" stop-color="#F8FAFB"/><stop offset="100%" stop-color="#CFD7E8"/></linearGradient>
+  <linearGradient id="code-color-acc" x2="95%" y2="100%"><stop offset="0%" stop-color="#459DFB"/><stop offset="62%" stop-color="#0C7FFB"/><stop offset="100%" stop-color="#0C7FFB"/></linearGradient>
+  <radialGradient id="code-color-glow" cx="98%" cy="107%" r="80%">
+    <stop stop-color="#7DBAFB" stop-opacity=".65"/>
+    <stop offset=".46" stop-color="#0C7FFB" stop-opacity=".17"/>
+    <stop offset="1" stop-color="#0C7FFB" stop-opacity="0"/>
+  </radialGradient>
+  <filter id="code-color-depth" x="-35%" y="-40%" width="170%" height="190%" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="3.3"/><feOffset dx="0" dy="4"/>
+    <feComponentTransfer><feFuncA type="linear" slope=".28"/></feComponentTransfer>
+  </filter>
+  <filter id="code-color-mark" x="-25%" y="-28%" width="150%" height="155%">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="1.25"/><feOffset dy="1.25"/>
+    <feComponentTransfer><feFuncA type="linear" slope=".39"/></feComponentTransfer>
+  </filter>
+  <g id="code-color-glyph"><path fill="url(#code-color-acc)" fill-rule="evenodd" d="M32 29Q35 26 39 29L60 45Q64 48 60 51L39 66Q35 69 32 66Q28 62 32 59L48 48L32 36Q28 33 32 29Z"/>
+<path fill="url(#code-color-paper)" fill-rule="evenodd" d="M77.0 58h19a4.0 4.0 0 0 1 0 8h-19a4.0 4.0 0 0 1 0 -8Z"/></g>
+</defs>
+<g transform="matrix(1 -.18 0 1 20 52.38)">
+  <path d="M18 0H114Q132 0 132 18V73Q132 91 114 91H18Q0 91 0 73V18Q0 0 18 0Z" filter="url(#code-color-depth)"/>
+  <path d="M18 0H114Q132 0 132 18V73Q132 91 114 91H18Q0 91 0 73V18Q0 0 18 0Z" transform="translate(0 2.0)" fill="#0E498D" fill-opacity=".46"/>
+  <path d="M18 0H114Q132 0 132 18V73Q132 91 114 91H18Q0 91 0 73V18Q0 0 18 0Z" fill="url(#code-color-rear)" fill-opacity=".94" stroke="url(#code-color-edge)" stroke-width="1.12"/>
+</g>
+<g transform="matrix(1 -.18 0 1 41 75.38)">
+  <path d="M18 0H114Q132 0 132 18V73Q132 91 114 91H18Q0 91 0 73V18Q0 0 18 0Z" filter="url(#code-color-depth)"/>
+  <path d="M18 0H114Q132 0 132 18V73Q132 91 114 91H18Q0 91 0 73V18Q0 0 18 0Z" transform="translate(0 2.2)" fill="#0D59AD" fill-opacity=".42"/>
+  <path d="M18 0H114Q132 0 132 18V73Q132 91 114 91H18Q0 91 0 73V18Q0 0 18 0Z" fill="url(#code-color-front)" fill-opacity=".87"/>
+  <path d="M18 0H114Q132 0 132 18V73Q132 91 114 91H18Q0 91 0 73V18Q0 0 18 0Z" fill="url(#code-color-glow)" stroke="url(#code-color-edge)" stroke-width="1.45"/>
+
+  <use href="#code-color-glyph" filter="url(#code-color-mark)"/>
+  <use href="#code-color-glyph"/>
+</g>
+</svg>

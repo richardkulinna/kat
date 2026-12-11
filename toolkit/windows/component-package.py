@@ -135,7 +135,7 @@ if __name__ == "__main__":
     cli.add_argument("html", type=Path)
     cli.add_argument("output", type=Path)
     cli.add_argument("--baseline", type=Path, action="append", default=[])
-    cli.add_argument("--bridge", type=int, required=True, choices=[1, 2, 3])
+    cli.add_argument("--bridge", type=int, required=True, choices=[1, 2, 3, 4])
     cli.add_argument("--full-archive", type=Path, help="Reuse a verified release gzip containing the exact input HTML")
     options = cli.parse_args()
     print(json.dumps(build(options.html, options.output, options.baseline, options.bridge, options.full_archive), indent=2))

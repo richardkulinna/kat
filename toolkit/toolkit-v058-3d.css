@@ -1,0 +1,110 @@
+@media screen and (forced-colors: none) {
+  :root[data-toolkit-theme="glass"] body {
+    --toolkit-bevel-light: inset 0 1px #ffffff66, inset 0 -2px #090e16aa;
+    --toolkit-bevel-shadow: 0 2px 1px #090e1680, 0 4px 8px #090e1652;
+  }
+
+  :root[data-toolkit-theme="glass"] :is(.workspace-header, .document-strip) {
+    background-image:
+      radial-gradient(ellipse at 28% -100%, color-mix(in srgb, var(--workspace-ink, #7d67fc) 24%, transparent), transparent 77%),
+      linear-gradient(168deg, #ffffff23, #ffffff04 38%, transparent 58%, #090e164d);
+    box-shadow: inset 0 1px #ffffff35, inset 0 -2px #090e16a6, 0 3px 8px #090e1638;
+  }
+
+  :root[data-toolkit-theme="glass"] .workspace-switch [data-workspace] > span {
+    text-shadow: 0 1px #0f1728, 0 2px 2px #0a101a;
+  }
+
+  :root[data-toolkit-theme="glass"] .workspace-switch [data-workspace][aria-pressed="true"] {
+    background-image: linear-gradient(163deg, #ffffff21, transparent 52%, #090e1629);
+    box-shadow: inset 0 1px #ffffff59, inset 0 -2px #090e1699, 0 2px 4px #090e1673;
+  }
+
+  :root[data-toolkit-theme="glass"] .toolkit-depth-type {
+    position: relative;
+    isolation: isolate;
+    display: inline-block;
+    min-inline-size: 0;
+    transform-origin: 50% 80%;
+    text-shadow: none;
+  }
+
+  :root[data-toolkit-theme="glass"] .toolkit-depth-edge {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    pointer-events: none;
+    user-select: none;
+    --toolkit-depth-side: color-mix(in srgb, var(--workspace-ink, #7d67fc) 45%, #20324a);
+  }
+
+  :root[data-toolkit-theme="glass"] .toolkit-depth-edge::before {
+    content: attr(data-depth-label);
+    color: transparent;
+    text-shadow:
+      .022em .037em 0 #92a4b8,
+      .044em .070em 0 var(--toolkit-depth-side),
+      .066em .103em 0 var(--toolkit-depth-side),
+      .088em .136em 0 #223249,
+      .110em .169em 0 #172639,
+      .132em .202em 0 #111c2c,
+      .145em .212em .06em #0b1425,
+      .22em .28em .30em #090f1bc2;
+  }
+
+  :root[data-toolkit-theme="glass"] .toolkit-depth-face {
+    position: relative;
+    color: #f8fafb;
+  }
+
+  @supports (background-clip: text) {
+    :root[data-toolkit-theme="glass"] .toolkit-depth-face {
+      --toolkit-depth-face-tint: color-mix(in srgb, var(--workspace-ink, #7d67fc) 12%, #d2e0eb);
+      background-image:
+        linear-gradient(116deg, transparent 37%, #ffffffb3 48%, #fff 50%, #ffffff2e 54%, transparent 60%),
+        linear-gradient(177deg, #fff 5%, #f8fafb 42%, #d5e0ea 69%, var(--toolkit-depth-face-tint) 94%);
+      background-size: 265% 100%, 100% 100%;
+      background-position: -65% 0, 0 0;
+      background-repeat: no-repeat;
+      background-clip: text;
+      color: transparent;
+    }
+    :root[data-toolkit-theme="glass"] .toolkit-depth-face::selection { color: #0f1728; background: #d7e4f0; }
+  }
+
+  :root[data-toolkit-theme="glass"] :is(#home-title, #overview-title, #invoice-title) > svg {
+    filter: drop-shadow(.11em .13em .14em #090f1bb3) drop-shadow(0 1px 1px #ffffff36);
+  }
+
+  :root[data-toolkit-theme="glass"] body button:is(.primary, .suite-primary, .overview-primary, #home-create-toggle):enabled,
+  :root[data-toolkit-theme="glass"] body :is(.dialog-actions, .overview-actions) button[data-toolkit-control]:enabled:not(.toolkit-icon-only, .danger, .destructive) {
+    background-image: linear-gradient(164deg, #ffffff2b 0%, #ffffff0d 38%, transparent 45%, #090e1633 100%);
+  }
+
+  :root[data-toolkit-theme="glass"] body button:is(.primary, .suite-primary, .overview-primary, #home-create-toggle):enabled:active,
+  :root[data-toolkit-theme="glass"] body :is(.dialog-actions, .overview-actions) button[data-toolkit-control]:enabled:active:not(.toolkit-icon-only, .danger, .destructive) {
+    background-image: linear-gradient(164deg, #090e163d, transparent 67%, #ffffff14);
+    box-shadow: inset 0 3px 5px #090e16b3, inset 0 -1px #ffffff45;
+  }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  :root[data-toolkit-theme="glass"]:not([data-motion="reduce"]) .toolkit-depth-type[data-toolkit-depth-enter] {
+    animation: toolkit-depth-arrive 520ms cubic-bezier(.15, .74, .22, 1) both;
+  }
+
+  :root[data-toolkit-theme="glass"]:not([data-motion="reduce"]) .toolkit-depth-type[data-toolkit-depth-enter] .toolkit-depth-face {
+    animation: toolkit-depth-reflection 490ms ease-out 30ms both;
+  }
+
+  @keyframes toolkit-depth-arrive {
+    0% { opacity: .78; transform: perspective(16rem) translateY(.19em) rotateX(-24deg) scale(.93); }
+    68% { opacity: 1; transform: perspective(16rem) translateY(-.04em) rotateX(5deg) scale(1.015); }
+    100% { opacity: 1; transform: none; }
+  }
+
+  @keyframes toolkit-depth-reflection {
+    from { background-position: 155% 0, 0 0; }
+    to { background-position: -65% 0, 0 0; }
+  }
+}

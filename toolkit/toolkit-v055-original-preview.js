@@ -1,5 +1,12 @@
 const toolkitWebsiteSamples = {
-  writer: 2, slides: 1, data: 1, design: 0, motion: 0, pdf: 1, text: 0, references: 0,
+  writer: {template:"writer-projektbrief", start:"writer-menu-home"},
+  slides: {template:"present-portfolio", start:"slides-tab-object", play:"slides-editor-play"},
+  data: {template:"project-budget", start:"data-tab-start"},
+  design: {template:"jazzplakat", start:"design-tab-start"},
+  motion: {template:"motion-opener", start:"motion-tab-start", play:"motion-play"},
+  pdf: {template:"pdf-abnahme", start:"pdf-tab-start"},
+  text: {template:"html-projekt", start:"text-tab-home"},
+  references: {template:"refs-webstandards", start:"refs-ribbon-library"},
 };
 
 function toolkitIsWebsitePreview() {
@@ -14,36 +21,50 @@ const toolkitWebsiteOpenedSamples = new Set();
 let toolkitWebsiteSampleQueue = Promise.resolve();
 let toolkitWebsiteSampleRequested;
 
+async function toolkitWebsiteTemplateFile(area, sample) {
+  const template = DV[area]?.find(record => record.id === sample.template);
+  if (!template) throw new Error("Vorlage nicht verfügbar");
+  const file = await template.create(null);
+  if (area !== "slides") return file;
+
+  // Present's portfolio opens as an editable presentation. The demo gives
+  // its first slide an entrance sequence using the normal animation model.
+  const source = JSON.parse(await file.text());
+  const first = source.deck?.slides?.[0];
+  if (!first?.objects?.length) return file;
+  for (const [index,object] of first.objects.entries()) {
+    if (index >= 9 || object.entrance?.preset && object.entrance.preset !== "none") continue;
+    object.entrance = {preset:object.type === "text" ? "left" : "rise", duration:510, delay:index * 95};
+  }
+  return new File([JSON.stringify(source)],file.name,{type:file.type});
+}
+
 function toolkitWebsiteOpenSample(area) {
-  if (!Object.hasOwn(toolkitWebsiteSamples, area)) return;
+  const sample = toolkitWebsiteSamples[area];
+  if (!sample || !Object.hasOwn(toolkitWebsiteSamples, area)) return;
   toolkitWebsiteSampleRequested = area;
   toolkitWebsiteSampleQueue = toolkitWebsiteSampleQueue.then(async () => {
     if (toolkitWebsiteSampleRequested !== area) return;
-    if (toolkitWebsiteOpenedSamples.has(area)) {
-      us(area, {focus:false});
-      return;
+    const first = !toolkitWebsiteOpenedSamples.has(area);
+    if (first) {
+      await UY[area];
+      const file = await toolkitWebsiteTemplateFile(area,sample);
+      if (area === "references") await lA([file]);
+      else if (await Ls[area].openFile(file) === false) throw new Error();
+      toolkitWebsiteOpenedSamples.add(area);
     }
-    if (area === "text") {
-      const file = new File([`<!doctype html>
-<html lang="de">
-<meta charset="utf-8">
-<title>Stadtlabor</title>
-<style>
-  body { margin: 0; padding: 3rem; background: #0f1728; color: #f8fafb; font: 1rem system-ui; }
-  article { max-width: 34rem; padding: 1rem 2rem; border-inline-start: .25rem solid #0c7ffb; }
-</style>
-<article><h1>Unser Projekt</h1><p>Drei Quartiere, ein gemeinsames Stadtlabor.</p></article>
-</html>`], "Stadtlabor.html", {type:"text/html"});
-      await UY.text;
-      if (await Ls.text.openFile(file) === false) throw new Error();
-      us("text", {focus:false});
-      if (document.getElementById("code-preview")?.hidden) document.getElementById("code-preview-toggle")?.click();
-    } else {
-      await toolkitOpenFeatureExample(area, toolkitFeatureExamples[area][toolkitWebsiteSamples[area]]);
+    if (toolkitWebsiteSampleRequested !== area) return;
+    us(area, {focus:false});
+    document.getElementById(sample.start)?.click();
+    if (area === "text" && document.getElementById("code-preview")?.hidden)
+      document.getElementById("code-preview-toggle")?.click();
+    if (first && sample.play && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      requestAnimationFrame(() => {
+        if (document.body.dataset.activeWorkspace === area) document.getElementById(sample.play)?.click();
+      });
     }
-    toolkitWebsiteOpenedSamples.add(area);
   }).catch(() => {
-    if (toolkitWebsiteSampleRequested === area) e4("Dieses Beispiel konnte nicht geöffnet werden.");
+    if (toolkitWebsiteSampleRequested === area) e4("Diese Vorlage konnte nicht geöffnet werden.");
   });
 }
 

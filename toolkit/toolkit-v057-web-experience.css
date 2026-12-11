@@ -1,0 +1,42 @@
+.toolkit-windows-tip {
+  position:fixed;
+  z-index:12;
+  inset:auto max(.75rem,env(safe-area-inset-right)) max(2.75rem,env(safe-area-inset-bottom)) auto;
+  display:flex;
+  align-items:center;
+  gap:.25rem;
+  padding:.3rem;
+  max-inline-size:min(calc(100vw - 1.5rem),23rem);
+  border-radius:var(--toolkit-control-radius);
+  background:color-mix(in srgb,var(--studio-surface) 70%,transparent);
+  color:var(--studio-ink);
+  backdrop-filter:blur(16px);
+  box-shadow:0 .25rem 1.5rem #0005;
+  font-size:.85rem;
+}
+.toolkit-windows-tip a {
+  padding:.4rem .55rem;
+  color:inherit;
+  text-underline-offset:.2em;
+}
+.toolkit-windows-tip button {
+  display:grid;
+  place-items:center;
+  flex:none;
+  inline-size:2rem;
+  block-size:2rem;
+  background:transparent;
+  color:inherit;
+  border:0;
+}
+.toolkit-windows-tip button:focus-visible,
+.toolkit-windows-tip a:focus-visible { outline:2px solid var(--studio-action); outline-offset:1px; }
+@supports not (backdrop-filter:blur(1px)) {
+  .toolkit-windows-tip { background:var(--studio-surface); }
+}
+@media (prefers-reduced-transparency:reduce), (forced-colors:active) {
+  .toolkit-windows-tip { background:var(--studio-surface); backdrop-filter:none; }
+}
+:root[data-toolkit-website-preview] #text-workspace #editor-panel[data-preview="true"] {
+  grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);
+}

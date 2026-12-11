@@ -1,0 +1,42 @@
+name: Upload verified Toolkit 0.59.0 release assets
+on:
+  push:
+    branches: ['toolkit/windows-publish-059']
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Download and verify the scanned files
+        shell: bash
+        run: |
+          set -euo pipefail
+          draft=$(gh api repos/"$GH_REPO"/releases/478100248 --jq '[.tag_name, .draft, .target_commitish] | @tsv')
+          expected=$'toolkit-v0.59.0\ttrue\t0a59af204622c9fcdc69f47c2191038578703c31'
+          [[ "$draft" == "$expected" ]]
+          gh run download 48777507101 --name Kulinna-Toolkit-0.59.0-verified-Windows --dir assets
+          gh run download 48777507101 --name Kulinna-Toolkit-0.59.0-verified-HTML --dir assets
+          cd assets
+          cat > SHA256SUMS.txt <<'CHECKSUMS'
+          9be35e63b2ec21862cc9f6dac6d0c9d58eb2f49653c21b506351685c6b9838d0  Kulinna-Toolkit-0.59.0-Setup-win-x64.exe
+          41800ed8f69f61a9b9aa247c82477757f9fddb859d968b4ea2a28b84a667e6b7  Kulinna-Toolkit-0.59.0-Portable-win-x64.zip
+          c4bd3f3f26f3061dd4fb4e871e7fe5bf2aeec3d2dd705f037286873b497fbfa9  kulinna-toolkit.html
+          d760642ea8b6f46423988f91f29bf53c3c406e43b0d5bebb0f20302391b45ae4  kulinna-ui-v8.html.gz
+          CHECKSUMS
+          sha256sum --check SHA256SUMS.txt
+
+      - name: Attach verified files to the release draft
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd assets
+          gh release upload toolkit-v0.59.0 Kulinna-Toolkit-0.59.0-Setup-win-x64.exe \
+            Kulinna-Toolkit-0.59.0-Portable-win-x64.zip kulinna-toolkit.html \
+            kulinna-ui-v8.html.gz SHA256SUMS.txt

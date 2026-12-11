@@ -53,7 +53,7 @@ if (screen) {
         feedback.hidden = false;
       }
     };
-    const timer = setTimeout(() => finished('Die Vorschau lädt noch. Bitte versuche es erneut.'), 3000);
+    const timer = setTimeout(() => finished('Die Vorschau lädt noch. Bitte versuche es erneut.'), 7000);
     bridge.port1.onmessage = event => {
       const transfer = event.data;
       if (transfer?.nonce !== nonce || typeof transfer.content !== 'string' || typeof transfer.filename !== 'string') {

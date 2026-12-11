@@ -1,0 +1,15 @@
+:root[data-toolkit-website-preview] body :is(
+  .document-strip, .studio-utilities, .toolkit-advanced-trigger,
+  #app-overview, #command-palette, #account-dialog, #home-workspace,
+  .workspace-switch [data-workspace="home"], .workspace-switch [data-workspace="invoice"],
+  #workspace-title, [id$="-tab-file"], #writer-menu-file, #refs-ribbon-file,
+  #writer-tex-export, #writer-tex-pdf-save, #team-standards-open,
+  #refs-back-to-editor, #refs-new, #refs-new-graphic, #refs-empty-new,
+  #refs-file-selection, [id^="refs-research"], [id^="refs-source-finder"],
+  .toolkit-start-shortcuts button:has(.lucide-save, .lucide-file-plus, .lucide-download),
+  [role="group"][aria-label="Datei"], input[type="file"]
+) { display:none !important; }
+:root[data-toolkit-website-preview] .workspace-header .workspace-switch {
+  flex-wrap:nowrap;
+  max-inline-size:none;
+}

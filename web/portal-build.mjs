@@ -8,6 +8,8 @@ const inputs = {
   motion: ['portal-motion.mjs', 'utf8'],
   preview: ['portal-preview.mjs', 'utf8'],
   previewStyles: ['portal-preview.css', 'utf8'],
+  originalPreviewStyles: ['portal-original-preview.css', 'utf8'],
+  previewIndexedDB: ['site-media/vendor/fake-indexeddb.js', 'utf8'],
   previewModels: ['portal-preview-models.json', 'utf8'],
   logo: ['site-media/toolkit-logo.svg', 'utf8'],
   previewBase64: ['site-media/write.webp', 'base64'],

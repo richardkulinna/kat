@@ -74,9 +74,9 @@ async function readKey(env, settings) {
   return providerKey.test(value) ? value : null;
 }
 
-function maySearch(account) {
+function maySearch(account, canUseReferences) {
   return account && !account.must_change && Boolean(account.products & 1) &&
-    (account.role === "owner" || account.managed_reference_ai === 1);
+    account.managed_reference_ai === 1 && canUseReferences(account);
 }
 
 async function takeLimit(env, subject, limit) {
@@ -88,7 +88,7 @@ async function takeLimit(env, subject, limit) {
   return Number(record?.hits) > 0 && record.hits <= limit;
 }
 
-export function withManagedReferenceAI(next, {readBrowser,readPaired,search}) {
+export function withManagedReferenceAI(next, {readBrowser,readPaired,search,canUseReferences}) {
   return {async fetch(request,env,ctx) {
     const url = new URL(request.url);
     const origin = request.headers.get("origin");
@@ -110,16 +110,11 @@ export function withManagedReferenceAI(next, {readBrowser,readPaired,search}) {
         const data = await bodyText(request,2048);
         if (data === null) return json(413,{code:"size"});
         const form = new URLSearchParams(data);
-        let notice;
-        if (form.get("action") === "remove") {
-          await database(env,"DELETE FROM kulinna_reference_settings WHERE id=1").run();
-          notice = "entfernt";
-        } else {
-          const key = (form.get("key") || "").trim();
-          if (!providerKey.test(key)) notice = "ungueltig";
-          else notice = await saveSettings(env,key) ? "gespeichert" : "nicht-verfuegbar";
-        }
-        return new Response(null,{status:303,headers:{...proofHeaders,location:"/konto/?referenzsuche="+notice+"#referenzsuche"}});
+        const key = (form.get("key") || "").trim();
+        const notice = form.get("action") === "remove" || !providerKey.test(key)
+          ? "ungueltig" : await saveSettings(env,key) ? "gespeichert" : "nicht-verfuegbar";
+        return new Response(null,{status:303,headers:{...proofHeaders,
+          location:"/konto/?bereich=konten&referenzsuche="+notice+"#referenzsuche"}});
       }
 
       if (origin && origin !== site && !isLocal) return json(403,{code:"origin"});
@@ -132,7 +127,7 @@ export function withManagedReferenceAI(next, {readBrowser,readPaired,search}) {
       if (request.method === "POST" && !origin) return json(403,{code:"origin"});
       const account = isLocal ? await readPaired(request,env) : await readBrowser(request,env);
       if (!account) return json(401,{code:"account"});
-      if (!maySearch(account)) return json(403,{code:"grant"});
+      if (!maySearch(account,canUseReferences)) return json(403,{code:"grant"});
       const settings = await usableSettings(env);
       if (request.method === "GET") return json(200,{available:Boolean(settings)});
       if (!settings) return json(503,{code:"settings"});

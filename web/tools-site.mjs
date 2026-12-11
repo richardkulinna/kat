@@ -51,7 +51,7 @@ function page(request, key, content, assetRevision, status = 200) {
   <a class="portal-skip" href="#content">Zum Inhalt</a>
   <header class="portal-header">
     <div class="portal-width portal-topbar">
-      <a class="portal-brand" href="/"${aboveFold}>kulinna<span>.art</span></a>
+      <a class="portal-brand" href="/"${aboveFold}>Kulinna Toolkit</a>
       <nav aria-label="Hauptnavigation">
         ${link(updateRoot, 'Downloads', 'download', 'nav', downloads)}
         ${key === 'home' ? link('/toolkit/studio/', 'Ausprobieren', 'write', 'nav', ' data-portal-demo-nav') : ''}
@@ -100,10 +100,15 @@ function supportsToolkitPreview(version) {
   return major > 0 || minor >= 53;
 }
 
+function supportsOriginalPreview(version) {
+  const [major, minor] = version.split('.').map(Number);
+  return major > 0 || minor >= 55;
+}
+
 function productPreview(version) {
   const available = supportsToolkitPreview(version);
   const screen = available ? `<iframe title="Kulinna Toolkit · Editierbare Vorschau" src="${previewRoot}v${version}/"
-    width="1920" height="1080" sandbox="allow-scripts" referrerpolicy="no-referrer" loading="lazy"></iframe>` :
+    width="1920" height="1080" sandbox="allow-scripts${supportsOriginalPreview(version) ? ' allow-forms' : ''}" referrerpolicy="no-referrer" loading="lazy"></iframe>` :
     `<img src="${assetRoot}write.webp" width="1152" height="648" alt="Write im Kulinna Toolkit">`;
   return `<section class="portal-product" id="vorschau" aria-labelledby="portal-preview-title">
     <h2 id="portal-preview-title">Vorschau</h2>
@@ -186,6 +191,7 @@ async function serveToolkitPreview(request, env, version, loadRelease, assets) {
   if (!supportsToolkitPreview(version) || version !== await currentVersion(loadRelease, env, 'browser')) {
     return result(request, 'Vorschau nicht verfügbar.', 'text/plain; charset=utf-8', 404, 'no-store');
   }
+  if (supportsOriginalPreview(version)) return serveOriginalPreview(request, env, version, loadRelease, assets);
   const headers = {
     'content-type': 'text/html; charset=utf-8',
     'cache-control': 'public, max-age=300',
@@ -203,6 +209,34 @@ async function serveToolkitPreview(request, env, version, loadRelease, assets) {
 <script type="application/json" id="preview-models">${fixtures}</script>
 <script>${script}</script></body></html>`;
   return new Response(html, {headers});
+}
+
+async function serveOriginalPreview(request, env, version, loadRelease, assets) {
+  const headers = {
+    'content-type': 'text/html; charset=utf-8',
+    'cache-control': 'public, max-age=300',
+    'content-security-policy': "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'unsafe-inline'; connect-src blob: data:; font-src blob: data:; img-src blob: data:; media-src blob: data:; worker-src blob:; frame-src blob: about:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'; sandbox allow-scripts allow-forms",
+    'referrer-policy': 'no-referrer',
+    'x-content-type-options': 'nosniff',
+  };
+  const source = await Promise.resolve().then(() => loadRelease(
+    new Request(canonical + toolkitAsset(version, 'kulinna-toolkit.html'), {method:request.method}), env,
+  )).catch(() => null);
+  const type = source?.headers.get('content-type')?.split(';',1)[0];
+  if (!source?.ok || !['text/html','application/octet-stream'].includes(type)) {
+    return result(request,'Vorschau gerade nicht verfügbar.','text/plain; charset=utf-8',503,'no-store');
+  }
+  if (request.method === 'HEAD') return new Response(null,{headers});
+  const prelude = `<script>${assets.previewIndexedDB.replace(/<\/script/gi,"<\\/script")}</script>`;
+  return new HTMLRewriter()
+    .on('html',{element(el){ el.setAttribute('data-toolkit-website-preview',''); }})
+    .on('head',{element(el){
+      el.prepend(prelude,{html:true});
+      el.append(`<style>${assets.originalPreviewStyles}</style>`,{html:true});
+    }})
+    .on('[autofocus]',{element(el){ el.removeAttribute('autofocus'); }})
+    .on('meta[http-equiv="Content-Security-Policy"]',{element(el){ el.remove(); }})
+    .transform(new Response(source.body,{headers}));
 }
 
 function websiteSubpage(path) {

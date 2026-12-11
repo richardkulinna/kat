@@ -6,6 +6,7 @@ const origin = 'https://tools.kulinna.art';
 const views = {
   css: ':root{}', motion: '/* test */', previewBase64: 'V0VCUA==', revision: 'new-assets',
   preview: '/* standalone preview */', previewStyles: '.demo-app{}',
+  previewIndexedDB: '/* temporary IndexedDB */', originalPreviewStyles: '.original{}',
   previewModels: '{"text":{"document":"<h1>Editierbarer Inhalt</h1>"}}',
 };
 const request = (path, options) => new Request(origin + path, options);
@@ -17,6 +18,7 @@ function worker(versions = { browser: '0.49.1', windows: '0.49.0' }) {
     calls.push(url.pathname);
     if (url.pathname === '/toolkit/updates/browser.json') return Response.json({ version: versions.browser });
     if (url.pathname === '/toolkit/updates/windows.json') return Response.json({ version: versions.windows });
+    if (url.pathname === '/toolkit/updates/v0.55.0/kulinna-toolkit.html') return new Response('<html><head><title>Toolkit</title></head><body></body></html>',{headers:{'content-type':'text/html'}});
     return new Response('legacy response', { status: 218 });
   } };
   return { calls, portal: withToolsSite(legacy, views) };
@@ -119,4 +121,17 @@ test("home frames an independent sample editor with a fixed 1080p viewport", asy
   assert.equal((await portal.fetch(request("/toolkit/vorschau/v0.53.1/"))).status, 404);
   const rollback = await worker().portal.fetch(request("/"));
   assert.doesNotMatch(await rollback.text(), /<iframe/);
+});
+
+test("current release frames the original Toolkit and HEAD uses the same opaque sandbox policy",async () => {
+  const {portal,calls}=worker({browser:"0.55.0",windows:"0.53.0"});
+  const home=await (await portal.fetch(request("/"))).text();
+  assert.match(home,/class="portal-brand"[^>]*>Kulinna Toolkit<\/a>/);
+  assert.match(home,/sandbox="allow-scripts allow-forms"/);
+  const preview=await portal.fetch(request("/toolkit/vorschau/v0.55.0/",{method:"HEAD"}));
+  assert.equal(preview.status,200);
+  assert.equal(preview.body,null);
+  assert.match(preview.headers.get("content-security-policy"),/sandbox allow-scripts allow-forms$/);
+  assert.doesNotMatch(preview.headers.get("content-security-policy"),/allow-same-origin|connect-src[^;]*https:/);
+  assert.equal(calls.at(-1),"/toolkit/updates/v0.55.0/kulinna-toolkit.html");
 });

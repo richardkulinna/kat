@@ -25,7 +25,7 @@ async function toolkitContinueWebsitePreview() {
   if (!Number.isFinite(age) || age < 0 || age > 120_000 ||
       !Object.hasOwn(toolkitPreviewImportFormats, area) || typeof filename !== "string" ||
       filename.length > 180 || /[\u0000-\u001f/\\]/.test(filename) ||
-      !filename.endsWith("." + toolkitPreviewImportFormats[area]) ||
+      !(filename.endsWith("." + toolkitPreviewImportFormats[area]) || area === "references" && filename.endsWith(".kref")) ||
       typeof content !== "string" || (area === "pdf" ? encoding !== "base64" : encoding !== "text")) return;
   try {
     const bytes = area === "pdf" ? Uint8Array.from(atob(content), character => character.charCodeAt(0)) : content;

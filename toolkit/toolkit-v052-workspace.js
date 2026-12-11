@@ -86,26 +86,25 @@ function toolkitOpenDirectZoom() {
 
 function toolkitInstallWorkspaceGround() {
   const areas = {
-    home:"#home-workspace", writer:"#writer-scroll", slides:"#slides-viewport",
+    writer:"#writer-scroll", slides:"#slides-viewport",
     data:"#data-scroll", design:"#design-viewport", motion:"#motion-viewport",
     pdf:"#pdf-viewer", references:"#refs-body", text:"#text-workspace .cm-editor",
-    invoice:"#invoice-workspace .invoice-editorial-paper-scroll",
+    invoice:"#invoice-workspace .invoice-editorial-paper-scroll:not([hidden]), #invoice-workspace",
   };
-  const accent = {home:"#fb0c7f",writer:"#4f74dd",slides:"#e35b50",data:"#20a466",design:"#ed387b",
-    motion:"#a589f8",pdf:"#ff5d70",references:"#1b9ea1",text:"#529cdc",invoice:"#ecb63b"};
+  const accent = {writer:"#0c7ffb",slides:"#fc4d4d",data:"#04dea6",design:"#7d67fc",
+    motion:"#fba529",pdf:"#fc4d4d",references:"#7d67fc",text:"#0c7ffb",invoice:"#ffcf46"};
   let current;
   let shift;
   let refresh;
   const update = () => {
     const area = document.body.dataset.activeWorkspace;
-    const workspace = area === "home" ? document.getElementById("home-workspace") : document.getElementById(area + "-workspace");
-    const viewport = areas[area] && document.querySelector(areas[area]);
-    const drawn = viewport && (area === "home" || !document.body.dataset.overview) &&
-      !workspace?.hidden && !viewport.closest("[hidden]");
+    const workspace = document.getElementById(area + "-workspace");
+    const viewport = areas[area] && [...document.querySelectorAll(areas[area])].reverse().find(node => !node.closest("[hidden]"));
+    const drawn = viewport && !document.body.dataset.overview && !workspace?.hidden;
     if (current?.viewport === viewport && drawn) return;
     if (current) {
       current.controller.abort();
-      current.spark.remove();
+      current.glass.remove();
       current.viewport.classList.remove("toolkit-editor-ground", "toolkit-editor-ground-position");
       current.viewport.style.removeProperty("--toolkit-workspace-ground-ink");
       current = undefined;
@@ -116,20 +115,19 @@ function toolkitInstallWorkspaceGround() {
     viewport.classList.add("toolkit-editor-ground");
     if (getComputedStyle(viewport).position === "static") viewport.classList.add("toolkit-editor-ground-position");
     viewport.style.setProperty("--toolkit-workspace-ground-ink", accent[area]);
-    const spark = document.createElement("div");
-    spark.className = "toolkit-editor-sparks";
-    spark.setAttribute("aria-hidden", "true");
-    spark.append(document.createElement("i"));
-    viewport.prepend(spark);
+    const glass = document.createElement("div");
+    glass.className = "toolkit-editor-ambient";
+    glass.setAttribute("aria-hidden", "true");
+    viewport.prepend(glass);
     const controller = new AbortController();
     const position = () => {
       shift = undefined;
-      spark.style.translate = `${viewport.scrollLeft}px ${viewport.scrollTop}px`;
+      glass.style.translate = `${viewport.scrollLeft}px ${viewport.scrollTop}px`;
     };
     viewport.addEventListener("scroll", () => {
       shift ??= requestAnimationFrame(position);
     }, {passive:true,signal:controller.signal});
-    current = {viewport,spark,controller};
+    current = {viewport,glass,controller};
     position();
   };
   const schedule = () => {

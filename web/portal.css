@@ -111,7 +111,26 @@ svg { inline-size: 1.175rem; block-size: 1.175rem; flex: 0 0 auto; }
   scroll-margin-block-start: 5.25rem;
 }
 .portal-product > h2 { font: 800 clamp(1.35rem, 3vw, 2.15rem)/1.2 var(--heading); margin: 0 0 .85rem; }
-.portal-preview-layout { display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: clamp(.85rem, 3vw, 2.75rem); align-items: center; }
+.portal-preview-layout { position: relative; margin-block-end: 2rem; }
+.portal-preview-actions {
+  position: absolute;
+  inset-inline-end: clamp(.32rem, 2vw, 1.15rem);
+  inset-block-end: 0;
+  transform: translateY(28%);
+  z-index: 1;
+  max-inline-size: calc(100% - .8rem);
+}
+.portal-preview-actions [data-preview-feedback] {
+  position: absolute;
+  inset-inline-end: 0;
+  min-inline-size: min(16rem, 85vw);
+  margin: .35rem 0 0;
+  padding: .5rem .65rem;
+  color: #fff;
+  background: #0f1728b3;
+  backdrop-filter: blur(12px);
+  border-radius: var(--radius);
+}
 .portal-preview-screen {
   position: relative;
   inline-size: 100%;
@@ -155,8 +174,8 @@ svg { inline-size: 1.175rem; block-size: 1.175rem; flex: 0 0 auto; }
 .portal-link:not(.portal-link--primary, .portal-link--launch, .portal-link--continue):is(:hover, [aria-current]) { background: var(--wash); }
 .portal-link--launch { color: #fff; background: #0f1728; border-color: var(--pink); }
 .portal-link--launch:hover { background: #291a34; box-shadow: 0 0 1.35rem var(--wash); }
-.portal-link--continue { color: #fff; background: #ab2137; min-block-size: 3.5rem; padding-inline: 1.2rem; font-size: 1rem; }
-.portal-link--continue:hover { background: #8d1930; box-shadow: 0 0 1.5rem #ab21374d; }
+.portal-link--continue { color: #fff; background: rgb(171 33 55 / 70%); backdrop-filter: blur(12px); min-block-size: 3.5rem; padding-inline: 1.2rem; font-size: 1rem; }
+.portal-link--continue:hover { background: rgb(141 25 48 / 70%); box-shadow: 0 0 1.5rem #ab21374d; }
 
 .portal-product-directory { margin-block: 0 clamp(3rem, 8vw, 6rem); }
 .portal-tools h2, .portal-release-list h2 { font: 800 clamp(1.35rem, 3vw, 2.15rem)/1.2 var(--heading); margin: 0 0 .4rem; }
@@ -205,7 +224,7 @@ svg { inline-size: 1.175rem; block-size: 1.175rem; flex: 0 0 auto; }
 
 @media (max-width: 48rem) {
   .portal-hero h1 { font-size: clamp(2.1rem, 8.5vw, 4.4rem); }
-  .portal-preview-layout { grid-template-columns: minmax(0, 1fr); }
+  .portal-link--continue { min-block-size: 2.75rem; font-size: .85rem; padding-inline: .8rem; }
   .portal-tool-list { grid-template-columns: 1fr; gap: .15rem; }
   .portal-tool-list a { min-block-size: 3.6rem; }
   .portal-release-list li { flex-direction: column; align-items: flex-start; }

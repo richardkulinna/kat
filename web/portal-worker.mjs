@@ -1,4 +1,4 @@
-import { readKulinnaAccount, readPairedKulinnaAccount, withKulinnaAccounts } from './accounts.mjs';
+import { readKulinnaAccount, readPairedKulinnaAccount, toolkitAppsForAccount, withKulinnaAccounts } from './accounts.mjs';
 import { withManagedReferenceAI } from './managed-reference-ai.mjs';
 import { toolkitReferenceWebSearch } from './generated/managed-reference-provider.mjs';
 import { withLegacySessionReset } from './legacy-session-reset.mjs';
@@ -16,6 +16,7 @@ const origin = {
 
 const accounts = withManagedReferenceAI(withKulinnaAccounts(origin, { files }), {
   readBrowser:readKulinnaAccount, readPaired:readPairedKulinnaAccount, search:toolkitReferenceWebSearch,
+  canUseReferences:account => toolkitAppsForAccount(account).includes("references"),
 });
 const legacy = withLegacySessionReset(origin);
 async function accountEnabled(env) {

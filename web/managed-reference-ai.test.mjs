@@ -27,16 +27,18 @@ test('managed reference search requires a grant and keeps the central key encryp
     }},
   };
   const accounts = {
-    owner: {role:'owner', username:'owner', products:1},
+    owner: {role:'owner', username:'owner', products:1, managed_reference_ai:1},
     allowed: {role:'member', username:'allowed', products:1, managed_reference_ai:1},
     denied: {role:'member', username:'denied', products:1, managed_reference_ai:0},
     artisticOnly: {role:'member', username:'artisticOnly', products:2, managed_reference_ai:1},
+    otherApp: {role:'member', username:'otherApp', products:1, managed_reference_ai:1},
   };
   const searches = [];
   const worker = withManagedReferenceAI({fetch: () => new Response('fallback')},{
     readBrowser: req => accounts[req.headers.get('cookie')],
     readPaired: req => req.headers.get('x-kulinna-installation') === 'test-device' &&
       req.headers.get('authorization') === 'Bearer allowed' ? accounts.allowed : null,
+    canUseReferences: account => account.username !== 'otherApp',
     search: input => { searches.push(input); return {title:'Matched test source'}; },
   });
   const call = (path, method, headers = {}, body) => worker.fetch(new Request(origin+path,{
@@ -53,7 +55,7 @@ test('managed reference search requires a grant and keeps the central key encryp
   assert.equal(Buffer.from(saved.nonce,'base64url').length,12);
   assert.ok(!JSON.stringify(saved).includes(exampleKey));
   assert.deepEqual(await (await call(finder,'GET',api('owner'))).json(),{available:true});
-  for (const name of ['denied','artisticOnly']) assert.equal((await call(finder,'POST',api(name),query)).status,403);
+  for (const name of ['denied','artisticOnly','otherApp']) assert.equal((await call(finder,'POST',api(name),query)).status,403);
   assert.equal((await call(finder,'POST',api('guest'),query)).status,401);
 
   const local = {origin:'https://toolkit.kulinna.invalid',authorization:'Bearer allowed','content-type':'application/json'};
@@ -68,7 +70,11 @@ test('managed reference search requires a grant and keeps the central key encryp
   for (let i=0;i<5;i++) assert.equal((await call(finder,'POST',api('allowed'),query)).status,200);
   assert.equal((await call(finder,'POST',api('allowed'),query)).status,429);
   assert.equal(searches.length,6);
-  assert.match((await call(settings,'POST',form('owner'),'action=remove')).headers.get('location'),/entfernt/);
-  assert.deepEqual(await (await call(finder,'GET',api('owner'))).json(),{available:false});
+  assert.match((await call(settings,'POST',form('owner'),'action=remove')).headers.get('location'),/ungueltig/);
+  assert.match((await call(settings,'POST',form('owner'),'key=')).headers.get('location'),/ungueltig/);
+  assert.deepEqual(db.prepare('SELECT nonce,ciphertext FROM kulinna_reference_settings').get(),saved);
+  accounts.owner.managed_reference_ai = 0;
+  assert.equal((await call(finder,'GET',api('owner'))).status,403);
+  assert.deepEqual(await (await call(finder,'GET',api('allowed'))).json(),{available:true});
   assert.equal(await (await call('/','GET')).text(),'fallback');
 });

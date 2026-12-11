@@ -146,8 +146,10 @@ jobs:
           try {
             foreach ($variant in 'original','symbols','glass') {
               if (!$set.Invoke($null, @($variant))) { throw "Unknown icon style $variant." }
-              $iconPath = $resolve.Invoke($null, @('writer'))
-              if (!(Test-Path -LiteralPath $iconPath) -or ($variant -eq 'glass' -and $iconPath -notmatch 'AppStyles.*glass')) { throw "Missing Write icon for $variant." }
+              foreach ($area in 'home','writer','slides','data','pdf','text','references','design','motion','invoice') {
+                $iconPath = $resolve.Invoke($null, @($area))
+                if (!(Test-Path -LiteralPath $iconPath) -or ($variant -ne 'original' -and $iconPath -notmatch ('AppStyles.*' + $variant))) { throw "Missing icon for $area in $variant mode." }
+              }
             }
           } finally { $null = $set.Invoke($null, @('original')) }
           Write-Host 'Windows DPAPI pairing and all three app icon paths passed.'

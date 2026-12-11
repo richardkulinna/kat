@@ -227,3 +227,70 @@ test("a confirmed scope change retires signed output rights without losing deskt
   assert.equal(await runtime.allowed(ticket, 1),false);
   assert.equal(runtime.getCredential(),ticket);
 });
+
+const pairedVaultCode = await readFile(new URL("./toolkit-paired-account-vault.js", import.meta.url), "utf8");
+const pairedAccountFixture = suffix => ({username:"member", token:suffix.repeat(43),
+  installation:"i".repeat(43), expiresAt:Math.floor(Date.now()/1000)+3600});
+
+function pairedVaultFixture({origin = "https://toolkit.local", supportsNative = true, state = {}} = {}) {
+  let native = null;
+  const calls = [];
+  let writeFails = false;
+  const runtime = vm.runInNewContext(pairedVaultCode + `\n({load:toolkitLoadPairedCredential,
+    save:toolkitSavePairedCredential, remove:toolkitDeletePairedCredential})`, {
+    crypto, TextEncoder, TextDecoder, location:{origin}, toolkitLicenseSite:site, toolkitPairedAccount:null,
+    toolkitLicenseTransaction:async mutate=>mutate(state), toolkitIsPairedAccount:account=>account?.expiresAt * 1000 > Date.now(),
+    IT:()=>({}), Lz:async (action, input)=>{
+      calls.push(action);
+      if (!supportsNative) return "";
+      if (action === "paired-write" || action === "paired-import" && !native) {
+        if (writeFails) throw new Error("Windows vault unavailable");
+        native = JSON.parse(input);
+      }
+      if (action === "paired-remove" && (!input || input === native?.token)) native = null;
+      return "1:" + JSON.stringify(native);
+    },
+  });
+  return {runtime,calls, failWrites:()=>{writeFails = true;}};
+}
+
+test("Windows verifies migration before deleting plaintext and revocation targets the previous credential", async () => {
+  const original = pairedAccountFixture("a"), next = pairedAccountFixture("b");
+  const state = {pairedAccount: original};
+  const {runtime,calls} = pairedVaultFixture({state});
+  assert.equal((await runtime.load()).token,original.token);
+  assert.deepEqual(calls,["paired-read","paired-import"]);
+  assert.equal(Object.hasOwn(state,"pairedAccount"),false);
+  assert.equal(Object.hasOwn(state,"encryptedPairing"),false);
+  await runtime.save(next,()=>true);
+  await runtime.remove(original.token);
+  assert.equal((await runtime.load()).token,next.token);
+  await runtime.remove();
+  assert.equal(await runtime.load(),null);
+  const pending = {pairedAccount:original};
+  const failed = pairedVaultFixture({state:pending});
+  failed.failWrites();
+  await assert.rejects(failed.runtime.load(),/vault unavailable/);
+  assert.equal(pending.pairedAccount,original);
+});
+
+test("older hosts encrypt local credentials and the hosted web app keeps only its server session", async () => {
+  const account = pairedAccountFixture("a");
+  const state = {pairedAccount:account};
+  const {runtime,calls} = pairedVaultFixture({state,supportsNative:false});
+  assert.equal((await runtime.load()).token,account.token);
+  assert.equal(Object.hasOwn(state,"pairedAccount"),false);
+  assert.equal(state.encryptedPairing.key.extractable,false);
+  assert.ok(state.encryptedPairing.cipher.byteLength > 0);
+  assert.deepEqual(calls,["paired-read"]);
+  assert.equal((await runtime.load()).token,account.token);
+  await runtime.remove(account.token);
+  assert.equal(await runtime.load(),null);
+  const webState = {pairedAccount:account};
+  const web = pairedVaultFixture({state:webState,origin:site});
+  assert.equal(await web.runtime.load(),null);
+  await web.runtime.save(account,()=>true);
+  assert.equal(Object.hasOwn(webState,"pairedAccount"),false);
+  assert.equal(Object.hasOwn(webState,"encryptedPairing"),false);
+  assert.deepEqual(web.calls,[]);
+});

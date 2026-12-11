@@ -18,6 +18,7 @@ const html = source.replace(anchor,
   ' openPresent(){us("slides"); Bfe();},' +
   ' clipboard(){return Br("decks",C7e);},' +
   ' current(){return yt().objects.at(-1);},' +
+  ' status(id){return toolkitDesignFragmentStates.get(this.slideObject(id));},' +
   ' async paste(packet, fresh=true){if(fresh){us("slides"); Bfe();} await EE.get("slides").paste(packet); return yt().objects.at(-1)?.id;},' +
   ' sourceObject(id){return TC(id)?.document.layers[0];},' +
   ' slideObject(id){return yt().objects.find(object=>object.id===id);},' +
@@ -32,11 +33,12 @@ const html = source.replace(anchor,
 
 const browser = await chromium.launch({executablePath:process.env.CHROMIUM || "/usr/bin/chromium", args:["--no-sandbox"]});
 try {
-  const page = await browser.newPage({viewport:{width:1440,height:940}});
-  await page.context().grantPermissions(["clipboard-read", "clipboard-write"], {origin:site});
+  const context = await browser.newContext({viewport:{width:1440,height:940}});
+  await context.grantPermissions(["clipboard-read", "clipboard-write"], {origin:site});
+  const page = await context.newPage();
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
-  await page.route("**/*",route=>route.request().url() === site
+  await context.route("**/*",route=>route.request().url() === site
     ? route.fulfill({body:html, contentType:"text/html; charset=utf-8"}) : route.abort());
   await page.goto(site);
   await page.waitForFunction(()=>window.fragmentQA&&!document.documentElement.hasAttribute("data-toolkit-booting"));
@@ -79,8 +81,36 @@ try {
   await page.evaluate(id=>fragmentQA.editSlide(id,{fill:"#aabbcc",shapeStyle:"solid",rotation:30}),shape);
   await page.waitForFunction(id=>fragmentQA.sourceObject(id).fill==="#aabbcc",shapeSource);
   assert.equal(await page.evaluate(id=>fragmentQA.sourceObject(id).rotation,shapeSource),0);
+
+  const remotePacket = await page.evaluate(source=>{
+    fragmentQA.switchSource(source);
+    return fragmentQA.copy();
+  },shapeSource);
+  const peer = await context.newPage();
+  peer.on("pageerror",error=>errors.push(error.message));
+  await peer.goto(site + "#fenster=design-fragment-peer");
+  await peer.waitForFunction(()=>window.fragmentQA&&!document.documentElement.hasAttribute("data-toolkit-booting"));
+  const peerShape = await peer.evaluate(packet=>fragmentQA.paste(packet),remotePacket);
+  await page.evaluate(source=>fragmentQA.editSource(source,{stroke:"#113355"}),shapeSource);
+  await peer.waitForFunction(id=>fragmentQA.slideObject(id).stroke==="#113355",peerShape);
+  await peer.evaluate(id=>fragmentQA.editSlide(id,{stroke:"#557799"}),peerShape);
+  await page.waitForFunction(source=>fragmentQA.sourceObject(source).stroke==="#557799",shapeSource);
+
+  const duplicate = await context.newPage();
+  duplicate.on("pageerror",error=>errors.push(error.message));
+  await duplicate.goto(site + "#fenster=design-fragment-duplicate");
+  await duplicate.waitForFunction(()=>window.fragmentQA&&!document.documentElement.hasAttribute("data-toolkit-booting"));
+  const duplicateFile = await page.evaluate(id=>fragmentQA.sourceArtifact(id),shapeSource);
+  const duplicateSource = await duplicate.evaluate(file=>fragmentQA.reopen(file),duplicateFile);
+  await peer.bringToFront();
+  await peer.evaluate(id=>fragmentQA.editSlide(id,{stroke:"#aa0044"}),peerShape);
+  await peer.waitForFunction(id=>fragmentQA.status(id)==="ambiguous",peerShape);
+  await peer.locator('.slide-object[data-id="'+peerShape+'"] button[aria-label="Design-Verknüpfung"]').click();
+  await peer.getByText("Schließe weitere Kopien des Design-Entwurfs",{exact:false}).waitFor();
+  assert.equal(await page.evaluate(id=>fragmentQA.sourceObject(id).stroke,shapeSource),"#557799");
+  assert.equal(await duplicate.evaluate(id=>fragmentQA.sourceObject(id).stroke,duplicateSource),"#557799");
   assert.deepEqual(errors,[]);
-  console.log("Design fragment copy, Ctrl+C/Ctrl+V, both sync directions, independent position/rotation, offline preservation, reopen and detach passed.");
+  console.log("Design fragment copy, Ctrl+C/Ctrl+V, both sync directions across windows, independent placement, offline preservation, detach and duplicate-source protection passed.");
 } finally {
   await browser.close();
 }

@@ -370,6 +370,7 @@ function toolkitOpenWorkspaceFromBar(event) {
 
 const toolkitDocumentDragType = "application/x-kulinna-document-tab";
 let toolkitDocumentTabOrder;
+let toolkitDocumentTabRanks;
 let toolkitDraggedDocumentTab;
 
 function toolkitDocumentUiScope() {
@@ -395,9 +396,15 @@ function toolkitSaveTabOrder(keys) {
 }
 
 function toolkitStripDocuments(apps) {
-  const ranks = new Map(toolkitStoredTabOrder().map((key, index) => [key, index]));
+  const order = toolkitStoredTabOrder();
+  const records = sp(apps);
+  if (!order.length || records.length < 2) return records;
+  if (toolkitDocumentTabRanks?.order !== order) {
+    toolkitDocumentTabRanks = {order, ranks: new Map(order.map((key, index) => [key, index]))};
+  }
+  const {ranks} = toolkitDocumentTabRanks;
   const rank = record => ranks.get(record.documentKey) ?? ranks.size;
-  return sp(apps).sort((left, right) => rank(left) - rank(right));
+  return records.sort((left, right) => rank(left) - rank(right));
 }
 
 function toolkitPaintDocumentTab(tab, record, {area, selected, tabStop}) {

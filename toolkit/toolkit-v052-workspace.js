@@ -87,11 +87,11 @@ function toolkitOpenDirectZoom() {
 function toolkitInstallWorkspaceGround() {
   const targets = {
     writer:"#writer-scroll", slides:"#slides-viewport",
-    data:"#data-workspace .data-workbench", design:"#design-viewport", motion:"#motion-viewport",
+    design:"#design-viewport", motion:"#motion-viewport",
     pdf:"#pdf-viewer", references:"#refs-body", text:"#text-workspace .cm-editor",
     invoice:'#invoice-workspace[data-invoice-section="invoices"][data-invoice-editor="true"]',
   };
-  const accent = {writer:"#0c7ffb",slides:"#fc4d4d",data:"#04dea6",design:"#7d67fc",
+  const accent = {writer:"#0c7ffb",slides:"#fc4d4d",design:"#7d67fc",
     motion:"#fba529",pdf:"#fc4d4d",references:"#7d67fc",text:"#0c7ffb",invoice:"#ffcf46"};
   const layers = new WeakMap();
   let active;
@@ -106,9 +106,8 @@ function toolkitInstallWorkspaceGround() {
     if (getComputedStyle(viewport).position === "static") viewport.classList.add("toolkit-editor-ground-position");
     viewport.style.setProperty("--toolkit-workspace-ground-ink", accent[area]);
 
-    // Code scrolls within its own scroller and Data paints its cells inside
-    // a separate scroller. Their backdrops stay stationary without listeners.
-    if (!["data","references","text","invoice"].includes(area)) {
+    // Code, References and Invoices scroll inside their own workspaces.
+    if (!["references","text","invoice"].includes(area)) {
       let scrollFrame;
       const position = () => {
         scrollFrame = undefined;
@@ -135,13 +134,14 @@ function toolkitInstallWorkspaceGround() {
     layers.get(active)?.();
   }
   function schedule() {
-    refresh ??= requestAnimationFrame(update);
+    if (!document.hidden) refresh ??= requestAnimationFrame(update);
   }
-  for (const change of ["kulinna:workspace-changed","kulinna:documents","kulinna:settings-saved"]) {
+  for (const change of ["kulinna:workspace-changed","kulinna:overview","kulinna:documents","kulinna:settings-saved"]) {
     document.addEventListener(change, schedule);
   }
   function setVisibility() {
     document.documentElement.toggleAttribute("data-toolkit-ground-paused", document.hidden);
+    if (!document.hidden) schedule();
   }
   document.addEventListener("visibilitychange", setVisibility);
   setVisibility();

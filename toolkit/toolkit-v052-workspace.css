@@ -24,7 +24,7 @@
   background:
     radial-gradient(ellipse at 29% 42%, color-mix(in srgb, var(--toolkit-ground-color) 62%, transparent), transparent 68%),
     radial-gradient(ellipse at 77% 66%, color-mix(in srgb, var(--toolkit-ground-color) 52%, transparent), transparent 68%);
-  opacity: .5;
+  opacity: .4;
   animation: toolkit-workspace-gradient 22.67s ease-in-out infinite alternate;
   will-change: transform;
 }
@@ -40,7 +40,7 @@
   to { transform: translate(11.25%, 4.5%); }
 }
 :root[data-toolkit-workspace-light="off"] .toolkit-editor-ambient::before { display:none; }
-:root[data-toolkit-ground-paused] .toolkit-editor-ambient::before { animation-play-state:paused; }
+:root[data-toolkit-ground-paused] .toolkit-editor-ambient::before { animation-play-state:paused; will-change:auto; }
 :root[data-motion="reduce"] .toolkit-editor-ambient::before,
 :root[data-toolkit-ambient-motion="off"] .toolkit-editor-ambient::before {
   animation: none;
@@ -66,17 +66,6 @@
 :root[data-theme] #editor .cm-editor[data-toolkit-ground-active] .cm-scroller { background-color:transparent; }
 :root[data-theme] #editor .cm-editor[data-toolkit-ground-active] .cm-gutters {
   background-color:color-mix(in srgb,var(--studio-desk) 64%,transparent);
-}
-:root[data-theme] #data-workspace .data-workbench[data-toolkit-ground-active] {
-  background-color:var(--studio-surface);
-}
-:root[data-theme] #data-workspace .data-workbench[data-toolkit-ground-active] :is(#data-scroll,#data-sheet,.data-grid-paint) {
-  background-color:transparent;
-}
-:root[data-theme] #data-workspace .data-workbench[data-toolkit-ground-active] .data-grid-cell:not(
-  [aria-selected="true"],.data-drop-target,.data-current-cell,[style*="background"]) {
-  background-color:color-mix(in srgb,var(--studio-sheet) 18%,transparent);
-  color:var(--studio-ink);
 }
 :root[data-theme] #references-workspace #refs-body[data-toolkit-ground-active] {
   background-color:var(--studio-surface);

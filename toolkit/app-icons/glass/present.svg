@@ -1,42 +1,69 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
-<title>Present · Glas</title>
-<defs>
-  <linearGradient id="present-color-rear" x2="95%" y2="100%"><stop offset="0%" stop-color="#FB7D7E"/><stop offset="44%" stop-color="#FC4D4D"/><stop offset="83%" stop-color="#B73D42"/><stop offset="100%" stop-color="#83313A"/></linearGradient>
-  <linearGradient id="present-color-front" x2="95%" y2="100%"><stop offset="0%" stop-color="#96363D"/><stop offset="47%" stop-color="#512632"/><stop offset="72%" stop-color="#732E38"/><stop offset="100%" stop-color="#B73D42"/></linearGradient>
-  <linearGradient id="present-color-edge" x2="95%" y2="100%"><stop offset="0%" stop-color="#F9C6C7"/><stop offset="31%" stop-color="#FB8383"/><stop offset="72%" stop-color="#91353C"/><stop offset="100%" stop-color="#FA9798"/></linearGradient>
-  <linearGradient id="present-color-paper" x2="95%" y2="100%"><stop offset="0%" stop-color="#F8FAFB"/><stop offset="74%" stop-color="#F8FAFB"/><stop offset="100%" stop-color="#CFD7E8"/></linearGradient>
-  <linearGradient id="present-color-acc" x2="95%" y2="100%"><stop offset="0%" stop-color="#FB7777"/><stop offset="62%" stop-color="#FC4D4D"/><stop offset="100%" stop-color="#FC4D4D"/></linearGradient>
-  <radialGradient id="present-color-glow" cx="98%" cy="107%" r="80%">
-    <stop stop-color="#FAA0A1" stop-opacity=".65"/>
-    <stop offset=".46" stop-color="#FC4D4D" stop-opacity=".17"/>
-    <stop offset="1" stop-color="#FC4D4D" stop-opacity="0"/>
-  </radialGradient>
-  <filter id="present-color-depth" x="-35%" y="-40%" width="170%" height="190%" color-interpolation-filters="sRGB">
-    <feGaussianBlur in="SourceAlpha" stdDeviation="3.3"/><feOffset dx="0" dy="4"/>
-    <feComponentTransfer><feFuncA type="linear" slope=".28"/></feComponentTransfer>
-  </filter>
-  <filter id="present-color-mark" x="-25%" y="-28%" width="150%" height="155%">
-    <feGaussianBlur in="SourceAlpha" stdDeviation="1.25"/><feOffset dy="1.25"/>
-    <feComponentTransfer><feFuncA type="linear" slope=".39"/></feComponentTransfer>
-  </filter>
-  <g id="present-color-glyph"><path fill="url(#present-color-paper)" fill-rule="evenodd" d="M43 23V42H61A19 19 0 1 1 43 23Z"/>
-<path fill="url(#present-color-acc)" fill-rule="evenodd" d="M49 22A19 19 0 0 1 63 36H49Z"/>
-<path fill="url(#present-color-paper)" fill-rule="evenodd" d="M80.5 29h32a3.5 3.5 0 0 1 0 7h-32a3.5 3.5 0 0 1 0 -7Z"/>
-<path fill="url(#present-color-paper)" fill-rule="evenodd" d="M80.5 43h26a3.5 3.5 0 0 1 0 7h-26a3.5 3.5 0 0 1 0 -7Z"/>
-<path fill="url(#present-color-paper)" fill-rule="evenodd" d="M80.5 57h15a3.5 3.5 0 0 1 0 7h-15a3.5 3.5 0 0 1 0 -7Z"/></g>
-</defs>
-<g transform="matrix(1 -.18 0 1 15 57.28)">
-  <path d="M17 0H125Q142 0 142 17V66Q142 83 125 83H17Q0 83 0 66V17Q0 0 17 0Z" filter="url(#present-color-depth)"/>
-  <path d="M17 0H125Q142 0 142 17V66Q142 83 125 83H17Q0 83 0 66V17Q0 0 17 0Z" transform="translate(0 2.0)" fill="#81313A" fill-opacity=".46"/>
-  <path d="M17 0H125Q142 0 142 17V66Q142 83 125 83H17Q0 83 0 66V17Q0 0 17 0Z" fill="url(#present-color-rear)" fill-opacity=".94" stroke="url(#present-color-edge)" stroke-width="1.12"/>
-</g>
-<g transform="matrix(1 -.18 0 1 36 80.28)">
-  <path d="M17 0H125Q142 0 142 17V66Q142 83 125 83H17Q0 83 0 66V17Q0 0 17 0Z" filter="url(#present-color-depth)"/>
-  <path d="M17 0H125Q142 0 142 17V66Q142 83 125 83H17Q0 83 0 66V17Q0 0 17 0Z" transform="translate(0 2.2)" fill="#A4393F" fill-opacity=".42"/>
-  <path d="M17 0H125Q142 0 142 17V66Q142 83 125 83H17Q0 83 0 66V17Q0 0 17 0Z" fill="url(#present-color-front)" fill-opacity=".87"/>
-  <path d="M17 0H125Q142 0 142 17V66Q142 83 125 83H17Q0 83 0 66V17Q0 0 17 0Z" fill="url(#present-color-glow)" stroke="url(#present-color-edge)" stroke-width="1.45"/>
-
-  <use href="#present-color-glyph" filter="url(#present-color-mark)"/>
-  <use href="#present-color-glyph"/>
-</g>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <filter id="glass-shell" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" x="-24" y="-24" width="176" height="176">
+      <feOffset in="SourceAlpha" dx="2.0" dy="4" result="offset" />
+      <feComposite in="SourceAlpha" in2="offset" operator="out" result="rim" />
+      <feFlood flood-color="#F8FAFB" flood-opacity="0.72" result="paint" />
+      <feComposite in="paint" in2="rim" operator="in" result="light" />
+      <feOffset in="SourceAlpha" dx="-2.0" dy="-4" result="offset" />
+      <feComposite in="SourceAlpha" in2="offset" operator="out" result="rim" />
+      <feFlood flood-color="#0F1728" flood-opacity="0.76" result="paint" />
+      <feComposite in="paint" in2="rim" operator="in" result="depth" />
+      <feMerge>
+        <feMergeNode in="SourceGraphic" />
+        <feMergeNode in="depth" />
+        <feMergeNode in="light" />
+      </feMerge>
+    </filter>
+    <filter id="glass-mark" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" x="-24" y="-24" width="176" height="176">
+      <feOffset in="SourceAlpha" dx="0.825" dy="1.65" result="offset" />
+      <feComposite in="SourceAlpha" in2="offset" operator="out" result="rim" />
+      <feFlood flood-color="#F8FAFB" flood-opacity="0.67" result="paint" />
+      <feComposite in="paint" in2="rim" operator="in" result="light" />
+      <feOffset in="SourceAlpha" dx="-0.825" dy="-1.65" result="offset" />
+      <feComposite in="SourceAlpha" in2="offset" operator="out" result="rim" />
+      <feFlood flood-color="#0F1728" flood-opacity="0.47" result="paint" />
+      <feComposite in="paint" in2="rim" operator="in" result="depth" />
+      <feMerge>
+        <feMergeNode in="SourceGraphic" />
+        <feMergeNode in="depth" />
+        <feMergeNode in="light" />
+      </feMerge>
+    </filter>
+    <linearGradient id="glass-paint-1" x1="16%" y1="0%" x2="76%" y2="100%">
+      <stop offset="0%" stop-color="#FC4D4D" stop-opacity="0.68" />
+      <stop offset="15%" stop-color="#FC4D4D" stop-opacity="0.81" />
+      <stop offset="32%" stop-color="#FC4D4D" stop-opacity="1" />
+      <stop offset="64%" stop-color="#FC4D4D" stop-opacity="1" />
+      <stop offset="84%" stop-color="#FC4D4D" stop-opacity="0.89" />
+      <stop offset="100%" stop-color="#FC4D4D" stop-opacity="0.73" />
+    </linearGradient>
+    <linearGradient id="glass-paint-2" x1="16%" y1="0%" x2="76%" y2="100%">
+      <stop offset="0%" stop-color="#0F1728" stop-opacity="0.78" />
+      <stop offset="24%" stop-color="#0F1728" stop-opacity="1" />
+      <stop offset="72%" stop-color="#0F1728" stop-opacity="1" />
+      <stop offset="100%" stop-color="#0F1728" stop-opacity="0.84" />
+    </linearGradient>
+    <linearGradient id="glass-paint-3" x1="16%" y1="0%" x2="76%" y2="100%">
+      <stop offset="0%" stop-color="#F8FAFB" stop-opacity="0.78" />
+      <stop offset="24%" stop-color="#F8FAFB" stop-opacity="1" />
+      <stop offset="72%" stop-color="#F8FAFB" stop-opacity="1" />
+      <stop offset="100%" stop-color="#F8FAFB" stop-opacity="0.84" />
+    </linearGradient>
+    <linearGradient id="glass-paint-4" x1="16%" y1="0%" x2="76%" y2="100%">
+      <stop offset="0%" stop-color="#FC4D4D" stop-opacity="0.78" />
+      <stop offset="24%" stop-color="#FC4D4D" stop-opacity="1" />
+      <stop offset="72%" stop-color="#FC4D4D" stop-opacity="1" />
+      <stop offset="100%" stop-color="#FC4D4D" stop-opacity="0.84" />
+    </linearGradient>
+  </defs>
+  <title>Present</title>
+  <path d="M28 0H100a28 28 0 0 1 28 28V100a28 28 0 0 1 -28 28H28a28 28 0 0 1 -28 -28V28a28 28 0 0 1 28 -28Z" fill="url(#glass-paint-1)" fill-rule="evenodd" filter="url(#glass-shell)" />
+  <g transform="translate(4 -11) rotate(-11 62 67.5)">
+    <path d="M30 39H94a9 9 0 0 1 9 9V87a9 9 0 0 1 -9 9H30a9 9 0 0 1 -9 -9V48a9 9 0 0 1 9 -9Z" fill="url(#glass-paint-2)" fill-rule="evenodd" filter="url(#glass-mark)" />
+  </g>
+  <path d="M30 39H94a9 9 0 0 1 9 9V87a9 9 0 0 1 -9 9H30a9 9 0 0 1 -9 -9V48a9 9 0 0 1 9 -9Z" fill="url(#glass-paint-3)" fill-rule="evenodd" filter="url(#glass-mark)" />
+  <path d="M48 53V66H61A13 13 0 1 1 48 53Z" fill="url(#glass-paint-2)" fill-rule="evenodd" filter="url(#glass-mark)" />
+  <path d="M51 52A13 13 0 0 1 62 63H51Z" fill="url(#glass-paint-4)" fill-rule="evenodd" filter="url(#glass-mark)" />
+  <path d="M72 61H90 M72 76H83" fill="none" stroke="#0F1728" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" filter="url(#glass-mark)" />
 </svg>

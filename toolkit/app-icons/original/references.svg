@@ -1,0 +1,3 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<title>References</title><path d="M28 0H100a28 28 0 0 1 28 28V100a28 28 0 0 1 -28 28H28a28 28 0 0 1 -28 -28V28a28 28 0 0 1 28 -28Z" fill="#0F1728" fill-rule="evenodd"/><g id="references" aria-label="References"><title>References</title><path aria-label="Linkes Zitat" fill="#7D67FC" fill-rule="evenodd" d="M31 40 H50 Q56 40 56 46 V61 Q56 66 53 70 L44 82 Q42 85 38 85 H33 Q29 85 31 81 L38 69 Q40 65 36 65 H31 Q25 65 25 59 V46 Q25 40 31 40Z"/><path aria-label="Rechtes Zitat" fill="#F8FAFB" fill-rule="evenodd" transform="translate(46 0)" d="M31 40 H50 Q56 40 56 46 V61 Q56 66 53 70 L44 82 Q42 85 38 85 H33 Q29 85 31 81 L38 69 Q40 65 36 65 H31 Q25 65 25 59 V46 Q25 40 31 40Z"/></g>
+</svg>

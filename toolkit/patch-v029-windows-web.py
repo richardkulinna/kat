@@ -37,6 +37,12 @@ def apply(header, bundle):
     patch(install, install + 'installToolkitWindowDocuments(Ls,us,()=>_u);toolkitInstallWindowLifecycle();')
     settings_guard = 'const requestExit = toolkitMenuExit({dirty:dirtySettings,save:saveSettings,name:()=>"Einstellungen"});'
     patch(settings_guard, settings_guard + '\nn.toolkitSaveSettingsForExit = () => n.hidden || !dirtySettings() || saveSettings();')
+    patch('async function jet(t){', 'async function jet(t){const restoreOnlyThisWindow=toolkitConsumeBrowserUpdateReload();')
+    patch('_S(),e?.workspace}', '_S(),restoreOnlyThisWindow&&(sA(),sm()),e?.workspace}')
+    patch('async function Zen(){let t;try{if(t=await pot(),qB=!0,',
+          'async function Zen(){let t;try{if(t=toolkitHasBrowserUpdateReload()?null:await pot(),qB=!0,')
+    patch('async function YZt(){let t=0;try{let e=await Xtt();',
+          'async function YZt(){let t=0;try{let e=toolkitHasBrowserUpdateReload()?null:await Xtt();')
     patch('let h=new Map(sp(t).filter(m=>!m.nativeWindow).map(m=>[m.documentKey,{...m,app:t[m.workspace]}])),f;',
           '''const records=toolkitStripDocuments(t);
 const h=new Map(records.map(record=>[record.documentKey,{...record,app:t[record.workspace]}]));

@@ -62,7 +62,7 @@ if (screen) {
       }
       try {
         const payload = JSON.stringify({...transfer, createdAt: Date.now()});
-        if (payload.length > 750_000) throw new RangeError();
+        if (payload.length > 1_650_000) throw new RangeError();
         sessionStorage.setItem('kulinna.toolkit.preview-continuation', payload);
         const destination = new URL(continuation.href);
         destination.hash = 'vorschau-weiter=' + nonce;

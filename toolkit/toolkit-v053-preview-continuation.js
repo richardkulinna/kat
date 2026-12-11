@@ -1,7 +1,7 @@
 const toolkitPreviewTransferKey = "kulinna.toolkit.preview-continuation";
 const toolkitPreviewImportFormats = {
-  writer: "kwrite", slides: "kpresent", data: "kdata", design: "kdesign",
-  motion: "kmotion", pdf: "kpdf", text: "html", references: "json",
+  writer: ["kwrite"], slides: ["kpresent"], data: ["kdata"], design: ["kdesign", "kulinnadesign"],
+  motion: ["kmotion"], pdf: ["kpdf", "pdf"], text: ["html"], references: ["kref", "json"],
 };
 
 async function toolkitContinueWebsitePreview() {
@@ -12,7 +12,7 @@ async function toolkitContinueWebsitePreview() {
   let transfer;
   try {
     const raw = sessionStorage.getItem(toolkitPreviewTransferKey);
-    if (!raw || raw.length > 750_000) return;
+    if (!raw || raw.length > 1_650_000) return;
     transfer = JSON.parse(raw);
     if (transfer.nonce !== nonce) return;
     sessionStorage.removeItem(toolkitPreviewTransferKey);
@@ -25,7 +25,7 @@ async function toolkitContinueWebsitePreview() {
   if (!Number.isFinite(age) || age < 0 || age > 120_000 ||
       !Object.hasOwn(toolkitPreviewImportFormats, area) || typeof filename !== "string" ||
       filename.length > 180 || /[\u0000-\u001f/\\]/.test(filename) ||
-      !(filename.endsWith("." + toolkitPreviewImportFormats[area]) || area === "references" && filename.endsWith(".kref") || area === "pdf" && filename.endsWith(".pdf")) ||
+      !toolkitPreviewImportFormats[area].some(extension => filename.endsWith("." + extension)) ||
       typeof content !== "string" || (area === "pdf" ? encoding !== "base64" : encoding !== "text")) return;
   try {
     const bytes = area === "pdf" ? Uint8Array.from(atob(content), character => character.charCodeAt(0)) : content;

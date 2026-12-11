@@ -118,10 +118,7 @@ async function toolkitRefreshAccountAccess({force = false, explicit = false, sig
       if (response.status === 401 || response.status === 403) {
         toolkitSetAccountPolicy(null);
         if (paired) {
-          await toolkitLicenseTransaction(state => {
-            if (state.pairedAccount?.token === paired.token) delete state.pairedAccount;
-          }).catch(() => {});
-          if (toolkitPairedAccount?.token === paired.token) toolkitSetPairedAccount(null);
+          await toolkitForgetRevokedPairing(paired.token);
         }
         if (ticket && Eb === generation) await toolkitDisableRevokedAccount(ticket, generation);
       }
@@ -283,11 +280,11 @@ function toolkitAccountSignedOut(value) {
   }
   return toolkitLicenseTransaction(state => {
     state.signedOut = value;
-    if (value) delete state.pairedAccount;
-    else state.browserBootstrap = true;
-  }).then(() => {
+    if (!value) state.browserBootstrap = true;
+  }).catch(() => {}).then(async () => {
+    if (value) await toolkitDeletePairedCredential();
     if (!value && Q6) V6?.postMessage({type: "validated"});
-  }).catch(() => {});
+  });
 }
 
 async function toolkitSignOutAccount() {
@@ -437,10 +434,18 @@ function toolkitSetPairedAccount(account) {
 }
 
 async function toolkitRestorePairedAccount() {
+  const generation = Eb;
   try {
-    const account = await toolkitLicenseTransaction(state => state.signedOut ? null : state.pairedAccount);
-    toolkitSetPairedAccount(account);
+    const account = await toolkitLoadPairedCredential();
+    if (generation === Eb) toolkitSetPairedAccount(account);
   } catch { /* The current session can still use its in-memory credentials. */ }
+}
+
+async function toolkitForgetRevokedPairing(token) {
+  await toolkitDeletePairedCredential(token);
+  if (toolkitPairedAccount?.token !== token) return;
+  toolkitSetPairedAccount(null);
+  V6?.postMessage({type:"paired"});
 }
 
 function toolkitAccountDisplayState() {
@@ -478,13 +483,7 @@ async function toolkitCheckPairedAccount() {
       headers:{Authorization:"Bearer " + account.token,"X-Kulinna-Installation":account.installation},
     });
     if (![401,403].includes(response.status)) return;
-    await toolkitLicenseTransaction(state => {
-      if (state.pairedAccount?.token === account.token) delete state.pairedAccount;
-    }).catch(() => {});
-    if (toolkitPairedAccount?.token === account.token) {
-      toolkitSetPairedAccount(null);
-      V6?.postMessage({type:"paired"});
-    }
+    await toolkitForgetRevokedPairing(account.token);
   } catch { /* A temporary failure is not a revocation. */ }
 }
 
@@ -492,11 +491,7 @@ async function toolkitAcceptPairingStatus(reply,token,signal,legacy) {
   const account = {token, installation:toolkitAccountInstallation(), username:reply?.username, expiresAt:reply?.expiresAt};
   if (!legacy && reply?.linked === true && toolkitIsPairedAccount(account) && !signal?.aborted) {
     const generation = Eb;
-    await toolkitLicenseTransaction(state => {
-      if (signal?.aborted || Eb !== generation) return;
-      state.pairedAccount = account;
-      state.signedOut = false;
-    }).catch(() => {}); // The linked account can still be used until the current window closes.
+    await toolkitSavePairedCredential(account, () => !signal?.aborted && Eb === generation).catch(() => {});
     if (signal?.aborted || Eb !== generation) return "";
     toolkitSetPairedAccount(account);
     V6?.postMessage({type:"paired"});

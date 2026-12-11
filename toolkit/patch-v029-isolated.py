@@ -27,7 +27,8 @@ html[data-toolkit-isolated] .workspace-switch { display: none !important; }
     patch('window.name=hg?"kulinna-document-"+hg:"kulinna-main"', 'window.name=toolkitIsolationArea()&&hg===toolkitIsolationArea()?"kulinna-isolated-"+hg:hg?"kulinna-document-"+hg:"kulinna-main"')
     patch('vh=QGt.get("fenster")||"main"', 'vh=toolkitIsolationSlot(QGt.get("fenster")||"main")')
     patch('list.slot !== "main" && Array.isArray(list.rows)', 'list.slot !== "main" && toolkitSavedSlotInScope(list.slot) && Array.isArray(list.rows)')
-    patch('else if(vh==="main"&&navigator.locks)', 'else if((vh==="main"||vh===toolkitIsolationPrefix())&&navigator.locks)')
+    patch('else if(vh==="main"&&navigator.locks)',
+          'else if((vh==="main"||vh===toolkitIsolationPrefix())&&navigator.locks&&!restoreOnlyThisWindow)')
     patch('a=>a.slot!==vh&&a.rows.length&&!i.has(Oet+a.slot)', 'a=>a.slot!==vh&&toolkitSavedSlotInScope(a.slot)&&a.rows.length&&!i.has(Oet+a.slot)')
     patch('i of r){for(let o of i.rows){if(!Met(o.workspace))continue;', 'i of r){for(let o of i.rows){if(!Met(o.workspace)||toolkitIsolationArea()&&o.workspace!==toolkitIsolationArea())continue;')
     patch('.flatMap(r=>r.rows)].filter(r=>!t||r.workspace===t)', '.flatMap(r=>r.rows)].filter(r=>toolkitSessionInScope(r.id)&&(!t||r.workspace===t))')

@@ -13,7 +13,8 @@ def apply(header, bundle):
             raise ValueError(f'Unexpected Toolkit account anchor: {old[:100]!r}')
         bundle = bundle.replace(old, new, 1)
 
-    patch('function wje(){', (ROOT / 'toolkit-v032-license.js').read_text(encoding='utf-8') +
+    patch('function wje(){', (ROOT / 'toolkit-paired-account-vault.js').read_text(encoding='utf-8') + '\n' +
+          (ROOT / 'toolkit-v032-license.js').read_text(encoding='utf-8') +
           '\nfunction wje(){if(document.documentElement.hasAttribute("data-toolkit-website-preview"))return;')
     patch('e&&await mae(e)&&Eb===t&&W6(e)', 'e&&await mae(e)&&await toolkitStoredAccountAllowed(e,t)&&Eb===t&&W6(e)')
     patch('await mae(t.ticket)&&Eb===e&&W6(t.ticket)', 'await mae(t.ticket)&&await toolkitStoredAccountAllowed(t.ticket,e)&&Eb===e&&W6(t.ticket)')

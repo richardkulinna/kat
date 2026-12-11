@@ -281,15 +281,67 @@ function gct() {
 
 let toolkitBrowserUpdateLease;
 
-function toolkitNavigateToUpdatedBrowser() {
+function toolkitBrowserUpdateReloadKey() { return "kulinna.toolkit.browser-update-reload"; }
+
+function toolkitHasBrowserUpdateReload() {
+  if (location.origin !== "https://tools.kulinna.art") return false;
+  try { return sessionStorage.getItem(toolkitBrowserUpdateReloadKey()) === "1"; }
+  catch { return false; }
+}
+
+function toolkitConsumeBrowserUpdateReload() {
+  if (!toolkitHasBrowserUpdateReload()) return false;
+  try { sessionStorage.removeItem(toolkitBrowserUpdateReloadKey()); } catch {}
+  return true;
+}
+
+function toolkitNavigateToUpdatedBrowser(instance) {
   const studio = "https://tools.kulinna.art/toolkit/studio/";
-  if (location.href.split("#")[0] === studio) location.reload();
-  else location.replace(studio + location.hash);
+  Swe = false;
+  try { sessionStorage.setItem(toolkitBrowserUpdateReloadKey(), "1"); } catch {}
+  const hash = new URLSearchParams(location.hash.slice(1));
+  if (instance) {
+    hash.set("fenster", instance);
+    hash.delete("neu");
+    hash.delete("boot");
+    window.name = "kulinna-document-" + instance;
+  }
+  const destination = studio + (hash.size ? "#" + hash : "");
+  if (location.href.split("#")[0] === studio) {
+    if (location.href !== destination) history.replaceState(null, "", destination);
+    location.reload();
+  } else location.replace(destination);
+}
+
+async function toolkitSaveBrowserUpdateSlot(lease) {
+  // Two independently opened tabs can share the same old session key.
+  // Keep the copied window from writing to that key again during reload.
+  lease.sessionActive = Swe;
+  Swe = false;
+  await TG.catch(() => {});
+  const slot = toolkitIsolationSlot(lease.instance);
+  const records = [];
+  const rows = [];
+  for (const [workspace, app] of Object.entries(wh)) {
+    for (const record of app.documents()) {
+      const {id:originalId, title, dirty, pending, active} = record;
+      const id = Aet(slot, workspace, originalId);
+      const snapshot = await jG(workspace, originalId);
+      records.push({table:"decks", key:id, value:snapshot});
+      if (!dirty) records.push({table:"decks", key:Ef + "clean:" + id, value:snapshot});
+      rows.push({id, workspace, originalId, order:snapshot.order, title, dirty, pending, active, updated:snapshot.updated});
+    }
+  }
+  records.push({table:"decks", key:bwe(slot), value:{slot, workspace:Awe(), rows}});
+  await dr(records);
+  lease.copies = records.map(({table, key}) => ({table, key}));
 }
 
 function toolkitReleaseBrowserUpdate(lease) {
   if (toolkitBrowserUpdateLease !== lease) return;
   clearTimeout(lease.timer);
+  if (lease.copies) void dr(lease.copies).catch(() => {});
+  if (lease.sessionActive !== undefined) Swe = lease.sessionActive;
   toolkitReleaseSuiteExit();
   toolkitBrowserUpdateLease = undefined;
 }
@@ -311,13 +363,15 @@ function toolkitHandleBrowserUpdateMessage(message) {
       reply(false);
       return true;
     }
-    const incoming = {owner, requestId, saving:true, ready:false};
+    const instance = message.slot === vh ? crypto.randomUUID() : null;
+    const incoming = {owner, requestId, instance, saving:true, ready:false};
     toolkitBrowserUpdateLease = incoming;
     incoming.timer = setTimeout(() => {
       incoming.cancelled = true;
       if (!incoming.saving) toolkitReleaseBrowserUpdate(incoming);
     }, 75000);
-    void toolkitSaveWindowForSuiteExit().then(ok => { incoming.ready = ok; }, () => {}).finally(() => {
+    const checkpoint = instance ? () => toolkitSaveBrowserUpdateSlot(incoming) : undefined;
+    void toolkitSaveWindowForSuiteExit(checkpoint).then(ok => { incoming.ready = ok; }, () => {}).finally(() => {
       incoming.saving = false;
       if (!incoming.ready || incoming.cancelled) toolkitReleaseBrowserUpdate(incoming);
       reply(incoming.ready && !incoming.cancelled);
@@ -327,7 +381,7 @@ function toolkitHandleBrowserUpdateMessage(message) {
   if (lease?.owner === owner && lease.requestId === requestId) {
     if (action === "reload" && lease.ready && !lease.cancelled) {
       clearTimeout(lease.timer);
-      toolkitNavigateToUpdatedBrowser();
+      toolkitNavigateToUpdatedBrowser(lease.instance);
     } else if (action === "release") {
       lease.cancelled = true;
       if (!lease.saving) toolkitReleaseBrowserUpdate(lease);
@@ -342,7 +396,7 @@ async function toolkitSaveBrowserWindowsForUpdate() {
   const lease = {requestId:crypto.randomUUID(), pending:new Map()};
   toolkitBrowserUpdateLease = lease;
   const send = (target, action) => Q8.postMessage({
-    type:"kulinna.browser-update", owner:nb, target, action, requestId:lease.requestId,
+    type:"kulinna.browser-update", owner:nb, target, action, slot:vh, requestId:lease.requestId,
   });
   let reload = false;
   try {
@@ -353,6 +407,9 @@ async function toolkitSaveBrowserWindowsForUpdate() {
     }));
     lease.timer = setTimeout(() => lease.pending.forEach(finish => finish(false)), 45000);
     if (!(await Promise.all(results)).every(Boolean)) throw new Error("Speichern in einem anderen Fenster fehlgeschlagen.");
+    // Rewrite the initiating window's slot after any previous write to a shared key.
+    ket = "";
+    await hk();
     for (const owner of peers) send(owner, "reload");
     toolkitNavigateToUpdatedBrowser();
     reload = true;

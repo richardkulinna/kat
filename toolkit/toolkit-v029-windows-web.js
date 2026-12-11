@@ -161,7 +161,7 @@ async function toolkitCloseIncomingDocument(record, apps, goTo) {
   return closed;
 }
 
-async function toolkitSaveWindowForSuiteExit() {
+async function toolkitSaveWindowForSuiteExit(checkpoint = hk) {
   await kL;
   if (document.querySelector("dialog:modal") || !await document.getElementById("toolkit-preferences").toolkitSaveSettingsForExit()) return false;
   toolkitSuiteInert = document.body.inert;
@@ -176,7 +176,7 @@ async function toolkitSaveWindowForSuiteExit() {
       await toolkitSaveClosedDocument(record, app);
     }
   }
-  await hk();
+  await checkpoint();
   return true;
 }
 

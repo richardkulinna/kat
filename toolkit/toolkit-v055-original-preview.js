@@ -81,8 +81,8 @@ function toolkitInstallWebsitePreview() {
       const id = area === "references" ? Ah()?.id : Ls[area].documents().find(item=>item.active)?.id;
       if (!id) throw new Error();
       const file = await toolkitDocumentVersions.current(area,id);
-      if (!file || file.size > 490000) throw new Error();
       const binary = area === "pdf";
+      if (!file || file.size > (binary ? 490_000 : 1_250_000)) throw new Error();
       let content;
       if (binary) {
         const bytes = new Uint8Array(await file.arrayBuffer());

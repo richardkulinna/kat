@@ -163,27 +163,11 @@
 :root[data-theme] #invoice-workspace:has(#invoice-dashboard:not([hidden])) { overflow: hidden; }
 :root[data-theme] #invoice-workspace[data-invoice-section]:has(#invoice-dashboard) > .toolkit-invoice-content {
   inline-size: min(100%, 103rem);
+  grid-template-rows: auto minmax(0, 1fr) auto;
   gap: .7rem;
-  padding-inline: clamp(.8rem, 2.45vw, 2.2rem);
-  padding-block-start: clamp(.45rem, 1.65vh, .95rem);
+  padding: clamp(.45rem, 1.65vh, .95rem) clamp(.8rem, 2.45vw, 2.2rem) .6rem;
 }
-:root[data-theme] #invoice-workspace[data-invoice-section] .toolkit-invoice-content > header {
-  min-block-size: 2.6rem;
-  padding: 0;
-  border-block-end: 0;
-}
-:root[data-theme] #invoice-workspace[data-invoice-section] #invoice-title {
-  display: flex;
-  align-items: center;
-  gap: .6rem;
-  margin: 0;
-  font: 700 clamp(1.32rem, 2.5vw, 1.8rem)/1.2 Montserrat, Inter, sans-serif;
-  letter-spacing: -.025em;
-}
-:root[data-theme] #invoice-workspace[data-invoice-section] #invoice-title > svg {
-  inline-size: 1.9rem;
-  block-size: 1.9rem;
-}
+#invoice-workspace .invoice-register-actions { flex-wrap: wrap; }
 :root[data-theme] #invoice-workspace[data-invoice-editor="true"] .invoice-workspace-navigation {
   position: sticky;
   inset-block-start: 0;
@@ -234,9 +218,7 @@
   block-size: 100%;
   grid-template-rows: auto minmax(0, 1fr) auto;
   gap: .15rem;
-  padding: .3rem clamp(.8rem, 2.45vw, 2.2rem) .6rem;
 }
-:root[data-theme] #invoice-workspace[data-invoice-editor="true"] .toolkit-invoice-content > header { display: none; }
 #invoice-workspace[data-invoice-editor="true"] #invoice-panel-invoices {
   display: grid;
   grid-template-rows: minmax(0, 1fr);
@@ -332,8 +314,18 @@
   padding: 0;
   background: transparent;
 }
-@container invoice-ingredients (min-width: 29rem) {
-  #invoice-editor .invoice-draft-selectors { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#invoice-editor .invoice-draft-selectors select {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+#invoice-editor .invoice-draft-selectors select option { white-space: normal; }
+#invoice-editor .invoice-draft-selectors label:nth-child(-n+2) > span { color: var(--studio-ink); }
+#invoice-editor .invoice-draft-selectors label:nth-child(n+3) > span { color: var(--studio-muted); }
+@container invoice-ingredients (min-width: 28rem) {
+  #invoice-editor .invoice-draft-selectors { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  #invoice-editor .invoice-draft-selectors > label:nth-child(-n+2) { grid-column: span 3; }
+  #invoice-editor .invoice-draft-selectors > label:nth-child(n+3) { grid-column: span 2; }
 }
 #invoice-editor .invoice-draft-details {
   border: 0;
@@ -461,13 +453,13 @@
   min-inline-size: 0;
   border-block-end: 1px solid var(--studio-rule);
 }
-#invoice-editor .invoice-inline-layout-controls > summary {
-  padding: .44rem .16rem;
-  border: 0;
-  background: transparent;
-  color: var(--studio-action);
+#invoice-editor .invoice-inline-layout-controls > h3 { margin: .15rem 0 .45rem; }
+#invoice-editor .invoice-editorial-block-text {
+  display: grid;
+  min-inline-size: 0;
+  gap: .55rem;
 }
-#invoice-editor .invoice-inline-layout-controls > summary:hover { background: var(--studio-selected); }
+#invoice-editor .invoice-editorial-block-text textarea { min-block-size: 3.2rem; }
 #invoice-editor .invoice-inline-layout-controls .invoice-editorial-inspector {
   position: static;
   max-block-size: none;

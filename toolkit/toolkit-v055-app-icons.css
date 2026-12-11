@@ -10,3 +10,85 @@ body[data-app-icon-style="symbols"] .module-mark > .toolkit-app-icon-symbols { d
 @media (forced-colors: active) and (prefers-color-scheme: light) {
   :root[data-theme] body[data-app-icon-style="symbols"] .module-mark > .toolkit-app-icon-symbols { filter: none; }
 }
+
+#toolkit-preferences .toolkit-theme-help {
+  margin-block: -.28rem 0;
+}
+#toolkit-preferences .toolkit-theme-setting [role="group"] {
+  flex-wrap: wrap;
+}
+#toolkit-preferences .toolkit-theme-setting label {
+  flex: 1 0 auto;
+  white-space: nowrap;
+}
+
+@media screen and (forced-colors: none) {
+  :root[data-toolkit-theme="glass"] body {
+    --toolkit-bevel-light: inset 0 1px #ffffff46, inset 0 -1px #090e16aa;
+    --toolkit-bevel-shadow: 0 2px 4px #090e1680;
+  }
+
+  :root[data-toolkit-theme="glass"] :is(.workspace-header, .document-strip) {
+    background-image: linear-gradient(170deg, #ffffff0f, transparent 54%, #090e1629);
+    box-shadow: inset 0 1px #ffffff21, inset 0 -1px #090e1682;
+  }
+
+  :root[data-toolkit-theme="glass"] :is(#home-title, #overview-title, #invoice-title,
+    #toolkit-preferences-title, #refs-ribbon-tools > h1, .refs-list-heading h2) {
+    text-shadow: 0 -1px #ffffff4d, 0 1px #77818d, 0 2px #111a28, 0 3px #090e16, 0 .22em .4em #080c146b;
+  }
+
+  :root[data-toolkit-theme="glass"] body button:is(.primary, .suite-primary, .overview-primary, #home-create-toggle):enabled,
+  :root[data-toolkit-theme="glass"] body :is(.dialog-actions, .overview-actions) button[data-toolkit-control]:enabled:not(.toolkit-icon-only, .danger, .destructive) {
+    background-image: linear-gradient(165deg, #ffffff23, transparent 46%, #090e162e);
+    box-shadow: var(--toolkit-bevel-light), var(--toolkit-bevel-shadow);
+  }
+
+  :root[data-toolkit-theme="glass"] body button:is(.primary, .suite-primary, .overview-primary, #home-create-toggle):enabled:active,
+  :root[data-toolkit-theme="glass"] body :is(.dialog-actions, .overview-actions) button[data-toolkit-control]:enabled:active:not(.toolkit-icon-only, .danger, .destructive) {
+    box-shadow: inset 0 2px 4px #090e1699, inset 0 -1px #ffffff2e;
+  }
+
+  /* The neutral accent belongs to navigation and controls; content and annotations keep their palette. */
+  :root[data-toolkit-theme="symbols"] :is(.workspace-header, .document-strip, #toolkit-open-documents-panel,
+    #home-workspace .home-content, #app-overview, #toolkit-preferences, .invoice-workspace-navigation, #invoice-workspace .invoice-area,
+    .app-ribbon-tabs, .writer-sections, .refs-list-heading, .overview-feature-rail,
+    .workspace-header [data-app-appearance], .document-strip [data-app-appearance],
+    #toolkit-open-documents-panel [data-app-appearance]) {
+    --workspace-ink: #c4cbd2;
+    --studio-action: #d7dce1;
+    --studio-selected: #30363c;
+    --action-solid: #39434c;
+    --action-line: #737d88;
+    --focus: #e6eaee;
+  }
+
+  :root[data-toolkit-theme="symbols"] body #invoice-workspace button:is(.primary, .suite-primary, .overview-primary):enabled {
+    background-color: #39434c;
+    border-color: #737d88;
+    color: #f2f4f6;
+  }
+
+  :root[data-toolkit-theme="symbols"] body #invoice-workspace button:is(.primary, .suite-primary, .overview-primary):enabled:hover {
+    background-color: #444e58;
+  }
+
+  :root[data-toolkit-theme="symbols"] :is(.workspace-header, .document-strip, .app-ribbon-tabs, .writer-sections) {
+    background-image: none;
+    box-shadow: none;
+  }
+
+  :root[data-toolkit-theme="symbols"] body .workspace-header .studio-utilities #toolkit-options[aria-expanded="true"] {
+    color: var(--studio-action);
+    background-color: var(--studio-selected);
+    border-color: var(--action-line);
+  }
+
+  :root[data-toolkit-theme="symbols"] :is(.home-feature-art, .toolkit-overview-feature > img) {
+    filter: saturate(.22);
+  }
+
+  :root[data-toolkit-theme="symbols"] .tk-overview-scenery { opacity: .30; filter: saturate(.25); }
+  :root[data-toolkit-theme="symbols"] .toolkit-editor-ground { --toolkit-ground-color: #8d99a7; }
+  :root[data-toolkit-theme="symbols"] .toolkit-editor-ambient { opacity: .48; }
+}

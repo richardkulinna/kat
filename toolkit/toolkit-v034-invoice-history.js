@@ -1,5 +1,5 @@
 const toolkitInvoiceClipboardMime = "application/x-kulinna-invoice-element+json";
-const toolkitInvoiceElementStyle = ["font", "fontSize", "color", "lineHeight", "padding", "align"];
+const toolkitInvoiceElementStyle = ["font", "fontSize", "weight", "color", "lineHeight", "padding", "align"];
 const toolkitInvoiceClipboardGeometry = ["x", "y", "width", "height", "rotation", "keepAspect"];
 const toolkitInvoiceHistoryDepth = 60;
 

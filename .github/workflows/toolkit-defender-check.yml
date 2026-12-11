@@ -145,7 +145,7 @@ jobs:
             foreach ($variant in 'original','symbols','glass') {
               if (!$set.Invoke($null, @($variant))) { throw "Unknown icon style $variant." }
               foreach ($area in 'home','writer','slides','data','pdf','text','references','design','motion','invoice') {
-                $iconPath = $resolve.Invoke($null, @($area))
+                $iconPath = $resolve.Invoke($null, [object[]]@($area, $null))
                 if (!(Test-Path -LiteralPath $iconPath) -or ($variant -ne 'original' -and $iconPath -notmatch ('AppStyles.*' + $variant))) { throw "Missing icon for $area in $variant mode." }
               }
             }

@@ -2859,7 +2859,13 @@ function createToolkitInvoiceApp() {
         update({editorial: {...layout.editorial, grid: {...layout.editorial.grid, spacing: Number(spacing)}}});
         syncHandles();
       });
-    toolbar.append(addRule, addText, fitPage, gridTools);
+    if (options.inspectorHost) {
+      const editing = Po("div", "", "invoice-editorial-edit-tools");
+      editing.append(addRule, addText, fitPage, gridTools);
+      toolbar.append(editing);
+    } else {
+      toolbar.append(addRule, addText, fitPage, gridTools);
+    }
     function setLayout(values) {
       update(values);
       addRule.hidden = !layout.editorial;
@@ -3419,10 +3425,15 @@ function createToolkitInvoiceApp() {
 
   function invoicePaper(showPreview, label = "Vorschau") {
     const pane = Po("section", "", "invoice-live-preview");
-    pane.setAttribute("aria-labelledby", "invoice-live-preview-title");
     const head = Po("header", "", "invoice-live-preview-head");
-    const heading = Po("h3", label);
-    heading.id = "invoice-live-preview-title";
+    if (label) {
+      const heading = Po("h3", label);
+      heading.id = "invoice-live-preview-title";
+      pane.setAttribute("aria-labelledby", heading.id);
+      head.append(heading);
+    } else {
+      pane.setAttribute("aria-label", "Bearbeitbare Rechnung");
+    }
     const pages = Po("div", "", "invoice-live-pages");
     pages.tabIndex = 0;
     pages.setAttribute("role", "region");
@@ -3436,7 +3447,7 @@ function createToolkitInvoiceApp() {
     const initialPaper = Po("div", "", "invoice-live-paper");
     initialPaper.setAttribute("aria-hidden", "true");
     pages.append(initialPaper);
-    head.append(heading, enlarge);
+    head.append(enlarge);
     pane.append(head, feedback, pages);
     return {pane, head, pages, feedback, enlarge, initialPaper};
   }
@@ -3463,6 +3474,7 @@ function createToolkitInvoiceApp() {
     let refreshLayout;
     let deselectLayout;
     let enableEditorial;
+    let toolbar;
     let rasterFeedback = false;
 
     function documentPdf(form, draft = draftPreviewInput(form)) {
@@ -3485,9 +3497,13 @@ function createToolkitInvoiceApp() {
         workspace: "pdf", filename: "Rechnungsentwurf.pdf", title: "Rechnungsentwurf", blob: pdf,
         previewNotice: toolkitInvoiceMissingMessage(draft.missing),
       });
-    }, "Rechnungslayout");
+    }, "");
+    enlarge.classList.add("invoice-draft-expand");
+    enlarge.setAttribute("aria-haspopup", "dialog");
     const mount = Po("div", "", "invoice-inline-layout-frame");
     const activateLayout = iconAction("Freies Layout aktivieren", "layout-template", () => enableEditorial?.());
+    activateLayout.setAttribute("aria-label", "Freies Layout aktivieren");
+    activateLayout.title = "Freies Layout aktivieren";
     head.insertBefore(activateLayout, enlarge);
     pane.append(mount);
 
@@ -3536,7 +3552,9 @@ function createToolkitInvoiceApp() {
     function syncMode() {
       const editorial = usesEditorial();
       pane.toggleAttribute("data-invoice-inline-editorial", editorial);
-      activateLayout.hidden = editorial;
+      const actions = editorial && toolbar ? toolbar : head;
+      if (enlarge.parentElement !== actions) actions.append(enlarge);
+      head.hidden = actions !== head;
       if (editorial) feedback.textContent = "";
     }
 
@@ -3570,12 +3588,16 @@ function createToolkitInvoiceApp() {
         setEnable: enable => { enableEditorial = enable; },
         onSelect(key) {
           inspector.hidden = !key;
+          if (key && !mount.hasAttribute("data-invoice-selection")) {
+            inspector.parentElement.scrollTop = 0;
+          }
           mount.toggleAttribute("data-invoice-selection", Boolean(key));
         },
         onPreview(valid) { if (layoutEditor.isConnected && usesEditorial()) enlarge.disabled = !valid; },
       });
       mount.removeAttribute("data-invoice-selection");
       mount.replaceChildren(layoutEditor);
+      toolbar = layoutEditor.querySelector(".invoice-editorial-tools");
       syncMode();
       schedule();
     }
@@ -3640,16 +3662,23 @@ function createToolkitInvoiceApp() {
     const choices = Po("datalist");
     choices.id = "invoice-customers";
     for (const name of customers.keys()) choices.append(new Option(name, name));
-    const totals = Po("output");
+    const totals = Po("output", "", "invoice-draft-total");
     totals.setAttribute("aria-live", "polite");
+    function renderTotals(calculated) {
+      const amounts = Object.entries({net: "Netto", tax: "Umsatzsteuer", gross: "Gesamt"}).map(([key, label]) => {
+        const row = Po("span", "", "invoice-draft-total-" + key);
+        row.append(Po("span", label), Po("strong", toolkitInvoiceMoney(calculated[key])));
+        return row;
+      });
+      totals.replaceChildren(...amounts);
+    }
     const items = Po("div", "", "toolkit-invoice-lines");
     function refreshTotals() {
       let gross;
       try {
         const calculated = toolkitInvoiceTotals(form);
         gross = calculated.gross;
-        totals.textContent = "Netto " + toolkitInvoiceMoney(calculated.net) + " · Umsatzsteuer " +
-          toolkitInvoiceMoney(calculated.tax) + " · Gesamt " + toolkitInvoiceMoney(calculated.gross);
+        renderTotals(calculated);
       } catch { totals.textContent = "Ergänze die Positionen, um den Gesamtbetrag zu berechnen."; }
       const today = toolkitInvoiceDate();
       const needsTransition = toolkitInvoiceNeedsB2bCheck(form, gross);
@@ -4117,9 +4146,11 @@ function createToolkitInvoiceApp() {
     body.setAttribute("aria-label", "Rechnungsangaben");
 
     const parties = Po("section", "", "invoice-draft-parties");
-    parties.append(Po("h3", "Stammdaten"), relations.selectors, relations.drawer);
+    const partiesTitle = Po("h3", "Stammdaten");
+    parties.append(partiesTitle, relations.selectors, relations.drawer);
     const lineHead = Po("header", "", "invoice-draft-line-head");
-    lineHead.append(Po("h3", "Positionen"), add);
+    const linesTitle = Po("h3", "Positionen");
+    lineHead.append(linesTitle, add);
     const lineSection = Po("section", "", "invoice-draft-positions");
     lineSection.append(lineHead, items, totals);
     const delivery = Po("section", "", "invoice-draft-delivery");
@@ -4127,9 +4158,27 @@ function createToolkitInvoiceApp() {
     deliveryTitle.id = "invoice-draft-delivery-title";
     delivery.append(deliveryTitle, fields, deliveryFields, deliveryHint);
     const notices = Po("section", "", "invoice-draft-tax");
-    notices.append(Po("h3", "Steuer und Hinweise"), tax, noticeFields);
+    const noticesTitle = Po("h3", "Steuer und Hinweise");
+    notices.append(noticesTitle, tax, noticeFields);
 
-    body.append(layoutControls, parties, lineSection, delivery, notices, choices);
+    const sectionNav = Po("nav", "", "invoice-draft-section-nav");
+    sectionNav.setAttribute("aria-label", "Rechnungsabschnitte");
+    const sections = [
+      [partiesTitle, "Daten", "building-2"],
+      [linesTitle, "Positionen", "list"],
+      [deliveryTitle, "Versand", "send"],
+      [noticesTitle, "Hinweise", "file-text"],
+    ];
+    for (const [heading, label, icon] of sections) {
+      heading.tabIndex = -1;
+      const jump = iconAction(label, icon, () => {
+        heading.focus({preventScroll: true});
+        heading.scrollIntoView({block: "start", inline: "nearest"});
+      });
+      jump.title = heading.textContent;
+      sectionNav.append(jump);
+    }
+    body.append(sectionNav, layoutControls, parties, lineSection, delivery, notices, choices);
     layout.append(header, preview.pane, body);
     layout.addEventListener("pointerdown", event => {
       if (!event.target.closest(".invoice-editorial-paper, .invoice-editorial-tools, .invoice-inline-layout-controls, .invoice-live-preview-head")) preview.deselect();

@@ -1,0 +1,48 @@
+{
+  "version": "0.59.0",
+  "sourceSha256": "0991a1c8b0e84f39ccc41ca6d59ce182ef5f86557999bc3d2e03edc498252b89",
+  "width": 1920,
+  "height": 1080,
+  "images": {
+    "documents": {
+      "sha256": "aa62aa54d9f88b11116426a54778f0250cfa3586cbfa3fb70e3da9242bca9ff4",
+      "bytes": 275284
+    },
+    "write": {
+      "sha256": "aa33f7b8262d8c71f12b825ca9538699f2a3b86982e3f226e317930a93b1bf4c",
+      "bytes": 169658
+    },
+    "present": {
+      "sha256": "0c38326ced1ee14cbcbf316b7ea196eb937e2b85068e1e93825cfa7471b21c93",
+      "bytes": 144530
+    },
+    "data": {
+      "sha256": "0737ad9214a1ee81f4277db73f8de71e2feb8dae21a0fa2606fd9dfda75f7645",
+      "bytes": 53660
+    },
+    "pdf": {
+      "sha256": "6d1d0b023d90219b1f73bffdb75aa4dcdafd41c4836e8a4c866c14a601f417e0",
+      "bytes": 134192
+    },
+    "code": {
+      "sha256": "fe3a4229ad43f13bc2d344500eb44581c32d9e707040f82b726262b37400757d",
+      "bytes": 285746
+    },
+    "references": {
+      "sha256": "7a77b4974290de5fd86303c87f91fdfcd3d53a70bc4ae217cca1ba185ee95c47",
+      "bytes": 227402
+    },
+    "design": {
+      "sha256": "17d67ebbc8cda42be74e5434c6fd24436ca1acfb2cabafed4ce7c4629a9d5067",
+      "bytes": 237602
+    },
+    "motion": {
+      "sha256": "d1720e8719628bd44c1fbe931f6f267871d3fbf8bc73afeddaa41cb6966c81f2",
+      "bytes": 139038
+    },
+    "rechnungen": {
+      "sha256": "4fc32461a955dae2e512aff1162f520c0e60833eb503a94e3330cbe4870dfde9",
+      "bytes": 190100
+    }
+  }
+}

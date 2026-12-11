@@ -380,7 +380,7 @@ patch_generations.update(dict.fromkeys(release_055_patches, "055"))
 if "KULINNA_BUILD_PATCHES" not in os.environ:
     patches.extend(release_055_patches)
 
-release_056_patches = ("workspace-details", "pdf-data", "cross-app-copy-links")
+release_056_patches = ("workspace-details", "pdf-data", "cross-app-copy-links", "design-fragment-links")
 patch_generations.update(dict.fromkeys(release_056_patches, "056"))
 if "KULINNA_BUILD_PATCHES" not in os.environ:
     patches.extend(release_056_patches)

@@ -102,58 +102,159 @@ if (screen) {
   });
 }
 
-const track = document.querySelector('#portal-app-track');
-if (track) {
-  const controls = document.querySelector('.portal-app-controls');
+const gallery = document.querySelector('.portal-apps');
+if (gallery) {
+  const track = gallery.querySelector('#portal-app-track');
+  const controls = gallery.querySelector('.portal-app-controls');
   const previous = controls.querySelector('[data-app-previous]');
   const next = controls.querySelector('[data-app-next]');
-  const position = controls.querySelector('[data-app-position]');
   const announcement = controls.querySelector('[data-app-announcement]');
   const slides = [...track.children];
   const links = slides.map(slide => slide.querySelector('h3 a'));
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  let selected = 0;
-  let requested = null;
-  let timer;
 
-  const nearest = () => Math.min(slides.length - 1, Math.max(0, Math.round(track.scrollLeft / (track.clientWidth || 1))));
-  const render = index => {
-    position.value = `${index + 1} / ${slides.length}`;
-    previous.setAttribute('aria-disabled', String(index === 0));
-    next.setAttribute('aria-disabled', String(index === slides.length - 1));
-    links.forEach((link, slide) => { link.tabIndex = slide === index ? 0 : -1; });
-  };
-  const settle = () => {
-    requested = null;
-    const index = nearest();
-    render(index);
-    if (index === selected) return;
-    selected = index;
-    announcement.textContent = `${slides[index].querySelector('h3 span').textContent}, ${index + 1} von ${slides.length}`;
-  };
-  const show = index => {
-    if (index < 0 || index >= slides.length || index === (requested ?? nearest())) return;
-    requested = index;
-    render(index);
-    track.scrollTo({left: slides[index].offsetLeft, behavior: reduce.matches ? 'instant' : 'smooth'});
-  };
+  function repeat(slide) {
+    const copy = slide.cloneNode(true);
+    copy.inert = true;
+    copy.setAttribute('aria-hidden', 'true');
+    copy.querySelector('.portal-app-screen').loading = 'eager';
+    return copy;
+  }
 
-  render(nearest());
+  const last = slides.length;
+  const firstSlot = repeat(slides[last - 1]);
+  const lastSlot = repeat(slides[0]);
+  track.prepend(firstSlot);
+  track.append(lastSlot);
+  const slots = [firstSlot, ...slides, lastSlot];
+  const realSlot = slot => slot === 0 ? last : slot === last + 1 ? 1 : slot;
+  const nearestSlot = () => Math.min(last + 1, Math.max(0, Math.round(track.scrollLeft / (track.clientWidth || 1))));
+  const scrollToSlot = (slot, behavior = 'instant') => track.scrollTo({left: slots[slot].offsetLeft, behavior});
+
+  let selected = 1;
+  let moving = false;
+  let manual = false;
+  let queued = 0;
+  let inView = false;
+  let hovered = false;
+  let paused = false;
+  let autoplay;
+  let scrollTimer;
+  let width = track.clientWidth;
+
+  function render(slot, announce = false) {
+    if (announce && selected !== slot) announcement.textContent = links[slot - 1].querySelector('span').textContent;
+    selected = slot;
+    slides.forEach((slide, index) => {
+      slide.toggleAttribute('data-app-current', index + 1 === slot);
+      links[index].tabIndex = index + 1 === slot ? 0 : -1;
+    });
+  }
+
+  function schedulePlayback() {
+    clearTimeout(autoplay);
+    if (!inView || document.hidden || hovered || gallery.contains(document.activeElement) || paused || reduce.matches || moving) return;
+    autoplay = setTimeout(() => step(1), 6500);
+  }
+
+  function settle() {
+    const physical = nearestSlot();
+    const slot = realSlot(physical);
+    if (physical !== slot) scrollToSlot(slot);
+    render(slot, manual);
+    moving = false;
+    manual = false;
+    if (queued) {
+      const direction = Math.sign(queued);
+      queued -= direction;
+      step(direction, true);
+    } else schedulePlayback();
+  }
+
+  function select(slot, byUser, instantly = false) {
+    manual = byUser;
+    moving = true;
+    clearTimeout(autoplay);
+    if (Math.abs(track.scrollLeft - slots[slot].offsetLeft) < 1) settle();
+    else scrollToSlot(slot, instantly || reduce.matches ? 'instant' : 'smooth');
+  }
+
+  function step(direction, byUser = false) {
+    if (byUser) paused = true;
+    if (moving) {
+      if (byUser) queued = Math.max(-last, Math.min(last, queued + direction));
+      return;
+    }
+    const physical = nearestSlot();
+    const slot = realSlot(physical);
+    if (physical !== slot) scrollToSlot(slot);
+    select(slot + direction, byUser);
+  }
+
+  function suspendPlayback() {
+    if (moving && !manual) {
+      scrollToSlot(nearestSlot());
+      settle();
+    }
+    schedulePlayback();
+  }
+
+  track.dataset.appLoop = '';
+  track.setAttribute('aria-describedby', 'portal-app-shortcuts');
+  scrollToSlot(1);
+  render(1);
   controls.hidden = false;
-  previous.addEventListener('click', () => show((requested ?? nearest()) - 1));
-  next.addEventListener('click', () => show((requested ?? nearest()) + 1));
+  previous.addEventListener('click', () => step(-1, true));
+  next.addEventListener('click', () => step(1, true));
   track.addEventListener('scroll', () => {
-    clearTimeout(timer);
-    timer = setTimeout(settle, 140);
+    clearTimeout(scrollTimer);
+    scrollTimer = setTimeout(settle, 120);
+  }, {passive: true});
+  track.addEventListener('pointerdown', () => {
+    paused = true;
+    suspendPlayback();
+    manual = true;
   }, {passive: true});
   track.addEventListener('keydown', event => {
     if (event.target !== track || event.altKey || event.ctrlKey || event.metaKey) return;
-    const index = requested ?? nearest();
-    const target = {ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: slides.length - 1}[event.key];
-    if (target === undefined) return;
-    event.preventDefault();
-    show(target);
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      event.preventDefault();
+      step(event.key === 'ArrowLeft' ? -1 : 1, true);
+    } else if (event.key === 'Home' || event.key === 'End') {
+      event.preventDefault();
+      queued = 0;
+      paused = true;
+      select(event.key === 'Home' ? 1 : last, true, true);
+    } else if (event.key === ' ') {
+      event.preventDefault();
+      paused = !paused;
+      announcement.textContent = reduce.matches ? 'Automatischer Wechsel bei reduzierter Bewegung aus.' :
+        paused ? 'Automatischer Wechsel pausiert.' : 'Automatischer Wechsel wieder eingeschaltet.';
+      schedulePlayback();
+    }
   });
+
+  gallery.addEventListener('pointerenter', event => {
+    if (event.pointerType !== 'mouse') return;
+    hovered = true;
+    suspendPlayback();
+  });
+  gallery.addEventListener('pointerleave', () => { hovered = false; schedulePlayback(); });
+  gallery.addEventListener('focusin', suspendPlayback);
+  gallery.addEventListener('focusout', () => queueMicrotask(schedulePlayback));
+  document.addEventListener('visibilitychange', suspendPlayback);
+  reduce.addEventListener('change', suspendPlayback);
+  new IntersectionObserver(([entry]) => {
+    inView = entry.isIntersecting && entry.intersectionRatio >= .4;
+    if (inView) schedulePlayback();
+    else suspendPlayback();
+  }, {threshold: .4}).observe(track);
+  new ResizeObserver(() => {
+    if (track.clientWidth === width) return;
+    width = track.clientWidth;
+    scrollToSlot(selected);
+    settle();
+  }).observe(track);
 }
 
 for (const access of document.querySelectorAll('.account-access')) {

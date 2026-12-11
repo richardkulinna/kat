@@ -106,10 +106,9 @@ svg { inline-size: 1.175rem; block-size: 1.175rem; flex: 0 0 auto; }
 .portal-hero h1 em { color: var(--pink-ink); font-style: normal; }
 .portal-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .55rem .7rem; }
 .portal-apps { margin-block-end: clamp(2.5rem, 6vw, 5rem); }
-.portal-apps-header { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: .3rem .85rem; margin-block-end: .85rem; }
-.portal-apps-header h2, .portal-product > h2 { font: 800 clamp(1.35rem, 3vw, 2.15rem)/1.2 var(--heading); margin: 0; }
-.portal-app-controls { display: flex; align-items: center; gap: .35rem; }
-.portal-app-controls output { min-inline-size: 4.1em; text-align: center; color: var(--quiet); font-variant-numeric: tabular-nums; }
+.portal-apps > h2, .portal-product > h2 { font: 800 clamp(1.35rem, 3vw, 2.15rem)/1.2 var(--heading); margin: 0 0 .45rem; }
+.portal-app-stage { position: relative; }
+.portal-app-controls { position: absolute; z-index: 1; inset: 0; pointer-events: none; }
 .portal-app-controls button, .portal-preview-fullscreen {
   display: grid;
   place-items: center;
@@ -122,9 +121,27 @@ svg { inline-size: 1.175rem; block-size: 1.175rem; flex: 0 0 auto; }
   color: var(--ink);
   cursor: pointer;
 }
-.portal-app-controls button:hover:not([aria-disabled="true"]), .portal-preview-fullscreen:hover { background: var(--wash); }
-.portal-app-controls button[aria-disabled="true"] { opacity: .46; cursor: default; }
-.portal-app-controls button[aria-disabled="true"]:focus-visible { opacity: 1; }
+.portal-app-controls button {
+  position: absolute;
+  inset-block-start: 51%;
+  translate: 0 -50%;
+  pointer-events: auto;
+  background: #0f1728;
+  color: #f8fafb;
+  border-color: #f8fafb80;
+  box-shadow: 0 2px 6px #0f172862;
+}
+.portal-app-controls [data-app-previous] { inset-inline-start: clamp(.35rem, 1vw, .8rem); }
+.portal-app-controls [data-app-next] { inset-inline-end: clamp(.35rem, 1vw, .8rem); }
+.portal-app-controls button:hover { background: #2b3a56; }
+.portal-preview-fullscreen:hover { background: var(--wash); }
+@media (prefers-reduced-transparency: no-preference) {
+  .portal-app-controls button { background: #0f1728b3; backdrop-filter: blur(10px); }
+  .portal-app-controls button:hover { background: #2b3a56b3; }
+}
+@media (forced-colors: active) {
+  .portal-app-controls button { background: ButtonFace; color: ButtonText; border-color: ButtonText; }
+}
 .portal-visually-hidden { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .portal-app-track {
   position: relative;
@@ -142,6 +159,7 @@ svg { inline-size: 1.175rem; block-size: 1.175rem; flex: 0 0 auto; }
   scrollbar-color: var(--focus) transparent;
 }
 .portal-app-track > li { min-inline-size: 0; scroll-snap-align: start; }
+.portal-app-track[data-app-loop] { scrollbar-width: none; }
 .portal-app-slide { margin: 0; }
 .portal-app-screen {
   display: block;

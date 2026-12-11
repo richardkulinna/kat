@@ -126,16 +126,16 @@ function appShowcase(revision) {
     </figure>
   </li>`).join('');
   return `<section class="portal-apps" aria-labelledby="portal-apps-title" aria-roledescription="Karussell">
-    <header class="portal-apps-header">
-      <h2 id="portal-apps-title">Die Apps im Toolkit</h2>
+    <h2 id="portal-apps-title">Die Apps im Toolkit</h2>
+    <div class="portal-app-stage">
       <div class="portal-app-controls" hidden>
         <button type="button" data-app-previous aria-label="Vorherige App" aria-controls="portal-app-track">${icon('previous')}</button>
-        <output data-app-position aria-live="off" aria-label="Position">1 / ${portalApps.length}</output>
         <button type="button" data-app-next aria-label="Nächste App" aria-controls="portal-app-track">${icon('next')}</button>
         <span class="portal-visually-hidden" data-app-announcement role="status" aria-atomic="true"></span>
+        <span class="portal-visually-hidden" id="portal-app-shortcuts">Pfeiltasten wechseln die App. Die Leertaste schaltet den automatischen Wechsel ein oder aus.</span>
       </div>
-    </header>
-    <ol class="portal-app-track" id="portal-app-track" aria-label="App-Vorschauen" tabindex="0">${slides}</ol>
+      <ol class="portal-app-track" id="portal-app-track" aria-label="App-Vorschauen" tabindex="0">${slides}</ol>
+    </div>
   </section>`;
 }
 

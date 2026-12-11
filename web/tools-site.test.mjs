@@ -84,6 +84,9 @@ test('real app screenshots and full-browser app links come before the interactiv
   assert.deepEqual(entries, ['home', 'writer', 'slides', 'data', 'pdf', 'text', 'references', 'design', 'motion', 'invoice']);
   assert.equal((track.match(/class="portal-app-screen"/g) || []).length, entries.length);
   assert.match(track, /apps\/documents\.webp\?v=new-assets" width="1920" height="1080"/);
+  assert.match(home, /data-app-previous aria-label="Vorherige App"/);
+  assert.match(home, /data-app-next aria-label="Nächste App"/);
+  assert.doesNotMatch(home, /data-app-position|aria-label="Position"/);
   assert.match(home, /href="#vorschau" data-portal-demo-nav/);
   const image = await portal.fetch(request('/assets/tools-portal/apps/documents.webp?v=new-assets'));
   assert.equal(image.headers.get('content-type'), 'image/webp');

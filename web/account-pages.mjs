@@ -60,10 +60,33 @@ cursor:pointer;translate:var(--cursor-x,0) var(--cursor-y,0);transition:backgrou
 .device-row strong{display:flex;align-items:center;gap:.5rem}.device-row p{margin:0}.id{font-variant-numeric:tabular-nums}.pair-code{letter-spacing:.18em;font:800 1.6rem/1.4 Montserrat,system-ui,sans-serif}
 .section-nav{display:flex;flex-wrap:wrap;gap:.25rem .4rem;margin-block:1rem 2rem;padding-block:.3rem;border-block:1px solid var(--line)}
 .section-nav .action{padding-inline:.65rem}.section-nav [aria-current=page]{color:var(--accent);box-shadow:inset 0 -2px var(--accent)}
-.grant-detail{margin-inline-start:.35rem}.grant-detail > summary{color:var(--muted);font-size:.875rem}
-.grant-detail[open]{margin-block-end:.45rem}.grant-detail label{font-size:.875rem;padding-block:0;min-block-size:2rem}
-.admin-toolbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));align-items:end;gap:0 .8rem;margin-block:1rem}
-.admin-toolbar .actions{margin-block:0 .65rem}.admin-toolbar .field{font-size:.85rem}
+.account-access{margin-block:1.15rem}
+.access-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.75rem 1.25rem}
+.grant-product{min-inline-size:0;margin-block:.6rem 0;border-block-start:1px solid var(--line);padding-block:.6rem .15rem}
+.grant-product > label{font-weight:650;min-block-size:2.75rem}
+.grant-product > label input,.grant-settings input,.grant-apps input{flex:none;margin:0}
+.grant-product:not(:has(> label input:checked)) .grant-app-list{display:none}
+.grant-app-list{padding-block-end:.45rem}
+.grant-app-header{display:flex;flex-wrap:wrap;align-items:center;gap:0 .4rem;color:var(--muted);font-size:.875rem}
+.grant-app-header output{margin-inline-end:auto}
+.grant-app-header .action{min-block-size:2.25rem;padding:.2rem .45rem}
+.grant-app-header .action[hidden]{display:none}
+.grant-apps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,7.3rem),1fr));gap:.25rem .4rem}
+.grant-apps label{align-items:center;min-block-size:2.65rem;overflow-wrap:anywhere}
+.grant-settings{margin-block-start:.8rem}
+.account-access:not(:has([name=toolkit]:checked)) .grant-options{display:none}
+.grant-options label{min-block-size:2.75rem}
+.grant-options:has([name=managed_reference_ai]:disabled) label:last-of-type{color:var(--muted)}
+.grant-help{font-size:.875rem;color:var(--muted);margin:0 0 .45rem}
+.admin-toolbar{margin-block:1rem}
+.admin-search{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:0 .65rem;align-items:center;max-inline-size:42rem}
+.admin-search .actions{margin:0;align-self:end;margin-block-end:.65rem}
+.admin-toolbar summary{cursor:pointer;min-block-size:2.75rem;width:fit-content;padding:.6rem 0;font-weight:650}
+.admin-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12.5rem),1fr));gap:0 .8rem;max-inline-size:52rem}
+.admin-toolbar .field{font-size:.875rem}
+.account-grants{display:flex;flex-wrap:wrap;gap:.22rem .65rem;margin:.25rem 0 0;padding:0;list-style:none;color:var(--muted);font-size:.875rem}
+.account-grants li{min-inline-size:0}
+.account-row form > details{margin-block:.65rem .15rem;border-block-start:1px solid var(--line)}
 .product-apps{display:flex;flex-wrap:wrap;gap:.22rem .6rem;line-height:1.55;font-size:.875rem;margin:.2rem 0 .45rem;padding:0;list-style:none}
 .section[id]{scroll-margin-block-start:5rem}
 .account-identity{font-weight:600;overflow-wrap:anywhere}.account-contact{overflow-wrap:anywhere;margin:.3rem 0 0}
@@ -77,9 +100,9 @@ cursor:pointer;translate:var(--cursor-x,0) var(--cursor-y,0);transition:backgrou
 .account-new summary::after,.account-row summary::after,.recovery summary::after{content:"";margin-inline-start:.35rem;inline-size:.45rem;block-size:.45rem;border-inline-end:1.5px solid currentColor;border-block-end:1.5px solid currentColor;transform:rotate(45deg) translateY(-2px)}
 details[open] > summary::after{transform:rotate(225deg) translate(-1px,-1px)}
 .account-new form{max-inline-size:50rem}.input-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:0 1rem}
-.access-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12.5rem),1fr));gap:0 1.35rem}
-.grant-help{font-size:.85rem;color:var(--muted);margin:0 0 .45rem}
-.grant-group label{align-items:flex-start;padding-block:.3rem}.grant-group input[type=checkbox]{flex:none;margin:.19rem 0 0}
+
+
+
 .account-row .muted{display:block;overflow-wrap:anywhere}
 .admin-secret{margin-block:2rem 0;padding-block-start:1.25rem;border-block-start:1px solid var(--line)}
 .recovery{margin-block:1.35rem 0;padding-block-start:.45rem;border-block-start:1px solid var(--line)}
@@ -95,7 +118,7 @@ export function accountPage(request, title, markup, { status = 200, account = nu
   const panel = account ? `<form method="post" action="/logout"><button class="action" data-cursor-link type="submit">${icon.exit} Abmelden</button></form>`
     : new URL(request.url).pathname === "/login" ? "" : '<a class="action" data-cursor-link href="/login">Anmelden</a>';
   const safeTitle = accountEscape(title);
-  return new Response(request.method === "HEAD" ? null : `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${safeTitle} · Kulinna Tools</title><style>${styles}</style><script type="module" src="/assets/tools-portal/motion.mjs"></script></head>
+  return new Response(request.method === "HEAD" ? null : `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${safeTitle} · Kulinna Tools</title><style>${styles}</style><script type="module" src="/assets/tools-portal/motion.mjs?v=account-grants-2"></script></head>
 <body><header class="account-header"><div class="rail"><a class="brand" href="/">kulinna<span>.art</span></a>${panel}</div></header>
 <main class="${wide ? "" : "compact"}"><h1>${safeTitle}</h1>${markup}</main>
 <footer><a href="/">Kulinna Tools</a> <span aria-hidden="true">·</span> <a href="https://kulinna.art">kulinna<span class="brand-suffix">.art</span></a></footer></body></html>`, {status, headers: accountPublic});
@@ -104,10 +127,10 @@ export function accountPage(request, title, markup, { status = 200, account = nu
 function note(message, error = false) {
   return message ? `<p class="note" role="${error ? "alert" : "status"}">${accountEscape(message)}</p>` : "";
 }
-function input(label, name, { value = "", type = "text", autocomplete, max = 64, min, required = true } = {}) {
-  return `<label class="field">${label}<input name="${name}" type="${type}"${value ? ` value="${accountEscape(value)}"` : ""} maxlength="${max}"${min ? ` minlength="${min}"` : ""}${autocomplete ? ` autocomplete="${autocomplete}"` : ""}${required ? " required" : ""}${["text","email","search"].includes(type) ? ' autocapitalize="off" spellcheck="false"' : ""}></label>`;
+function input(label, name, { value = "", type = "text", autocomplete, max = 64, required = true } = {}) {
+  return `<label class="field">${label}<input name="${name}" type="${type}"${value ? ` value="${accountEscape(value)}"` : ""} maxlength="${max}"${autocomplete ? ` autocomplete="${autocomplete}"` : ""}${required ? " required" : ""}${["text","email","search"].includes(type) ? ' autocapitalize="off" spellcheck="false"' : ""}></label>`;
 }
-const passwordInput = (label, name = "password", isNew = false, required = true) => input(label, name, {type:"password",autocomplete:isNew ? "new-password" : "current-password", max:160, min:isNew ? 14 : 1, required});
+const passwordInput = (label, name = "password", isNew = false, required = true) => input(label, name, {type:"password",autocomplete:isNew ? "new-password" : "current-password", max:160, required});
 const call = (label, graphic, primary = true) => `<button class="action${primary ? " primary" : ""}" data-cursor-link type="submit">${icon[graphic]} ${label}</button>`;
 const choice = (label, name, checked = false) => `<label><input type="checkbox" name="${name}" value="1"${checked ? " checked" : ""}> ${label}</label>`;
 const emailInput = (value = "", autocomplete = "email") => input("E-Mail-Adresse (optional)","email",{value,type:"email",max:254,autocomplete,required:false});
@@ -135,24 +158,39 @@ export function dashboardPath(section, filters = {}, page = 1) {
   return "/konto/?"+values.toString();
 }
 
-function grantDropdown(label, tools, mask) {
-  return `<details class="grant-detail"><summary>${label}</summary>
-    ${tools.map(tool=>choice(tool.label,tool.field,mask & tool.flag)).join("")}</details>`;
+function appCountLabel(tools, count) {
+  return `${count} von ${tools.length} ${tools === toolkitTools ? "Apps" : "Werkzeugen"}`;
+}
+function productGrants(label, field, tools, mask, enabled) {
+  const count = tools.filter(tool => mask & tool.flag).length;
+  return `<div class="grant-product">
+    ${choice(label,field,enabled)}
+    <div class="grant-app-list">
+      <div class="grant-app-header">
+        <output data-grant-count aria-live="polite">${appCountLabel(tools,count)}</output>
+        <button class="action" data-grant-selection="all" aria-label="Alle auswählen für ${label}" type="button" hidden>${icon.save} Alle</button>
+        <button class="action" data-grant-selection="none" aria-label="Auswahl aufheben für ${label}" type="button" hidden>${icon.close} Keine</button>
+      </div>
+      <div class="grant-apps" role="group" aria-label="${label}">${tools.map(tool=>choice(tool.label,tool.field,mask & tool.flag)).join("")}</div>
+    </div>
+  </div>`;
 }
 function accessInputs({products = 0, artistic_tools:artistic = 7, toolkit_apps:toolkit = allToolkitTools,
   watermark_free:watermarkFree = 1, managed_reference_ai:references = 0} = {}) {
   return `<input type="hidden" name="access_fields" value="1"><input type="hidden" name="toolkit_policy" value="1">
-  <div class="access-columns">
-    <fieldset class="grant-group"><legend>Produkte und Apps</legend>
-      ${choice("Kulinna Toolkit","toolkit",products & 1)}${grantDropdown("Toolkit-Apps auswählen",toolkitTools,toolkit)}
-      ${choice("Kulinna Artistic Tools","artistic",products & 2)}${grantDropdown("Artistic Tools auswählen",artisticTools,artistic)}
-    </fieldset>
-    <fieldset class="grant-group"><legend>Toolkit-Einstellungen</legend>
-      ${choice("Wasserzeichen einblenden","watermark",watermarkFree === 0)}
-      ${choice("Zentrale KI für References freigeben","managed_reference_ai",references === 1)}
-      <p class="grant-help">Die zentrale KI setzt eine Freigabe für References voraus.</p>
-    </fieldset>
-  </div>`;
+  <fieldset class="account-access"><legend>App-Zugriff</legend>
+    <div class="access-columns">
+      ${productGrants("Kulinna Toolkit","toolkit",toolkitTools,toolkit,products & 1)}
+      ${productGrants("Kulinna Artistic Tools","artistic",artisticTools,artistic,products & 2)}
+    </div>
+    <div class="grant-settings">
+      <div class="grant-options">
+        ${choice("Wasserzeichen in Toolkit anzeigen","watermark",watermarkFree === 0)}
+        ${choice("KI-Quellensuche in References erlauben","managed_reference_ai",references === 1)}
+        <p class="grant-help" data-reference-dependency>Für die KI-Quellensuche muss References freigegeben sein.</p>
+      </div>
+    </div>
+  </fieldset>`;
 }
 export const accountLabels = {owner:"Inhaber",admin:"Admin",member:"Mitglied"};
 
@@ -169,7 +207,7 @@ export function loginView(request, {next = "/konto/", username = "", note: messa
 }
 
 export function setupView(request, {note: message, status = 200} = {}) {
-  return accountPage(request, "Inhaberkonto einrichten", `<p class="muted">Das erste Konto heißt richardkulinna. Verwende ein neues Passwort mit mindestens 14 Zeichen.</p>
+  return accountPage(request, "Inhaberkonto einrichten", `<p class="muted">Das erste Konto heißt richardkulinna.</p>
     <form method="post" action="/konto/einrichten/">
     ${input("Einrichtungscode","setup",{type:"password",autocomplete:"off",max:43})}
     ${passwordInput("Neues Passwort","password",true)}
@@ -185,23 +223,34 @@ export function pairingView(request,{account, code, status = 200, completed = fa
     <form method="post" action="/toolkit/verbinden?code=${accountEscape(code)}"><div class="actions">${call("Toolkit verbinden","device")}</div></form>`,{account,status});
 }
 
-function grantNames(grants) {
-  return [grants & 1 && "Toolkit", grants & 2 && "Artistic Tools"].filter(Boolean).join(" · ") || "Kein Produktzugang";
+function grantSummary(row) {
+  const toolkitCount = toolkitTools.filter(tool => row.toolkit_apps & tool.flag).length;
+  const artisticCount = artisticTools.filter(tool => row.artistic_tools & tool.flag).length;
+  const parts = [];
+  if (row.products & 1) {
+    parts.push("Toolkit · " + appCountLabel(toolkitTools,toolkitCount));
+    if (row.managed_reference_ai === 1) parts.push("KI-Quellensuche");
+    if (row.watermark_free === 0) parts.push("Wasserzeichen");
+  }
+  if (row.products & 2) parts.push("Artistic Tools · " + appCountLabel(artisticTools,artisticCount));
+  return `<ul class="account-grants">${(parts.length ? parts : ["Kein Produktzugang"]).map(part=>`<li>${part}</li>`).join("")}</ul>`;
 }
 function accountRow(row, current, actionUrl) {
   const isSelf = row.username === current.username;
   const mutable = isSelf || row.role !== "owner" && (current.role === "owner" || row.role === "member");
-  return `<li class="account-row"><div><h3>${accountEscape(row.username)}</h3><span class="muted">${accountLabels[row.role]} · ${grantNames(row.products)}${!row.active ? " · Pausiert" : ""}${isSelf ? " · Eigenes Konto" : ""}</span>
-  ${row.email ? `<p class="account-contact muted">${accountEscape(row.email)}</p>` : ""}</div>
-  ${mutable ? `<details><summary>${icon.settings}${isSelf ? "Eigene Freigaben bearbeiten" : "Konto bearbeiten"}</summary><form method="post" action="${accountEscape(actionUrl)}">
+  return `<li class="account-row"><div><h3>${accountEscape(row.username)}</h3><span class="muted">${accountLabels[row.role]}${!row.active ? " · Pausiert" : ""}${isSelf ? " · Eigenes Konto" : ""}</span>
+  ${row.email ? `<p class="account-contact muted">${accountEscape(row.email)}</p>` : ""}${grantSummary(row)}</div>
+  ${mutable ? `<details><summary>${icon.settings}${isSelf ? "Eigene Freigaben bearbeiten" : "Freigaben bearbeiten"}</summary><form method="post" action="${accountEscape(actionUrl)}">
   <input type="hidden" name="action" value="update"><input type="hidden" name="username" value="${accountEscape(row.username)}">
-  ${isSelf ? "" : `<div class="input-grid">
-    ${emailInput(row.email,"off")}
-    ${passwordInput("Neues temporäres Passwort (optional)","password",true,false)}
-  </div>`}
   ${accessInputs(row)}
-  ${!isSelf && current.role === "owner" ? choice("Adminrechte","admin",row.role === "admin") : ""}
-  ${isSelf ? "" : choice("Konto aktiv","active",row.active === 1)}
+  ${isSelf ? "" : `<details><summary>${icon.settings}Kontoeinstellungen</summary>
+    <div class="input-grid">
+      ${emailInput(row.email,"off")}
+      ${passwordInput("Temporäres Passwort zurücksetzen (optional)","password",true,false)}
+    </div>
+    ${current.role === "owner" ? choice("Adminrechte","admin",row.role === "admin") : ""}
+    ${choice("Konto aktiv","active",row.active === 1)}
+  </details>`}
   <div class="actions">${call("Änderungen speichern","save")}</div></form></details>` : ""}</li>`;
 }
 
@@ -225,11 +274,18 @@ function filterField(label,name,selected,options) {
 function accountFilters(filters) {
   return `<form class="admin-toolbar" method="get" action="/konto/">
     <input type="hidden" name="bereich" value="konten">
-    ${input("Nutzername","name",{value:filters.name,type:"search",autocomplete:"off",max:40,required:false})}
-    ${filterField("Werkzeug","werkzeug",filters.tool || "",[["","Alle Werkzeuge"],...toolkitTools.map(tool=>[tool.field,tool.label]),...artisticTools.map(tool=>[tool.field,tool.label])])}
-    ${filterField("Freigabe","freigabe",filters.access || "ja",[["ja","Freigegeben"],["nein","Gesperrt"]])}
-    ${filterField("KI-Zugriff","ki",filters.ai || "",[["","Beliebig"],["ja","Freigegeben"],["nein","Gesperrt"]])}
-    <div class="actions">${call("Filtern","search",false)}${Object.values(filters).some(Boolean) ? '<a href="/konto/?bereich=konten" class="action" data-cursor-link aria-label="Filter zurücksetzen" title="Filter zurücksetzen">'+icon.close+'</a>' : ""}</div>
+    <div class="admin-search">
+      ${input("Nutzername","name",{value:filters.name,type:"search",autocomplete:"off",max:40,required:false})}
+      <div class="actions">${call("Suchen","search",false)}${Object.values(filters).some(Boolean) ? '<a href="/konto/?bereich=konten" class="action" data-cursor-link aria-label="Filter zurücksetzen" title="Filter zurücksetzen">'+icon.close+'</a>' : ""}</div>
+    </div>
+    <details${filters.tool || filters.ai ? " open" : ""}><summary>Weitere Filter</summary>
+      <div class="admin-filters">
+        ${filterField("Werkzeug","werkzeug",filters.tool || "",[["","Alle Werkzeuge"],...toolkitTools.map(tool=>[tool.field,tool.label]),...artisticTools.map(tool=>[tool.field,tool.label])])}
+        ${filterField("Freigabe","freigabe",filters.access || "ja",[["ja","Freigegeben"],["nein","Gesperrt"]])}
+        ${filterField("KI-Zugriff","ki",filters.ai || "",[["","Beliebig"],["ja","Freigegeben"],["nein","Gesperrt"]])}
+      </div>
+      <div class="actions">${call("Filter anwenden","search",false)}</div>
+    </details>
   </form>`;
 }
 

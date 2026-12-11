@@ -75,3 +75,34 @@ if (screen) {
     frame.contentWindow.postMessage({type: 'kulinna:preview-continue', nonce}, '*', [bridge.port2]);
   });
 }
+
+for (const access of document.querySelectorAll('.account-access')) {
+  const toolkit = access.querySelector('[name="toolkit"]');
+  const references = access.querySelector('[name="toolkit_references"]');
+  const ai = access.querySelector('[name="managed_reference_ai"]');
+  const dependency = access.querySelector('[data-reference-dependency]');
+  const refreshDependency = () => {
+    ai.disabled = !toolkit.checked || !references.checked;
+    dependency.hidden = !ai.disabled;
+  };
+  access.addEventListener('change', refreshDependency);
+  refreshDependency();
+
+  for (const product of access.querySelectorAll('.grant-product')) {
+    const apps = [...product.querySelectorAll('.grant-apps input')];
+    const count = product.querySelector('[data-grant-count]');
+    const unit = product.querySelector('[name="toolkit"]') ? 'Apps' : 'Werkzeugen';
+    const refreshCount = () => {
+      count.value = apps.filter(app => app.checked).length + ' von ' + apps.length + ' ' + unit;
+    };
+    for (const button of product.querySelectorAll('[data-grant-selection]')) {
+      button.hidden = false;
+      button.addEventListener('click', () => {
+        for (const app of apps) app.checked = button.dataset.grantSelection === 'all';
+        refreshCount();
+        refreshDependency();
+      });
+    }
+    product.addEventListener('change', refreshCount);
+  }
+}

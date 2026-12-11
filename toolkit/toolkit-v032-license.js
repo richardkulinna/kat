@@ -36,9 +36,9 @@ function toolkitAccountLetsOpen(workspace) {
   return false;
 }
 
-function toolkitCanExportUnmarked() {
+function toolkitCanExportUnmarked(workspace) {
   const policy = toolkitCurrentAccountPolicy();
-  return policy ? policy.watermarkFree && toolkitAccountHasAccess(_u) : Boolean(Q6);
+  return policy ? policy.watermarkFree && toolkitAccountHasAccess(workspace ?? _u) : Boolean(Q6);
 }
 
 function toolkitAccountAttached() {

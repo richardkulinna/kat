@@ -189,6 +189,8 @@ test("authenticated browser policy applies scoped grants and changes watermark s
   assert.equal(runtime.allows("slides"),false);
   assert.equal(runtime.allows("home"),true);
   assert.equal(runtime.unmarked(),true);
+  assert.equal(runtime.unmarked("text"),true);
+  assert.equal(runtime.unmarked("pdf"),false);
   assert.equal(marker.get("data-account-active"),true);
   response = {...policy,toolkitApps:["writer"],watermarkFree:false};
   await runtime.refresh({force:true});

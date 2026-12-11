@@ -21,7 +21,7 @@ def apply(header, bundle):
     )
     header = insert_once(header, reset_button, reset_button + "\n      " + opening_zoom)
 
-    marker = 'function BY(t,e=!0,n={}){'
+    marker = 'function eb(t,{resolveSheet:e,formulaCache:n}={}){'
     source = Path(__file__).with_name("toolkit-v056-pdf-data.js").read_text(encoding="utf-8")
     bundle = insert_once(bundle, marker, "\n" + source + "\n" + marker)
     bundle = insert_once(bundle, 'page:n.page??0,zoom:n.zoom??"1",marked:null',

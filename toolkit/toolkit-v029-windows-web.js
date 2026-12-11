@@ -188,6 +188,7 @@ function toolkitReleaseSuiteExit() {
 
 function toolkitHandleAppCloseMessage(message) {
   if (!message) return false;
+  if (toolkitHandleBrowserUpdateMessage(message)) return true;
   const {type, owner, target, requestId, workspace, mode} = message;
   if (type === "kulinna.document-close-failed") {
     if (target === nb) e4("Das Dokument konnte im anderen Fenster nicht gespeichert und geschlossen werden.");

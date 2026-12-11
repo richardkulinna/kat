@@ -19,6 +19,23 @@ internal sealed partial class UpdateService
     private const int MaxHtml = 80 * 1024 * 1024;
     private string? runningHtml;
 
+    internal async Task<bool> IsPreparedForRestart(string requested)
+    {
+        await Gate.WaitAsync();
+        try
+        {
+            if (!Version.TryParse(requested, out var version) || version.Build < 0 ||
+                version.Revision != -1 || version <= running) return false;
+            Version selected = SelectedVersion();
+            return selected > running && selected >= version && ValidCache(selected);
+        }
+        catch (Exception error) when (error is IOException || error is UnauthorizedAccessException || error is InvalidDataException)
+        {
+            return false;
+        }
+        finally { Gate.Release(); }
+    }
+
     [DataContract]
     private sealed class ComponentRelease
     {

@@ -49,6 +49,15 @@ public sealed class ToolkitComponentProbe : HttpMessageHandler
         return task.GetAwaiter().GetResult();
     }
 
+    public static bool MatchesRestartReadiness(object service, string requested, bool expected)
+    {
+        var method = service.GetType().GetMethod("IsPreparedForRestart", Members);
+        // The Published mode also verifies hosts released before automatic restart.
+        if (method == null) return true;
+        var task = (Task<bool>)method.Invoke(service, new object[] {requested});
+        return task.GetAwaiter().GetResult() == expected;
+    }
+
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage req, CancellationToken token)
     {
         const string origin = "https://tools.kulinna.art";
@@ -150,6 +159,9 @@ with ZipFile(argv[1]) as archive:
         try {
             $service = [ToolkitComponentProbe]::CreateService($assembly, $cache, $client)
             if ([ToolkitComponentProbe]::Entry($service, $bundled) -ne $bundled) { throw 'Unexpected cached interface before download.' }
+            if (![ToolkitComponentProbe]::MatchesRestartReadiness($service, $latest, $false)) {
+                throw 'An unstaged release qualified for restart.'
+            }
             $check = [ToolkitComponentProbe]::Dispatch($service, '{"type":"kulinna.update","action":"check","requestId":"check-fixture"}') | ConvertFrom-Json
             $install = '{"type":"kulinna.update","action":"install","requestId":"install-fixture","version":"' + $latest + '"}'
             if ($scenario -eq 'incompatible-bridge') {
@@ -175,12 +187,19 @@ with ZipFile(argv[1]) as archive:
                 continue
             }
             if ($stage.state -ne 'staged' -or $stage.current -ne $current) { throw "Component stage failed: $($stage.state) $($stage.message)." }
+            if (![ToolkitComponentProbe]::MatchesRestartReadiness($service, $latest, $true) -or
+                ![ToolkitComponentProbe]::MatchesRestartReadiness($service, $current, $false)) {
+                throw 'The verified release did not qualify for restart or a stale request was accepted.'
+            }
             $requests = @($probe.Requests.ToArray())
             if (!($requests -match '/from-') -or [bool]($requests -match '/interface.gz$') -ne ($scenario -eq 'full-fallback')) { throw 'Wrong delta/fallback download selection.' }
             $restartedService = [ToolkitComponentProbe]::CreateService($assembly, $cache, $client)
             $restart = [ToolkitComponentProbe]::Entry($restartedService, $bundled)
             if ($restart -eq $bundled -or (Get-FileHash -LiteralPath $restart).Hash -ne $expected) { throw 'Restart did not activate the exact prepared interface.' }
             [IO.File]::AppendAllText($restart, ' damaged')
+            if (![ToolkitComponentProbe]::MatchesRestartReadiness($service, $latest, $false)) {
+                throw 'A damaged staged release qualified for restart.'
+            }
             if ([ToolkitComponentProbe]::Entry($restartedService, $bundled) -ne $bundled) { throw 'Damaged cached interface did not fall back to the bundled copy.' }
         } finally { $client.Dispose() }
     }

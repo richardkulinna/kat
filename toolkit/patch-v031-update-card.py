@@ -20,8 +20,9 @@ def apply(header, bundle):
     <section id="desktop-update-banner" aria-labelledby="toolkit-update-title" hidden>
       <div class="toolkit-update-message">
         <h2 id="toolkit-update-title"></h2>
-<p role="status" data-update-status></p>
-      </div>      <button type="button" class="primary" data-update-install data-ui-icon="download">Update öffnen</button>
+        <p role="status" data-update-status></p>
+      </div>
+      <button type="button" class="primary" data-update-install data-ui-icon="refresh-cw">Alles speichern und aktualisieren</button>
       <button type="button" id="desktop-update-later" class="toolkit-icon-only" data-ui-icon="x"
         aria-label="Update-Hinweis schließen" title="Update-Hinweis schließen"></button>
     </section>
@@ -40,6 +41,7 @@ def apply(header, bundle):
     header = replace(header, 'connect-src https://tools.kulinna.art/api/toolkit/',
                      'connect-src https://tools.kulinna.art/api/toolkit/ https://tools.kulinna.art/toolkit/updates/browser.json')
     header = replace(header, '<p data-update-status role="status"></p>', '''<p data-update-status role="status"></p>
+        <button type="button" data-update-setup data-ui-icon="download" hidden>Windows-Setup herunterladen</button>
         <label id="toolkit-auto-update-setting" class="kit-setting-inline" hidden>
           <input type="checkbox" id="toolkit-auto-update" role="switch"> Updates im Hintergrund laden
         </label>
@@ -47,6 +49,8 @@ def apply(header, bundle):
           <input type="checkbox" role="switch"> Toolkit mit Windows starten
           <small role="status"></small>
         </label>''')
+    header = replace(header, 'data-update-install data-ui-icon="download" hidden>',
+                     'data-update-install data-ui-icon="refresh-cw" hidden>')
     stylesheet = (ROOT / 'toolkit-v031-update-card.css').read_text(encoding='utf-8')
     header = replace(header, '</head>', '<style>\n' + stylesheet + '\n</style>\n</head>')
 

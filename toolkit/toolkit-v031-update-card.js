@@ -1,12 +1,17 @@
 function gct() {
+  const saveAndUpdate = "Alles speichern und aktualisieren";
+  const site = "https://tools.kulinna.art/toolkit/";
+  const hosted = !go && location.origin === new URL(site).origin;
+  const updatesPage = site + "updates/";
   const notices = {
-    "manual-available": ["Windows-Setup öffnen", "Speichere deine Arbeit vor der Installation."],
-    "browser-available": ["Browser-Version öffnen", "Die neue Version öffnet in einem eigenen Tab."],
-    available: ["Update herunterladen", "Das Toolkit lädt das Update und übernimmt es beim nächsten Start."],
-    host: ["Windows-Setup öffnen", "Für diese Version ist ein neues Windows-Setup verfügbar."],
+    "manual-available": ["Windows-Setup herunterladen", "Diese Version benötigt ein Windows-Setup."],
+    "browser-available": hosted ? [saveAndUpdate, "Das Toolkit speichert deine Dokumente und lädt die neue Browser-Version."]
+      : ["Browser-Version öffnen", "Die neue Version öffnet auf tools.kulinna.art."],
+    available: [saveAndUpdate, "Das Toolkit lädt das Update, speichert deine Dokumente und startet neu."],
+    host: ["Windows-Setup herunterladen", "Diese Version benötigt ein Windows-Setup."],
     "setup-available": ["Windows-Setup herunterladen", "Das Windows-Setup steht zum Download bereit."],
     "setup-saved": ["Im Explorer anzeigen", "Speichere deine Arbeit, bevor du das Setup startest."],
-    staged: [null, "Starte das Toolkit nach dem Speichern neu, um das Update anzuwenden."],
+    staged: [saveAndUpdate, "Das Update ist geladen. Das Toolkit speichert deine Dokumente und startet neu."],
   };
   const settings = document.getElementById("desktop-update-settings");
   const banner = document.getElementById("desktop-update-banner");
@@ -16,12 +21,12 @@ function gct() {
   const backgroundToggle = document.getElementById("toolkit-auto-update");
   const backgroundKey = "kulinna.toolkit.background-updates";
   const checkButton = settings.querySelector("[data-update-check]");
+  const setupButton = settings.querySelector("[data-update-setup]");
   const settingsStatus = settings.querySelector("[data-update-status]");
   const bannerStatus = banner.querySelector("[data-update-status]");
   const actions = [banner.querySelector("[data-update-install]"), settings.querySelector("[data-update-install]")];
   const installed = document.querySelector('meta[name="kulinna-version"]').content.trim();
   const checkInterval = 60 * 60 * 1000;
-  const site = "https://tools.kulinna.art/toolkit/";
   const prefix = `kulinna.toolkit.update.${go ? "windows" : "browser"}.${installed}`;
   const key = name => prefix + "." + name;
   const read = name => { try { return localStorage.getItem(key(name)); } catch { return null; } };
@@ -65,6 +70,7 @@ function gct() {
     ["manual-available", "host"].includes(cachedRelease?.state);
   let release = verifyCachedSetup ? null : cachedRelease;
   let busy = false;
+  let canRestart = false;
   let noticeText = "";
   let downloadError = "";
   let attemptedAt = 0;
@@ -77,19 +83,25 @@ function gct() {
     if (offer) {
       const title = state === "staged" ? "Update vorbereitet" : "Update verfügbar";
       heading.textContent = title + " · " + release.version;
-      bannerStatus.textContent = downloadError || offer[1];
+      const description = state === "staged" && !canRestart
+        ? "Öffne das Toolkit nach dem Speichern erneut, um das Update zu übernehmen." : offer[1];
+      bannerStatus.textContent = downloadError || (busy && noticeText) || description;
       banner.hidden = dismissalKey() === dismissed || state !== "staged" && release.version === dismissed;
     } else banner.hidden = true;
     checkButton.disabled = busy;
     const confirmedAt = Number(read("confirmed"));
     const checked = confirmedAt > 0 && confirmedAt < 8.64e15 ?
       "Zuletzt geprüft " + new Intl.DateTimeFormat("de", {dateStyle:"short", timeStyle:"short"}).format(confirmedAt) + "." : "";
-    const status = noticeText || (offer ? "Version " + release.version + " ist verfügbar." : "");
-    settingsStatus.textContent = [noticeText || downloadError || status, checked].filter(Boolean).join(" ");
-    for (const button of actions) {
-      button.hidden = !offer?.[0];
+    const status = offer ? "Version " + release.version + " ist verfügbar." : "";
+    settingsStatus.textContent = [downloadError || noticeText || status, checked].filter(Boolean).join(" ");
+    const requiresSetup = ["manual-available", "host", "setup-available", "setup-saved"].includes(state);
+    setupButton.hidden = !go;
+    setupButton.disabled = busy;
+    for (const [index, button] of actions.entries()) {
+      button.hidden = !offer?.[0] || index === 1 && requiresSetup;
       button.disabled = busy;
-      if (offer?.[0]) button.lastChild.textContent = offer[0];
+      if (offer?.[0]) button.lastChild.textContent = state === "staged" && !canRestart
+        ? "Alles speichern und Toolkit schließen" : offer[0];
     }
   }
 
@@ -97,7 +109,8 @@ function gct() {
     return new Promise((resolve, reject) => {
       const bridge = window.chrome.webview;
       const requestId = crypto.randomUUID();
-      const timeout = setTimeout(() => finish(null, "Windows hat auf die Update-Abfrage nicht geantwortet."), 105000);
+      const timeout = setTimeout(() => finish(null, "Windows hat auf die Update-Abfrage nicht geantwortet."),
+        action === "activate" ? 180000 : 105000);
       function finish(result, error) {
         clearTimeout(timeout);
         bridge.removeEventListener("message", receive);
@@ -123,24 +136,31 @@ function gct() {
 
   async function request(action, manual) {
     if (busy) return;
-    if (!navigator.onLine) {
+    if (!navigator.onLine && !["activate", "show-setup"].includes(action)) {
       if (manual) { noticeText = "Du bist offline. Prüfe erneut, sobald du verbunden bist."; render(); }
       return;
     }
     busy = true;
-    if (action === "install") downloadError = "";
+    if (manual) downloadError = "";
     if (action === "check") {
       attemptedAt = Date.now();
       write("attempted", String(attemptedAt));
       scheduleAutomatic();
     }
-    if (manual) noticeText = action === "check" ? "Suche nach Updates …" : "Update wird vorbereitet …";
+    if (manual) noticeText = action === "check" ? "Suche nach Updates …" :
+      action === "activate" ? "Dokumente werden gespeichert …" : "Update wird vorbereitet …";
     render();
+    let restarting = false;
     try {
       const result = await (go ? nativeUpdate(action) : browserUpdate());
-      if (action === "install" && result.message) throw new Error(result.message);
+      if (result.message && (action !== "check" || result.state === "error")) throw new Error(result.message);
       if (go && validVersion(result.current) && result.current !== installed) {
         throw new Error(`Die Oberfläche zeigt ${installed}. Windows meldet ${result.current}. Starte das Toolkit neu.`);
+      }
+      if (action === "activate" && result.state === "activating") {
+        restarting = true;
+        noticeText = "Toolkit startet neu …";
+        return true;
       }
       if (result.state !== "current" && (!validVersion(result.version) || !Object.hasOwn(notices, result.state))) {
         throw new Error(result.message || "Die Update-Abfrage konnte nicht abgeschlossen werden.");
@@ -155,10 +175,12 @@ function gct() {
           if (release?.state === "available" && backgroundEnabled()) void request("install", false);
         }, 0);
       }
+      return true;
     } catch (error) {
-      if (action === "install") downloadError = error.message || "Das Update konnte nicht geladen werden. Versuche es erneut.";
+      if (["install", "activate"].includes(action)) downloadError = error.message || "Das Update konnte nicht abgeschlossen werden.";
       if (manual) noticeText = error.message || "Die Update-Abfrage konnte nicht abgeschlossen werden.";
-    } finally { busy = false; render(); scheduleAutomatic(); }
+      return false;
+    } finally { busy = restarting; render(); if (!restarting) scheduleAutomatic(); }
   }
 
   function remainingTime() {
@@ -186,14 +208,44 @@ function gct() {
     } finally { scheduleAutomatic(); }
   }
 
-  function activate() {
+  function openSetup() {
+    const version = release?.version;
+    const url = validVersion(version) && newer(version)
+      ? updatesPage + `v${version}/Kulinna-Toolkit-${version}-Setup-win-x64.exe` : updatesPage;
+    window.open(url, "_blank", "noopener");
+  }
+
+  async function activate() {
     const state = release?.state;
-    if (!newer(release?.version)) return;
-    if (state === "browser-available") window.open(site + "studio/", "_blank", "noopener");
-    else if (state === "manual-available" || state === "host") window.open(site + "updates/", "_blank", "noopener");
-    else if (state === "available") request("install", true);
-    else if (state === "setup-available") request("download-setup", true);
-    else if (state === "setup-saved") request("show-setup", true);
+    if (busy || !newer(release?.version)) return;
+    if (state === "browser-available") {
+      if (!hosted) return void window.open(site + "studio/", "_blank", "noopener");
+      busy = true;
+      downloadError = "";
+      noticeText = "Dokumente werden gespeichert …";
+      render();
+      try { await toolkitSaveBrowserWindowsForUpdate(); }
+      catch (error) {
+        busy = false;
+        downloadError = error.message;
+        render();
+      }
+      return;
+    }
+    if (["manual-available", "host", "setup-available"].includes(state)) return openSetup();
+    if (state === "setup-saved") return request("show-setup", true);
+    if (state === "available" && !await request("install", true)) return;
+    if (release?.state !== "staged") return;
+    if (canRestart) return request("activate", true);
+    if (toolkitIsolationArea()) {
+      noticeText = "Schließe diese App und öffne sie erneut, um das Update zu übernehmen.";
+      downloadError = noticeText;
+      render();
+      return;
+    }
+    if (await Kt("Toolkit schließen?", [{
+      message: "Das Toolkit speichert deine Dokumente. Öffne es anschließend erneut, um das Update zu übernehmen.",
+    }], "Speichern und schließen")) bE({type: "kulinna.quit-suite"});
   }
 
   close.addEventListener("click", () => {
@@ -203,7 +255,14 @@ function gct() {
     document.getElementById("home-create-toggle").focus({preventScroll:true});
   });
   checkButton.addEventListener("click", () => request("check", true));
+  setupButton.addEventListener("click", openSetup);
   for (const button of actions) button.addEventListener("click", activate);
+  if (go) window.chrome.webview.addEventListener("message", ({data}) => {
+    if (data?.type === "kulinna.features") {
+      canRestart = data.restartForUpdate === true;
+      render();
+    }
+  });
   window.addEventListener("storage", event => {
     if (event.key === key("result")) { release = savedResult(); render(); }
     if (event.key === key("dismissed")) { dismissed = read("dismissed"); render(); }
@@ -218,4 +277,90 @@ function gct() {
     await automatic(verifyCachedSetup ? Date.now() - 15000 : 0);
     if (!release && verifyCachedSetup) { release = savedResult(); render(); }
   });
+}
+
+let toolkitBrowserUpdateLease;
+
+function toolkitNavigateToUpdatedBrowser() {
+  const studio = "https://tools.kulinna.art/toolkit/studio/";
+  if (location.href.split("#")[0] === studio) location.reload();
+  else location.replace(studio + location.hash);
+}
+
+function toolkitReleaseBrowserUpdate(lease) {
+  if (toolkitBrowserUpdateLease !== lease) return;
+  clearTimeout(lease.timer);
+  toolkitReleaseSuiteExit();
+  toolkitBrowserUpdateLease = undefined;
+}
+
+function toolkitHandleBrowserUpdateMessage(message) {
+  if (go || message?.type !== "kulinna.browser-update") return false;
+  const {requestId, target, owner, action} = message;
+  if (target !== nb || typeof requestId !== "string" || !Q8) return true;
+  const lease = toolkitBrowserUpdateLease;
+  if (action === "saved" && lease?.requestId === requestId) {
+    lease.pending?.get(owner)?.(message.ok === true);
+    return true;
+  }
+  if (action === "prepare") {
+    const reply = ok => Q8.postMessage({
+      type:"kulinna.browser-update", action:"saved", owner:nb, target:owner, requestId, ok,
+    });
+    if (lease || location.origin !== "https://tools.kulinna.art") {
+      reply(false);
+      return true;
+    }
+    const incoming = {owner, requestId, saving:true, ready:false};
+    toolkitBrowserUpdateLease = incoming;
+    incoming.timer = setTimeout(() => {
+      incoming.cancelled = true;
+      if (!incoming.saving) toolkitReleaseBrowserUpdate(incoming);
+    }, 75000);
+    void toolkitSaveWindowForSuiteExit().then(ok => { incoming.ready = ok; }, () => {}).finally(() => {
+      incoming.saving = false;
+      if (!incoming.ready || incoming.cancelled) toolkitReleaseBrowserUpdate(incoming);
+      reply(incoming.ready && !incoming.cancelled);
+    });
+    return true;
+  }
+  if (lease?.owner === owner && lease.requestId === requestId) {
+    if (action === "reload" && lease.ready && !lease.cancelled) {
+      clearTimeout(lease.timer);
+      toolkitNavigateToUpdatedBrowser();
+    } else if (action === "release") {
+      lease.cancelled = true;
+      if (!lease.saving) toolkitReleaseBrowserUpdate(lease);
+    }
+  }
+  return true;
+}
+
+async function toolkitSaveBrowserWindowsForUpdate() {
+  if (toolkitBrowserUpdateLease) throw new Error("Ein anderes Fenster bereitet bereits das Update vor.");
+  const peers = Q8 ? [...UF.keys()] : [];
+  const lease = {requestId:crypto.randomUUID(), pending:new Map()};
+  toolkitBrowserUpdateLease = lease;
+  const send = (target, action) => Q8.postMessage({
+    type:"kulinna.browser-update", owner:nb, target, action, requestId:lease.requestId,
+  });
+  let reload = false;
+  try {
+    if (!await toolkitSaveWindowForSuiteExit()) throw new Error("Schließe offene Dialoge und speichere ausstehende Änderungen.");
+    const results = peers.map(owner => new Promise(resolve => {
+      lease.pending.set(owner, resolve);
+      send(owner, "prepare");
+    }));
+    lease.timer = setTimeout(() => lease.pending.forEach(finish => finish(false)), 45000);
+    if (!(await Promise.all(results)).every(Boolean)) throw new Error("Speichern in einem anderen Fenster fehlgeschlagen.");
+    for (const owner of peers) send(owner, "reload");
+    toolkitNavigateToUpdatedBrowser();
+    reload = true;
+  } finally {
+    clearTimeout(lease.timer);
+    if (!reload) {
+      for (const owner of peers) send(owner, "release");
+      toolkitReleaseBrowserUpdate(lease);
+    }
+  }
 }

@@ -50,7 +50,7 @@ try {
         closeStillAtEdge:close.right >= window.innerWidth - 1,
       };
     });
-    assert.ok(geometry.width >= 70 && geometry.height >= 12, JSON.stringify(geometry));
+    assert.ok(geometry.width >= 18 && geometry.height >= 12 && geometry.width * geometry.height >= 540, JSON.stringify(geometry));
     assert.equal(geometry.region, "drag");
     assert.equal(geometry.gripHit, true);
     assert.equal(geometry.closeHit, true);

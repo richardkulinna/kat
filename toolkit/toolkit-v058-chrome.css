@@ -1,0 +1,110 @@
+/* One row sized to the icon controls, including narrow windows. */
+:root body .workspace-header {
+  --chrome-button-height: 32px;
+  min-block-size: 0;
+  grid-template: var(--chrome-button-height) / minmax(0, 1fr) minmax(0, max-content) minmax(max-content, 1fr);
+  column-gap: 6px;
+  row-gap: 0;
+  padding-block: 0;
+}
+:root body .workspace-header > .kit-brand { grid-area: 1 / 1; }
+:root body .workspace-header > .workspace-switch {
+  grid-area: 1 / 2;
+  min-inline-size: 0;
+  justify-self: stretch;
+  justify-content: safe center;
+  align-items: center;
+  padding-block: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+:root body .workspace-header > .studio-utilities { grid-area: 1 / 3; }
+:root body .workspace-header .workspace-switch > [data-workspace] {
+  flex: none;
+  padding-block: 0;
+}
+
+/* The drag lane occupies its own column. It never covers an app button. */
+:root[data-desktop-caption] body .workspace-header {
+  grid-template: var(--chrome-button-height) / 18px minmax(0, 1fr) minmax(0, max-content) minmax(max-content, 1fr);
+  padding-inline: 0;
+}
+:root[data-desktop-caption] body .workspace-header > .toolkit-caption-grip { grid-area: 1 / 1; }
+:root[data-desktop-caption] body .workspace-header > .kit-brand { grid-area: 1 / 2; }
+:root[data-desktop-caption] body .workspace-header > .workspace-switch { grid-area: 1 / 3; }
+:root[data-desktop-caption] body .workspace-header > .studio-utilities { grid-area: 1 / 4; }
+
+@media (max-width: 1120px) {
+  :root body .workspace-header {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  :root[data-desktop-caption] body .workspace-header {
+    grid-template-columns: 18px auto minmax(0, 1fr) auto;
+  }
+}
+@media (max-width: 680px) {
+  :root body .workspace-header .studio-wordmark,
+  :root body .workspace-header #toolkit-commands > span,
+  :root body .workspace-header .workspace-switch > [data-workspace] > span:not(.module-mark) {
+    display: none;
+  }
+}
+
+/* Preserve the target while giving the label more horizontal space. */
+:root[data-theme] body #toolkit-document-rail #global-document-tabs .global-document-close {
+  position: relative;
+  min-inline-size: 18px;
+  max-inline-size: 18px;
+  inline-size: 18px;
+  min-block-size: 24px;
+  block-size: 24px;
+  padding: 0;
+  overflow: visible;
+  color: var(--studio-muted);
+  background: transparent;
+  border-color: transparent;
+}
+:root[data-theme] body #toolkit-document-rail #global-document-tabs .global-document-close::before {
+  content: "";
+  position: absolute;
+  inset: 0 -3px;
+}
+:root[data-theme] body #toolkit-document-rail #global-document-tabs .global-document-close > svg {
+  inline-size: 10px;
+  block-size: 10px;
+  pointer-events: none;
+}
+:root[data-theme] body #toolkit-document-rail #global-document-tabs .global-document-close:is(:hover, :focus-visible) {
+  color: var(--studio-ink);
+  background: transparent;
+}
+:root[data-theme] body #toolkit-document-rail #global-document-tabs .global-document-close:focus-visible {
+  outline: 1px solid currentColor;
+  outline-offset: -2px;
+}
+@media (pointer: coarse) {
+  :root[data-theme] body #toolkit-document-rail #global-document-tabs .global-document-close {
+    min-inline-size: 24px;
+    max-inline-size: 24px;
+    inline-size: 24px;
+  }
+  :root[data-theme] body #toolkit-document-rail #global-document-tabs .global-document-close::before { inset-inline: 0; }
+}
+
+/* Center controls and rows on the block axis. Keep the existing inline menu anchors. */
+@supports (appearance: base-select) and selector(::picker(select)) {
+  :root[data-theme] body select:not([multiple], [size]:not([size="1"])) {
+    align-items: center;
+  }
+  :root[data-theme] body select:not([multiple], [size]:not([size="1"])) option {
+    align-items: center;
+  }
+}
+:root[data-theme] body :is(.toolkit-context-menu, .workspace-menu, .present-ribbon-popup, [role="listbox"])
+  > :is(button, [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="option"]) {
+  align-items: center;
+}
+:root[data-theme] body .frame-split-arrow {
+  align-items: center;
+  justify-content: center;
+}

@@ -1,0 +1,55 @@
+.writer-document .tableWrapper[data-data-range-link] {
+  position: relative;
+}
+
+:root[data-theme] .writer-document button.toolkit-copy-link-gear {
+  position: absolute;
+  z-index: 2;
+  inset: .25rem .25rem auto auto;
+  display: grid;
+  place-items: center;
+  min-width: 32px;
+  width: 32px;
+  min-height: 32px;
+  height: 32px;
+  padding: 0;
+  border-color: transparent;
+  background: var(--studio-surface);
+  color: var(--studio-ink);
+  opacity: 0;
+}
+
+.writer-document .tableWrapper:is(:hover, :focus-within, [data-data-range-link=pending]) button.toolkit-copy-link-gear {
+  opacity: 1;
+}
+
+.writer-document .tableWrapper[data-data-range-link=pending] button.toolkit-copy-link-gear {
+  background: var(--studio-selected);
+  color: var(--studio-action);
+}
+
+.toolkit-copy-link-gear svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+:root[data-theme] dialog.toolkit-copy-link-dialog {
+  inline-size: min(34rem, calc(100vw - 2rem));
+}
+
+.toolkit-copy-link-dialog .dialog-actions {
+  flex-wrap: wrap;
+}
+
+.toolkit-copy-link-dialog .dialog-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+}
+
+.toolkit-copy-link-dialog .dialog-actions button[hidden] {
+  display: none;
+}
+
+@media (hover: none) { .writer-document .toolkit-copy-link-gear { opacity: 1 !important; } }
+@media print { .toolkit-copy-link-gear { display: none !important; } }

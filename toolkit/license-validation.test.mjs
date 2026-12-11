@@ -150,3 +150,80 @@ test("one persisted random local minute, a shared lease, and online catch-up aft
     assert.ok(Number.isInteger(minute) && minute >= 0 && minute < 1440);
   }
 });
+
+test("authenticated browser policy applies scoped grants and changes watermark status without a signer", async () => {
+  const policy = {protocol:1, linked:true, username:"member", expiresAt:Math.floor(Date.now()/1000)+3600,
+    toolkitApps:["writer","text"], watermarkFree:true};
+  const marker = new Map(), requests = [];
+  let response = policy;
+  const context = vm.createContext({
+    crypto, AbortSignal, Event, setTimeout: () => 1, clearTimeout() {},
+    location:{origin:site}, navigator:{onLine:true}, sessionStorage:{getItem:()=>null}, Q6:"", Eb:0, _u:"writer",
+    document:{documentElement:{toggleAttribute(key,value) { marker.set(key,value); }},dispatchEvent() {}},
+    fetch: async (url, options) => {
+      requests.push({url,options});
+      return Response.json(response);
+    },
+  });
+  const runtime = vm.runInContext(scheduleCode + `\n({
+    guest:()=>!toolkitAccountAttached(),
+    allows:toolkitAccountHasAccess,
+    unmarked:toolkitCanExportUnmarked,
+    refresh:toolkitRefreshAccountAccess,
+    logout:()=>toolkitSetAccountPolicy(null),
+    setPaired:(token, installation, expiresAt)=>toolkitSetPairedAccount({token,installation,expiresAt,username:"member"}),
+    legacy:()=>{Q6="verified-legacy-fixture";},
+  })`, context);
+  assert.equal(runtime.guest(),true);
+  assert.equal(runtime.allows("slides"),true);
+  assert.equal(runtime.unmarked(),false);
+  runtime.setPaired("x".repeat(43), "y".repeat(43), policy.expiresAt);
+  assert.equal(runtime.unmarked(),false, "A stored pairing credential alone is not a watermark entitlement");
+  await runtime.refresh();
+  assert.equal(requests[0].url,site+"/api/toolkit/account/access");
+  assert.equal(requests[0].options.method,"POST");
+  assert.equal(requests[0].options.credentials,"omit");
+  assert.equal(requests[0].options.headers.Authorization,"Bearer "+"x".repeat(43));
+  assert.equal(runtime.guest(),false);
+  assert.equal(runtime.allows("writer"),true);
+  assert.equal(runtime.allows("slides"),false);
+  assert.equal(runtime.allows("home"),true);
+  assert.equal(runtime.unmarked(),true);
+  assert.equal(marker.get("data-account-active"),true);
+  response = {...policy,toolkitApps:["writer"],watermarkFree:false};
+  await runtime.refresh({force:true});
+  assert.equal(runtime.allows("writer"),true);
+  assert.equal(runtime.allows("text"),false);
+  assert.equal(runtime.unmarked(),false);
+  assert.equal(marker.get("data-account-active"),false);
+  runtime.setPaired("", "", 0);
+  await runtime.refresh({force:true});
+  assert.equal(requests.at(-1).options.method,"GET");
+  assert.equal(requests.at(-1).options.credentials,"same-origin");
+  runtime.logout();
+  runtime.legacy();
+  assert.equal(runtime.unmarked(),true, "The existing verified signed session retains its offline entitlement");
+});
+
+test("a confirmed scope change retires signed output rights without losing desktop authentication", async () => {
+  const ticket = Buffer.from(JSON.stringify({iss:"kulinna-accounts-v1",subject:"member",
+    exp:Math.floor(Date.now()/1000)+3600})).toString("base64url") + ".signed-fixture";
+  const stored = {};
+  const context = vm.createContext({crypto,TextEncoder,Event, Q6:ticket, Eb:0, V6:null,
+    pae:new TextDecoder(),fae:value=>Buffer.from(value,"base64url"),
+    changeTicket(value) { context.Q6 = value; }, state:stored,
+    gae: async () => stored,
+  });
+  const runtime = vm.runInContext(scheduleCode + `\n
+    toolkitLicenseTransaction = async update => update(state);
+    W6 = changeTicket;
+    ({retire:toolkitRetireAccountTicket, allowed:toolkitStoredAccountAllowed,
+      getCredential:()=>toolkitAccountCredential, unmarked:toolkitCanExportUnmarked,
+      forgetCredential:()=>{toolkitAccountCredential="";}})`, context);
+  assert.equal(runtime.unmarked(),true);
+  await runtime.retire(ticket, 0);
+  assert.equal(runtime.unmarked(),false);
+  runtime.forgetCredential();
+  assert.equal(await runtime.allowed(ticket, 1),false);
+  assert.equal(runtime.getCredential(),ticket);
+});

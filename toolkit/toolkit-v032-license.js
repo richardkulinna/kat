@@ -3,6 +3,135 @@ const toolkitLicenseStateKey = "daily-license:1";
 const toolkitLicenseSite = "https://tools.kulinna.art";
 const toolkitLicenseRetry = 20 * 60_000;
 let toolkitServerExpiredTicket = "";
+const toolkitAccountAreas = new Set(["writer", "slides", "data", "design", "motion", "pdf", "text", "references", "invoice"]);
+let toolkitAccountPolicy = null;
+let toolkitAccountPolicyTimer;
+let toolkitAccountPolicyRequest;
+let toolkitAccountPolicyKey;
+let toolkitAccountPolicyChecked = 0;
+let toolkitAccountReady = Promise.resolve();
+let toolkitAccountCredential = "";
+
+function toolkitReadAccessPolicy(reply) {
+  if (reply?.protocol !== 1 || reply.linked !== true || !toolkitUsername.test(reply.username || "") ||
+      !Number.isSafeInteger(reply.expiresAt) || reply.expiresAt * 1000 <= Date.now() ||
+      typeof reply.watermarkFree !== "boolean" || !Array.isArray(reply.toolkitApps) ||
+      reply.toolkitApps.some(app => !toolkitAccountAreas.has(app))) return null;
+  return {username: reply.username, expiresAt: reply.expiresAt, watermarkFree: reply.watermarkFree,
+    toolkitApps: new Set(reply.toolkitApps)};
+}
+
+function toolkitCurrentAccountPolicy() {
+  return toolkitAccountPolicy?.expiresAt * 1000 > Date.now() ? toolkitAccountPolicy : null;
+}
+
+function toolkitAccountHasAccess(workspace) {
+  const policy = toolkitCurrentAccountPolicy();
+  return !policy || !toolkitAccountAreas.has(workspace) || policy.toolkitApps.has(workspace);
+}
+
+function toolkitAccountLetsOpen(workspace) {
+  if (toolkitAccountHasAccess(workspace)) return true;
+  e4("Diese App ist für dein Konto nicht freigegeben.");
+  return false;
+}
+
+function toolkitCanExportUnmarked() {
+  const policy = toolkitCurrentAccountPolicy();
+  return policy ? policy.watermarkFree && toolkitAccountHasAccess(_u) : Boolean(Q6);
+}
+
+function toolkitAccountAttached() {
+  return Boolean(toolkitCurrentAccountPolicy() || Q6 || toolkitIsPairedAccount(toolkitPairedAccount));
+}
+
+function toolkitApplyWorkspaceAccess() {
+  const blocked = !toolkitAccountHasAccess(toolkitIsolationArea() || document.body.dataset.overview || _u);
+  document.body.toggleAttribute("data-toolkit-workspace-blocked", blocked);
+  for (const button of document.querySelectorAll(".workspace-switch button[data-workspace]")) {
+    if (toolkitAccountHasAccess(button.dataset.workspace)) button.removeAttribute("aria-disabled");
+    else button.setAttribute("aria-disabled", "true");
+  }
+}
+
+function toolkitNotifyAccountChange() {
+  document.documentElement.toggleAttribute("data-account-active", toolkitCanExportUnmarked());
+  document.dispatchEvent(new Event("kulinna:account-change"));
+}
+
+function toolkitSetAccountPolicy(policy) {
+  clearTimeout(toolkitAccountPolicyTimer);
+  const previous = toolkitAccountPolicy;
+  toolkitAccountPolicy = policy;
+  if (policy) {
+    toolkitAccountPolicyTimer = setTimeout(() => {
+      if (toolkitCurrentAccountPolicy()) toolkitSetAccountPolicy(policy);
+      else toolkitSetAccountPolicy(null);
+    }, Math.min(policy.expiresAt * 1000 - Date.now(), 2_147_483_647));
+  }
+  if (previous?.username !== policy?.username || previous?.watermarkFree !== policy?.watermarkFree ||
+      previous?.expiresAt !== policy?.expiresAt ||
+      previous && policy && (previous.toolkitApps.size !== policy.toolkitApps.size ||
+        [...previous.toolkitApps].some(app => !policy.toolkitApps.has(app)))) toolkitNotifyAccountChange();
+}
+
+async function toolkitRefreshAccountAccess({force = false, explicit = false, signal} = {}) {
+  const browser = location.origin === toolkitLicenseSite;
+  const paired = toolkitIsPairedAccount(toolkitPairedAccount) ? toolkitPairedAccount : null;
+  const candidate = toolkitAccountClaims(Q6) ? Q6 : toolkitAccountCredential;
+  const ticket = toolkitAccountClaims(candidate)?.exp * 1000 > Date.now() ? candidate : "";
+  const signedOut = browser && sessionStorage.getItem("kulinna.account.signed-out");
+  if (navigator.onLine === false || !browser && !paired && !ticket || signedOut && !explicit) return null;
+  const key = paired?.token || (browser ? "browser" : ticket);
+  if (toolkitAccountPolicyRequest?.key === key) return toolkitAccountPolicyRequest.promise;
+  if (!force && toolkitAccountPolicyKey === key && Date.now() - toolkitAccountPolicyChecked < 5 * 60_000)
+    return toolkitCurrentAccountPolicy();
+  toolkitAccountPolicyKey = key;
+  toolkitAccountPolicyChecked = Date.now();
+  const generation = Eb;
+  const headers = paired ? {Authorization: "Bearer " + paired.token, "X-Kulinna-Installation": paired.installation} :
+    ticket && !browser ? {Authorization: "Bearer " + ticket, "X-Kulinna-Installation": toolkitAccountInstallation()} : {};
+  const pending = {key, promise: (async () => {
+    try {
+      const response = await fetch(toolkitLicenseSite + "/api/toolkit/account/access", {
+        method: headers.Authorization ? "POST" : "GET", headers, cache: "no-store",
+        credentials: headers.Authorization ? "omit" : "same-origin", redirect: "error", signal: signal || AbortSignal.timeout(8_000),
+      });
+      if (![200, 401, 403].includes(response.status) || !response.headers.get("content-type")?.startsWith("application/json")) return null;
+      const reply = await response.json();
+      if (generation !== Eb || paired && paired.token !== toolkitPairedAccount?.token || signal?.aborted) return null;
+      const policy = toolkitReadAccessPolicy(reply);
+      if (policy && (response.ok || response.status === 403 && !policy.watermarkFree && !policy.toolkitApps.size)) {
+        toolkitSetAccountPolicy(policy);
+        const signedClaims = toolkitAccountClaims(Q6);
+        const sameAccount = signedClaims?.subject === policy.username;
+        if (ticket && (!policy.watermarkFree || policy.toolkitApps.size !== toolkitAccountAreas.size ||
+            !sameAccount && typeof reply.ticket !== "string")) {
+          await toolkitRetireAccountTicket(ticket, generation);
+        } else if (typeof reply.ticket === "string" &&
+            (!sameAccount || toolkitAccountClaims(reply.ticket)?.exp > signedClaims.exp + 86_400) &&
+            await mae(reply.ticket) && generation === Eb && !signal?.aborted) {
+          await Nz(reply.ticket, signal);
+        }
+        return policy;
+      }
+      if (response.status === 401 || response.status === 403) {
+        toolkitSetAccountPolicy(null);
+        if (paired) {
+          await toolkitLicenseTransaction(state => {
+            if (state.pairedAccount?.token === paired.token) delete state.pairedAccount;
+          }).catch(() => {});
+          if (toolkitPairedAccount?.token === paired.token) toolkitSetPairedAccount(null);
+        }
+        if (ticket && Eb === generation) await toolkitDisableRevokedAccount(ticket, generation);
+      }
+    } catch { /* An unavailable service cannot grant access or revoke an existing ticket. */ }
+    return null;
+  })()};
+  toolkitAccountPolicyRequest = pending;
+  try { return await pending.promise; }
+  finally { if (toolkitAccountPolicyRequest === pending) toolkitAccountPolicyRequest = null; }
+}
 
 function toolkitLicenseDay(date) {
   const pad = number => String(number).padStart(2, "0");
@@ -108,10 +237,11 @@ async function toolkitLicenseFingerprint(ticket) {
   return Array.from(new Uint8Array(bytes), value => value.toString(16).padStart(2, "0")).join("");
 }
 
-async function toolkitStoredAccountAllowed(ticket) {
+async function toolkitStoredAccountAllowed(ticket, generation) {
   try {
     const state = await gae("load", null, toolkitLicenseStateKey);
-    if (state?.signedOut) return false;
+    if (state?.signedOut || generation !== Eb) return false;
+    if (toolkitAccountClaims(ticket)) toolkitAccountCredential = ticket;
     if (!state?.revoked && !state?.expiredTicket) return true;
     const fingerprint = await toolkitLicenseFingerprint(ticket);
     if (state.expiredTicket === fingerprint) toolkitServerExpiredTicket = ticket;
@@ -132,11 +262,25 @@ async function toolkitMarkServerExpiry(ticket, generation) {
 async function toolkitDisableRevokedAccount(ticket, generation) {
   const fingerprint = await toolkitLicenseFingerprint(ticket);
   await toolkitLicenseTransaction(state => { state.revoked = fingerprint; }).catch(() => {});
-  if (generation === Eb && ticket === Q6) await vje().catch(() => {});
+  if (generation === Eb && (ticket === Q6 || ticket === toolkitAccountCredential)) await vje().catch(() => {});
+}
+
+async function toolkitRetireAccountTicket(ticket, generation) {
+  const fingerprint = await toolkitLicenseFingerprint(ticket);
+  await toolkitLicenseTransaction(state => { state.revoked = fingerprint; }).catch(() => {});
+  if (generation !== Eb || ticket !== Q6) return;
+  toolkitAccountCredential = ticket;
+  Eb++;
+  W6("");
+  V6?.postMessage({type: "account-policy"});
 }
 
 function toolkitAccountSignedOut(value) {
-  if (value) toolkitSetPairedAccount(null);
+  if (value) {
+    toolkitSetPairedAccount(null);
+    toolkitSetAccountPolicy(null);
+    toolkitAccountPolicyKey = undefined;
+  }
   return toolkitLicenseTransaction(state => {
     state.signedOut = value;
     if (value) delete state.pairedAccount;
@@ -161,6 +305,7 @@ async function toolkitBootstrapBrowserAccount() {
   toolkitBrowserBootstrap ??= (async () => {
     const signedOut = await toolkitLicenseTransaction(state => state.signedOut);
     if (signedOut) return;
+    if (await toolkitRefreshAccountAccess()) return;
     const generation = Eb;
     const ticket = await jwe(AbortSignal.timeout(12_000));
     if (ticket && generation === Eb && !Q6) await Nz(ticket);
@@ -200,12 +345,16 @@ function toolkitInstallDailyLicense(restoration) {
       const ticket = Q6;
       const generation = Eb;
       const allowBrowser = browser && !sessionStorage.getItem("kulinna.account.signed-out");
-      const options = {online: navigator.onLine !== false, ticket, allowBrowser, force};
+      const options = {online: navigator.onLine !== false, ticket: ticket || toolkitPairedAccount?.token || toolkitAccountCredential, allowBrowser, force};
       const plan = await toolkitLicenseTransaction(state => toolkitLicenseClaim(state, Date.now(), options));
       wake = plan.wake;
       if (!plan.claim) return;
       let checked = false;
       try {
+        if (await toolkitRefreshAccountAccess({force: true})) {
+          checked = true;
+          return;
+        }
         const result = await toolkitRequestLicense(ticket);
         if (result && generation === Eb && ticket === Q6) {
           if (result.status === "valid" && result.ticket !== ticket) {
@@ -227,24 +376,35 @@ function toolkitInstallDailyLicense(restoration) {
       timer = setTimeout(check, Math.max(1_000, Math.min(toolkitLicenseRetry, wake - Date.now())));
     }
   }
-  restoration.then(async () => {
+  toolkitAccountReady = restoration.then(async () => {
     await toolkitRestorePairedAccount();
+    await toolkitRefreshAccountAccess();
+  }).catch(() => {});
+  toolkitAccountReady.then(async () => {
+    await Promise.allSettled([toolkitCheckLegacySession(), toolkitBootstrapBrowserAccount()]);
     void toolkitCheckPairedAccount();
-    await toolkitCheckLegacySession().catch(() => {});
-    await toolkitBootstrapBrowserAccount().catch(() => {});
     window.addEventListener("online", async () => {
-      void toolkitCheckPairedAccount();
-      await toolkitCheckLegacySession().catch(() => {});
-      await toolkitBootstrapBrowserAccount().catch(() => {});
+      const policy = await toolkitRefreshAccountAccess({force: true});
+      if (!policy) void toolkitCheckPairedAccount();
+      await Promise.allSettled([toolkitCheckLegacySession(), toolkitBootstrapBrowserAccount()]);
       check(true);
     });
     window.addEventListener("offline", () => {
       toolkitLicenseTransaction(state => { state.online = false; }).catch(() => {});
     });
-    window.addEventListener("focus", () => { void toolkitCheckPairedAccount(); check(); });
+    window.addEventListener("focus", () => {
+      void toolkitRefreshAccountAccess().then(policy => { if (!policy) void toolkitCheckPairedAccount(); });
+      check();
+    });
     window.addEventListener("pageshow", () => check());
     document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
-    document.addEventListener("kulinna:account-change", () => check());
+    document.addEventListener("kulinna:account-change", () => {
+      toolkitApplyWorkspaceAccess();
+      void toolkitRefreshAccountAccess();
+      check();
+    });
+    document.addEventListener("kulinna:workspace-changed", toolkitApplyWorkspaceAccess);
+    toolkitApplyWorkspaceAccess();
     check();
   });
 }
@@ -270,7 +430,10 @@ function toolkitSetPairedAccount(account) {
   const next = toolkitIsPairedAccount(account) ? account : null;
   const changed = next?.token !== toolkitPairedAccount?.token || next?.username !== toolkitPairedAccount?.username;
   toolkitPairedAccount = next;
-  if (changed) document.dispatchEvent(new Event("kulinna:account-change"));
+  if (changed) {
+    toolkitSetAccountPolicy(null);
+    toolkitNotifyAccountChange();
+  }
 }
 
 async function toolkitRestorePairedAccount() {
@@ -281,7 +444,9 @@ async function toolkitRestorePairedAccount() {
 }
 
 function toolkitAccountDisplayState() {
-  if (ma()) return toolkitAccountIdentity(Q6) + "Angemeldet · ohne Wasserzeichen" +
+  const policy = toolkitCurrentAccountPolicy();
+  if (policy) return policy.username + " · Angemeldet · " + (policy.watermarkFree ? "ohne Wasserzeichen" : "mit Wasserzeichen");
+  if (Q6) return toolkitAccountIdentity(Q6) + "Angemeldet · ohne Wasserzeichen" +
     (Q6 === toolkitServerExpiredTicket ? " · Anmeldung beim Server abgelaufen" : "");
   return toolkitIsPairedAccount(toolkitPairedAccount) ?
     toolkitPairedAccount.username + " · verbunden · mit Wasserzeichen" : "Gast · mit Wasserzeichen";
@@ -293,14 +458,16 @@ async function toolkitManagedAccountHeaders() {
   if (toolkitIsPairedAccount(account)) return {
     Authorization:"Bearer " + account.token, "X-Kulinna-Installation":account.installation,
   };
-  const claims = toolkitAccountClaims(Q6);
+  const ticket = Q6 || toolkitAccountCredential;
+  const claims = toolkitAccountClaims(ticket);
   return claims?.exp * 1000 > Date.now() ?
-    {Authorization:"Bearer " + Q6,"X-Kulinna-Installation":toolkitAccountInstallation()} : {};
+    {Authorization:"Bearer " + ticket,"X-Kulinna-Installation":toolkitAccountInstallation()} : {};
 }
 
 async function toolkitCheckPairedAccount() {
   const account = toolkitPairedAccount;
   if (account && !toolkitIsPairedAccount(account)) return toolkitSetPairedAccount(null);
+  if (toolkitCurrentAccountPolicy()) return;
   if (!account || navigator.onLine === false ||
     (toolkitPairedCheckToken === account.token && Date.now() - toolkitPairedCheckAt < 5 * 60_000)) return;
   toolkitPairedCheckAt = Date.now();
@@ -333,6 +500,7 @@ async function toolkitAcceptPairingStatus(reply,token,signal,legacy) {
     if (signal?.aborted || Eb !== generation) return "";
     toolkitSetPairedAccount(account);
     V6?.postMessage({type:"paired"});
+    await toolkitRefreshAccountAccess({force: true, explicit: true, signal});
     return typeof reply.ticket === "string" && await mae(reply.ticket) ? reply.ticket : true;
   }
   if (typeof reply?.ticket === "string" && reply.ticket) return reply.ticket;
@@ -387,10 +555,9 @@ function toolkitAccountIdentity(ticket) {
 }
 
 async function toolkitRemoteAccountLogout(headers) {
-  if (!headers.Authorization) return;
-  const paired = toolkitOpaqueToken.test(headers.Authorization.slice("Bearer ".length));
+  if (!headers.Authorization && location.origin !== toolkitLicenseSite) return;
   await fetch(toolkitLicenseSite + "/api/toolkit/account/logout", {
-    method:"POST", cache:"no-store", credentials:paired ? "omit" : "same-origin", redirect:"error", keepalive:true,
+    method:"POST", cache:"no-store", credentials:"same-origin", redirect:"error", keepalive:true,
     signal:AbortSignal.timeout(4_000), headers,
   });
 }

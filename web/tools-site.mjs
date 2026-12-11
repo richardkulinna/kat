@@ -153,7 +153,7 @@ function productPreview(version) {
       <div class="portal-preview-stage" id="portal-preview-frame">
         <div class="portal-preview-screen">${screen}</div>
         ${available ? `<div class="portal-preview-actions">
-          ${link('/toolkit/studio/', 'Jetzt weiterarbeiten', 'arrow', 'continue', ' data-portal-continue')}
+          ${link('/toolkit/studio/', 'Jetzt weiterschreiben', 'arrow', 'continue', ' data-portal-continue')}
           <p data-preview-feedback role="status" hidden></p>
         </div>` : ''}
       </div>

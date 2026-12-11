@@ -125,6 +125,7 @@ test("home frames an independent sample editor with a fixed 1080p viewport", asy
   assert.match(html, /portal\.css\?v=new-assets/);
   assert.match(html, /motion\.mjs\?v=new-assets/);
   assert.match(html, /href="\/toolkit\/studio\/"[^>]*data-portal-continue/);
+  assert.match(html, />Jetzt weiterschreiben<\/span>/);
   assert.match(html, /href="\/konto\/"[^>]*>/);
   assert.doesNotMatch(html, /Toolkit-Downloads<\/a>|name="password"|portal-preview-note|portal-hero-copy/);
   const demo = await portal.fetch(request("/toolkit/vorschau/v0.53.0/"));

@@ -312,7 +312,7 @@ svg { inline-size: 1.175rem; block-size: 1.175rem; flex: 0 0 auto; }
   .portal-hero h1 em { display: block; }
 }
 
-@media (max-width: 30rem) {
+@media (max-width: 40rem) {
   .portal-topbar .portal-link { inline-size: 2.75rem; }
   .portal-topbar .portal-link svg { inline-size: 1.175rem; block-size: 1.175rem; }
   .portal-topbar .portal-link span {
@@ -324,7 +324,7 @@ svg { inline-size: 1.175rem; block-size: 1.175rem; flex: 0 0 auto; }
   }
 }
 
-@media (min-width: 22.51rem) and (max-width: 30rem) {
+@media (min-width: 29rem) and (max-width: 40rem) {
   .portal-topbar [data-portal-demo-nav] { inline-size: auto; }
   .portal-topbar [data-portal-demo-nav] span {
     position: static;

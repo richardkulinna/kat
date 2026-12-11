@@ -369,6 +369,26 @@ test("pairs an account without a signer while keeping watermark licenses separat
   assert.equal(await readPairedKulinnaAccount(request("/api/ref/managed",{headers:{Authorization:headers.Authorization}}),env),null);
   assert.deepEqual(await (await post(api+"device/session",device)).json(),linked);
   assert.deepEqual(await (await post(api+"access",device)).json(),linked);
+  const syncOptions = {jar:browser}, sync = (options,changes,account="richardkulinna") =>
+    post(api+"preferences",{...options,data:{account,changes:JSON.stringify(changes)}});
+  assert.equal((await sync({},{})).status,403);
+  assert.equal((await sync({...syncOptions,origin:"https://another.example"},{})).status,403);
+  assert.equal((await sync(syncOptions,{},"unrelated-user")).status,409);
+  assert.equal((await sync(syncOptions,{apiKey:{base:0,value:"synthetic secret"}})).status,400);
+  assert.equal((await sync(syncOptions,{uiZoom:{base:0,value:"999"}})).status,400);
+  const setDesktop = await (await sync(device,{uiZoom:{base:0,value:"125"}})).json();
+  assert.deepEqual(setDesktop.values.uiZoom,{value:"125",revision:1});
+  const staleWeb = await (await sync(syncOptions,{
+    uiZoom:{base:0,value:"150"}, density:{base:0,value:"compact"},
+  })).json();
+  assert.deepEqual(staleWeb.values.uiZoom,{value:"125",revision:1});
+  assert.deepEqual(staleWeb.values.density,{value:"compact",revision:1});
+  const seenWeb = await (await sync(syncOptions,{uiZoom:{base:1,value:"110"}})).json();
+  assert.deepEqual(seenWeb.values.uiZoom,{value:"110",revision:2});
+  const staleDesktop = await (await sync(device,{uiZoom:{base:1,value:"90"}})).json();
+  assert.deepEqual(staleDesktop.values.uiZoom,{value:"90",revision:3});
+  assert.deepEqual(staleDesktop.values.density,{value:"compact",revision:1});
+  assert.deepEqual(await (await sync(syncOptions,{})).json(),staleDesktop);
   assert.equal((await send(api+"license",{jar:browser})).status,503);
   assert.equal((await post(api+"license/check",device)).status,503);
   database.prepare("UPDATE kulinna_accounts SET products=0 WHERE username='richardkulinna'").run();
@@ -377,6 +397,7 @@ test("pairs an account without a signer while keeping watermark licenses separat
   database.prepare("UPDATE kulinna_accounts SET products=3 WHERE username='richardkulinna'").run();
   assert.equal((await post(api+"logout",device)).status,204);
   assert.equal(await readPairedKulinnaAccount(protectedRequest,env),null);
+  assert.equal((await sync(device,{uiZoom:{base:3,value:"150"}})).status,403);
   assert.equal((await post(api+"device/status",device)).status,403);
 });
 

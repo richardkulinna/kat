@@ -15,7 +15,7 @@ namespace Kulinna.Toolkit.Host;
 internal sealed partial class UpdateService
 {
     // Increment whenever newer HTML requires an incompatible change in the Windows bridge.
-    private const int ComponentBridge = 2;
+    private const int ComponentBridge = 3;
     private const int MaxHtml = 80 * 1024 * 1024;
     private string? runningHtml;
     private IProgress<ClosedUpdateProgress>? closedUpdateProgress;

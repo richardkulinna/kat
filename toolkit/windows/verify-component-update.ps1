@@ -4,8 +4,9 @@ param(
     [Parameter(Mandatory = $true, ParameterSetName = 'Published')][string]$BaselineSetup,
     [Parameter(Mandatory = $true, ParameterSetName = 'Published')][ValidatePattern('^[a-fA-F0-9]{64}$')][string]$BaselineSetupSha256,
     [Parameter(Mandatory = $true, ParameterSetName = 'Published')][string]$TargetHtml,
+    [Parameter(ParameterSetName = 'Published')][switch]$ExpectIncompatible,
     [Parameter(Mandatory = $true)][Version]$Version,
-    [ValidateSet(1,2)][int]$Bridge = 2
+    [ValidateSet(1,2,3)][int]$Bridge = 3
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Net.Http
@@ -18,6 +19,7 @@ using System.Net;
 using System.Net.Http;
 using System.Reflection;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -111,8 +113,7 @@ public sealed class ToolkitComponentProbe : HttpMessageHandler
                 if (CorruptFull && name == "interface.gz") body[0] ^= 1;
                 if (Incompatible && name == "manifest.json")
                 {
-                    var manifest = Encoding.UTF8.GetString(body)
-                        .Replace("\"bridge\":1", "\"bridge\":3").Replace("\"bridge\":2", "\"bridge\":3");
+                    var manifest = Regex.Replace(Encoding.UTF8.GetString(body), "\"bridge\"\\s*:\\s*\\d+", "\"bridge\":99");
                     body = Encoding.UTF8.GetBytes(manifest);
                 }
                 response.StatusCode = HttpStatusCode.OK;
@@ -173,11 +174,13 @@ with ZipFile(argv[1]) as archive:
     if ($LASTEXITCODE) { throw 'Component fixture packaging failed.' }
     $manifest = Get-Content -Raw -LiteralPath (Join-Path $components 'manifest.json') | ConvertFrom-Json
     $latest = $manifest.version
-    if (-not ($manifest.patches | Where-Object from -eq $current)) {
+    if (!$ExpectIncompatible -and -not ($manifest.patches | Where-Object from -eq $current)) {
         throw "The previous interface is not Toolkit $current or the release has no worthwhile delta."
     }
     $expected = (Get-FileHash -LiteralPath $next).Hash
-    foreach ($scenario in @('delta', 'full-fallback', 'rejected-download', 'incompatible-bridge')) {
+    $scenarios = if ($ExpectIncompatible) { 'published-incompatible' }
+        else { 'delta', 'full-fallback', 'rejected-download', 'incompatible-bridge' }
+    foreach ($scenario in $scenarios) {
         $probe = [ToolkitComponentProbe]::new()
         $probe.Folder = $components
         $probe.Current = $current
@@ -195,10 +198,12 @@ with ZipFile(argv[1]) as archive:
             }
             $check = [ToolkitComponentProbe]::Dispatch($service, '{"type":"kulinna.update","action":"check","requestId":"check-fixture"}') | ConvertFrom-Json
             $install = '{"type":"kulinna.update","action":"install","requestId":"install-fixture","version":"' + $latest + '"}'
-            if ($scenario -eq 'incompatible-bridge') {
+            if ($scenario -in @('incompatible-bridge', 'published-incompatible')) {
                 $refused = [ToolkitComponentProbe]::Dispatch($service, $install) | ConvertFrom-Json
                 if ($check.state -ne 'manual-available' -or $refused.state -ne 'manual-available' -or
-                    ($probe.Requests.ToArray() -match '\.gz$') -or [ToolkitComponentProbe]::Entry($service, $bundled) -ne $bundled) {
+                    $check.version -ne $latest -or $refused.version -ne $latest -or
+                    ($probe.Requests.ToArray() -match '\.(?:gz|exe)$') -or
+                    [ToolkitComponentProbe]::Entry($service, $bundled) -ne $bundled) {
                     throw 'An incompatible bridge was offered or installed as an interface update.'
                 }
                 continue
@@ -233,6 +238,10 @@ with ZipFile(argv[1]) as archive:
             }
             if ([ToolkitComponentProbe]::Entry($restartedService, $bundled) -ne $bundled) { throw 'Damaged cached interface did not fall back to the bundled copy.' }
         } finally { $client.Dispose() }
+    }
+    if ($ExpectIncompatible) {
+        Write-Host "Published Windows host $current offered Setup for interface $latest (bridge $Bridge) and downloaded no update payload."
+        return
     }
     $probe = [ToolkitComponentProbe]::new()
     $probe.Folder = $components

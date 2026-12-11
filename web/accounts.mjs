@@ -1,5 +1,6 @@
 import { pbkdf2, scrypt } from "node:crypto";
 import { accountPage, allToolkitTools, artisticTools, dashboardPath, dashboardView, loginView, pairingView, setupView, toolkitTools } from "./account-pages.mjs";
+import { toolkitIsSyncedPreference } from "./toolkit-preferences-schema.mjs";
 
 const base = "/api/toolkit/account/";
 const legacyApiPrefix = "/api/toolkit/";
@@ -501,9 +502,50 @@ const linkedAccount = account => ({
   toolkitApps:toolkitAppsForAccount(account),watermarkFree:Boolean(account.products & toolkit) && account.watermark_free !== 0,
 });
 
+async function syncToolkitPreferences(request, env, url, json) {
+  const origin = request.headers.get("origin");
+  if (!origin) return json(403,null);
+  const account = origin === url.origin ? await readKulinnaAccount(request,env) : await readPairedKulinnaAccount(request,env);
+  if (!hasToolkit(account)) return json(403,null);
+  const form = await parseForm(request);
+  if (!form) return json(400,null);
+  if (form.get("account") !== account.username) return json(409,null);
+  let changes;
+  try { changes = JSON.parse(form.get("changes")); }
+  catch { return json(400,null); }
+  if (!changes || Array.isArray(changes) || typeof changes !== "object") return json(400,null);
+  const entries = Object.entries(changes);
+  if (entries.length > 24 || entries.some(([name, entry]) => !entry || !Number.isSafeInteger(entry.base) ||
+      entry.base < 0 || !toolkitIsSyncedPreference(name,entry.value))) return json(400,null);
+  if (entries.length) {
+    if (await rateLimited(request,env,"toolkit-preferences",90,account.username)) return json(429,null);
+    const source = origin === "https://toolkit.kulinna.invalid" && account.kind === "toolkit" ? "desktop" : "web";
+    await env.KT_ACCOUNTS.batch(entries.map(([name, entry]) => query(env,`INSERT INTO kulinna_toolkit_preferences (username,preference,value,revision,source)
+      SELECT ?,?,?,1,? WHERE EXISTS (
+        SELECT 1 FROM kulinna_sessions AS s JOIN kulinna_accounts AS a ON a.username=s.username
+        WHERE s.id=? AND s.username=? AND s.expires>? AND a.password_version=s.password_version
+          AND a.active=1 AND a.must_change=0 AND (a.products & 1)=1
+      )
+      ON CONFLICT(username,preference) DO UPDATE SET value=excluded.value,source=excluded.source,
+        revision=kulinna_toolkit_preferences.revision+1
+      WHERE (kulinna_toolkit_preferences.value<>excluded.value OR excluded.source='desktop' AND kulinna_toolkit_preferences.source='web')
+        AND (excluded.source='desktop' OR kulinna_toolkit_preferences.source='web' OR kulinna_toolkit_preferences.revision<=?)`,
+      account.username,name,JSON.stringify(entry.value),source,account.sessionId,account.username,now(),entry.base)));
+  }
+  const rows = await query(env,
+    "SELECT preference,value,revision FROM kulinna_toolkit_preferences WHERE username=?",account.username).all();
+  const values = {};
+  for (const row of rows.results) {
+    const value = JSON.parse(row.value);
+    if (toolkitIsSyncedPreference(row.preference,value) && Number.isSafeInteger(row.revision))
+      values[row.preference] = {value, revision: row.revision};
+  }
+  return json(200,{protocol:1,account:account.username,values});
+}
+
 async function toolkitLogin(request, env, url) {
   const route = url.pathname.slice(base.length);
-  const validRoutes = ["device/start","device/status","device/session","access","license","license/check","logout","session-policy"];
+  const validRoutes = ["device/start","device/status","device/session","access","license","license/check","logout","session-policy","preferences"];
   if (!validRoutes.includes(route)) return apiResponse(request,404,null);
   const origin = request.headers.get("origin");
   const native = nullOrigin.has(origin);
@@ -514,6 +556,7 @@ async function toolkitLogin(request, env, url) {
       "access-control-allow-headers":"Authorization, X-Kulinna-Installation","access-control-max-age":"300"});
   }
   const json = (status,value,extra) => apiResponse(request,status,value,extra);
+  if (route === "preferences" && isPost(request)) return syncToolkitPreferences(request,env,url,json);
   if (route === "session-policy" && request.method === "GET") return json(200,{protocol:1,legacy:false});
   if (route === "device/start" && isPost(request)) {
     if (!origin || await rateLimited(request,env,"pair-start",10)) return json(429,{error:"Bitte warte einen Moment."});

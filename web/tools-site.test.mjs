@@ -8,6 +8,7 @@ const views = {
   preview: '/* standalone preview */', previewStyles: '.demo-app{}',
   previewIndexedDB: '/* temporary IndexedDB */', originalPreviewStyles: '.original{}',
   previewModels: '{"text":{"document":"<h1>Editierbarer Inhalt</h1>"}}',
+  showcase: { documents: { screenshot: 'V0VCUA==', icon: '<svg xmlns="http://www.w3.org/2000/svg"/>' } },
 };
 const request = (path, options) => new Request(origin + path, options);
 
@@ -73,6 +74,24 @@ test('CSS and images load publicly and HEAD returns metadata only', async () => 
   assert.equal(head.body, null);
   const missing = await portal.fetch(request('/assets/tools-portal/bad.txt'), {});
   assert.equal(missing.status, 404);
+});
+
+test('real app screenshots and full-browser app links come before the interactive preview', async () => {
+  const {portal} = worker({browser: '0.57.0', windows: '0.57.0'});
+  const home = await (await portal.fetch(request('/'))).text();
+  const track = home.slice(home.indexOf('<ol class="portal-app-track"'), home.indexOf('<section class="portal-product"'));
+  const entries = [...track.matchAll(/href="\/toolkit\/studio\/#app=([a-z]+)"/g)].map(([, name]) => name);
+  assert.deepEqual(entries, ['home', 'writer', 'slides', 'data', 'pdf', 'text', 'references', 'design', 'motion', 'invoice']);
+  assert.equal((track.match(/class="portal-app-screen"/g) || []).length, entries.length);
+  assert.match(track, /apps\/documents\.webp\?v=new-assets" width="1920" height="1080"/);
+  assert.match(home, /href="#vorschau" data-portal-demo-nav/);
+  const image = await portal.fetch(request('/assets/tools-portal/apps/documents.webp?v=new-assets'));
+  assert.equal(image.headers.get('content-type'), 'image/webp');
+  assert.equal(await image.text(), 'WEBP');
+  const icon = await portal.fetch(request('/assets/tools-portal/apps/documents.svg', {method:'HEAD'}));
+  assert.equal(icon.headers.get('content-type'), 'image/svg+xml; charset=utf-8');
+  assert.equal(icon.body, null);
+  assert.equal((await portal.fetch(request('/assets/tools-portal/apps/other.svg'))).status, 404);
 });
 
 test('subpages keep current version and their original headers while packaged HTML stays untouched', async () => {

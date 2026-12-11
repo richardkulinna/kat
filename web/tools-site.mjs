@@ -1,3 +1,5 @@
+import { portalApps } from './portal-apps.mjs';
+
 const canonical = 'https://tools.kulinna.art';
 const updateRoot = '/toolkit/updates/';
 const assetRoot = '/assets/tools-portal/';
@@ -8,6 +10,10 @@ const productIcon = {
   download: '<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',
   account: '<circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/>',
   arrow: '<path d="M5 12h14m-6-6 6 6-6 6"/>',
+  previous: '<path d="m15 6-6 6 6 6"/>',
+  next: '<path d="m9 6 6 6-6 6"/>',
+  expand: '<path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3"/>',
+  shrink: '<path d="M8 3v3a2 2 0 0 1-2 2H3m13-5v3a2 2 0 0 0 2 2h3M3 16h3a2 2 0 0 1 2 2v3m13-5h-3a2 2 0 0 0-2 2v3"/>',
   external: '<path d="M13 5h6v6m0-6-8 8m5 1v5H5V8h5"/>',
   file: '<path d="M6 3h8l4 4v14H6zm8 0v5h4M9 12h6m-6 4h6"/>',
   colors: '<path d="M12 20a8 8 0 1 1 8-8 2.5 2.5 0 0 1-2.5 2.5H16a1.5 1.5 0 0 0 0 3 2 2 0 0 1-2 2.5zM7 11h.01m3-4h.01m5 0h.01m3 4h.01"/>',
@@ -30,7 +36,7 @@ const titles = {
   updates: ['Downloads · Kulinna Tools', 'Aktuelle Kulinna-Toolkit-Version für Windows und als eigenständige HTML-Datei herunterladen.'],
 };
 
-function page(request, key, content, assetRevision, status = 200) {
+function page(request, key, content, assetRevision, status = 200, preview = false) {
   const [title, description] = titles[key];
   const staticQuery = assetRevision ? '?v=' + assetRevision : '';
   const aboveFold = key === 'home' ? ' aria-current="page"' : '';
@@ -54,7 +60,7 @@ function page(request, key, content, assetRevision, status = 200) {
       <a class="portal-brand" href="/"${aboveFold}>Kulinna Toolkit</a>
       <nav aria-label="Hauptnavigation">
         ${link(updateRoot, 'Downloads', 'download', 'nav', downloads)}
-        ${key === 'home' ? link('/toolkit/studio/', 'Ausprobieren', 'write', 'nav', ' data-portal-demo-nav') : ''}
+        ${key === 'home' ? link(preview ? '#vorschau' : '/toolkit/studio/', 'Ausprobieren', 'write', 'nav', ' data-portal-demo-nav') : ''}
         ${link('/konto/', 'Konto', 'account', 'nav')}
       </nav>
     </div>
@@ -105,6 +111,34 @@ function supportsOriginalPreview(version) {
   return major > 0 || minor >= 55;
 }
 
+function appShowcase(revision) {
+  const query = revision ? '?v=' + revision : '';
+  const slides = portalApps.map(({area, asset, name, description, screenshot}, index) => `<li>
+    <figure class="portal-app-slide">
+      <figcaption class="portal-app-caption">
+        <h3><a href="/toolkit/studio/#app=${area}" aria-label="${name} im Browser öffnen" data-cursor-link>
+          <img src="${assetRoot}apps/${asset}.svg${query}" width="36" height="36" alt=""><span>${name}</span>${icon('arrow')}
+        </a></h3>
+        <p>${description}</p>
+      </figcaption>
+      <img class="portal-app-screen" src="${assetRoot}apps/${asset}.webp${query}" width="1920" height="1080"
+        alt="${screenshot}" decoding="async"${index ? ' loading="lazy"' : ''}>
+    </figure>
+  </li>`).join('');
+  return `<section class="portal-apps" aria-labelledby="portal-apps-title" aria-roledescription="Karussell">
+    <header class="portal-apps-header">
+      <h2 id="portal-apps-title">Die Apps im Toolkit</h2>
+      <div class="portal-app-controls" hidden>
+        <button type="button" data-app-previous aria-label="Vorherige App" aria-controls="portal-app-track">${icon('previous')}</button>
+        <output data-app-position aria-live="off" aria-label="Position">1 / ${portalApps.length}</output>
+        <button type="button" data-app-next aria-label="Nächste App" aria-controls="portal-app-track">${icon('next')}</button>
+        <span class="portal-visually-hidden" data-app-announcement role="status" aria-atomic="true"></span>
+      </div>
+    </header>
+    <ol class="portal-app-track" id="portal-app-track" aria-label="App-Vorschauen" tabindex="0">${slides}</ol>
+  </section>`;
+}
+
 function productPreview(version) {
   const available = supportsToolkitPreview(version);
   const screen = available ? `<iframe title="Kulinna Toolkit · Editierbare Vorschau" src="${previewRoot}v${version}/"
@@ -113,11 +147,16 @@ function productPreview(version) {
   return `<section class="portal-product" id="vorschau" aria-labelledby="portal-preview-title">
     <h2 id="portal-preview-title">Vorschau</h2>
     <div class="portal-preview-layout">
-      <div class="portal-preview-screen">${screen}</div>
-      ${available ? `<div class="portal-preview-actions">
-        ${link('/toolkit/studio/', 'Jetzt weiterarbeiten', 'arrow', 'continue', ' data-portal-continue')}
-        <p data-preview-feedback role="status" hidden></p>
-      </div>` : ''}
+      ${available ? `<button class="portal-preview-fullscreen" type="button" aria-label="Vorschau im Vollbild öffnen" title="Vorschau im Vollbild öffnen" aria-controls="portal-preview-frame" hidden>
+        <span data-expand>${icon('expand')}</span><span data-shrink hidden>${icon('shrink')}</span>
+      </button>` : ''}
+      <div class="portal-preview-stage" id="portal-preview-frame">
+        <div class="portal-preview-screen">${screen}</div>
+        ${available ? `<div class="portal-preview-actions">
+          ${link('/toolkit/studio/', 'Jetzt weiterarbeiten', 'arrow', 'continue', ' data-portal-continue')}
+          <p data-preview-feedback role="status" hidden></p>
+        </div>` : ''}
+      </div>
     </div>
   </section>`;
 }
@@ -139,6 +178,7 @@ function portalHome(request, { browser, windows }, assetRevision) {
       ${windows ? windowsLink(windows) : link(updateRoot, 'Downloads', 'download')}
     </div>
   </section>
+  ${appShowcase(assetRevision)}
   ${productPreview(browser)}
   <div class="portal-product-directory">
   <section class="portal-tools" aria-labelledby="artistic-title">
@@ -150,7 +190,7 @@ function portalHome(request, { browser, windows }, assetRevision) {
       </a></li>`).join('')}
     </ul>
   </section>
-  </div>`, assetRevision);
+  </div>`, assetRevision, 200, supportsToolkitPreview(browser));
 }
 
 function portalUpdates(request, { browser, windows }, assetRevision) {
@@ -172,6 +212,15 @@ function portalAsset(request, path, assets) {
   if (path === assetRoot + 'write.webp') {
     const bytes = Uint8Array.from(atob(assets.previewBase64), char => char.charCodeAt(0));
     return result(request, bytes, 'image/webp');
+  }
+  if (path.startsWith(assetRoot + 'apps/')) {
+    const app = /^([a-z-]+)\.(webp|svg)$/.exec(path.slice((assetRoot + 'apps/').length));
+    if (app && Object.hasOwn(assets.showcase ?? {}, app[1])) {
+      const { screenshot, icon } = assets.showcase[app[1]];
+      if (app[2] === 'svg') return result(request, icon, 'image/svg+xml; charset=utf-8');
+      const bytes = request.method === 'HEAD' ? null : Uint8Array.from(atob(screenshot), char => char.charCodeAt(0));
+      return result(request, bytes, 'image/webp');
+    }
   }
   return result(request, null, 'text/plain; charset=utf-8', 404);
 }

@@ -5,6 +5,8 @@ CREATE TABLE IF NOT EXISTS kulinna_accounts (
   products INTEGER NOT NULL DEFAULT 0 CHECK (products BETWEEN 0 AND 3),
   email TEXT CHECK (email IS NULL OR length(email) BETWEEN 3 AND 254),
   artistic_tools INTEGER NOT NULL DEFAULT 7 CHECK (artistic_tools BETWEEN 0 AND 7),
+  toolkit_apps INTEGER NOT NULL DEFAULT 511 CHECK (toolkit_apps BETWEEN 0 AND 511),
+  watermark_free INTEGER NOT NULL DEFAULT 1 CHECK (watermark_free IN (0, 1)),
   managed_reference_ai INTEGER NOT NULL DEFAULT 0 CHECK (managed_reference_ai IN (0, 1)),
   active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
   must_change INTEGER NOT NULL DEFAULT 0 CHECK (must_change IN (0, 1)),

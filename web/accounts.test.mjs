@@ -139,9 +139,13 @@ test("owner bootstrap, role and product grants, personal passwords, bound device
   const ownerState = await readKulinnaAccount(request("/konto/",{jar:owner}),env);
   assert.equal(ownerState.role,"owner");
   const ownerDash = await (await send("/konto/?referenzsuche=gespeichert",{jar:owner})).text();
-  assert.match(ownerDash,/href="#admin"[^>]*>Konten verwalten/);
+  assert.match(ownerDash,/href="\/konto\/\?bereich=konten"[^>]* aria-current="page"[\s\S]*?Konten verwalten/);
   assert.match(ownerDash,/action="\/konto\/referenzsuche\/"[^>]*>[\s\S]*name="key" type="password"/);
   assert.match(ownerDash,/>Schlüssel gespeichert\.</);
+  assert.doesNotMatch(ownerDash,/Schlüssel entfernen|id="passwort"|id="kontakt"|id="produkte"/);
+  const ownEdit = ownerDash.match(/Eigene Freigaben bearbeiten[\s\S]*?<\/details><\/li>/)?.[0];
+  assert(ownEdit);
+  assert.doesNotMatch(ownEdit,/name="admin"|name="active"|name="password"/);
   assert.equal((await send("/toolkit/einstellungen/api/",{jar:owner})).headers.get("location"),"/konto/");
   assert.equal(await (await send("/toolkit/updates/latest.json")).text(),"legacy origin");
   const ownerArtistic = await (await send("/artistic-tools/",{jar:owner})).text();
@@ -170,7 +174,15 @@ test("owner bootstrap, role and product grants, personal passwords, bound device
   assert.match(writerDash,/>Mein Konto</);
   assert.doesNotMatch(writerDash,/>Konten und Freigaben</);
   assert.doesNotMatch(writerDash,/name="key"|Quellenfinder einstellen/);
-  assert.match(writerDash,/writer@example\.test/);
+  assert.doesNotMatch(writerDash,/writer@example\.test/);
+  assert.match(writerDash,/aria-current="page"[^>]*>[\s\S]*?>Produkte<\/a>/);
+  const contactDash = await (await send("/konto/?bereich=kontakt",{jar:writer})).text();
+  assert.match(contactDash,/writer@example\.test/);
+  assert.doesNotMatch(contactDash,/id="passwort"|id="produkte"|id="admin"/);
+  const securityDash = await (await send("/konto/?bereich=sicherheit",{jar:writer})).text();
+  assert.match(securityDash,/Verbunden[e] Geräte/);
+  assert.doesNotMatch(securityDash,/id="kontakt"|id="produkte"|id="admin"/);
+  assert.equal((await send("/konto/?bereich=konten",{jar:writer})).status,403);
   assert.equal((await readKulinnaAccount(request("/konto/",{jar:writer}),env)).managed_reference_ai,1);
   assert.equal((await post("/konto/",{action:"profile",email:"broken address"},writer)).status,400);
   const profile = await post("/konto/",{action:"profile",email:"writer+new@example.test"},writer);
@@ -219,10 +231,50 @@ test("owner bootstrap, role and product grants, personal passwords, bound device
   assert.equal((await renew("M".repeat(43))).status,403);
   assert.equal((await renew(browserInstallation)).status,200);
 
+  const legacySession = {origin:native,headers:{"X-Kulinna-Installation":browserInstallation,Authorization:"Bearer "+ticket}};
+  assert.equal((await post(api+"access",null,null,legacySession)).status,200);
+  const ownPolicy = await post("/konto/?bereich=konten",{
+    action:"update",username:"richardkulinna",access_fields:"1",toolkit_policy:"1",toolkit:"1",toolkit_writer:"1",
+    watermark:"1",managed_reference_ai:"1",admin:"0",active:"0",password:"pretend setting",
+  },owner);
+  assert.equal(ownPolicy.status,200);
+  const ownerAfter = await readKulinnaAccount(request("/konto/",{jar:owner}),env);
+  assert.equal(ownerAfter.role,"owner");
+  assert.equal(ownerAfter.managed_reference_ai,0);
+  assert.equal(ownerAfter.password_version,ownerState.password_version);
+  assert.equal(ownerAfter.products,1);
+  assert.equal(ownerAfter.watermark_free,0);
+  const ownerAccess = await (await send(api+"access",{jar:owner})).json();
+  assert.deepEqual(ownerAccess.toolkitApps,["writer"]);
+  assert.equal(ownerAccess.watermarkFree,false);
+  assert.equal(ownerAccess.ticket,undefined);
+  assert.equal((await send(api+"license",{jar:owner})).status,403);
+  const filtered = await (await send("/konto/?bereich=konten&name=RICHARD&werkzeug=toolkit_writer&freigabe=ja&ki=nein",{jar:owner})).text();
+  assert.match(filtered,/<h3>richardkulinna<\/h3>/);
+  assert.doesNotMatch(filtered,/<h3>(helper|writer-user)<\/h3>/);
+  const deniedFilter = await (await send("/konto/?bereich=konten&werkzeug=artistic_type&freigabe=nein&ki=nein",{jar:owner})).text();
+  assert.match(deniedFilter,/<h3>richardkulinna<\/h3>/);
+  assert.doesNotMatch(deniedFilter,/<h3>artistic-user<\/h3>/);
+  const validCentralFilter = await (await send("/konto/?bereich=konten&ki=ja",{jar:owner})).text();
+  assert.match(validCentralFilter,/<h3>writer-user<\/h3>/);
+  assert.doesNotMatch(validCentralFilter,/<h3>richardkulinna<\/h3>/);
+  const writerScoped = await post("/konto/?bereich=konten",{
+    action:"update",username:"writer-user",active:"1",toolkit:"1",access_fields:"1",toolkit_policy:"1",toolkit_writer:"1",
+  },owner);
+  assert.equal(writerScoped.status,200);
+  assert.equal((await (await renew(browserInstallation)).json()).status,"revoked");
+  const narrowedDevice = await (await post(api+"access",null,null,legacySession)).json();
+  assert.deepEqual(narrowedDevice.toolkitApps,["writer"]);
+  assert.equal(narrowedDevice.watermarkFree,true);
+  assert.equal(narrowedDevice.ticket,undefined);
+  assert.equal((await poll()).status,403);
+  assert.equal((await post(api+"access",null,null,{origin:native,
+    headers:{"X-Kulinna-Installation":browserInstallation,Authorization:"Bearer "+deviceCode}})).status,200);
+
   const {sid} = JSON.parse(Buffer.from(ticket.split(".")[0],"base64url"));
-  assert.match(await (await send("/konto/",{jar:writer})).text(), new RegExp(sid));
+  assert.match(await (await send("/konto/?bereich=sicherheit",{jar:writer})).text(), new RegExp(sid));
   assert.equal((await post("/konto/",{action:"revoke",session:sid},art)).status,303);
-  assert.equal((await renew(browserInstallation)).status,200);
+  assert.equal((await post(api+"access",null,null,legacySession)).status,200);
   assert.equal((await post("/konto/",{action:"revoke",session:sid},writer)).status,303);
   assert.equal((await (await renew(browserInstallation)).json()).status,"revoked");
   assert.equal((await poll()).status,403);
@@ -235,6 +287,9 @@ test("owner bootstrap, role and product grants, personal passwords, bound device
   assert.equal(demotedAccount.managed_reference_ai,0);
   assert.equal(demotedAccount.email,"writer+new@example.test");
   assert.equal((await send(api+"license",{jar:writer})).status,403);
+  const withoutToolkit = await send(api+"access",{jar:writer});
+  assert.equal(withoutToolkit.status,403);
+  assert.deepEqual((await withoutToolkit.json()).toolkitApps,[]);
   assert.equal((await send("/studio/type.html",{jar:writer})).status,200);
   const logout = await post("/logout",null,writer);
   assert.match(logout.headers.get("set-cookie"),/Max-Age=0/);
@@ -265,12 +320,14 @@ test("pairs an account without a signer while keeping watermark licenses separat
   assert.equal((await post(api+"device/status",{origin:native,headers:{Authorization:headers.Authorization}})).status,400);
   assert.equal((await post(api+"device/status",{origin:native,headers:{...headers,"X-Kulinna-Installation":"M".repeat(43)}})).status,403);
   const linked = await (await post(api+"device/status",device)).json();
-  assert.deepEqual(linked,{linked:true,username:"richardkulinna",expiresAt:linked.expiresAt});
+  assert.deepEqual(linked,{protocol:1,linked:true,username:"richardkulinna",expiresAt:linked.expiresAt,
+    toolkitApps:["writer","slides","data","pdf","text","references","design","motion","invoice"],watermarkFree:true});
   assert.ok(linked.expiresAt > Date.now()/1000);
   assert.notEqual(database.prepare("SELECT token_hash FROM kulinna_sessions WHERE kind='toolkit'").get().token_hash,deviceCode);
   assert.equal((await readPairedKulinnaAccount(protectedRequest,env)).username,"richardkulinna");
   assert.equal(await readPairedKulinnaAccount(request("/api/ref/managed",{headers:{Authorization:headers.Authorization}}),env),null);
   assert.deepEqual(await (await post(api+"device/session",device)).json(),linked);
+  assert.deepEqual(await (await post(api+"access",device)).json(),linked);
   assert.equal((await send(api+"license",{jar:browser})).status,503);
   assert.equal((await post(api+"license/check",device)).status,503);
   database.prepare("UPDATE kulinna_accounts SET products=0 WHERE username='richardkulinna'").run();

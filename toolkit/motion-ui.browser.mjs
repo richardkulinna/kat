@@ -51,6 +51,23 @@ try {
       assert.deepEqual((await page.evaluate(() => titleMotion.filter(item => item.name === "Write").map(item => item.text))).sort(), [false, true]);
       await title.locator("xpath=self::*[not(@data-toolkit-depth-enter)]").waitFor();
     } else assert.deepEqual(await page.evaluate(() => titleMotion), []);
+    const switcher = page.locator("#toolkit-open-documents");
+    const panel = page.locator("#toolkit-open-documents-panel");
+    await switcher.click();
+    await page.waitForFunction(() => document.getElementById("toolkit-open-documents-panel").contains(document.activeElement));
+    const geometry = await panel.evaluate(node => {
+      const read = () => {
+        const bounds = node.getBoundingClientRect();
+        return {width: bounds.width, height: bounds.height, display: getComputedStyle(node).display};
+      };
+      const open = read();
+      node.hidePopover();
+      return {open, closed: read(), inert: node.inert, focus: document.activeElement?.id};
+    });
+    assert.equal(geometry.inert, true);
+    assert.equal(geometry.focus, "toolkit-open-documents");
+    if (reducedMotion === "no-preference") assert.deepEqual(geometry.closed, geometry.open);
+    else assert.equal(geometry.closed.display, "none");
     await page.locator("#overview-new").click();
     await page.locator("#writer-workspace .ProseMirror[contenteditable=true]:visible").first().fill("Ein Test für Vorlesen.");
     await page.locator("#toolkit-advanced-writer-open").click();

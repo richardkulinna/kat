@@ -10,7 +10,19 @@ def apply(header, bundle):
     style = (ROOT / 'toolkit-v052-workspace.css').read_text(encoding='utf-8')
     source = (ROOT / 'toolkit-v052-workspace.js').read_text(encoding='utf-8')
     header = header.replace('</head>', '<style>\n' + style + '\n</style>\n</head>', 1)
+    ambient_help = '<p class="toolkit-interface-help" id="toolkit-ambient-help">'
+    start = header.index(ambient_help)
+    end = header.index('</p>',start) + len('</p>')
+    header = header[:end] + '''
+      <label class="kit-setting-inline">
+        <input role="switch" class="toolkit-setting-switch" name="workspaceLight" type="checkbox">
+        Lichtverlauf im Editor anzeigen
+      </label>''' + header[end:]
     anchors = {
+        'ambientMotion:true,': 'ambientMotion:true,workspaceLight:true,',
+        'document.documentElement.dataset.toolkitAmbientMotion=i.ambientMotion===false?"off":"on",':
+            'document.documentElement.dataset.toolkitAmbientMotion=i.ambientMotion===false?"off":"on",document.documentElement.dataset.toolkitWorkspaceLight=i.workspaceLight===false?"off":"on",',
+
         'oct=["writer","text","slides","references","data","design","motion","pdf"]': 'oct=["writer","text","slides","references","data","design","motion","pdf","invoice"]',
         'let n={"+":1,"=":1,"-":-1,': 'if(e.shiftKey&&(e.code==="Digit0"||e.code==="Numpad0"))return;let n={"+":1,"=":1,"-":-1,',
         'function Wke(t,point){': source + '\nfunction Wke(t,point,deltaPercent,percent){',

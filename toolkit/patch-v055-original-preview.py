@@ -7,8 +7,8 @@ def apply(header, bundle):
     anchors = {
         'function us(t,{sourceId:e,annotationId:n,focus:r=!0}={}){':
             'function us(t,{sourceId:e,annotationId:n,focus:r=!0}={}){if(!toolkitWebsitePreviewAllows(t))return;',
-        'function Act(t){return Zke=Zke.then(async()=>{let e=t.workspace;':
-            'function Act(t){return Zke=Zke.then(async()=>{let e=t.workspace;if(toolkitIsWebsitePreview())return;',
+        'function Act(t){return Zke=Zke.then(async()=>{':
+            'function Act(t){return Zke=Zke.then(async()=>{if(toolkitIsWebsitePreview())return;',
         'function toolkitOpenWorkspaceOverview(workspace, details = {}) {':
             'function toolkitOpenWorkspaceOverview(workspace, details = {}) {\n  if (toolkitIsWebsitePreview()) return toolkitWebsiteOpenSample(workspace);',
         'async function AL(t){\n': 'async function AL(t){\n  if(toolkitIsWebsitePreview())return;\n',

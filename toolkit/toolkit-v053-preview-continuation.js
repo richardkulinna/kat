@@ -25,11 +25,11 @@ async function toolkitContinueWebsitePreview() {
   if (!Number.isFinite(age) || age < 0 || age > 120_000 ||
       !Object.hasOwn(toolkitPreviewImportFormats, area) || typeof filename !== "string" ||
       filename.length > 180 || /[\u0000-\u001f/\\]/.test(filename) ||
-      !(filename.endsWith("." + toolkitPreviewImportFormats[area]) || area === "references" && filename.endsWith(".kref")) ||
+      !(filename.endsWith("." + toolkitPreviewImportFormats[area]) || area === "references" && filename.endsWith(".kref") || area === "pdf" && filename.endsWith(".pdf")) ||
       typeof content !== "string" || (area === "pdf" ? encoding !== "base64" : encoding !== "text")) return;
   try {
     const bytes = area === "pdf" ? Uint8Array.from(atob(content), character => character.charCodeAt(0)) : content;
-    const type = area === "pdf" ? "application/vnd.kulinna.pdf+zip" :
+    const type = area === "pdf" ? (filename.endsWith(".kpdf") ? "application/vnd.kulinna.pdf+zip" : "application/pdf") :
       area === "text" ? "text/html;charset=utf-8" : "application/json";
     const file = new File([bytes], filename, {type});
     await UY[area];

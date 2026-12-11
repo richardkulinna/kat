@@ -37,7 +37,7 @@ function toolkitWebsiteOpenSample(area) {
       await UY.text;
       if (await Ls.text.openFile(file) === false) throw new Error();
       us("text", {focus:false});
-      document.getElementById("code-preview-toggle")?.click();
+      if (document.getElementById("code-preview")?.hidden) document.getElementById("code-preview-toggle")?.click();
     } else {
       await toolkitOpenFeatureExample(area, toolkitFeatureExamples[area][toolkitWebsiteSamples[area]]);
     }

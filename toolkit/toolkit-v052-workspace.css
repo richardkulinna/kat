@@ -1,9 +1,6 @@
 .toolkit-editor-ground {
   isolation: isolate;
   --toolkit-ground-color: var(--toolkit-workspace-ground-ink, #7d67fc);
-  background-image: radial-gradient(circle, color-mix(in srgb, var(--toolkit-ground-color) 12%, transparent) .8px, transparent 1.15px);
-  background-size: 28px 28px;
-  background-attachment: local;
 }
 .toolkit-editor-ground-position { position: relative; }
 .toolkit-editor-ambient {
@@ -40,8 +37,9 @@
   from { transform: translate(-11.25%, -4.5%); }
   to { transform: translate(11.25%, 4.5%); }
 }
+:root[data-toolkit-workspace-light="off"] .toolkit-editor-ambient::before { display:none; }
 :root[data-motion="reduce"] .toolkit-editor-ambient::before,
-body[data-ambient-motion="off"] .toolkit-editor-ambient::before {
+:root[data-toolkit-ambient-motion="off"] .toolkit-editor-ambient::before {
   animation: none;
   will-change: auto;
 }

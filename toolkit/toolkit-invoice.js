@@ -2283,10 +2283,9 @@ function createToolkitInvoiceApp() {
       }));
     }
 
-    function resetElements(keys) {
+    function resetElements(keys, focus = false) {
       const boxes = resetTargets(keys);
       if (!boxes.size) return;
-      const focus = inspector.contains(document.activeElement);
       applyBoxes(boxes);
       renderInspector();
       if (focus) handles.querySelector('[data-box-key="' + CSS.escape(selected) + '"]')?.focus({preventScroll: true});
@@ -2745,7 +2744,7 @@ function createToolkitInvoiceApp() {
         primary.append(typography);
       }
       if (options.originalGeometry) {
-        const reset = tool("An Vorlagenposition zurücksetzen", "rotate-ccw", () => resetElements(selection));
+        const reset = tool("An Vorlagenposition zurücksetzen", "rotate-ccw", () => resetElements(selection, true));
         reset.dataset.invoiceResetPosition = "";
         reset.disabled = !resetTargets(selection).size;
         primary.append(reset);

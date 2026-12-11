@@ -15,6 +15,13 @@ def apply(source: Path):
 
     edit("UpdateService.cs", [
         ("internal sealed class UpdateService", "internal sealed partial class UpdateService"),
+        ("CopyLimited(Stream input, Stream output, int limit, CancellationToken token)",
+         "CopyLimited(Stream input, Stream output, int limit, CancellationToken token, Action<int>? progress = null)"),
+        ("await output.WriteAsync(buffer, 0, num, token);", "await output.WriteAsync(buffer, 0, num, token);\n\t\t\tprogress?.Invoke(total);"),
+        ("await CopyLimited(remote, file, size, token);",
+         "await CopyLimited(remote, file, size, token, closedUpdateProgress == null ? null : received => ReportDownloadProgress(received, size));"),
+        ("if (new FileInfo(archive).Length != size || Sha256(archive) != digest)",
+         'closedUpdateProgress?.Report(new ClosedUpdateProgress("Paket wird geprüft …"));\n\t\tif (new FileInfo(archive).Length != size || Sha256(archive) != digest)'),
         ("running = ContentVersion(bundledHtml);", "runningHtml = bundledHtml;\n\t\trunning = ContentVersion(bundledHtml);"),
         ("running = version;\n\t\t\t\treturn text;", "running = version;\n\t\t\t\trunningHtml = text;\n\t\t\t\treturn text;"),
         ("""\tprivate async Task Install(Release release, CancellationToken token)
@@ -88,37 +95,52 @@ def apply(source: Path):
         ("internal static Task<string> HandleMessageAsync(string json)", """internal static Task<bool> IsPreparedForRestart(string requested) =>
 		Task.Run(() => Service.IsPreparedForRestart(requested));
 
+	internal static Task InstallAfterExit(Version target, IProgress<ClosedUpdateProgress> progress) =>
+		Task.Run(() => Service.InstallAfterExit(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "index.html"), target, progress));
+
 	internal static Task<string> HandleMessageAsync(string json)"""),
     ])
 
     edit("SuiteWindow.cs", [
-        ('if (text == "kulinna.default-apps")', '''if (text == "kulinna.update" && Field("action") == "activate")
+        ('if (text == "kulinna.default-apps")', '''if (text == "kulinna.update" && Field("action") == "install")
+			{
+				Send(new { type = "kulinna.update", requestId = Field("requestId"), state = "error",
+					message = "Starte das Update über Alles speichern und aktualisieren." });
+				return;
+			}
+			if (text == "kulinna.update" && (Field("action") == "activate" || Field("action") == "save-update"))
 			{
 				string id = Field("requestId");
-				if (Guid.TryParse(id, out _)) await ActivateComponentUpdate(id, Field("version"));
+				if (Guid.TryParse(id, out _)) await ActivateComponentUpdate(id, Field("version"), Field("action") == "activate");
 				return;
 			}
 			if (text == "kulinna.default-apps")'''),
-        ("linkedFileRename = true,", "linkedFileRename = true,\n\t\t\t\t\t\t\trestartForUpdate = true,"),
+        ("linkedFileRename = true,", """linkedFileRename = true,
+							restartForUpdate = true,
+							closedUpdate = true,
+							updateFailure = Program.UpdateFailure,"""),
         ("&& Windows().Length == 0)\n\t\t\t\tWindowSessionLayout.MarkStandaloneClosed(isolated);",
          "&& !Program.RestartForUpdate && Windows().Length == 0)\n\t\t\t\tWindowSessionLayout.MarkStandaloneClosed(isolated);"),
-        ("private static async Task QuitSuite(bool confirm = false)", """private async Task ActivateComponentUpdate(string requestId, string version)
+        ("private static async Task QuitSuite(bool confirm = false)", """private async Task ActivateComponentUpdate(string requestId, string version, bool requiresPrepared)
 	{
 		void Reply(string state, string message = "") =>
 			Send(new { type = "kulinna.update", requestId, version, state, message });
 
-		if (quittingSuite || !await DesktopUpdates.IsPreparedForRestart(version))
+		if (quittingSuite || !ClosedUpdateRunner.TryVersion(version, out _) ||
+			(requiresPrepared && !await DesktopUpdates.IsPreparedForRestart(version)))
 		{
 			Reply("error", "Das Update ist nicht für einen Neustart bereit.");
 			return;
 		}
 
 		bool committed = false;
-		void Commit()
+		bool Commit()
 		{
-			Reply("activating");
+			if (!ClosedUpdateRunner.TryStart(version, Program.IsolatedArea)) return false;
 			Program.RestartForUpdate = true;
 			committed = true;
+			Reply("activating");
+			return true;
 		}
 
 		await QuitSuite(prepareRestart: Commit);
@@ -126,7 +148,7 @@ def apply(source: Path):
 		if (!committed) Reply("error", "Das Toolkit bleibt geöffnet. Prüfe offene Dialoge und speichere Änderungen, die noch ausstehen.");
 	}
 
-	private static async Task QuitSuite(bool confirm = false, Action? prepareRestart = null)"""),
+	private static async Task QuitSuite(bool confirm = false, Func<bool>? prepareRestart = null)"""),
         ("if (Program.IsolatedArea != null || quittingSuite || ClosingWorkspaces.Count != 0) return;",
          """string? isolated = Program.IsolatedArea;
 		if ((isolated != null && prepareRestart == null) || quittingSuite || ClosingWorkspaces.Count != 0) return;"""),
@@ -144,32 +166,19 @@ def apply(source: Path):
 				if (!(await anchor.RequestAppClose(SuiteCloseArea, "record-session", slots)).Closed) return;
 				WindowSessionLayout.RememberStandaloneApps();
 			}
-			prepareRestart?.Invoke();
+			if (prepareRestart != null && !prepareRestart()) return;
 			foreach (var window in windows.OrderBy(w => w.documentsAnchor)) window.CloseConfirmed();
 			if (prepareRestart != null) Application.Current.Shutdown();"""),
 
     ])
 
     edit("Program.cs", [
-        ('internal static string EntryFile { get; private set; } = "";',
-         'internal static string EntryFile { get; private set; } = "";\n\tinternal static bool RestartForUpdate { get; set; }'),
-        ("\n\t}\n\n\tinternal static void StartupError(Exception error)", r'''
-		// Relaunch after disposing the single-instance mutex, so the new process starts normally.
-		if (RestartForUpdate)
-		{
-			string executable = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Kulinna.Toolkit.exe");
-			try
-			{
-				using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
-					executable, IsolatedArea is string isolated ? "--isolated " + isolated : "") { UseShellExecute = false });
-			}
-			catch (System.ComponentModel.Win32Exception error)
-			{
-				MessageBox.Show("Das Update ist bereit. Öffne das Toolkit erneut.\n\n" + error.Message,
-					"Kulinna Toolkit", MessageBoxButton.OK, MessageBoxImage.Warning);
-			}
-		}
-	}
-
-	internal static void StartupError(Exception error)'''),
+        ('internal static string EntryFile { get; private set; } = "";', '''internal static string EntryFile { get; private set; } = "";
+	internal static bool RestartForUpdate { get; set; }
+	internal static string? UpdateFailure { get; private set; }'''),
+        ('public static void Main(string[] args)\n\t{', '''public static void Main(string[] args)
+	{
+		if (ClosedUpdateRunner.HandleArguments(args)) return;
+		UpdateFailure = ClosedUpdateRunner.TakeFailure();
+		if (!ClosedUpdateRunner.WaitForUpdater()) return;'''),
     ])

@@ -12,6 +12,7 @@ Add-Type -AssemblyName System.Net.Http
 Add-Type -ReferencedAssemblies 'System.Net.Http.dll' -TypeDefinition @'
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.IO;
 using System.Net;
 using System.Net.Http;
@@ -56,6 +57,36 @@ public sealed class ToolkitComponentProbe : HttpMessageHandler
         if (method == null) return true;
         var task = (Task<bool>)method.Invoke(service, new object[] {requested});
         return task.GetAwaiter().GetResult() == expected;
+    }
+
+    public static bool SupportsClosedUpdate(object service)
+    {
+        return service.GetType().GetMethod("InstallAfterExit", Members) != null;
+    }
+
+    public sealed class ProgressCollector<T> : IProgress<T>
+    {
+        public readonly List<T> Values = new List<T>();
+        public void Report(T value) { Values.Add(value); }
+    }
+
+    public static bool InstallClosedUpdate(object service, string bundled, Version target)
+    {
+        var method = service.GetType().GetMethod("InstallAfterExit", Members);
+        var state = method.GetParameters()[2].ParameterType.GetGenericArguments()[0];
+        var type = typeof(ProgressCollector<>).MakeGenericType(state);
+        var collector = Activator.CreateInstance(type);
+        var task = (Task)method.Invoke(service, new object[] {bundled, target, collector});
+        task.GetAwaiter().GetResult();
+        bool transferred = false;
+        foreach (var progress in (System.Collections.IEnumerable)type.GetField("Values").GetValue(collector))
+        {
+            int received = (int)state.GetProperty("Received", Members).GetValue(progress);
+            int total = (int)state.GetProperty("Total", Members).GetValue(progress);
+            if (received < 0 || total < received) throw new InvalidDataException("Invalid update progress.");
+            transferred |= received > 0;
+        }
+        return transferred;
     }
 
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage req, CancellationToken token)
@@ -203,5 +234,23 @@ with ZipFile(argv[1]) as archive:
             if ([ToolkitComponentProbe]::Entry($restartedService, $bundled) -ne $bundled) { throw 'Damaged cached interface did not fall back to the bundled copy.' }
         } finally { $client.Dispose() }
     }
+    $probe = [ToolkitComponentProbe]::new()
+    $probe.Folder = $components
+    $probe.Current = $current
+    $probe.Latest = $latest
+    $client = [System.Net.Http.HttpClient]::new($probe)
+    try {
+        $closed = [ToolkitComponentProbe]::CreateService($assembly, (Join-Path $fixture 'cache-closed-update'), $client)
+        if ([ToolkitComponentProbe]::SupportsClosedUpdate($closed)) {
+            if (![ToolkitComponentProbe]::InstallClosedUpdate($closed, $bundled, [Version]::Parse($latest))) {
+                throw 'Closed update did not report bytes transferred.'
+            }
+            $closedEntry = [ToolkitComponentProbe]::Entry($closed, $bundled)
+            if ($closedEntry -eq $bundled -or (Get-FileHash -LiteralPath $closedEntry).Hash -ne $expected) {
+                throw 'Closed update did not activate the exact prepared interface.'
+            }
+            Write-Host "Closed updater verified $latest and reported real download progress."
+        }
+    } finally { $client.Dispose() }
     Write-Host "Windows host $current downloaded compatible interface $latest with no setup, handled a corrupted delta, and activated the exact HTML on restart. Stale requests, incompatible bridges, and damaged downloads and cache entries were rejected."
 } finally { Remove-Item -LiteralPath $fixture -Recurse -Force }

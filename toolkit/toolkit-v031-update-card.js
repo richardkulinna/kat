@@ -7,7 +7,7 @@ function gct() {
     "manual-available": ["Windows-Setup herunterladen", "Diese Version benötigt ein Windows-Setup."],
     "browser-available": hosted ? [saveAndUpdate, "Das Toolkit speichert deine Dokumente und lädt die neue Browser-Version."]
       : ["Browser-Version öffnen", "Die neue Version öffnet auf tools.kulinna.art."],
-    available: [saveAndUpdate, "Das Toolkit lädt das Update, speichert deine Dokumente und startet neu."],
+    available: [saveAndUpdate, "Das Toolkit speichert deine Dokumente, schließt und installiert danach das Update."],
     host: ["Windows-Setup herunterladen", "Diese Version benötigt ein Windows-Setup."],
     "setup-available": ["Windows-Setup herunterladen", "Das Windows-Setup steht zum Download bereit."],
     "setup-saved": ["Im Explorer anzeigen", "Speichere deine Arbeit, bevor du das Setup startest."],
@@ -17,14 +17,12 @@ function gct() {
   const banner = document.getElementById("desktop-update-banner");
   const heading = document.getElementById("toolkit-update-title");
   const close = document.getElementById("desktop-update-later");
-  const backgroundSettings = document.getElementById("toolkit-auto-update-setting");
-  const backgroundToggle = document.getElementById("toolkit-auto-update");
-  const backgroundKey = "kulinna.toolkit.background-updates";
   const checkButton = settings.querySelector("[data-update-check]");
   const setupButton = settings.querySelector("[data-update-setup]");
   const settingsStatus = settings.querySelector("[data-update-status]");
   const bannerStatus = banner.querySelector("[data-update-status]");
   const actions = [banner.querySelector("[data-update-install]"), settings.querySelector("[data-update-install]")];
+  const progress = [banner.querySelector("[data-update-progress]"), settings.querySelector("[data-update-progress]")];
   const installed = document.querySelector('meta[name="kulinna-version"]').content.trim();
   const checkInterval = 60 * 60 * 1000;
   const prefix = `kulinna.toolkit.update.${go ? "windows" : "browser"}.${installed}`;
@@ -52,17 +50,6 @@ function gct() {
   versionLabel.hidden = false;
   settings.hidden = false;
 
-  function backgroundEnabled() {
-    try { return localStorage.getItem(backgroundKey) !== "off"; }
-    catch { return true; }
-  }
-
-  backgroundSettings.hidden = !go;
-  backgroundToggle.checked = backgroundEnabled();
-  backgroundToggle.addEventListener("change", () => {
-    try { localStorage.setItem(backgroundKey, backgroundToggle.checked ? "on" : "off"); } catch {}
-    if (backgroundToggle.checked && release?.state === "available") void request("install", true);
-  });
   if (go) toolkitInstallStartupPreference();
 
   const cachedRelease = savedResult();
@@ -70,7 +57,9 @@ function gct() {
     ["manual-available", "host"].includes(cachedRelease?.state);
   let release = verifyCachedSetup ? null : cachedRelease;
   let busy = false;
+  let saving = false;
   let canRestart = false;
+  let canCloseForUpdate = false;
   let noticeText = "";
   let downloadError = "";
   let attemptedAt = 0;
@@ -80,11 +69,13 @@ function gct() {
   function render() {
     const state = release?.state;
     const offer = newer(release?.version) && Object.hasOwn(notices, state) ? notices[state] : null;
+    const needsNewUpdater = state === "available" && go && !canCloseForUpdate;
     if (offer) {
       const title = state === "staged" ? "Update vorbereitet" : "Update verfügbar";
       heading.textContent = title + " · " + release.version;
-      const description = state === "staged" && !canRestart
-        ? "Öffne das Toolkit nach dem Speichern erneut, um das Update zu übernehmen." : offer[1];
+      const description = needsNewUpdater ? "Installiere das aktuelle Windows-Setup für den neuen Update-Ablauf." :
+        state === "staged" && !canRestart
+          ? "Öffne das Toolkit nach dem Speichern erneut, um das Update zu übernehmen." : offer[1];
       bannerStatus.textContent = downloadError || (busy && noticeText) || description;
       banner.hidden = dismissalKey() === dismissed || state !== "staged" && release.version === dismissed;
     } else banner.hidden = true;
@@ -94,15 +85,16 @@ function gct() {
       "Zuletzt geprüft " + new Intl.DateTimeFormat("de", {dateStyle:"short", timeStyle:"short"}).format(confirmedAt) + "." : "";
     const status = offer ? "Version " + release.version + " ist verfügbar." : "";
     settingsStatus.textContent = [downloadError || noticeText || status, checked].filter(Boolean).join(" ");
-    const requiresSetup = ["manual-available", "host", "setup-available", "setup-saved"].includes(state);
+    const requiresSetup = needsNewUpdater || ["manual-available", "host", "setup-available", "setup-saved"].includes(state);
     setupButton.hidden = !go;
     setupButton.disabled = busy;
     for (const [index, button] of actions.entries()) {
       button.hidden = !offer?.[0] || index === 1 && requiresSetup;
       button.disabled = busy;
-      if (offer?.[0]) button.lastChild.textContent = state === "staged" && !canRestart
-        ? "Alles speichern und Toolkit schließen" : offer[0];
+      if (offer?.[0]) button.lastChild.textContent = needsNewUpdater ? "Windows-Setup herunterladen" :
+        state === "staged" && !canRestart ? "Alles speichern und Toolkit schließen" : offer[0];
     }
+    for (const bar of progress) bar.hidden = !saving;
   }
 
   function nativeUpdate(action) {
@@ -110,7 +102,7 @@ function gct() {
       const bridge = window.chrome.webview;
       const requestId = crypto.randomUUID();
       const timeout = setTimeout(() => finish(null, "Windows hat auf die Update-Abfrage nicht geantwortet."),
-        action === "activate" ? 180000 : 105000);
+        ["activate", "save-update"].includes(action) ? 180000 : 105000);
       function finish(result, error) {
         clearTimeout(timeout);
         bridge.removeEventListener("message", receive);
@@ -136,11 +128,13 @@ function gct() {
 
   async function request(action, manual) {
     if (busy) return;
-    if (!navigator.onLine && !["activate", "show-setup"].includes(action)) {
+    const stagedOffline = action === "save-update" && release?.state === "staged";
+    if (!navigator.onLine && !stagedOffline && !["activate", "show-setup"].includes(action)) {
       if (manual) { noticeText = "Du bist offline. Prüfe erneut, sobald du verbunden bist."; render(); }
       return;
     }
     busy = true;
+    saving = ["activate", "save-update"].includes(action);
     if (manual) downloadError = "";
     if (action === "check") {
       attemptedAt = Date.now();
@@ -148,7 +142,7 @@ function gct() {
       scheduleAutomatic();
     }
     if (manual) noticeText = action === "check" ? "Suche nach Updates …" :
-      action === "activate" ? "Dokumente werden gespeichert …" : "Update wird vorbereitet …";
+      saving ? "Dokumente werden gespeichert …" : "Update wird vorbereitet …";
     render();
     let restarting = false;
     try {
@@ -157,9 +151,9 @@ function gct() {
       if (go && validVersion(result.current) && result.current !== installed) {
         throw new Error(`Die Oberfläche zeigt ${installed}. Windows meldet ${result.current}. Starte das Toolkit neu.`);
       }
-      if (action === "activate" && result.state === "activating") {
+      if (saving && result.state === "activating") {
         restarting = true;
-        noticeText = "Toolkit startet neu …";
+        noticeText = "Toolkit wird für das Update geschlossen …";
         return true;
       }
       if (result.state !== "current" && (!validVersion(result.version) || !Object.hasOwn(notices, result.state))) {
@@ -170,17 +164,12 @@ function gct() {
       write("confirmed", String(Date.now()));
       write("result", JSON.stringify(release));
       noticeText = manual && release.state === "current" ? "Du verwendest die aktuelle Version." : "";
-      if (action === "check" && go && release.state === "available" && backgroundEnabled() && !navigator.connection?.saveData) {
-        setTimeout(() => {
-          if (release?.state === "available" && backgroundEnabled()) void request("install", false);
-        }, 0);
-      }
       return true;
     } catch (error) {
-      if (["install", "activate"].includes(action)) downloadError = error.message || "Das Update konnte nicht abgeschlossen werden.";
+      if (saving) downloadError = error.message || "Das Update konnte nicht abgeschlossen werden.";
       if (manual) noticeText = error.message || "Die Update-Abfrage konnte nicht abgeschlossen werden.";
       return false;
-    } finally { busy = restarting; render(); if (!restarting) scheduleAutomatic(); }
+    } finally { busy = restarting; saving = restarting; render(); if (!restarting) scheduleAutomatic(); }
   }
 
   function remainingTime() {
@@ -221,12 +210,14 @@ function gct() {
     if (state === "browser-available") {
       if (!hosted) return void window.open(site + "studio/", "_blank", "noopener");
       busy = true;
+      saving = true;
       downloadError = "";
       noticeText = "Dokumente werden gespeichert …";
       render();
       try { await toolkitSaveBrowserWindowsForUpdate(); }
       catch (error) {
         busy = false;
+        saving = false;
         downloadError = error.message;
         render();
       }
@@ -234,8 +225,10 @@ function gct() {
     }
     if (["manual-available", "host", "setup-available"].includes(state)) return openSetup();
     if (state === "setup-saved") return request("show-setup", true);
-    if (state === "available" && !await request("install", true)) return;
-    if (release?.state !== "staged") return;
+    if (state === "available" || state === "staged" && canCloseForUpdate) {
+      return canCloseForUpdate ? request("save-update", true) : openSetup();
+    }
+    if (state !== "staged") return;
     if (canRestart) return request("activate", true);
     if (toolkitIsolationArea()) {
       noticeText = "Schließe diese App und öffne sie erneut, um das Update zu übernehmen.";
@@ -260,6 +253,11 @@ function gct() {
   if (go) window.chrome.webview.addEventListener("message", ({data}) => {
     if (data?.type === "kulinna.features") {
       canRestart = data.restartForUpdate === true;
+      canCloseForUpdate = data.closedUpdate === true;
+      if (typeof data.updateFailure === "string" && data.updateFailure.trim()) {
+        downloadError = "Update fehlgeschlagen. " + data.updateFailure;
+        e4(downloadError);
+      }
       render();
     }
   });
@@ -267,7 +265,6 @@ function gct() {
     if (event.key === key("result")) { release = savedResult(); render(); }
     if (event.key === key("dismissed")) { dismissed = read("dismissed"); render(); }
     if (event.key === key("attempted")) scheduleAutomatic();
-    if (event.key === backgroundKey) backgroundToggle.checked = backgroundEnabled();
   });
   window.addEventListener("online", () => automatic());
   window.addEventListener("offline", scheduleAutomatic);

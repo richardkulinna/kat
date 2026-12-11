@@ -213,7 +213,7 @@ def main():
         runpy.run_path(str(HERE / "paired-account-integration.py"))["apply"](host_source)
         icon_integration["apply"](host_source)
         for source in ("AppIconPreference.cs", "TaskbarDocuments.cs", "LinkedFileMoves.cs", "ClipboardFiles.cs",
-                       "ComponentUpdates.cs", "StartupPreference.cs", "WindowSessionLayout.cs", "PairedAccountVault.cs"):
+                       "ComponentUpdates.cs", "ClosedUpdateRunner.cs", "StartupPreference.cs", "WindowSessionLayout.cs", "PairedAccountVault.cs"):
             shutil.copyfile(HERE / source, host_source / source)
         icon_handler = build_explorer_icon_handler(args.zig, working, formats,
                                                    setup_source / "Kulinna.Toolkit.Explorer" / "FileKinds.cs")

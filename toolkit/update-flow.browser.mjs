@@ -25,28 +25,23 @@ const bannerAction = "#desktop-update-banner [data-update-install]";
     windowsTab.on("pageerror", error => nativeErrors.push(error.message));
     await windowsTab.addInitScript(({next, installed}) => {
       if (window !== window.top) return;
-      localStorage.setItem("kulinna.toolkit.background-updates", "off");
-      localStorage.setItem("kulinna.toolkit.update.windows."+installed+".attempted", String(Date.now()));
       window.nativeRequests = [];
-      window.update = {current:installed, next, fail:true, staged:false};
+      window.update = {current:installed, next, fail:true};
       const webview = new EventTarget();
       const reply = data => queueMicrotask(() => webview.dispatchEvent(new MessageEvent("message", {data})));
+      window.mockUpdateFeatures = closedUpdate => reply({type:"kulinna.features", restartForUpdate:true, closedUpdate});
       webview.postMessage = request => {
         if (request.type === "kulinna.ready") {
-          reply({type:"kulinna.features", restartForUpdate:true});
+          mockUpdateFeatures(true);
           return;
         }
         if (request.type !== "kulinna.update") return;
         nativeRequests.push(request.action);
         const packet = {type:request.type, requestId:request.requestId, current:update.current, version:update.next};
-        if (request.action === "check") reply({...packet, state:update.staged ? "staged" : "available"});
-        if (request.action === "install") {
-          update.staged = true;
-          reply({...packet, state:"staged"});
-        }
-        if (request.action === "activate") reply(update.fail ?
+        if (request.action === "check") reply({...packet, state:"available"});
+        if (request.action === "save-update") setTimeout(() => reply(update.fail ?
           {...packet, state:"error", message:"Speichern wurde abgebrochen."} :
-          {...packet, state:"activating"});
+          {...packet, state:"activating"}), 200);
       };
       window.chrome.webview = webview;
     }, {installed,next});
@@ -55,25 +50,31 @@ const bannerAction = "#desktop-update-banner [data-update-install]";
       ? route.fulfill({body:useNewWindows ? target : html,contentType:"text/html; charset=utf-8"}) : route.abort());
     await windowsTab.goto(windows);
     await windowsTab.waitForFunction(()=>!document.documentElement.hasAttribute("data-toolkit-booting"));
-    await windowsTab.evaluate(()=>document.querySelector("[data-update-check]").click());
     await windowsTab.locator(bannerAction).waitFor();
     assert.match(await windowsTab.locator(bannerAction).textContent(), /Alles speichern und aktualisieren/);
     assert(await windowsTab.locator("#desktop-update-settings [data-update-install]").evaluate(el=>!el.hidden));
     assert(await windowsTab.locator("[data-update-setup]").evaluate(el=>!el.hidden));
+    assert.equal(await windowsTab.locator("#toolkit-auto-update-setting").count(),0);
+    await windowsTab.evaluate(()=>mockUpdateFeatures(false));
+    assert.match(await windowsTab.locator(bannerAction).textContent(), /Windows-Setup herunterladen/);
+    await windowsTab.evaluate(()=>mockUpdateFeatures(true));
+    await windowsTab.waitForTimeout(300);
+    assert.deepEqual(await windowsTab.evaluate(()=>nativeRequests),["check"]);
     await windowsTab.locator(bannerAction).click();
+    assert(await windowsTab.locator("#desktop-update-banner [data-update-progress]").isVisible());
     await windowsTab.waitForFunction(selector=>document.querySelector(selector).textContent.includes("abgebrochen"),status);
-    assert.deepEqual(await windowsTab.evaluate(()=>nativeRequests),["check","install","activate"]);
+    assert.deepEqual(await windowsTab.evaluate(()=>nativeRequests),["check","save-update"]);
     await windowsTab.evaluate(()=>update.fail=false);
-    await windowsTab.locator(bannerAction).click();
-    await windowsTab.waitForFunction(selector=>document.querySelector(selector).textContent.includes("startet neu"),status);
-    assert.deepEqual(await windowsTab.evaluate(()=>nativeRequests),["check","install","activate","activate"]);
+    await windowsTab.evaluate(()=>document.querySelector("#desktop-update-settings [data-update-install]").click());
+    await windowsTab.waitForFunction(selector=>document.querySelector(selector).textContent.includes("für das Update geschlossen"),status);
+    assert.deepEqual(await windowsTab.evaluate(()=>nativeRequests),["check","save-update","save-update"]);
     assert.equal(await windowsTab.locator("#toolkit-web-version").textContent(), installed);
     useNewWindows = true;
     await windowsTab.reload();
     await windowsTab.waitForFunction(version=>document.getElementById("desktop-version")?.textContent.endsWith(version), next);
     assert.equal(await windowsTab.locator("#toolkit-web-version").textContent(), next);
     assert.deepEqual(nativeErrors, []);
-    console.log("Windows UI with mocked bridge: direct CTA, settings choice, blocked-save retry, actual post-reload version");
+    console.log("Windows UI with mocked bridge: metadata-only background check, explicit actions, legacy setup, progress, save retry and actual loaded version");
 
     const context = await consoleBrowser.newContext({viewport:{width:1440,height:940}});
     const browserTab = await context.newPage();

@@ -27,6 +27,14 @@
 }
 #home-workspace #desktop-update-banner p { font-size: .83rem; line-height: 1.35; }
 #desktop-update-later { align-self: start; }
+[data-update-progress] {
+  display: block;
+  inline-size: min(100%, 12rem);
+  block-size: .32rem;
+  margin-block-start: .45rem;
+  accent-color: var(--studio-action);
+}
+[data-update-progress][hidden] { display: none; }
 @media (max-width: 610px) {
   #home-workspace #desktop-update-banner { grid-template-columns: minmax(0, 1fr) max-content; gap: .4rem; margin-inline: var(--toolkit-home-edge); }
   #home-workspace #desktop-update-banner [data-update-install] { grid-column: 1; justify-self: start; grid-row: 2; }

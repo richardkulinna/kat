@@ -18,6 +18,52 @@ internal sealed partial class UpdateService
     private const int ComponentBridge = 2;
     private const int MaxHtml = 80 * 1024 * 1024;
     private string? runningHtml;
+    private IProgress<ClosedUpdateProgress>? closedUpdateProgress;
+
+    internal async Task InstallAfterExit(string bundledHtml, Version target, IProgress<ClosedUpdateProgress> progress)
+    {
+        await Gate.WaitAsync();
+        try
+        {
+            closedUpdateProgress = progress;
+            progress.Report(new ClosedUpdateProgress("Update wird geprüft …"));
+            GetEntryFile(bundledHtml);
+            if (target <= running) return;
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(90));
+            Version? offered = await FetchManualVersion(timeout.Token);
+            if (offered != null)
+            {
+                if (offered != target)
+                    throw new InvalidDataException("Die angebotene Version hat sich geändert. Prüfe erneut nach Updates.");
+                var component = await FindComponents(target, timeout.Token);
+                if (component == null)
+                    throw new InvalidDataException("Für dieses Update ist ein Windows-Setup erforderlich.");
+                await InstallInterface(target, (directory, html) =>
+                    FetchComponent(component, target, directory, html, timeout.Token));
+            }
+            else
+            {
+                var legacy = await Latest(timeout.Token);
+                if (legacy.Version != target || !legacy.Compatible)
+                    throw new InvalidDataException("Das gewählte Update ist nicht mehr verfügbar. Prüfe erneut nach Updates.");
+                await Install(legacy, timeout.Token);
+            }
+            progress.Report(new ClosedUpdateProgress("Toolkit wird neu geöffnet …"));
+            GetEntryFile(bundledHtml);
+            if (running < target)
+                throw new InvalidDataException("Das Update konnte nicht aktiviert werden. Die vorige Version wird geöffnet.");
+        }
+        finally
+        {
+            closedUpdateProgress = null;
+            Gate.Release();
+        }
+    }
+
+    private void ReportDownloadProgress(int received, int total)
+    {
+        closedUpdateProgress?.Report(new ClosedUpdateProgress("Update wird geladen …", received, total));
+    }
 
     internal async Task<bool> IsPreparedForRestart(string requested)
     {

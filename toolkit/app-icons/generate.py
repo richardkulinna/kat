@@ -9,6 +9,8 @@ from xml.etree import ElementTree as ET
 
 ROOT = Path(__file__).resolve().parent
 SVG = "http://www.w3.org/2000/svg"
+WHITE = "#F8FAFB"
+NAVY = "#0F1728"
 ET.register_namespace("", SVG)
 
 
@@ -33,19 +35,43 @@ def glass_material(defs, name, color, tile):
         child(gradient, "stop", offset=f"{distance}%", **{"stop-color":color, "stop-opacity":str(opacity)})
 
 
-def inset_depth(defs, name, distance, shine, shade):
+def channels(color):
+    return tuple(int(color[index:index + 2], 16) for index in (1, 3, 5))
+
+
+def mixed_paint(color, other, amount):
+    return "#" + "".join(f"{round(base + (tint - base) * amount):02X}"
+                         for base, tint in zip(channels(color), channels(other), strict=True))
+
+
+def inset_depth(defs, name, color, tile):
     # Offsets come from the individual path's alpha, including any holes or stroke geometry.
     # Compositing back into that alpha keeps the approved front silhouette and its placement.
     effect = child(defs, "filter", id=name, **{"color-interpolation-filters":"sRGB", "filterUnits":"userSpaceOnUse",
                                             "x":"-24", "y":"-24", "width":"176", "height":"176"})
-    for rim, direction, pigment, opacity in (("light", 1, "#F8FAFB", shine), ("depth", -1, "#0F1728", shade)):
-        child(effect, "feOffset", **{"in":"SourceAlpha", "dx":str(direction * distance / 2),
-                                    "dy":str(direction * distance), "result":"offset"})
+    distance = 4 if tile else 1.65
+    red, green, blue = channels(color)
+    brightness = (0.2126 * red + 0.7152 * green + 0.0722 * blue) / 255
+    if brightness >= .85:
+        depth, shade = "#B8D5F0", .24
+    elif brightness >= .28:
+        depth, shade = mixed_paint(color, NAVY, .32), .49 if tile else .39
+    else:
+        depth, shade = NAVY, .76 if tile else .47
+    reflection = mixed_paint(color, WHITE, .68)
+    rims = (
+        ("depth", -distance, depth, shade),
+        ("reflection", distance, reflection, .32),
+        ("highlight", distance * .38, "#FFFFFF", .90),
+    )
+    for rim, offset, pigment, opacity in rims:
+        child(effect, "feOffset", **{"in":"SourceAlpha", "dx":str(offset / 2),
+                                    "dy":str(offset), "result":"offset"})
         child(effect, "feComposite", **{"in":"SourceAlpha", "in2":"offset", "operator":"out", "result":"rim"})
         child(effect, "feFlood", **{"flood-color":pigment, "flood-opacity":str(opacity), "result":"paint"})
         child(effect, "feComposite", **{"in":"paint", "in2":"rim", "operator":"in", "result":rim})
     merge = child(effect, "feMerge")
-    for layer in ("SourceGraphic", "depth", "light"):
+    for layer in ("SourceGraphic", *(rim for rim, *_ in rims)):
         child(merge, "feMergeNode", **{"in":layer})
 
 
@@ -54,19 +80,21 @@ def glass(original):
     shapes = list(root.iter(f"{{{SVG}}}path"))
     defs = element("defs")
     root.insert(0, defs)
-    inset_depth(defs, "glass-shell", distance=4, shine=.72, shade=.76)
-    inset_depth(defs, "glass-mark", distance=1.65, shine=.67, shade=.47)
     materials = {}
     for index, shape in enumerate(shapes):
         tile = index == 0
         color = shape.get("fill", "none")
-        if color.startswith("#"):
-            if (color, tile) not in materials:
-                name = "glass-paint-" + str(len(materials) + 1)
-                glass_material(defs, name, color, tile)
-                materials[(color, tile)] = name
-            shape.set("fill", f"url(#{materials[(color, tile)]})")
-        shape.set("filter", "url(#glass-shell)" if tile else "url(#glass-mark)")
+        solid_fill = color.startswith("#")
+        pigment = color if solid_fill else shape.get("stroke", WHITE)
+        if (pigment, tile) not in materials:
+            suffix = str(len(materials) + 1)
+            glass_material(defs, "glass-paint-" + suffix, pigment, tile)
+            inset_depth(defs, "glass-depth-" + suffix, pigment, tile)
+            materials[(pigment, tile)] = suffix
+        suffix = materials[(pigment, tile)]
+        if solid_fill:
+            shape.set("fill", f"url(#glass-paint-{suffix})")
+        shape.set("filter", f"url(#glass-depth-{suffix})")
     ET.indent(root)
     return ET.tostring(root, encoding="unicode") + "\n"
 

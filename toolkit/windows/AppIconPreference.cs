@@ -52,7 +52,9 @@ internal static class AppIconPreference
 
     internal static string Resolve(string area)
     {
-        string root = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Icons");
+        string appRoot = Path.GetDirectoryName(typeof(AppIconPreference).Assembly.Location)
+            ?? AppDomain.CurrentDomain.BaseDirectory;
+        string root = Path.Combine(appRoot, "Icons");
         string original = TaskbarIdentity.IconStem(area) + ".ico";
         string style = Read();
         if (style == "original") return Path.Combine(root, original);

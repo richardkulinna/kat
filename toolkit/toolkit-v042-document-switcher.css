@@ -1,38 +1,54 @@
 #toolkit-open-documents-panel:popover-open {
-  --open-documents-space: min(36rem, calc(var(--toolkit-interface-height, 100dvh) - var(--open-documents-y, 5rem) - .65rem));
+  --open-documents-space: max(0px, min(36rem, calc(var(--toolkit-interface-height, 100dvh) - var(--open-documents-y, 5rem) - .65rem)));
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: minmax(0, auto);
-  align-content: start;
+  grid-template-rows: minmax(0, 1fr);
   gap: .6rem;
+  block-size: var(--open-documents-space);
   max-block-size: var(--open-documents-space);
   overflow: clip;
 }
 .toolkit-switcher-list {
-  min-inline-size: 0;
-  min-block-size: 0;
-  max-block-size: max(0px, calc(var(--open-documents-space) - 1rem - 2px));
-  overflow: hidden auto;
-  overscroll-behavior: contain;
-}
-.toolkit-switcher-preview {
   display: flex;
   flex-direction: column;
   min-inline-size: 0;
   min-block-size: 0;
-  max-block-size: max(0px, calc(var(--open-documents-space) - 1rem - 2px));
+  overflow: clip;
+}
+.toolkit-switcher-list > #toolkit-open-documents-list {
+  flex: 1;
+  min-block-size: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.toolkit-switcher-list > #toolkit-open-documents-list:has(+ #toolkit-open-documents-empty:not([hidden])) { flex: 0; }
+.toolkit-switcher-preview {
+  display: grid;
+  grid-template-areas: "title" "preview";
+  grid-template-rows: 1.15rem minmax(0, 1fr);
+  min-inline-size: 0;
+  min-block-size: 0;
+  gap: .35rem;
   overflow: clip;
   padding: .3rem .45rem;
   border-inline-start: 1px solid var(--studio-rule);
 }
-.toolkit-switcher-preview .toolkit-document-peek-content:not(:empty) {
+.toolkit-switcher-preview .toolkit-document-peek-content {
+  grid-area: preview;
   min-block-size: 0;
-  max-block-size: min(30rem, calc(var(--open-documents-space) - 4.5rem));
+  max-block-size: none;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
 }
+.toolkit-switcher-preview .toolkit-document-peek-content[data-peek-user-scroll] { overflow: hidden auto; }
+.toolkit-switcher-preview .toolkit-document-peek-content:focus-visible {
+  outline: 2px solid var(--studio-action);
+  outline-offset: -2px;
+}
+.toolkit-switcher-preview .toolkit-document-peek-status { grid-area: preview; align-self: start; }
 .toolkit-switcher-preview > strong {
-  flex: none;
-  display: block;
-  margin-block-end: .35rem;
+  grid-area: title;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -57,19 +73,14 @@
 @media (max-width: 720px), (pointer: coarse) {
   #toolkit-open-documents-panel:popover-open {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, auto) auto;
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
   }
   #toolkit-open-documents-panel .toolkit-switcher-peek-button { display: grid; place-items: center; inline-size: 2rem; padding: 0; }
   .toolkit-switcher-peek-button svg { inline-size: 1rem; block-size: 1rem; }
   .toolkit-switcher-preview { border-inline-start: 0; border-block-start: 1px solid var(--studio-rule); }
-  .toolkit-switcher-preview .toolkit-document-peek-content:not(:empty) {
-    max-block-size: min(15rem, 44dvh);
-  }
 }
 .toolkit-document-switcher-search {
-  position: sticky;
-  inset-block-start: 0;
-  z-index: 1;
+  flex: none;
   display: flex;
   align-items: center;
   gap: .45rem;

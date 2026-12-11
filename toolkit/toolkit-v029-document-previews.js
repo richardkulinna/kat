@@ -496,20 +496,23 @@ async function toolkitFillDocumentPeek(record, filename, content, signal, readBl
   return available;
 }
 
-function toolkitAnimateDocumentPeek(content, signal) {
+function toolkitAnimateDocumentPeek(content, signal, {scrollable = false} = {}) {
   const viewport = content.parentElement;
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const appMotion = document.documentElement;
   const pixelsPerSecond = 28;
   const delay = 140;
   let animation, frame, distance;
+  let manuallyScrolling = false;
   function paint() {
     frame = undefined;
     if (signal.aborted) return;
     const style = getComputedStyle(viewport);
     const padding = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
     const travel = Math.max(0, content.offsetHeight - (viewport.clientHeight - padding));
-    const scroll = travel > 2 && !motion.matches && appMotion.dataset.motion !== "reduce";
+    const reduced = motion.matches || appMotion.dataset.motion === "reduce";
+    if (scrollable) viewport.toggleAttribute("data-peek-user-scroll", manuallyScrolling || reduced);
+    const scroll = travel > 2 && !manuallyScrolling && !reduced;
     if (scroll && travel === distance && animation) return;
     const previous = animation?.effect.getComputedTiming();
     const position = (previous?.progress ?? 0) * (distance ?? 0);
@@ -531,6 +534,24 @@ function toolkitAnimateDocumentPeek(content, signal) {
   function queue() {
     if (frame === undefined) frame = requestAnimationFrame(paint);
   }
+  if (scrollable) {
+    const scrollManually = () => {
+      if (manuallyScrolling) return;
+      const previous = animation?.effect.getComputedTiming();
+      const position = (previous?.progress ?? 0) * (distance ?? 0);
+      manuallyScrolling = true;
+      animation?.cancel();
+      animation = undefined;
+      content.removeAttribute("data-peek-moving");
+      viewport.setAttribute("data-peek-user-scroll", "");
+      if (previous?.progress != null) viewport.scrollTop = position;
+    };
+    viewport.addEventListener("wheel", scrollManually, {passive:true, signal});
+    viewport.addEventListener("focus", scrollManually, {signal});
+    viewport.addEventListener("pointerdown", event => {
+      if (event.pointerType !== "mouse") scrollManually();
+    }, {passive:true, signal});
+  }
   const resize = new ResizeObserver(queue);
   resize.observe(content);
   resize.observe(viewport);
@@ -543,6 +564,7 @@ function toolkitAnimateDocumentPeek(content, signal) {
     if (frame !== undefined) cancelAnimationFrame(frame);
     animation?.cancel();
     content.removeAttribute("data-peek-moving");
+    if (scrollable) viewport.removeAttribute("data-peek-user-scroll");
   }, {once:true});
   queue();
 }

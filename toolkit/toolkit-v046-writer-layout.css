@@ -56,7 +56,7 @@
 }
 
 
-:is(.writer-document, .writer-print-content) blockquote {
+:is(.writer-document, .writer-print-content) :is(blockquote, [data-toolkit-writer-quote-preview]:not(blockquote *)) {
   position: relative;
   padding: .65em 2.45em;
   margin: .75em 0 var(--writer-format-quote-after, 1em);
@@ -68,31 +68,52 @@
   --writer-open-top: -.12em;
   --writer-open-bottom: auto;
 }
-:is(.writer-document, .writer-print-content):lang(de) blockquote {
+:is(.writer-document, .writer-print-content):lang(de) :is(blockquote, [data-toolkit-writer-quote-preview]:not(blockquote *)) {
   --writer-open-quote: '„';
   --writer-close-quote: '“';
   --writer-open-top: auto;
   --writer-open-bottom: 0;
 }
 :is(.writer-document, .writer-print-content) blockquote > :last-child { margin-block-end: 0; }
-:is(.writer-document, .writer-print-content) blockquote::before,
-:is(.writer-document, .writer-print-content) blockquote::after {
+:is(.writer-document, .writer-print-content) :is(blockquote, [data-toolkit-writer-quote-preview]:not(blockquote *))::before,
+:is(.writer-document, .writer-print-content) :is(blockquote, [data-toolkit-writer-quote-preview]:not(blockquote *))::after {
   position: absolute;
   font: 800 2.7em/.9 var(--heading-font, Georgia), Georgia, serif;
   color: currentColor;
   pointer-events: none;
   user-select: none;
 }
-:is(.writer-document, .writer-print-content) blockquote::before {
+:is(.writer-document, .writer-print-content) :is(blockquote, [data-toolkit-writer-quote-preview]:not(blockquote *))::before {
   content: var(--writer-open-quote) / '';
   inset-inline-start: .09em;
   inset-block-start: var(--writer-open-top);
   inset-block-end: var(--writer-open-bottom);
 }
-:is(.writer-document, .writer-print-content) blockquote::after {
+:is(.writer-document, .writer-print-content) :is(blockquote, [data-toolkit-writer-quote-preview]:not(blockquote *))::after {
   content: var(--writer-close-quote) / '';
   inset-inline-end: .09em;
   inset-block-start: -.12em;
+}
+
+.writer-document [data-toolkit-writer-quote-preview]:is([data-toolkit-writer-quote-preview="middle"], [data-toolkit-writer-quote-preview="last"]) {
+  padding-block-start: 0;
+}
+.writer-document [data-toolkit-writer-quote-preview]:is([data-toolkit-writer-quote-preview="first"], [data-toolkit-writer-quote-preview="middle"]) {
+  padding-block-end: 0;
+}
+.writer-document:not(:lang(de)) :is([data-toolkit-writer-quote-preview="middle"], [data-toolkit-writer-quote-preview="last"])::before,
+.writer-document:lang(de) :is([data-toolkit-writer-quote-preview="first"], [data-toolkit-writer-quote-preview="middle"])::before,
+.writer-document :is([data-toolkit-writer-quote-preview="middle"], [data-toolkit-writer-quote-preview="last"])::after {
+  content: none;
+}
+.writer-document blockquote:has(> [data-toolkit-writer-format-preview]:not([data-toolkit-writer-format-preview="quote"])):not(:has(> :not([data-toolkit-writer-format-preview]))) {
+  padding: 0;
+  margin: 0;
+  text-align: start;
+}
+.writer-document blockquote:has(> [data-toolkit-writer-format-preview]:not([data-toolkit-writer-format-preview="quote"])):not(:has(> :not([data-toolkit-writer-format-preview])))::before,
+.writer-document blockquote:has(> [data-toolkit-writer-format-preview]:not([data-toolkit-writer-format-preview="quote"])):not(:has(> :not([data-toolkit-writer-format-preview])))::after {
+  content: none;
 }
 
 :is(.writer-document, .writer-print-content) .writer-toc {

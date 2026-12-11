@@ -261,17 +261,29 @@ function toolkitWriterFormatPreview(session, value) {
       const sample = toolkitWriterStyleSample(current.settings, value, "Vorschau");
       probe.replaceChildren(sample);
       const style = getComputedStyle(sample);
-      const declarations = ["font-family", "font-size", "font-weight", "line-height", "letter-spacing", "color", "margin-block-start", "margin-block-end", "text-indent"];
+      const declarations = ["font-family", "font-size", "font-weight", "font-style", "line-height", "letter-spacing", "color", "margin-block-start", "margin-block-end", "text-indent"];
       inline = declarations.map(name => `${name}:${style.getPropertyValue(name)}`).join(";");
       session.styles.set(value, inline);
     }
-    const nodes = [];
-    document.nodesBetween(from, to, (node, position) => {
+    const blocks = [];
+    document.nodesBetween(from, to, (node, position, parent) => {
       if (!node.isTextblock || !["paragraph", "heading"].includes(node.type.name)) return;
-      nodes.push(Na.node(position, position + node.nodeSize, {style: inline, "data-toolkit-writer-format-preview": value}));
+      blocks.push({position, end:position + node.nodeSize, inQuote:parent.type.name === "blockquote"});
       return false;
     });
-    if (nodes.length) decorations = Vr.create(document, nodes);
+    if (blocks.length) {
+      decorations = Vr.create(document, blocks.map(({position, end, inQuote}, index) => {
+        const attrs = {style:inline, "data-toolkit-writer-format-preview":value};
+        if (value === "quote" && !inQuote) {
+          const first = blocks[index - 1]?.end !== position;
+          const last = blocks[index + 1]?.position !== end;
+          attrs["data-toolkit-writer-quote-preview"] = first ? last ? "single" : "first" : last ? "last" : "middle";
+          if (!first) attrs.style += ";margin-block-start:0";
+          if (!last) attrs.style += ";margin-block-end:0";
+        }
+        return Na.node(position, end, attrs);
+      }));
+    }
   }
   const tr = view.state.tr.setMeta(toolkitWriterPreviewKey, decorations).setMeta("addToHistory", false).setMeta("preventUpdate", true);
   view.dispatch(tr);

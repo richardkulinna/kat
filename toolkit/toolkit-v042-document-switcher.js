@@ -24,7 +24,8 @@ function toolkitInstallDocumentSwitcher(apps, goTo, current) {
   pane.setAttribute("aria-label", "Dokumentvorschau");
   const previewName = Po("strong", "Vorschau");
   const previewViewport = Po("div", "", "toolkit-document-peek-content");
-  previewViewport.inert = true;
+  previewViewport.setAttribute("role", "region");
+  previewViewport.setAttribute("aria-label", "Vorschauinhalt");
   const previewStatus = Po("p", "Wähle ein Dokument für die Vorschau.", "toolkit-document-peek-status");
   pane.append(previewName, previewViewport, previewStatus);
   const list = Po("ul", "", "toolkit-open-documents-group-list");
@@ -53,6 +54,8 @@ function toolkitInstallDocumentSwitcher(apps, goTo, current) {
     preview?.row.node.removeAttribute("data-previewed");
     preview = undefined;
     previewViewport.replaceChildren();
+    previewViewport.removeAttribute("tabindex");
+    previewViewport.scrollTop = 0;
     previewName.textContent = "Vorschau";
     previewStatus.hidden = false;
     previewStatus.textContent = "Wähle ein Dokument für die Vorschau.";
@@ -101,8 +104,10 @@ function toolkitInstallDocumentSwitcher(apps, goTo, current) {
         previewStatus.hidden = available;
         previewStatus.textContent = available ? "" : "Keine Vorschau verfügbar.";
         if (available) {
+          inner.inert = true;
           previewViewport.append(inner);
-          toolkitAnimateDocumentPeek(inner, signal);
+          previewViewport.tabIndex = 0;
+          toolkitAnimateDocumentPeek(inner, signal, {scrollable:true});
         }
       } catch {
         if (!signal.aborted) {
@@ -261,7 +266,8 @@ function toolkitInstallDocumentSwitcher(apps, goTo, current) {
 
   search.addEventListener("input", filter);
   panel.addEventListener("keydown", event => {
-    if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey ||
+        previewViewport.contains(event.target)) return;
     const inSearch = event.target === search;
     const index = matches.indexOf(event.target);
     if (inSearch && event.key === "Escape" && search.value) {

@@ -106,6 +106,51 @@ jobs:
           if ($LASTEXITCODE) { throw 'Integrated Windows workspace launch failed.' }
           & $powershell -NoProfile -File toolkit/windows/verify-component-update.ps1 -HostExe candidate-unpacked/Kulinna.Toolkit.exe -Version 0.55.0
           if ($LASTEXITCODE) { throw 'Verified component activation failed.' }
+      - name: Verify the update from the published Windows host
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          curl.exe --fail --retry 2 --max-time 60 --location --output baseline-053.exe https://tools.kulinna.art/toolkit/updates/v0.53.0/Kulinna-Toolkit-0.53.0-Setup-win-x64.exe
+          if ($LASTEXITCODE) { throw 'Published 0.53 baseline download failed.' }
+          $powershell = Join-Path $PSHOME 'powershell.exe'
+          & $powershell -NoProfile -File toolkit/windows/verify-component-update.ps1 -BaselineSetup baseline-053.exe -BaselineSetupSha256 27970bbedaae0d49bddad7a6cdc6153ea1ed52501fb3a2d2533a71614f32ea08 -TargetHtml candidate/kulinna-toolkit.html -Version 0.53.0
+          if ($LASTEXITCODE) { throw 'Published Windows host could not activate the checked 0.55 HTML.' }
+      - name: Exercise Windows credential protection and icon resolution
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $hostFile = (Resolve-Path candidate-unpacked/Kulinna.Toolkit.exe).Path
+          $hostAssembly = [Reflection.Assembly]::LoadFrom($hostFile)
+          $binding = [Reflection.BindingFlags]'Static, NonPublic'
+          $vault = $hostAssembly.GetType('Kulinna.Toolkit.Host.PairedAccountVault', $true).GetMethod('Reply', $binding)
+          $vaultFile = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Kulinna\Toolkit\Accounts\pairing.dat'
+          if (Test-Path -LiteralPath $vaultFile) { throw 'The test runner already contains a paired credential.' }
+          $token = 'A' * 43
+          $fixture = @{token=$token;installation=('B' * 43);username='ci-fixture';expiresAt=2147483647} | ConvertTo-Json -Compress
+          function VaultReply([string]$action, [string]$payload) {
+            $reply = $vault.Invoke($null, @('fixture', $action, $payload)) | ConvertFrom-Json
+            if ($reply.error) { throw "Windows credential bridge failed for $action." }
+            return $reply.envelope
+          }
+          try {
+            if ((VaultReply 'paired-write' $fixture) -cne ('1:' + $fixture)) { throw 'Vault write failed.' }
+            $stored = [IO.File]::ReadAllBytes($vaultFile)
+            if ([Text.Encoding]::UTF8.GetString($stored).Contains($token)) { throw 'The fixture credential was stored as plaintext.' }
+            if ((VaultReply 'paired-read' '') -cne ('1:' + $fixture)) { throw 'Vault restore failed.' }
+            if ((VaultReply 'paired-remove' ('Z' * 43)) -cne ('1:' + $fixture)) { throw 'An unrelated credential could delete the stored pairing.' }
+            if ((VaultReply 'paired-remove' $token) -ne '1:null' -or (Test-Path -LiteralPath $vaultFile)) { throw 'Vault removal failed.' }
+          } finally { $null = VaultReply 'paired-remove' '' }
+          $style = $hostAssembly.GetType('Kulinna.Toolkit.Host.AppIconPreference', $true)
+          $set = $style.GetMethod('Set', $binding)
+          $resolve = $style.GetMethod('Resolve', $binding)
+          try {
+            foreach ($variant in 'original','symbols','glass') {
+              if (!$set.Invoke($null, @($variant))) { throw "Unknown icon style $variant." }
+              $iconPath = $resolve.Invoke($null, @('writer'))
+              if (!(Test-Path -LiteralPath $iconPath) -or ($variant -eq 'glass' -and $iconPath -notmatch 'AppStyles.*glass')) { throw "Missing Write icon for $variant." }
+            }
+          } finally { $null = $set.Invoke($null, @('original')) }
+          Write-Host 'Windows DPAPI pairing and all three app icon paths passed.'
       - name: Archive the exact scanned and smoke-tested files
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:

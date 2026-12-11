@@ -7,6 +7,8 @@ jobs:
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 12
+    env:
+      CAPTURE_TOOLKIT_PORTAL: ${{ github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/heads/toolkit/v') || startsWith(github.ref, 'refs/heads/toolkit/windows-release-') || startsWith(github.ref, 'refs/tags/toolkit-v') }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -35,7 +37,7 @@ jobs:
           NODE_PATH: ${{ runner.temp }}/kat-browser/node_modules
           CHROME_BIN: /usr/bin/google-chrome
       - name: Capture the Toolkit release and assemble portal assets
-        if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/heads/toolkit/v') || startsWith(github.ref, 'refs/tags/toolkit-v')
+        if: env.CAPTURE_TOOLKIT_PORTAL == 'true'
         run: |
           python3 -m venv "$RUNNER_TEMP/kat-capture"
           "$RUNNER_TEMP/kat-capture/bin/pip" install Pillow==11.3.0
@@ -45,7 +47,7 @@ jobs:
           NODE_PATH: ${{ runner.temp }}/kat-browser/node_modules
           CHROME_BIN: /usr/bin/google-chrome
       - name: Archive the release screenshots and portal assets
-        if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/heads/toolkit/v') || startsWith(github.ref, 'refs/tags/toolkit-v')
+        if: env.CAPTURE_TOOLKIT_PORTAL == 'true'
         uses: actions/upload-artifact@v6
         with:
           name: toolkit-portal-${{ github.sha }}

@@ -48,8 +48,26 @@ async function run() {
     assert.equal(await section.locator('output').count(),0);
     assert.equal(await track.locator(':scope > [inert][aria-hidden=true]').count(),2);
     await section.scrollIntoViewIfNeeded();
+    await section.evaluate(element => {
+      if (element.getAnimations().length) element.getAnimations()[0].finish();
+    });
     const arrows = [await previous.boundingBox(),await next.boundingBox()];
     assert(Math.abs(arrows[0].y-arrows[1].y)<1 && arrows[1].x-arrows[0].x>1000);
+    await next.hover();
+    const peak = await next.evaluate(button => {
+      getComputedStyle(button).scale;
+      const animation = button.getAnimations().find(animation => animation.transitionProperty === 'scale');
+      const duration = animation.effect.getComputedTiming().duration;
+      animation.pause();
+      animation.currentTime = duration * .75;
+      const scaleAtPeak = Number(getComputedStyle(button).scale);
+      animation.finish();
+      return {duration,scaleAtPeak,settled:Number(getComputedStyle(button).scale)};
+    });
+    assert.equal(peak.duration,300);
+    assert(peak.scaleAtPeak > peak.settled && peak.settled > 1);
+    await page.mouse.move(0,0);
+    assert.equal(await next.evaluate(button => getComputedStyle(button).getPropertyValue('--portal-state-duration').trim()),'200ms');
     await page.evaluate(() => {
       const track = document.getElementById('portal-app-track');
       window.appScroll = [];
@@ -85,6 +103,7 @@ async function run() {
     const mobile = await open({viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'});
     await mobile.current('Documents');
     await mobile.section.scrollIntoViewIfNeeded();
+    assert.equal(await mobile.next.evaluate(button => getComputedStyle(button).transitionDuration),'0s');
     const visibleShot = mobile.track.locator('[data-app-current] .portal-app-screen');
     await visibleShot.waitFor();
     const box = await visibleShot.boundingBox();

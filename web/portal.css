@@ -354,16 +354,49 @@ svg { inline-size: 1.175rem; block-size: 1.175rem; flex: 0 0 auto; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .portal-product { animation: portal-arrive 280ms cubic-bezier(.27,.8,.42,1) both; }
+  :root {
+    --portal-enter-duration: 300ms;
+    --portal-return-duration: 200ms;
+    --portal-enter-curve: linear(0, -.06 16%, .38 36%, .88 56%, 1.10 75%, 1.03 89%, 1);
+    --portal-return-curve: cubic-bezier(.4, 0, .72, 1);
+  }
+  [data-portal-arrived] { animation: portal-arrive 320ms cubic-bezier(.22, .76, .35, 1) both; }
   @keyframes portal-arrive {
-    0% { opacity: .8; translate: 0 4px; }
-    72% { opacity: 1; translate: 0 -1px; }
+    0% { opacity: .92; translate: 0 4px; }
+    16% { translate: 0 4.35px; }
+    75% { opacity: 1; translate: 0 -.45px; }
     100% { opacity: 1; translate: 0 0; }
   }
-  .portal-link { transition: background-color 150ms ease, box-shadow 150ms ease; }
+
+  :is([data-cursor-link], .portal-app-controls button, .portal-preview-fullscreen) {
+    --portal-state-duration: var(--portal-return-duration);
+    --portal-state-curve: var(--portal-return-curve);
+    transition:
+      scale var(--portal-state-duration) var(--portal-state-curve),
+      background-color var(--portal-return-duration) ease-out,
+      box-shadow var(--portal-return-duration) ease-out;
+  }
   [data-cursor-link] {
+    --portal-follow-duration: var(--portal-return-duration);
     translate: var(--cursor-x, 0) var(--cursor-y, 0);
-    transition: translate 140ms cubic-bezier(.2,.8,.35,1), background-color 150ms ease, box-shadow 150ms ease;
+    transition:
+      translate var(--portal-follow-duration) var(--portal-return-curve),
+      scale var(--portal-state-duration) var(--portal-state-curve),
+      background-color var(--portal-return-duration) ease-out,
+      box-shadow var(--portal-return-duration) ease-out;
+  }
+  [data-cursor-tracking] { --portal-follow-duration: 0ms; }
+  @media (hover: hover) and (pointer: fine) {
+    :is([data-cursor-link], .portal-app-controls button, .portal-preview-fullscreen):hover {
+      --portal-state-duration: var(--portal-enter-duration);
+      --portal-state-curve: var(--portal-enter-curve);
+      scale: 1.008;
+    }
+  }
+  :is([data-cursor-link], .portal-app-controls button, .portal-preview-fullscreen):active {
+    --portal-state-duration: 160ms;
+    --portal-state-curve: var(--portal-return-curve);
+    scale: .98;
   }
   .portal-link--primary:hover { box-shadow: 0 0 1.35rem color-mix(in srgb, var(--focus) 25%, transparent); }
 }

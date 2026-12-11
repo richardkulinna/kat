@@ -1,27 +1,39 @@
 const motion = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
-if (motion.matches) {
-  for (const link of document.querySelectorAll('[data-cursor-link]')) {
-    let origin;
-    const reset = () => {
-      origin = undefined;
-      link.style.removeProperty('--cursor-x');
-      link.style.removeProperty('--cursor-y');
-    };
-    link.addEventListener('pointerenter', event => {
-      if (event.pointerType === 'mouse') origin = link.getBoundingClientRect();
-    });
-    link.addEventListener('pointermove', event => {
-      if (!origin || !motion.matches) return;
-      const x = (event.clientX - origin.left) / origin.width * 2 - 1;
-      const y = (event.clientY - origin.top) / origin.height * 2 - 1;
-      const factor = 2 / Math.max(1, Math.hypot(x, y));
-      link.style.setProperty('--cursor-x', x * factor + 'px');
-      link.style.setProperty('--cursor-y', y * factor + 'px');
-    });
-    link.addEventListener('pointerleave', reset);
-    motion.addEventListener('change', reset);
-  }
+const cursorLinks = [...document.querySelectorAll('[data-cursor-link]')];
+const origins = new WeakMap();
+const reset = link => {
+  origins.delete(link);
+  link.removeAttribute('data-cursor-tracking');
+  link.style.removeProperty('--cursor-x');
+  link.style.removeProperty('--cursor-y');
+};
+for (const link of cursorLinks) {
+  link.addEventListener('pointerenter', event => {
+    if (event.pointerType !== 'mouse' || !motion.matches) return;
+    origins.set(link, link.getBoundingClientRect());
+    link.dataset.cursorTracking = '';
+  });
+  link.addEventListener('pointermove', event => {
+    const origin = origins.get(link);
+    if (!origin || !motion.matches) return;
+    const x = (event.clientX - origin.left) / origin.width * 2 - 1;
+    const y = (event.clientY - origin.top) / origin.height * 2 - 1;
+    const factor = 2 / Math.max(1, Math.hypot(x, y));
+    link.style.setProperty('--cursor-x', x * factor + 'px');
+    link.style.setProperty('--cursor-y', y * factor + 'px');
+  });
+  link.addEventListener('pointerleave', () => reset(link));
 }
+motion.addEventListener('change', () => cursorLinks.forEach(reset));
+
+const portalEntrances = new IntersectionObserver((entries, observer) => {
+  for (const {target, isIntersecting} of entries) {
+    if (!isIntersecting) continue;
+    target.dataset.portalArrived = '';
+    observer.unobserve(target);
+  }
+}, {threshold: .10});
+document.querySelectorAll('.portal-apps, .portal-product').forEach(section => portalEntrances.observe(section));
 
 const screen = document.querySelector('.portal-preview-screen:has(iframe)');
 if (screen) {

@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { portalApps } from './portal-apps.mjs';
 
 const directory = new URL('./generated/', import.meta.url);
 await mkdir(directory, { recursive: true });
@@ -17,7 +18,14 @@ const inputs = {
 const assets = Object.fromEntries(await Promise.all(Object.entries(inputs).map(async ([key, [path, encoding]]) => [
   key, await readFile(new URL(path, import.meta.url), encoding),
 ])));
-assets.revision = createHash('sha256').update(assets.css).update(assets.motion).digest('hex').slice(0, 12);
+assets.showcase = Object.fromEntries(await Promise.all(portalApps.map(async ({asset}) => {
+  const [screenshot, icon] = await Promise.all([
+    readFile(new URL(`site-media/apps/${asset}.webp`, import.meta.url), 'base64'),
+    readFile(new URL(`../toolkit/app-icons/original/${asset}.svg`, import.meta.url), 'utf8'),
+  ]);
+  return [asset, {screenshot, icon}];
+})));
+assets.revision = createHash('sha256').update(JSON.stringify(assets)).digest('hex').slice(0, 12);
 await writeFile(new URL('portal-assets.mjs', directory), `export default ${JSON.stringify(assets)};\n`);
 
 const provider = await readFile(new URL('../toolkit/toolkit-v035-reference-provider.js', import.meta.url), 'utf8');

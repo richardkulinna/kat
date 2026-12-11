@@ -20,7 +20,7 @@
   --primary-text: #0f1728;
   --primary-hover: #ff459e;
   --product-bg: #f2e3ed;
-  --radius: .4vmin;
+  --radius: .6vmin;
   --heading: Kulinna, Montserrat, Inter, system-ui, sans-serif;
   color: var(--ink);
   background: var(--canvas);
@@ -105,24 +105,98 @@ svg { inline-size: 1.175rem; block-size: 1.175rem; flex: 0 0 auto; }
 }
 .portal-hero h1 em { color: var(--pink-ink); font-style: normal; }
 .portal-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .55rem .7rem; }
+.portal-apps { margin-block-end: clamp(2.5rem, 6vw, 5rem); }
+.portal-apps-header { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: .3rem .85rem; margin-block-end: .85rem; }
+.portal-apps-header h2, .portal-product > h2 { font: 800 clamp(1.35rem, 3vw, 2.15rem)/1.2 var(--heading); margin: 0; }
+.portal-app-controls { display: flex; align-items: center; gap: .35rem; }
+.portal-app-controls output { min-inline-size: 4.1em; text-align: center; color: var(--quiet); font-variant-numeric: tabular-nums; }
+.portal-app-controls button, .portal-preview-fullscreen {
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+.portal-app-controls button:hover:not([aria-disabled="true"]), .portal-preview-fullscreen:hover { background: var(--wash); }
+.portal-app-controls button[aria-disabled="true"] { opacity: .46; cursor: default; }
+.portal-app-controls button[aria-disabled="true"]:focus-visible { opacity: 1; }
+.portal-visually-hidden { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.portal-app-track {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 100%;
+  inline-size: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: auto hidden;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: inline mandatory;
+  scrollbar-width: thin;
+  scrollbar-color: var(--focus) transparent;
+}
+.portal-app-track > li { min-inline-size: 0; scroll-snap-align: start; }
+.portal-app-slide { margin: 0; }
+.portal-app-screen {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius);
+  background: #0f1728;
+}
+.portal-app-caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .15rem 1rem;
+  padding: .2rem .5rem .65rem;
+}
+.portal-app-caption h3 { margin: 0; font: 800 clamp(1rem, 2vw, 1.15rem)/1.25 var(--heading); }
+.portal-app-caption a { display: inline-flex; min-block-size: 2.75rem; align-items: center; gap: .55rem; text-decoration: none; }
+.portal-app-caption a:is(:hover, :focus-visible) span { text-decoration: underline; text-underline-offset: .19em; }
+.portal-app-caption a img { inline-size: 2rem; block-size: 2rem; }
+.portal-app-caption a svg { inline-size: 1rem; block-size: 1rem; color: var(--focus); }
+.portal-app-caption p { margin: 0; color: var(--quiet); text-wrap: pretty; }
 .portal-product {
   min-inline-size: 0;
   margin: 0 0 clamp(2.75rem, 6vw, 5.5rem);
   scroll-margin-block-start: 5.25rem;
 }
-.portal-product > h2 { font: 800 clamp(1.35rem, 3vw, 2.15rem)/1.2 var(--heading); margin: 0 0 .85rem; }
-.portal-preview-layout { position: relative; margin-block-end: 2rem; }
+.portal-product > h2 { margin-block-end: .85rem; }
+.portal-preview-layout { position: relative; max-inline-size: 1920px; margin-inline: auto; margin-block-end: 2rem; }
+.portal-preview-stage { position: relative; inline-size: 100%; }
+.portal-preview-fullscreen { position: absolute; inset: -3.4rem 0 auto auto; z-index: 1; }
+.portal-preview-fullscreen span { display: grid; place-items: center; }
+.portal-preview-layout:fullscreen {
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: none;
+  margin: 0;
+  background: #0f1728;
+}
+.portal-preview-layout:fullscreen .portal-preview-stage { inline-size: min(100%, 1920px, calc((100dvh - 5.5rem) * 16 / 9)); }
+.portal-preview-layout:fullscreen .portal-preview-fullscreen { inset: .55rem .55rem auto auto; color: #f8fafb; border-color: #f8fafb65; }
 .portal-preview-actions {
   position: absolute;
-  inset-inline-end: clamp(.32rem, 2vw, 1.15rem);
+  inset-inline-start: 50%;
   inset-block-end: 0;
-  transform: translateY(28%);
+  translate: -50% 35%;
   z-index: 1;
   max-inline-size: calc(100% - .8rem);
 }
 .portal-preview-actions [data-preview-feedback] {
   position: absolute;
-  inset-inline-end: 0;
+  inset-inline-start: 50%;
+  translate: -50% 0;
   min-inline-size: min(16rem, 85vw);
   margin: .35rem 0 0;
   padding: .5rem .65rem;

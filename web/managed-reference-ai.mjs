@@ -132,7 +132,7 @@ export function withManagedReferenceAI(next, {readBrowser,readPaired,search,canU
       if (request.method === "GET") return json(200,{available:Boolean(settings)});
       if (!settings) return json(503,{code:"settings"});
       if (request.headers.get("content-type")?.split(";")[0] !== "application/json") return json(415,{code:"form"});
-      const data = await bodyText(request,12000);
+      const data = await bodyText(request,96000);
       if (data === null) return json(413,{code:"size"});
       let input;
       try { input = JSON.parse(data); } catch { return json(400,{code:"context"}); }
@@ -142,8 +142,8 @@ export function withManagedReferenceAI(next, {readBrowser,readPaired,search,canU
       }
       const apiKey = await readKey(env,settings);
       if (!apiKey) return json(503,{code:"settings"});
-      const model = env.KT_REFERENCE_MODEL || "gpt-5-mini";
-      const result = await search({apiKey,model,context:input,signal:request.signal});
+      const model = env.KT_REFERENCE_MODEL?.trim();
+      const result = await search({apiKey,...model && {model},context:input,signal:request.signal});
       return json(200,result);
     } catch (error) {
       if (error?.code === "context") return json(400,{code:"context"});

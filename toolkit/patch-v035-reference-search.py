@@ -19,6 +19,16 @@ def apply(header, bundle):
     header = replace(header, 'connect-src https://tools.kulinna.art/api/toolkit/',
                      'connect-src https://api.datacite.org/dois/ '
                      'https://www.youtube.com/oembed https://tools.kulinna.art/api/toolkit/')
+    privacy_start = header.find('<p>Wenn die KI-Suche mit einem hinterlegten Schlüssel läuft,')
+    if privacy_start >= 0:
+        privacy_end = header.index('</p>', privacy_start) + len('</p>')
+        header = header[:privacy_start] + (
+            '<p>Bei einer freigegebenen KI-Suche verarbeitet der kulinna.art-Suchdienst die Quellenangaben '
+            'und deine Suchhinweise. Je nach Quelle kommen ein kurzer PDF-Textauszug oder eine auf höchstens '
+            '384 Pixel an der längsten Seite verkleinerte Bildkopie hinzu. Der Suchdienst übermittelt diese '
+            'Angaben an OpenAI. Die Originaldatei bleibt bei dir. '
+            '<a href="https://openai.com/policies/privacy-policy/" target="_blank" rel="noopener">'
+            'Datenschutzerklärung von OpenAI</a></p>') + header[privacy_end:]
     image = '<button type="button" id="refs-image-review" data-ui-icon="image" hidden>Bildquelle prüfen…</button>'
     identifier = '<button type="button" id="refs-lookup-identifier" data-ui-icon="search" hidden><span>Metadaten nachschlagen…</span></button>'
     header = replace(header, '\n          ' + image, '')
@@ -36,7 +46,7 @@ def apply(header, bundle):
             <button type="button" id="refs-source-finder" data-ui-icon="search" aria-expanded="false" aria-controls="refs-source-finder-panel"><span>Quellenfinder</span></button>
             <div id="refs-source-finder-panel" role="region" aria-label="Quellenfinder" hidden>
               <div class="refs-research-actions refs-research-web">
-                <p class="refs-research-caution">Die freigegebene KI-Suche verwendet die Quellenangaben und bei PDFs einen kurzen Textauszug. Prüfe gefundene Angaben vor dem Zitieren.</p>
+                <p class="refs-research-caution">Die freigegebene KI-Suche verwendet Quellenangaben, kurze PDF-Textauszüge oder eine verkleinerte Bildkopie. Prüfe gefundene Angaben vor dem Zitieren.</p>
               </div>
               <p id="refs-research-status" role="status" aria-live="polite"></p>
               <div class="refs-research-actions" id="refs-research-result" hidden>
@@ -47,7 +57,7 @@ def apply(header, bundle):
               <div id="refs-research-next" hidden>
                 <label for="refs-research-hints">Weitere Hinweise</label>
                 <textarea id="refs-research-hints" rows="2" maxlength="600" placeholder="Titel, DOI, ISBN oder Link" aria-describedby="refs-research-hints-help"></textarea>
-                <small id="refs-research-hints-help">Wenn die KI-Suche nötig wird, gehen diese Hinweise in die Anfrage ein.</small>
+                <small id="refs-research-hints-help">Die Hinweise können in die Commons-Suche und die freigegebene KI-Suche eingehen.</small>
                 <div class="refs-research-actions">
                   <button type="button" id="refs-research-search" data-ui-icon="rotate-ccw">Erneut suchen</button>
                   ''' + image + '''
@@ -61,7 +71,7 @@ def apply(header, bundle):
             </div>
           </div>''')
     provider = (ROOT / 'toolkit-v035-reference-provider.js').read_text().split('async function toolkitReferenceWebSearch(', 1)[0].rstrip()
-    files = ('toolkit-v035-reference-verify.js', 'toolkit-v035-reference-search.js')
+    files = ('toolkit-v035-reference-verify.js', 'toolkit-v035-reference-image.js', 'toolkit-v035-reference-search.js')
     modules = '\n\n'.join([provider, *((ROOT / name).read_text() for name in files)])
     bundle = replace(bundle, 'function Cye(){', modules + '\nfunction Cye(){')
     bundle = replace(bundle, 'n("refs-lookup-identifier",Itn),', 'toolkitReferenceSearchSetup(),')

@@ -33,7 +33,7 @@ test("uses a pinned private request and sends bounded bibliographic context", as
     assert.equal(request.referrerPolicy, "no-referrer");
     assert.equal(request.headers.Authorization, "Bearer " + args.apiKey);
     const body = JSON.parse(request.body);
-    assert.equal(body.model, "gpt-6.1-terra");
+    assert.ok(["gpt-6-luna", "gpt-6.1-terra"].includes(body.model));
     assert.equal(body.store, false);
     assert.equal(body.tool_choice, "required");
     assert.equal(body.max_tool_calls, 4);
@@ -65,6 +65,46 @@ test("uses a pinned private request and sends bounded bibliographic context", as
     attachmentExcerpt: "a".repeat(9000), description: "b".repeat(1500),
   };
   assert.deepEqual(json(await searchWeb({...args, context})), {candidates: [], evidence: []});
+});
+
+test("Luna runs first with Terra fallback for missing evidence or unavailable models", async () => {
+  const url = "https://journal.example.org/paper";
+  for (const first of [
+    () => output(search([]), message([])),
+    () => Response.json({error: {code: "model_not_found"}}, {status:404}),
+  ]) {
+    const models = [];
+    const searchWeb = provider((_url, request) => {
+      models.push(JSON.parse(request.body).model);
+      return models.length === 1 ? first() : output(search([url]), message([candidate(url)]));
+    });
+    assert.equal((await searchWeb(args)).candidates[0].url,url);
+    assert.deepEqual(models,["gpt-6-luna","gpt-6.1-terra"]);
+  }
+  const models = [];
+  const searchWeb = provider((_url, request) => {
+    models.push(JSON.parse(request.body).model);
+    return output(search([url]), message([candidate(url)]));
+  });
+  await searchWeb(args);
+  await searchWeb({...args,model:"gpt-6.1-terra"});
+  assert.deepEqual(models,["gpt-6-luna","gpt-6.1-terra"]);
+});
+
+test("sends a bounded reduced image as optional vision input without local file metadata", async () => {
+  const image = "data:image/jpeg;base64,/9j/AAAA";
+  const url = "https://archive.example.org/item";
+  const searchWeb = provider((_url, request) => {
+    const {input, instructions} = JSON.parse(request.body);
+    assert.equal(input[0].role,"user");
+    assert.deepEqual(input[0].content[1],{type:"input_image", image_url:image, detail:"low"});
+    assert.deepEqual(JSON.parse(input[0].content[0].text),{});
+    assert.match(instructions,/Never assert an exact match, an alteration or a licence/);
+    assert.doesNotMatch(request.body,/privateFilename/);
+    return output(search([url]), message([candidate(url)]));
+  });
+  assert.equal((await searchWeb({...args,context:{image,imageFilename:"privateFilename"}})).candidates.length,1);
+  await assert.rejects(() => searchWeb({...args,context:{image:image + "A".repeat(80_000)}}), {code:"context"});
 });
 
 test("returns only ranked URLs proven by observed search data, completed actions or citations", async () => {

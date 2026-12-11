@@ -6,12 +6,19 @@ async function toolkitManagedReferenceSearch(context, signal) {
   const sameSite = location.origin === site;
   const accountHeaders = typeof toolkitManagedAccountHeaders === "function" ? await toolkitManagedAccountHeaders() : {};
   signal.throwIfAborted();
-  const headers = {"Content-Type":"application/json"};
   if (!sameSite && !accountHeaders?.Authorization && !accountHeaders?.authorization) return {code:"account"};
-  if (!sameSite) Object.assign(headers, accountHeaders);
-  const response = await fetch(site + "/api/toolkit/account/reference-ai", {
-    method:"POST", headers, credentials:sameSite ? "same-origin" : "omit",
+  const endpoint = site + "/api/toolkit/account/reference-ai";
+  const headers = sameSite ? {} : accountHeaders;
+  const options = {headers, credentials:sameSite ? "same-origin" : "omit",
     redirect:"error", cache:"no-store", referrerPolicy:"no-referrer", signal,
+  };
+  if (context.image) {
+    const availability = await fetch(endpoint, options);
+    const grant = await availability.json();
+    if (!availability.ok || grant?.available !== true) return {code:grant?.code || "settings"};
+  }
+  const response = await fetch(endpoint, {
+    ...options, method:"POST", headers:{...headers,"Content-Type":"application/json"},
     body:JSON.stringify(context),
   });
   const result = await response.json();
@@ -193,9 +200,14 @@ async function toolkitReferenceSearchApply(request, candidate) {
   const current = toolkitReferenceSearchSource();
   const isNew = !_n(current.id);
   const detailsChanged = el;
-  const draftOnly = candidate.origin !== "ai" && !!li;
+  const draftOnly = !["ai", "ai-image"].includes(candidate.origin) && !!li;
   const csl = typeof toolkitReferenceMergeCsl === "function" ? toolkitReferenceMergeCsl(current.csl, candidate) : {...current.csl, ...candidate.csl};
-  const merged = _s({...current, csl, ...(candidate.credit && {credit: candidate.credit})});
+  const original = toolkitReferenceFinderLink(candidate);
+  const note = candidate.imageChanges?.length && original ?
+    "Bearbeitete Abbildung (" + toolkitReferenceImageEditDescription(candidate.imageChanges) + ") · Originalquelle " + original : "";
+  const priorNotes = Ne("refs-notes-text").value.trim();
+  const notes = note && !priorNotes.includes(note) ? [priorNotes, note].filter(Boolean).join("\n\n") : priorNotes;
+  const merged = _s({...current, csl, notes, ...(candidate.credit && {credit: candidate.credit})});
   if (!merged.csl.title) {
     toolkitReferenceSearchStatus("Ergänze zuerst einen Titel für diese Quelle.", "negative");
     return;
@@ -255,7 +267,8 @@ function toolkitReferenceFinderPreview(csl, url) {
 
 function toolkitReferenceSearchChoices(request, matches, message) {
   const list = Ne("refs-research-candidates");
-  const origins = {identifier: "Registereintrag", pdf: "PDF-Anhang", image: "Identische Datei auf Wikimedia Commons", ai: "Websuche"};
+  const origins = {identifier: "Registereintrag", pdf: "PDF-Anhang", image: "Identische Datei auf Wikimedia Commons",
+    "image-history": "Gespeicherte Bildherkunft", "visual-image": "Visueller Vergleich", "ai-image": "Bildhinweis aus der Websuche", ai: "Websuche"};
   for (const candidate of matches) {
     const row = document.createElement("li");
     const csl = candidate.csl;
@@ -273,6 +286,21 @@ function toolkitReferenceSearchChoices(request, matches, message) {
     const origin = candidate.provider || origins[candidate.origin];
     if (origin) row.append(Po("small", origin, "refs-research-source-label"));
     row.append(titleLink, toolkitReferenceFinderPreview(csl, url));
+    if (candidate.imageChanges?.length)
+      row.append(Po("p", "Mögliche Bearbeitung · " + toolkitReferenceImageEditDescription(candidate.imageChanges)));
+    if (candidate.comparisonPreview) {
+      const comparison = Po("div", "", "refs-research-comparison");
+      for (const [src, description] of [[request.source.thumbnail, "Vorliegende Abbildung"],
+        [candidate.comparisonPreview, "Mögliche Originalabbildung"]]) {
+        const image = Po("img");
+        image.src = src;
+        image.alt = description;
+        image.loading = "lazy";
+        image.referrerPolicy = "no-referrer";
+        comparison.append(image);
+      }
+      row.append(comparison);
+    }
     const metadataSource = toolkitReferenceVerifyUrl(candidate.metadataSource)?.url.href;
     if (metadataSource && metadataSource !== url) row.append(toolkitReferenceFinderExternalLink("Metadatenquelle öffnen", metadataSource));
     const license = toolkitReferenceVerifyUrl(candidate.credit?.licenseUrl)?.url.href;
@@ -309,6 +337,7 @@ function toolkitReferenceFinderNext(source, message, tone = "negative", searchCo
   const links = [];
   const known = toolkitReferenceFinderLink({csl});
   if (known) links.push(["Hinterlegte Fundstelle öffnen", known]);
+  Ne("refs-image-review").hidden = !source.thumbnail;
   if (source.thumbnail) {
     if (query) links.push(["Wikimedia Commons durchsuchen", "https://commons.wikimedia.org/w/index.php?search=" + encodeURIComponent(query)]);
   } else if (query && csl.type === "book") {
@@ -396,7 +425,7 @@ async function toolkitReferenceFinderPdf(source, signal, stage) {
 
 async function toolkitReferenceFind(source, clues, signal, stage) {
   const entries = toolkitReferenceFinderIdentifiers(source.csl, clues);
-  const identifiers = await toolkitReferenceFinderRegistry(entries, signal, stage, "registry");
+  const identifiers = source.thumbnail ? [] : await toolkitReferenceFinderRegistry(entries, signal, stage, "registry");
   if (identifiers.length) return {matches: identifiers, message: "Registereintrag gefunden. Prüfe die Angaben vor der Übernahme."};
 
   let pdf;
@@ -411,14 +440,22 @@ async function toolkitReferenceFind(source, clues, signal, stage) {
   }
 
   let commonsMessage = "";
-  if (source.thumbnail && source.imageIdentity) {
+  if (source.thumbnail) {
+    const documented = toolkitReferenceDocumentedImage(source);
+    if (documented) return {matches: [documented], message: "Die Bildherkunft enthält einen Verweis auf das Original. Prüfe die Fundstelle vor der Übernahme."};
+  }
+  const imageIdentity = source.credit?.imageProvenance?.originalIdentity || source.imageIdentity;
+  if (source.thumbnail && imageIdentity) {
     stage("Wikimedia Commons prüft die Dateikennung …", "commons");
     try {
       const limit = AbortSignal.any([signal, AbortSignal.timeout(8000)]);
-      const {state, credit} = await Jq(source.imageIdentity.sha1, source.imageIdentity.size, limit);
+      const {state, credit} = await Jq(imageIdentity.sha1, imageIdentity.size, limit);
       signal.throwIfAborted();
       if (state === "matched" && credit?.sourceUrl) {
         if (source.credit?.author && credit.author && p6(source.credit.author) !== p6(credit.author)) commonsMessage = cx.conflict;
+        else if (source.credit?.imageProvenance?.changes?.length) return {
+          matches: [toolkitReferenceImageProposal(credit, source, source.credit.imageProvenance.changes)],
+          message: "Die Kennung des Originals wurde auf Commons gefunden. Prüfe den Nachweis der bearbeiteten Abbildung."};
         else return {matches: [{...UB(credit, source.csl.title), url: credit.sourceUrl, origin: "image", certainty: "verified"}],
           message: "Identische Bilddatei gefunden. Prüfe den Bildnachweis vor der Übernahme."};
       } else commonsMessage = cx[state] || "Commons hat keine verwendbare Fundstelle geliefert.";
@@ -426,8 +463,17 @@ async function toolkitReferenceFind(source, clues, signal, stage) {
   }
   signal.throwIfAborted();
   const context = toolkitReferenceFinderContext(source, clues, pdf?.conflict ? null : pdf);
+  if (source.thumbnail) {
+    stage("Vergleiche Bildausschnitte und Farbvarianten …", "commons");
+    try {
+      const visual = await toolkitReferenceFindVisualImages(source, clues, signal);
+      if (visual.length) return {matches: visual, message: "Ähnliche Abbildungen gefunden. Vergleiche die Fundstellen und prüfe das Original."};
+    } catch { signal.throwIfAborted(); }
+    try { context.image = await toolkitReferenceImageClue(source.thumbnail, signal); }
+    catch { signal.throwIfAborted(); }
+  }
   const hasClue = Object.entries(context.csl).some(([field, value]) => field !== "type" && (Array.isArray(value) ? value.length : value)) ||
-    context.attachmentName || context.description || context.attachmentExcerpt;
+    context.attachmentName || context.description || context.attachmentExcerpt || context.image;
   const extra = pdf?.conflict ? "Die Kennung im PDF weicht von dieser Quelle ab." : commonsMessage;
   if (!hasClue) return {needsInput: true, message: "Ergänze einen Titel, eine DOI, eine ISBN oder einen Link und suche erneut."};
   stage("KI sucht nach dem Original im Web …", "ai");
@@ -445,9 +491,17 @@ async function toolkitReferenceFind(source, clues, signal, stage) {
     return {message:[extra,status[results.code] || status.provider].filter(Boolean).join(" ")};
   }
   stage("Fundstellen werden geprüft …", "verify");
+  if (source.thumbnail) {
+    try {
+      const commons = await toolkitReferenceCommonsImageUrls(results, AbortSignal.any([signal, AbortSignal.timeout(6000)]));
+      const visual = await toolkitReferenceCompareImageCandidates(source, commons, signal);
+      if (visual.length) return {matches: visual, message: "Bildvarianten im Web gefunden. Prüfe die Originalfundstelle und den Bildnachweis."};
+    } catch { signal.throwIfAborted(); }
+  }
   const verified = await toolkitVerifyReferenceCandidates({context, results, signal,
     lookupIdentifier: ({identifier, provider}, lookupSignal) => Sat({key: identifier, provider}, lookupSignal)});
-  if (verified.length) return {matches: verified.map(candidate => ({...candidate, origin: "ai"})),
+  if (verified.length) return {matches: verified.map(candidate => source.thumbnail ?
+    {...candidate, origin: "ai-image", certainty: "review", csl: {...candidate.csl, type: "graphic"}} : {...candidate, origin: "ai"}),
     message: verified.length > 1 ? "Mögliche Originale gefunden. Prüfe die richtige Fundstelle." : "Eine mögliche Fundstelle gefunden. Prüfe die Angaben vor der Übernahme."};
   return {message: [extra, "Keine belegte Originalquelle gefunden. Ergänze einen Hinweis oder prüfe die folgenden Links."].filter(Boolean).join(" ")};
 }

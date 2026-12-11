@@ -66,7 +66,7 @@ test('managed reference search requires a grant and keeps the central key encryp
   assert.equal(matched.headers.get('access-control-allow-origin'),local.origin);
   assert.deepEqual(await matched.json(),{title:'Matched test source'});
   assert.equal(searches[0].apiKey,exampleKey);
-  assert.equal(searches[0].model,'gpt-5-mini');
+  assert.equal(searches[0].model,undefined);
   for (let i=0;i<5;i++) assert.equal((await call(finder,'POST',api('allowed'),query)).status,200);
   assert.equal((await call(finder,'POST',api('allowed'),query)).status,429);
   assert.equal(searches.length,6);

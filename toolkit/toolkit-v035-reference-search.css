@@ -85,3 +85,16 @@ html[data-theme="dark"] .refs-research { --finder-success: #88dfaa; --finder-neg
 #refs-research-dialog .refs-research-checkbox { display: flex; align-items: start; gap: .55rem; }
 #refs-research-dialog .refs-research-checkbox input { width: auto; margin-block-start: .2em; }
 #refs-research-dialog .dialog-actions { flex-wrap: wrap; }
+.refs-research-comparison {
+  display: flex;
+  gap: .55rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.refs-research-comparison img {
+  width: 7rem;
+  height: 5rem;
+  object-fit: contain;
+  border-radius: var(--toolkit-control-radius, .4rem);
+}

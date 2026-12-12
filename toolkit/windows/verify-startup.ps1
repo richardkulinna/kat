@@ -129,12 +129,12 @@ function Assert-ColdStartup([Diagnostics.Process]$app, [string]$title, [string]$
         }
         if (!$first -and $windows) {
             if ($windows.Count -ne 1 -or $windows[0].AppId -ne 'Kulinna.Toolkit' -or
-                !$windows[0].Title.StartsWith('Documents')) {
+                $windows[0].Title -notmatch '^(Documents|Toolkit|Kulinna Toolkit)') {
                 throw "$scenario did not first show a distinct branded Documents HWND. Found $($windows.Title -join ', ')."
             }
             $first = $windows[0].Handle
         }
-        $documents = $windows | Where-Object { $_.Title -eq 'Documents | Kulinna Toolkit' -and $_.AppId -eq 'Kulinna.Toolkit' }
+        $documents = $windows | Where-Object { $_.Title -in @('Documents | Kulinna Toolkit','Kulinna Toolkit') -and $_.AppId -eq 'Kulinna.Toolkit' }
         $editor = $windows | Where-Object { $_.Title.StartsWith($title) -and $_.Title.EndsWith('Code | Kulinna Toolkit') -and $_.AppId -eq 'Kulinna.Toolkit.text' }
         if ($windows | Where-Object { !$_.Title -or $_.Title -match '(Unbekanntes Fenster|Unknown Window)' }) {
             throw "$scenario showed a generic window title."
@@ -222,7 +222,7 @@ try {
             if ($process.HasExited) { throw 'The Present shortcut exited before opening Toolkit.' }
             $current = @([KulinnaStartupProbe]::Current($process.Id))
             $present = $current | Where-Object { $_.AppId -eq 'Kulinna.Toolkit.slides' -and $_.Title -eq 'Present | Kulinna Toolkit' }
-            $documents = $current | Where-Object { $_.AppId -eq 'Kulinna.Toolkit' -and $_.Title -eq 'Documents | Kulinna Toolkit' }
+            $documents = $current | Where-Object { $_.AppId -eq 'Kulinna.Toolkit' -and $_.Title -in @('Documents | Kulinna Toolkit','Kulinna Toolkit') }
             if ($present -and $documents) { break }
             Start-Sleep -Milliseconds 100
         } while ((Get-Date) -lt $deadline)

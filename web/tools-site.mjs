@@ -61,6 +61,7 @@ function page(request, key, content, assetRevision, status = 200, preview = fals
     <div class="portal-width portal-topbar">
       <a class="portal-brand" href="/"${aboveFold}>Kulinna Toolkit</a>
       <nav aria-label="Hauptnavigation">
+        ${key === 'home' ? link('#marke', 'Markenprofil', 'colors', 'nav', ' data-brand-nav hidden') : ''}
         ${link(updateRoot, 'Downloads', 'download', 'nav', downloads)}
         ${key === 'home' ? link(preview ? '#vorschau' : '/toolkit/studio/', 'Ausprobieren', 'write', 'nav', ' data-portal-demo-nav') : ''}
         ${link('/konto/', 'Konto', 'account', 'nav')}
@@ -138,7 +139,7 @@ function toolFinder(revision, captureVersion) {
     </div>
     <figure class="portal-shot">
       <a href="${assetRoot}apps/${initial.asset}.webp?v=${revision}" title="Bildschirmaufnahme vergrößern">
-        <img src="${assetRoot}apps/${initial.asset}.webp?v=${revision}" width="1920" height="1080" alt="${initial.screenshot}">
+        <img src="${assetRoot}apps/${initial.asset}.webp?v=${revision}" width="1920" height="1080" loading="lazy" decoding="async" alt="${initial.screenshot}">
       </a>
       <figcaption><strong>${initial.name}</strong> <span>${initial.description}</span>
         ${captureVersion ? `<small>Bildschirmaufnahmen · ${captureVersion}</small>` : ''}
@@ -148,6 +149,48 @@ function toolFinder(revision, captureVersion) {
       <form method="dialog"><strong></strong><button type="submit" aria-label="Schließen" autofocus>${icon('clear')}</button></form>
       <img alt="" width="1920" height="1080">
     </dialog>
+  </section>`;
+}
+
+function brandPreview() {
+  const layouts = [
+    ['poster','Plakat','Kultur','Sommerfest','14. Juni · Stadtgarten'],
+    ['concert','Programm','Kultur','Klavierabend','19 Uhr · Kleiner Saal'],
+    ['lecture','Vortrag','Bildung','Stadt im Wandel','Seminar für Architektur'],
+    ['meeting','Einladung','Büro','Jahrestreffen','8. Oktober · Hamburg'],
+  ];
+  return `<section class="portal-brand-lab" id="marke" aria-labelledby="brand-title" hidden>
+    <h2 id="brand-title">Deine Marke auf einer Vorlage</h2>
+    <div class="portal-brand-layout">
+      <form>
+        <label>Vorlagen filtern<select name="category"><option value="">Alle Bereiche</option><option>Kultur</option><option>Bildung</option><option>Büro</option></select></label>
+        <label>Vorlage<select name="template">${layouts.map(([id,label,category,title,subtitle])=>
+          `<option value="${id}" data-category="${category}" data-title="${title}" data-subtitle="${subtitle}">${label}</option>`).join('')}</select></label>
+        <label>Schrift<select name="font"><option>Inter</option><option>Georgia</option><option>Arial</option><option>Courier New</option></select></label>
+        <label>Akzent<input type="color" name="accent" value="#a71840"></label>
+        <label>Text<input type="color" name="ink" value="#162643"></label>
+        <label>Papier<input type="color" name="paper" value="#fff3cd"></label>
+        <label>Zweiter Akzent<input type="color" name="second" value="#efb82d"></label>
+        <button type="reset" class="portal-link">${icon('clear')} Zurücksetzen</button>
+        ${link('/toolkit/studio/#app=design&amp;editor=1', 'Profil in Design öffnen', 'arrow', 'launch', ' data-brand-editor')}
+      </form>
+      <div>
+        <div class="portal-compare">
+          ${['Vorher','Nachher'].map(label=>`<figure>
+            <figcaption>${label}</figcaption>
+            <div class="portal-print">
+              <svg viewBox="0 0 300 145" aria-hidden="true">
+                <circle cx="92" cy="72" r="69"/><circle cx="210" cy="72" r="69"/>
+                <path d="M92 3a69 69 0 0 1 0 138V3M210 3a69 69 0 0 0 0 138V3"/>
+              </svg>
+              <strong></strong><span></span>
+            </div>
+          </figure>`).join('')}
+        </div>
+        <p data-contrast role="status"></p>
+        <p>Design übernimmt die Farben und die Schrift. Über „Marke &amp; Layout“ wendest du sie auf die ausgewählten Ebenen an.</p>
+      </div>
+    </div>
   </section>`;
 }
 
@@ -185,7 +228,7 @@ function releasePlatforms(browser, windows, version) {
 }
 
 function portalHome(request, { browser, windows }, assetRevision, captureVersion) {
-  const current = ['0.67.0', '0.66.1', '0.66.0', '0.65.0'].find(version => releasePlatforms(browser, windows, version));
+  const current = ['0.68.0', '0.67.0', '0.66.1', '0.66.0', '0.65.0'].find(version => releasePlatforms(browser, windows, version));
   const tools = [
     ['/colors/', 'Colors', 'Farbharmonien entwickeln und Kontraste prüfen.', 'colors'],
     ['/studio/type.html', 'Typostudio', 'Schriftgrößen und Zeilenabstände im Satzbild vergleichen.', 'type'],
@@ -203,6 +246,7 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
   </section>
   ${toolFinder(assetRevision, captureVersion)}
   ${productPreview(browser, assetRevision)}
+  ${brandPreview()}
   <div class="portal-product-directory">
   ${current ? `<p>${link(updateRoot + '#neu', 'Was ist neu in Toolkit ' + current + '?', 'arrow')}</p>` : ''}
   <section class="portal-tools" aria-labelledby="artistic-title">
@@ -219,6 +263,7 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
 
 function portalUpdates(request, { browser, windows }, assetRevision) {
   const current = releasePlatforms(browser, windows, '0.67.0');
+  const newest = releasePlatforms(browser, windows, '0.68.0');
   const platforms = releasePlatforms(browser, windows, '0.65.0');
   const hotfix = releasePlatforms(browser, windows, '0.66.1');
   const latest = releasePlatforms(browser, windows, '0.66.0');
@@ -230,23 +275,30 @@ function portalUpdates(request, { browser, windows }, assetRevision) {
   return page(request, 'updates', `<section class="portal-downloads">
     <h1>Kulinna Toolkit</h1>
     ${entries.length ? `<ul class="portal-release-list">${entries.join('')}</ul>` : '<p role="status">Die Downloads sind gerade nicht erreichbar.</p>'}
-    ${current ? `<section aria-labelledby="neu">
-      <h2 id="neu">Neu in Toolkit 0.67.0 für ${current}</h2>
+    ${newest ? `<section aria-labelledby="neu">
+      <h2 id="neu">Neu in Toolkit 0.68.0 für ${newest}</h2>
+      <p>Die Startseite heißt jetzt Toolkit. Im Bereich Documents findest du deine Dateien und Ordner mit Vorschau.</p>
+      <p>In Design kannst du unter „Einfügen“ mit „Marke &amp; Layout“ Farben und Schriften speichern, eine Farbvariante auf einer neuen Zeichenfläche anlegen und CSS-Variablen exportieren.</p>
+      <p>Beim Wechsel zwischen Tabs bleibt der Arbeitsbereich im Blick. Den Zoom steuerst du über „Ansicht“.</p>
+      <a href="/#marke">Farben und Schrift auf einer Vorlage vergleichen</a>
+    </section>` : ''}
+    ${current ? `<section aria-labelledby="${newest?'neu-067':'neu'}">
+      <h2 id="${newest?'neu-067':'neu'}">Neu in Toolkit 0.67.0 für ${current}</h2>
       <p>Beim ersten Start kannst du deine Apps auswählen und einzeln ausprobieren. In den Einstellungen lässt sich die Einführung wiederholen.</p>
       <p>Im Explorer siehst du die Inhalte deiner Dokumente schon vor dem Öffnen. Mit einem Doppelklick öffnest du die Datei.</p>
       ${windows === '0.67.0' ? `<h3>Windows aktualisieren</h3>
       <p>Öffne den Updatehinweis über der Befehlssuche in der Seitenleiste. „Alles speichern und aktualisieren“ sichert deine Änderungen für den Neustart lokal. Externe Originaldateien bleiben unverändert.</p>
       <p>Für die neuen Symbole in der Windows-Taskleiste installiere das aktuelle Windows-Setup.</p>` : ''}
     </section>` : ''}
-    ${hotfix ? `<section aria-labelledby="${current ? 'neu-0661' : 'neu'}">
-      <h2 id="${current ? 'neu-0661' : 'neu'}">Toolkit 0.66.1 für ${hotfix}</h2>
+    ${hotfix ? `<section aria-labelledby="${newest || current ? 'neu-0661' : 'neu'}">
+      <h2 id="${newest || current ? 'neu-0661' : 'neu'}">Toolkit 0.66.1 für ${hotfix}</h2>
       <p>„Alles speichern und aktualisieren“ sichert Änderungen für den Neustart lokal. Schließe offene Dialoge in allen Fenstern vor dem Update.</p>
       ${windows === "0.66.1" ? `<h3>Windows zeigt nur den Setup-Download?</h3>
       <p>Mit Version 0.59 bis 0.65 speicherst du deine Änderungen einmal selbst und klickst in den Einstellungen auf „Nach Updates suchen“. Wähle anschließend „Alles speichern und aktualisieren“.</p>
       <p>Wenn du das Windows-Setup 0.66.0 installiert hast oder die neue Fensterbewegung benötigst, speichere alle Dokumente, schließe das Toolkit und installiere einmal das Setup 0.66.1. Danach kannst du wieder direkt in der App aktualisieren.</p>` : ""}
     </section>` : ''}
-    ${latest ? `<section aria-labelledby="${current || hotfix ? 'neu-066' : 'neu'}">
-      <h2 id="${current || hotfix ? 'neu-066' : 'neu'}">Neu in Toolkit 0.66.0 für ${latest}</h2>
+    ${latest ? `<section aria-labelledby="${newest || current || hotfix ? 'neu-066' : 'neu'}">
+      <h2 id="${newest || current || hotfix ? 'neu-066' : 'neu'}">Neu in Toolkit 0.66.0 für ${latest}</h2>
       <p>In Docs findest du Write, Present, Data und References zusammen. Von dort erreichst du den Explorer, deine Standards und Vorlagen.</p>
       <p>Die Apps folgen einer gemeinsamen Reihenfolge. In Code hast du mehr Platz für den Quelltext.</p>
       ${windows === "0.66.0" ? `<p>Für die sichtbare Fensterbewegung beim Ziehen an der Seitenleiste installiere einmal das neue Windows-Setup.</p>` : ""}
@@ -254,8 +306,8 @@ function portalUpdates(request, { browser, windows }, assetRevision) {
       <p>Wenn du „Automatisch speichern“ aktivierst, sichert das Toolkit auch deine bisherigen Änderungen sofort. Die Einstellung gilt für das geöffnete Dokument, bis du es schließt.</p>
       <p>Bei einer externen Datei legst du zuerst über „Speichern unter“ eine Kopie in „Lokal“ an. Automatisch gespeichert wird diese Kopie. Die Originaldatei bleibt unverändert.</p>
     </section>` : ''}
-    ${platforms ? `<section aria-labelledby="${current || hotfix || latest ? 'neu-065' : 'neu'}">
-      <h2 id="${current || hotfix || latest ? 'neu-065' : 'neu'}">Neu in Toolkit 0.65.0 für ${platforms}</h2>
+    ${platforms ? `<section aria-labelledby="${newest || current || hotfix || latest ? 'neu-065' : 'neu'}">
+      <h2 id="${newest || current || hotfix || latest ? 'neu-065' : 'neu'}">Neu in Toolkit 0.65.0 für ${platforms}</h2>
       <p>Mit dem Schalter „Automatisch speichern“ entscheidest du für jedes offene Dokument einzeln, ob das Toolkit Änderungen lokal sichert. Die Einstellung gilt, bis du das Dokument schließt.</p>
       <p>Über die Befehlssuche öffnest du die „Speicherübersicht“. Dort siehst du, welche Dokumente im aktuellen Fenster noch ungesicherte Änderungen haben.</p>
       <h3>Eine externe Datei bearbeiten</h3>

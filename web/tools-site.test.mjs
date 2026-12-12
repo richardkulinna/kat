@@ -220,3 +220,17 @@ test('0.67 distinguishes Windows installation from browser features across stagg
     assert.match(updates,/Neu in Toolkit 0\.67\.0/);
   }
 });
+
+test('0.68 links Toolkit, Documents and the brand comparison across mixed releases', async () => {
+  for (const windows of ['0.65.0','0.66.0','0.66.1','0.67.0','0.68.0']) {
+    const {portal}=worker({browser:'0.68.0', windows});
+    const home=await (await portal.fetch(request('/'))).text();
+    const updates=await (await portal.fetch(request('/toolkit/updates/'))).text();
+    assert.match(home,/name="category"/);
+    assert.match(home,/data-title="Toolkit"/);
+    assert.match(home,/data-brand-editor/);
+    assert.match(home,/Was ist neu in Toolkit 0\.68\.0/);
+    assert.equal((updates.match(/id="neu"/g)??[]).length,1);
+    assert.match(updates,/Documents/);
+  }
+});

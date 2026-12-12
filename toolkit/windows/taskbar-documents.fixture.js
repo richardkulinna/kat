@@ -6,6 +6,7 @@ window.addEventListener('DOMContentLoaded', () => {
         const input = document.getElementById('file-input');
         const launch = new URLSearchParams(location.hash.slice(1));
         if (launch.has('documents-start')) {
+            window.toolkitNativeHub?.('documents');
             window.chrome.webview.postMessage({type:'kulinna.open', workspace:'text', view:'overview', instance:crypto.randomUUID()});
             return;
         }

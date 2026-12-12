@@ -2,6 +2,9 @@
   const source = document.querySelector(".workspace-switch");
   const rail = document.querySelector("#at-rail nav");
   const isolated = document.documentElement.hasAttribute("data-toolkit-isolated");
+  const logo = document.querySelector("#at-rail .at-logo");
+  logo.title = "Kulinna Toolkit";
+  logo.setAttribute("aria-label",logo.title);
   const buttons = new Map([...rail.querySelectorAll("[data-at]")].map(b => [b.dataset.at, b]));
   rail.setAttribute("aria-label", "Apps");
   // Icons retain their asset index even when users move the corresponding app.
@@ -26,7 +29,7 @@
       const open = event.newState === "open";
       trigger.setAttribute("aria-expanded", String(open));
       if (!open) return;
-      const active = document.body.dataset.activeWorkspace;
+      const active = rail.querySelector('[aria-current="true"]')?.dataset.at;
       chooser.replaceChildren(...source.toolkitMenuLayout().map(id => {
         if (id.startsWith("separator:")) return document.createElement("hr");
         const button = document.createElement("button");
@@ -44,13 +47,62 @@
       if (chooser.matches(":popover-open")) (chooser.querySelector('[aria-current=true]') || chooser.querySelector('button'))?.focus();
     });
     chooser.onkeydown = event => {
-      const options = [...chooser.querySelectorAll("button")];
+      const options = [...event.currentTarget.querySelectorAll("button")];
       const index = options.indexOf(document.activeElement);
       const next = {ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: options.length - 1}[event.key];
       if (next === undefined) return;
       event.preventDefault();
       options[(next + options.length) % options.length].focus();
     };
+    // Keep the normal + action. Right-click or Alt+Down chooses an app first.
+    const add = document.getElementById("toolkit-new-window");
+    const menu = document.createElement("div");
+    menu.id = "kt-new-document";
+    menu.popover = "auto";
+    menu.setAttribute("role","group");
+    menu.setAttribute("aria-label","Neues Dokument erstellen");
+    document.body.append(menu);
+    add.setAttribute("aria-controls",menu.id);
+    add.setAttribute("aria-keyshortcuts","Alt+ArrowDown Shift+F10");
+    add.setAttribute("aria-description","Rechtsklick oder Alt und Pfeil nach unten öffnet die App-Auswahl");
+    menu.addEventListener("toggle", () => add.setAttribute("aria-expanded",String(menu.matches(":popover-open"))));
+    function createMenu(event) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (menu.matches(":popover-open")) menu.hidePopover();
+      const items = [];
+      for (const id of source.toolkitMenuLayout()) {
+        if (id === "home") continue;
+        if (id.startsWith("separator:")) {
+          if (items.length) items.push(document.createElement("hr"));
+          continue;
+        }
+        const item = document.createElement("button");
+        item.type = "button";
+        item.dataset.area = id;
+        const app = buttons.get(id);
+        item.append(app.querySelector("img").cloneNode(),app.getAttribute("aria-label"));
+        item.onclick = () => {
+          menu.hidePopover();
+          add.toolkitCreateDocument(id);
+        };
+        items.push(item);
+      }
+      menu.replaceChildren(...items);
+      menu.showPopover({source:add});
+      const zoom = Number(getComputedStyle(document.documentElement).getPropertyValue("--toolkit-interface-scale")) || 1;
+      const anchor = add.getBoundingClientRect();
+      menu.style.left = Math.max(6,Math.min(anchor.left / zoom,innerWidth / zoom - menu.offsetWidth - 6)) + "px";
+      menu.style.top = (anchor.bottom / zoom + 4) + "px";
+      menu.style.maxHeight = Math.max(40,(innerHeight - anchor.bottom) / zoom - 10) + "px";
+      menu.querySelector("button")?.focus({preventScroll:true});
+    }
+    menu.onkeydown = chooser.onkeydown;
+    add.addEventListener("contextmenu",createMenu);
+    add.addEventListener("keydown",event => {
+      if (event.altKey && event.key === "ArrowDown" || event.shiftKey && event.key === "F10") createMenu(event);
+    });
+    window.addEventListener("resize",() => {if (menu.matches(":popover-open")) menu.hidePopover();});
   }
   function refreshIcons() {
     const assets = window.ktVisualIcons[document.body.dataset.appIconStyle] || window.ktVisualIcons.glass;

@@ -31,7 +31,7 @@ assets.captureVersion = capture.version;
 assets.showcase = Object.fromEntries(await Promise.all(portalApps.map(async ({asset}) => {
   const [screenshot, icon] = await Promise.all([
     readFile(new URL(`site-media/apps/${asset}.webp`, import.meta.url), 'base64'),
-    readFile(new URL(`../toolkit/app-icons/glass/${asset}.svg`, import.meta.url), 'utf8'),
+    readFile(new URL(`../toolkit/app-icons/glass/${asset==="documents"?"kulinna-toolkit":asset}.svg`, import.meta.url), 'utf8'),
   ]);
   const hash = createHash('sha256').update(screenshot, 'base64').digest('hex');
   if (capture.images[asset]?.sha256 !== hash) throw new Error(`Bildschirmaufnahme für ${asset} passt nicht zum Manifest.`);

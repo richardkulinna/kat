@@ -1,0 +1,19 @@
+html:root body #home-workspace[data-docs-explorer] .home-library {
+  #home-archive-pane .toolkit-documents-folder-list li .home-document-open .docs-thumbnail {
+    flex:none!important;position:relative;display:grid!important;place-items:center;width:108px!important;height:102px!important;pointer-events:none
+  }
+  :is(#home-active-documents,#home-archived-documents,#home-archive-pane) .docs-thumbnail[data-rendered] > :is(img.toolkit-file-badge,svg) {
+    width:42px!important;height:42px!important;right:0!important;bottom:0!important
+  }
+  :is(#home-active-documents,#home-archived-documents) .toolkit-home-file-row .home-document-open .toolkit-home-filename,
+  #home-archive-pane .toolkit-documents-folder-list li button .toolkit-documents-control-label {
+    display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+    width:100%!important;max-width:100%!important;height:auto!important;max-height:36px!important;line-height:18px!important;
+    white-space:normal!important;text-align:left!important;overflow-wrap:anywhere;overflow:hidden!important;padding-inline:5px!important
+  }
+  .toolkit-home-filename .toolkit-document-name-idle {display:inline!important;white-space:normal!important}
+  :is(#home-active-documents,#home-archived-documents) .toolkit-home-file-row:not([hidden]), #home-archive-pane .toolkit-documents-folder-list li {
+    height:166px!important
+  }
+}
+html:root body #home-workspace[data-docs-explorer] #home-documents-explorer-actions #home-documents-view-cycle {display:none!important}

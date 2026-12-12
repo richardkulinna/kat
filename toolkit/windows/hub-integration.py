@@ -1,0 +1,144 @@
+"""Optional disk mirror and separate shell identities on the existing v4 interface."""
+
+
+def apply(host_source, setup_source):
+    def edit(path, replacements):
+        code = path.read_text(encoding="utf-8")
+        for before, after in replacements:
+            if code.count(before) != 1:
+                raise ValueError(f"{path.name}: expected one integration point for {before[:80]}")
+            code = code.replace(before, after)
+        path.write_text(code, encoding="utf-8", newline="\n")
+
+    host = host_source / "Kulinna.Toolkit.Host"
+    setup = setup_source / "Kulinna.Toolkit.Setup"
+    edit(host / "DocumentFiles.cs", [
+        ("internal sealed class DocumentFiles", "internal sealed partial class DocumentFiles"),
+        ('if (action is "project-pick"', '''if (action is "autosave-create" or "autosave-folder" or "autosave-choose" or "autosave-reset")
+            {
+                DiskAutosave(requestId, action, filename);
+                return;
+            }
+            if (action is "project-pick"'''),
+    ])
+    edit(host / "TaskbarIdentity.cs", [
+        ('"home" => "kulinna-toolkit",', '"home" => "kulinna-toolkit", "documents" => "dokumente",'),
+    ])
+    edit(setup / "StartMenu.cs", [
+        ('string group = Path.Combine(programs, "Kulinna Toolkit");',
+         '''string group = Path.Combine(programs, "Kulinna Toolkit");
+        RemoveShortcut(Path.Combine(group, "Kulinna Documents.lnk"), root);'''),
+        ('string group = Path.Combine(folderPath, "Kulinna Toolkit");', '''string group = Path.Combine(folderPath, "Kulinna Toolkit");
+        InstallShortcut(application, group, "Kulinna Documents", "documents", "Kulinna.Toolkit.documents",
+            "Dateien und Projekte im Explorer öffnen", "--workspace documents");'''),
+    ])
+    edit(host / "Program.cs", [
+        ('SuiteWindow.IsWorkspace(args[1])', '(args[1] == "documents" || SuiteWindow.IsWorkspace(args[1]))'),
+        ('if (SuiteWindow.IsWorkspace(workspace))', 'if (workspace == "documents" || SuiteWindow.IsWorkspace(workspace))'),
+        ('await SuiteWindow.StartDocuments();', 'await SuiteWindow.StartDocuments(area == "documents");'),
+        ('if (area != null && area != "home")', 'if (area != null && area != "home" && area != "documents")'),
+    ])
+    edit(host / "SuiteWindow.cs", [
+        ('"invoice" => "Rechnungen", _ => "Documents"', '"invoice" => "Rechnungen", "home" => "Toolkit", _ => "Documents"'),
+        ('linkedFileRename = true,', 'linkedFileRename = true, diskAutosave = true, separateHubs = true,'),
+        ('if (text == "kulinna.close-empty")', '''if (text == "kulinna.hub")
+            {
+                string requestedArea = Field("area");
+                if (Program.IsolatedArea == null && !quittingSuite)
+                {
+                    if (requestedArea == "documents" || requestedArea == "toolkit")
+                        await ShowHub(requestedArea == "documents");
+                    else if (IsEditor(requestedArea))
+                    {
+                        bool launcher = taskbarWorkspace == "home" && documents.Count == 0 && !dirty;
+                        await ShowRecentDocument(requestedArea);
+                        if (launcher && taskbarWorkspace == "home" && documents.Count == 0 && !dirty &&
+                            Windows().Any(w => w != this && w.taskbarWorkspace == requestedArea && w.IsVisible))
+                        {
+                            if (documentsAnchor) Hide();
+                            else CloseConfirmed();
+                        }
+                    }
+                }
+                return;
+            }
+            if (text == "kulinna.close-empty")'''),
+        ('suiteWindow.view.Dispose();', '''suiteWindow.view.Dispose();
+            if (!audience && !quittingSuite && !Program.RestartForUpdate &&
+                Windows() is var remainingHubWindows && remainingHubWindows.Length == 1 && remainingHubWindows[0].documentsAnchor && !remainingHubWindows[0].IsVisible)
+                remainingHubWindows[0].Show();'''),
+        ('if (documentsAnchor) windowWorkspace = "home";',
+         '''if (windowWorkspace == "home" && message.TryGetValue("documentsHub", out var isHub) && isHub is true)
+                        windowWorkspace = "documents";'''),
+        ('''if (documentsAnchor)
+					{
+						text3 = WorkspaceTitle("home");''',
+         '''if (windowWorkspace is "home" or "documents" || (currentWorkspace == "home" && documents.Count == 0))
+                    {
+                        text3 = WorkspaceTitle(windowWorkspace);'''),
+        ('string module = WorkspaceTitle(taskbarWorkspace);', '''if (taskbarWorkspace == "home" && documentTitle.Length == 0) base.Title = "Kulinna Toolkit";
+                    string module = WorkspaceTitle(taskbarWorkspace);'''),
+        ('internal static Task StartDocuments() => OpenModule("home", startup: true);',
+         'internal static Task StartDocuments(bool documents = false) => OpenModule("home", startup: true, documentsHub: documents);'),
+        ('bool startup = false, bool restoring = false)', 'bool startup = false, bool restoring = false, bool documentsHub = false)'),
+        ('child.Show();\n\t\t\tif (savedPlacement != null)', '''if (documentsHub) child.taskbarWorkspace = "documents";
+            child.Show();
+            if (savedPlacement != null)'''),
+        ('child.view.CoreWebView2.Navigate(entry);',
+         '''if (documentsHub) entry += entry.Contains("#") ? "&app=documents" : "#app=documents";
+            child.view.CoreWebView2.Navigate(entry);'''),
+        ('var initialization = Task.WhenAll(Windows().Select(window => window.fileBindingsReady.Task));\n\t\t\tawait Task.WhenAny(initialization, Task.Delay(8000));',
+         '''var initialization = Task.WhenAll(Windows().Where(window => !window.ready || window.documents.Count > 0)
+                .Select(window => window.fileBindingsReady.Task));
+            if (!initialization.IsCompleted) await Task.WhenAny(initialization, Task.Delay(8000));'''),
+        ('''internal static async Task ShowDocuments()
+	{
+		if (Program.IsolatedArea != null) return;
+		SuiteWindow? target = WindowForWorkspace("home");
+		if (target != null) target.BringForward(flash: true);
+		else await OpenModule("home", instanceId: Windows().Any(w => w.ownerId == "home") ? Guid.NewGuid().ToString("D") : null);
+	}''',
+         '''internal static Task ShowDocuments() => ShowHub(false);
+
+    private static async Task ShowHub(bool documents)
+    {
+        if (Program.IsolatedArea != null) return;
+        string area = documents ? "documents" : "home";
+        var target = Windows().FirstOrDefault(w => w.taskbarWorkspace == area);
+        if (target != null)
+        {
+            if (!target.IsVisible) target.Show();
+            target.BringForward(flash: !target.IsActive);
+        }
+        else await OpenModule("home", instanceId: Guid.NewGuid().ToString("D"), documentsHub: documents);
+    }'''),
+        ('if (area == "home") return ShowDocuments();', 'if (area == "documents") return ShowHub(true);\n        if (area == "home") return ShowDocuments();'),
+        ('var editor = candidates.FirstOrDefault(w => !w.documentsAnchor && w != borrowed);',
+         'var editor = candidates.FirstOrDefault(w => w != borrowed && (!w.documentsAnchor || IsEditor(w.taskbarWorkspace)));'),
+        ('array.Where(w => w.taskbarWorkspace == "home" && w.taskbarDocuments != null)',
+         'array.Where(w => w.taskbarWorkspace == "documents" && w.taskbarDocuments != null)'),
+        ('var appWindows = array.Where(w => w.taskbarWorkspace != "home")',
+         'var appWindows = array.Where(w => IsEditor(w.taskbarWorkspace))'),
+        ('if (receiver.taskbarWorkspace == "home")', 'if (receiver.taskbarWorkspace == "documents")'),
+        ('if (documentsAnchor)\n\t\t{\n\t\t\targs.Cancel = true;', '''if (documentsAnchor && IsEditor(taskbarWorkspace) && !quittingSuite && Windows().Length > 1)
+        {
+            args.Cancel = true;
+            if (!editorClosePending && appCloseRequest == null)
+            {
+                editorClosePending = true;
+                Dispatcher.BeginInvoke((Action)(async () =>
+                {
+                    try
+                    {
+                        var result = await RequestAppClose(SuiteCloseArea);
+                        if (result.Closed && result.Empty) ReturnToDocuments();
+                    }
+                    finally { editorClosePending = false; }
+                }));
+            }
+            return;
+        }
+        if (documentsAnchor)
+        {
+            args.Cancel = true;'''),
+    ])

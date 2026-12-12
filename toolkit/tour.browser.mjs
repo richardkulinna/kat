@@ -22,19 +22,29 @@ try {
   }
   await click("Seitenleiste übernehmen");
   await click("Ohne Anmeldung weiter");
-  const input=tour.locator(".kt-paper input");
-  await input.fill("Behaltene Notiz");
+  const app=tour.frameLocator("iframe");
+  const ready=async area=>{
+    await page.locator(`#kt-tour[data-practice="${area}"]`).waitFor();
+    await tour.locator("[role=status]").filter({hasText:"Probier es selbst"}).waitFor();
+    assert.equal(await app.locator("body").getAttribute("data-active-workspace"),area);
+    assert.equal(await tour.locator("iframe").getAttribute("sandbox"),"allow-scripts");
+    assert.equal(await app.locator("body").evaluate(()=>localStorage.getItem("kulinna-tour-v1")),null);
+  };
+  await ready("writer");
+  await app.locator(".ProseMirror:visible").fill("Behaltene Notiz 🌼");
   assert.equal(await tabs.count(),0);
   await click("Weiter");
   await click("Behalten");
-  await tour.locator(".kt-paper[data-app=slides] .slide-surface").waitFor();
+  await ready("slides");
   assert.equal(await tabs.count(),1);
-  await input.fill("Nicht speichern");
+  assert.match((await page.locator(".ProseMirror").allTextContents()).join(""),/Behaltene Notiz 🌼/);
+  await app.locator("#slides-add").click();
   await click("App überspringen");
   await click("Verwerfen");
-  await tour.locator(".kt-paper[data-app=pdf]").waitFor();
+  await ready("pdf");
   assert.equal(await tabs.count(),1);
-  await input.fill("Neu 🌼");
+  await app.locator("#pdf-tab-edit").click();
+  await app.locator("#pdf-rotate").click();
   await click("Weiter");
   await click("Behalten");
   await click("Zum Toolkit");

@@ -9,6 +9,7 @@
   document.body.append(peek);
 
   // The rail has one dwell timer. Every app gets its own fresh preview delay.
+  const dwell = 400, firstPreviewExtra = 200;
   let expandTimer, closeTimer, previewTimer, target, selectingAcrossRail = false;
   function dismiss() {
     clearTimeout(previewTimer);
@@ -20,23 +21,29 @@
   function collapse() {
     selectingAcrossRail = false;
     clearTimeout(expandTimer);
+    expandTimer = undefined;
     clearTimeout(closeTimer);
+    closeTimer = undefined;
     dismiss();
     rail.classList.remove("kt-expanded");
   }
   function leave() {
     selectingAcrossRail = false;
     clearTimeout(expandTimer);
+    expandTimer = undefined;
     clearTimeout(closeTimer);
+    closeTimer = undefined;
     dismiss();
     closeTimer = setTimeout(collapse, 200);
   }
   function expand(keyboard = false) {
     clearTimeout(closeTimer);
+    closeTimer = undefined;
     clearTimeout(expandTimer);
+    expandTimer = undefined;
     if (keyboard) rail.classList.add("kt-expanded");
     else if (!rail.classList.contains("kt-expanded")) {
-      expandTimer = setTimeout(() => rail.classList.add("kt-expanded"), 1000);
+      expandTimer = setTimeout(() => rail.classList.add("kt-expanded"), dwell);
     }
   }
   function preview(button) {
@@ -59,7 +66,7 @@
       peek.hidden = false;
       const top = button.getBoundingClientRect().top / zoom - 10;
       peek.style.top = Math.max(8, Math.min(innerHeight / zoom - peek.offsetHeight - 8, top)) + "px";
-    }, 1200);
+    }, dwell + (rail.classList.contains("kt-expanded") ? 0 : firstPreviewExtra));
   }
 
   function selecting(event) {
@@ -86,6 +93,13 @@
     if (button) preview(button);
   }, true);
   rail.addEventListener("pointerleave", leave);
+  rail.addEventListener("pointercancel", collapse);
+  // A captured pointer or a child removed by rerendering may swallow pointerleave.
+  window.addEventListener("pointermove", event => {
+    if (event.pointerType === "touch" || closeTimer || (!target && !expandTimer && !rail.classList.contains("kt-expanded"))) return;
+    if (!rail.contains(event.target) || event.target.hasPointerCapture?.(event.pointerId) &&
+        !rail.contains(document.elementFromPoint(event.clientX,event.clientY))) leave();
+  }, {capture:true, passive:true});
   rail.addEventListener("focusin", event => {
     if (!event.target.matches(":focus-visible")) return;
     expand(true);
@@ -114,10 +128,11 @@
     if (rail.contains(event.target)) dismiss();
     else collapse();
   }, true);
+  rail.addEventListener("click",collapse);
   window.addEventListener("resize", dismiss);
   window.addEventListener("scroll", dismiss, {capture:true, passive:true});
   window.ktSwap = action => {
-    dismiss();
+    collapse();
     return action();
   };
 })();

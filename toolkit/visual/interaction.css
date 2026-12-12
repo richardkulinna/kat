@@ -1,0 +1,21 @@
+html:root body :is(button,[role=button],[role=tab],[role=menuitem]) {
+  align-items:center;
+  vertical-align:middle;
+}
+html:root body :is(button,[role=button],[role=tab],[role=menuitem]) > :is(svg,img,span) {vertical-align:middle}
+html:root body :is(button,[role=button],[role=tab],[role=menuitem]) > :is(svg,img) {align-self:center}
+::highlight(kt-writing) {color:transparent}
+[data-kt-writing] {caret-color:transparent!important}
+.kt-writing-ink {
+  position:fixed;pointer-events:none;white-space:pre;overflow:visible;
+  z-index:9999;user-select:none;display:block;
+}
+.kt-writing-ink::after {
+  content:"";position:absolute;inset:0 auto 0 0;width:1px;background:currentColor;
+  animation:kt-caret .05s linear forwards
+}
+@keyframes kt-caret {to{left:calc(100% - 1px)}}
+@media (prefers-reduced-motion:no-preference) {
+  :root:not([data-motion=reduce]) :is(.docs-thumbnail img,.docs-thumbnail canvas,#kt-peek:not([hidden])) {animation:kt-reveal .105s ease-out}
+}
+@keyframes kt-reveal {from{opacity:.72}to{opacity:1}}

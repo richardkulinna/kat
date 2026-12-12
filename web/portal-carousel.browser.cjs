@@ -19,7 +19,7 @@ async function run() {
     showcase,
   };
   const bundle = process.env.KULINNA_PREVIEW_HTML && await readFile(process.env.KULINNA_PREVIEW_HTML, 'utf8');
-  const version = bundle ? /<meta name="kulinna-version" content="([0-9.]+)">/.exec(bundle)[1] : '0.67.0';
+  const version = bundle ? /<meta name="kulinna-version" content="([0-9.]+)">/.exec(bundle)[1] : '0.68.0';
   const worker = withToolsSite({fetch: request => request.url.endsWith('kulinna-toolkit.html')
     ? new Response(null, {headers:{'content-type':'text/html'}}) : Response.json({version})}, assets);
   async function preview(route) {
@@ -72,6 +72,23 @@ async function run() {
     }
 
     const finderPage = await open({viewport:{width:1366,height:768},reducedMotion:'reduce'});
+    const lab = finderPage.page.locator('.portal-brand-lab');
+    await lab.locator('[name=category]').selectOption('Büro');
+    assert.equal(await lab.locator('[name=template] option').count(),1);
+    assert.deepEqual(await lab.locator('.portal-print strong').allTextContents(),['Jahrestreffen','Jahrestreffen']);
+    await lab.locator('[name=accent]').fill('#ff0088');
+    await lab.locator('[name=font]').selectOption('Georgia');
+    const beforeAfter = await lab.locator('.portal-print strong').evaluateAll(nodes=>nodes.map(node=>getComputedStyle(node).color));
+    assert.deepEqual(beforeAfter,['rgb(32, 70, 133)','rgb(255, 0, 136)']);
+    const brandLink = await lab.locator('[data-brand-editor]').getAttribute('href');
+    const profile = JSON.parse(new URLSearchParams(brandLink.split('#')[1]).get('brand'));
+    assert.equal(profile.font,'Georgia');
+    assert.equal(profile.accent,'#ff0088');
+    if (process.env.KULINNA_BRAND_SCREENSHOT) await lab.screenshot({path:process.env.KULINNA_BRAND_SCREENSHOT});
+    await lab.getByRole('button',{name:'Zurücksetzen'}).click();
+    await lab.locator('[name=template] option').nth(3).waitFor({state:'attached'});
+    assert.equal(await lab.locator('[name=template] option').count(),4);
+    await finderPage.page.evaluate(()=>scrollTo(0,0));
     const finder = finderPage.page.locator('.portal-finder');
     const query = finder.getByRole('searchbox');
     const results = finder.locator('li:visible a');

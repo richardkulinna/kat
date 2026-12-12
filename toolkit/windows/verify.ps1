@@ -120,9 +120,9 @@ try {
         $hostProcess = Start-Process -PassThru -FilePath $exe
     } finally { $env:WEBVIEW2_USER_DATA_FOLDER = $previousProfile }
     $deadline = (Get-Date).AddSeconds(45)
-    # The WPF constructor uses "Kulinna Toolkit". The Documents title is set
+    # The WPF constructor adds a middle dot. The final start title is set
     # only when the actual document sends its window state through WebView2.
-    $expectedTitle = 'Documents | Kulinna Toolkit'
+    $expectedTitle = if ($Version -ge [Version]'0.68.0') { 'Kulinna Toolkit' } else { 'Documents | Kulinna Toolkit' }
     do {
         $hostProcess.Refresh()
         if ($hostProcess.HasExited) {
@@ -132,7 +132,7 @@ try {
         Start-Sleep -Milliseconds 300
     } while ((Get-Date) -lt $deadline)
     if ($hostProcess.MainWindowTitle -ne $expectedTitle) {
-        throw "Toolkit did not report its Documents view. Window title: $($hostProcess.MainWindowTitle)"
+        throw "Toolkit did not report its start view. Window title: $($hostProcess.MainWindowTitle)"
     }
     Write-Host "Native WebView2 opened $($hostProcess.MainWindowTitle) for Toolkit $Version."
     if ($CaptionCorner -or $CaptionCornerClick) {

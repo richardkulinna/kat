@@ -156,14 +156,14 @@ if (finder) {
     for (const row of items) row.item.toggleAttribute('data-current', row.item === item);
     const {image, alt, title, description} = item.dataset;
     shot.querySelector('a').href = image;
-    if (picture.getAttribute('src') !== image) picture.src = image;
+    if (picture.getAttribute('src') !== image && !compact.matches) picture.src = image;
     picture.alt = alt;
     shot.querySelector('strong').textContent = title;
     shot.querySelector('span').textContent = description;
   }
   function enlarge() {
     const image = dialog.querySelector('img');
-    image.src = picture.src;
+    image.src = shot.querySelector('a').href;
     image.alt = picture.alt;
     dialog.querySelector('strong').textContent = shot.querySelector('strong').textContent;
     dialog.showModal();
@@ -182,6 +182,10 @@ if (finder) {
     enlargeButton.hidden = false;
     enlargeButton.addEventListener('click', () => { select(item); enlarge(); });
   }
+  const compact = matchMedia('(max-width:60rem)');
+  compact.addEventListener('change', () => {
+    if (!compact.matches) picture.src = shot.querySelector('a').href;
+  });
   let matches = items;
   function filter() {
     const words = normalize(input.value).trim().split(/\s+/)
@@ -221,4 +225,53 @@ if (finder) {
   });
   finder.querySelector('[role=search]').hidden = false;
   filter();
+}
+
+const brand = document.querySelector('.portal-brand-lab');
+if (brand) {
+  const form = brand.querySelector('form');
+  const {template, category} = form.elements;
+  const templates = [...template.options];
+  const prints = brand.querySelectorAll('.portal-print');
+  const editor = brand.querySelector('[data-brand-editor]');
+  const names = ['accent', 'ink', 'paper', 'second', 'font'];
+  function luminance(hex) {
+    return hex.slice(1).match(/../g).reduce((sum, pair, index) => {
+      const c = parseInt(pair,16) / 255;
+      return sum + [.2126,.7152,.0722][index] * (c <= .04045 ? c / 12.92 : ((c+.055)/1.055)**2.4);
+    }, 0);
+  }
+  function updateBrand() {
+    const {title, subtitle} = template.selectedOptions[0].dataset;
+    const values = Object.fromEntries(names.map(name => [name,form.elements[name].value]));
+    for (const print of prints) {
+      print.dataset.layout = template.value;
+      print.querySelector('strong').textContent = title;
+      print.querySelector('span').textContent = subtitle;
+    }
+    for (const name of names) prints[1].style.setProperty('--brand-'+name,values[name]);
+    prints[1].style.setProperty('--brand-font', values.font === 'Georgia' ? 'Georgia,serif' :
+      values.font === 'Courier New' ? '"Courier New",monospace' : values.font);
+    const ratio = color => {
+      const a = luminance(color), b = luminance(values.paper);
+      return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+    };
+    const text = ratio(values.ink), heading = ratio(values.accent);
+    brand.querySelector('[data-contrast]').textContent = 'Textkontrast ' + text.toFixed(2).replace('.',',') +
+      ' ∶ 1 · Titel ' + heading.toFixed(2).replace('.',',') + ' ∶ 1' +
+      (text<4.5 || heading<3 ? ' · Für bessere Lesbarkeit den Kontrast erhöhen.' : '');
+    editor.href = '/toolkit/studio/#' + new URLSearchParams({app:'design',editor:'1',brand:JSON.stringify(values)});
+  }
+  function filterTemplates() {
+    template.replaceChildren(...templates.filter(option => !category.value || option.dataset.category === category.value));
+    template.selectedIndex = 0;
+    updateBrand();
+  }
+  form.addEventListener('input', event => event.target === category ? filterTemplates() : updateBrand());
+  form.addEventListener('reset', () => setTimeout(filterTemplates, 0));
+  form.addEventListener('submit', event => event.preventDefault());
+  filterTemplates();
+  brand.hidden = false;
+  document.querySelector('[data-brand-nav]').hidden = false;
+  if (location.hash === '#marke') brand.scrollIntoView();
 }

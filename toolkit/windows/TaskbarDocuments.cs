@@ -82,7 +82,7 @@ internal sealed class TaskbarDocuments : IDisposable
     {
         if (disposed || applicationId == id) return;
         applicationId = id;
-        if (id != TaskbarIdentity.ForWorkspace("home")) UpdateWindows(Array.Empty<TaskbarDocuments>());
+        if (id != TaskbarIdentity.ForWorkspace("documents")) UpdateWindows(Array.Empty<TaskbarDocuments>());
         foreach (var tab in ordered)
         {
             if (tab.Registered) shell?.UnregisterTab(tab.Handle);
@@ -113,7 +113,7 @@ internal sealed class TaskbarDocuments : IDisposable
         foreach (var target in targets)
         {
             if (!windowTabs.TryGetValue(target, out var tab))
-                windowTabs.Add(target, tab = new Tab(this, "home", "", target));
+                windowTabs.Add(target, tab = new Tab(this, "documents", "", target));
             tab.SetTitle(target == this ? "Documents" : target.windowTitle, target == this ? "" : target.group);
             next.Add(tab);
         }

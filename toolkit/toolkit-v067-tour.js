@@ -23,15 +23,15 @@ function toolkitStartTour(replay) {
   const byId=id=>document.getElementById(id);
   const nav=document.querySelector(".workspace-switch");
   const specs={
-    writer:["Write","Text gestalten","Feldnotizen","Markieren","Fett"],
-    slides:["Present","Folien entwerfen","Raumzeichen","Folie erstellen","Vorführen"],
-    data:["Data","Summen und Diagramme","60","Summe","Diagramm"],
-    design:["Design","Plakat gestalten","JAZZ AM KAI","Plakat erstellen","Akzentfarbe"],
-    motion:["Motion","Bewegung gestalten","Studio","Startpunkt","Abspielen"],
-    pdf:["PDF","Text hervorheben","Freigabe erteilt","Markieren","Hervorheben"],
-    text:["Code","HTML ausprobieren","Hallo Welt","Überschrift","Live-Vorschau"],
-    references:["References","Eine Quelle zitieren","HTML Living Standard","Quelle auswählen","Zitieren"],
-    invoice:["Rechnungen","Position berechnen","Konzeption","Position anlegen","Gesamtbetrag"]
+    writer:["Write","Text gestalten","Feldnotizen"],
+    slides:["Present","Folien entwerfen","Raumzeichen"],
+    data:["Data","Summen und Diagramme","60"],
+    design:["Design","Plakat gestalten","JAZZ AM KAI"],
+    motion:["Motion","Bewegung gestalten","Studio"],
+    pdf:["PDF","Seite vergrößern","Freigabe erteilt"],
+    text:["Code","HTML ausprobieren","Hallo Welt"],
+    references:["References","Notizen zu einer Quelle","HTML Living Standard"],
+    invoice:["Rechnungen","Rechnung bearbeiten","Konzeption"]
   };
   const names=nav.toolkitMenuLayout().filter(id=>Object.hasOwn(specs,id));
   const checked=new Set(nav.toolkitAppLayout());
@@ -44,7 +44,7 @@ function toolkitStartTour(replay) {
   document.body.append(dialog);
   const section=dialog.querySelector("section"),title=byId("kt-tour-title"),footer=dialog.querySelector("footer");
   const status=dialog.querySelector("[role=status]"), exit=dialog.querySelector("[data-tour=exit]");
-  let queue=[], index=0, draft, pending, busy=false, animations=[], timers=[], artwork;
+  let queue=[], index=0, draft, pending, busy=false;
   function button(text,action,primary=false) {
     const b=document.createElement("button");
     b.type="button";b.textContent=text;b.onclick=action;
@@ -56,20 +56,16 @@ function toolkitStartTour(replay) {
     if(img){img.width=30;img.height=30;img.alt="";}
     return img||document.createTextNode("");
   }
-  function stop(){
-    for(const timer of timers)clearTimeout(timer);
-    for(const animation of animations)animation.cancel();
-    timers=[];animations=[];
-  }
+  function stop(){clearTimeout(draft?.timer);draft?.port.close();delete dialog.dataset.practice;}
   function page(number,heading) {
-    stop();artwork?.abort();draft=null;pending=null;
+    stop();draft=null;pending=null;
     section.replaceChildren();footer.replaceChildren();status.textContent="";
     dialog.querySelector(".kt-step").textContent=number;
     title.textContent=heading;title.focus({preventScroll:true});
     dialog.querySelector("main").scrollTop=0;
   }
   function finish(){
-    stop();artwork?.abort();
+    stop();
     try{localStorage.setItem(toolkitTourKey,"done");}catch{}
     window.removeEventListener("beforeunload",guard);
     dialog.close();dialog.remove();
@@ -124,129 +120,69 @@ function toolkitStartTour(replay) {
       exit.hidden=true;
       footer.append(button("Zum Toolkit",finish,true));return;
     }
-    const area=queue[index], [name,heading,start,first,last]=specs[area];
+    const area=queue[index], [name,heading,start]=specs[area];
     page("3 von 3 · "+name+" · "+(index+1)+" / "+queue.length,heading);
-    draft={area,value:start,changed:false};
-    const current=draft;
-    section.innerHTML='<div class="kt-lab"><div class="kt-strip"></div><div class="kt-stage"><div class="kt-actions"></div><div class="kt-paper"></div></div><i class="kt-pointer" aria-hidden="true"></i></div><p>Probier es selbst aus. Nur eigene Änderungen kannst du am Ende übernehmen.</p>';
-    const select=q=>section.querySelector(q);
-    const lab=select(".kt-lab"), paper=select(".kt-paper"), pointer=select(".kt-pointer");
-    const strip=select(".kt-strip");
-    for(const item of queue){
-      const b=button("",()=>leave(()=>{index=queue.indexOf(item);show();}));
-      b.append(icon(item));b.setAttribute("aria-label",specs[item][0]);b.setAttribute("aria-current",String(item===area));
-      strip.append(b);
-    }
-    const activeIcon=strip.querySelector('[aria-current=true]');
-    strip.scrollTop=Math.max(0,activeIcon.offsetTop-70);
-    strip.scrollLeft=Math.max(0,activeIcon.offsetLeft-70);
-    const input=document.createElement("input");
-    input.value=start;input.maxLength=area==="data"?6:60;
-    input.setAttribute("aria-label",area==="data"?"Zweiter Betrag in Euro":area==="invoice"?"Leistung":"Text in "+name);
-    if(area==="data"){input.type="number";input.min="0";input.max="999999";input.step="1";input.required=true;}
-    const field=document.createElement("label");
-    const caption=document.createElement("span");caption.textContent=input.getAttribute("aria-label");
-    field.append(input,caption);
-    const output=document.createElement("div");output.className="kt-result";
-    paper.dataset.app=area;
-    paper.append(field,output);
-    let phase=0;
-    function paint(next){
-      phase=next;paper.dataset.phase=String(phase);
-      const value=input.value;
-      artwork?.abort();
-      output.replaceChildren();
-      if(!phase)return;
-      if(area==="data"){
-        const amount=Number(value)||0;
-        output.textContent="40 € + "+amount+" € = "+(40+amount)+" €";
-        if(phase===2)for(const v of [40,amount]){
-          const bar=document.createElement("i");bar.style.width=100*v/Math.max(40,amount)+"%";output.append(bar);
-        }
-      }else if(area==="invoice")output.textContent=value+" · 2 × 85,00 €"+(phase===2?" = 170,00 € netto":"");
-      else if(area==="references")output.textContent=phase===2?"WHATWG. "+value+". https://html.spec.whatwg.org/multipage/":"WHATWG · Webquelle";
-      else if(area==="text")output.textContent=phase===1?"<h1>"+value+"</h1>":value;
-      else if(area==="slides")output.textContent=phase===1?"01 / 02 · Titelfolie":"02 / 02 · Licht und Tiefe";
-      else if(area==="design")output.textContent="17. Juli · Maschinenhalle";
-      else if(area==="motion")output.textContent=value;
-      else if(area==="writer")output.textContent="Am Feldrand blüht der erste Mohn.";
-      else output.textContent="Abnahmeprotokoll · Seite 1";
-      if(area==="writer"||area==="pdf"){
-        const sample=document.createElement(phase===1?"mark":area==="writer"?"strong":"mark");
-        sample.textContent=value;
-        if(phase===1)sample.style.background="#bddcff";
-        output.prepend(sample,document.createElement("br"));
+    dialog.dataset.practice=area;
+    const frame=document.createElement("iframe");
+    frame.title=name+" ausprobieren";
+    frame.setAttribute("sandbox","allow-scripts");
+    frame.setAttribute("referrerpolicy","no-referrer");
+    frame.style.opacity=".01";frame.inert=true;
+    status.textContent=name+" wird vorbereitet …";
+    const channel=new MessageChannel(),port=channel.port1;
+    const current=draft={area,port,frame,changed:false};
+    port.onmessage=({data})=>{
+      if(draft!==current)return;
+      if(data.type==="tip"&&!current.changed){
+        status.textContent=data.text;
+      }else if(data.type==="ready"){
+        frame.style.opacity="";frame.inert=false;
+        status.textContent="Probier es selbst aus. Deine Änderungen kannst du beim Weitergehen behalten.";
+      }else if(data.type==="touch"){
+        status.textContent="Beim Weitergehen entscheidest du, ob du deine Änderungen behältst.";
+        current.changed=true;
+      }else if(data.type==="checked"&&current.next){
+        clearTimeout(current.timer);busy=false;
+        frame.inert=false;
+        const next=current.next;current.next=null;
+        if(!data.file){next();return;}
+        current.file=data.file;
+        confirmLeave(next);
+      }else if(data.type==="failed"){
+        if(current.next)unavailable(current);
+        else status.textContent="Dieses Beispiel konnte nicht geöffnet werden. Du kannst es überspringen.";
       }
-      if(area==="slides"||area==="design"||area==="motion"&&phase===2){
-        artwork=new AbortController();
-        const signal=artwork.signal;
-        const frame=document.createElement("div");
-        frame.className="kt-real-art";
-        const step=phase;
-        const delay=setTimeout(async()=>{
-          try{
-            const file=await toolkitTourFile({area,value});
-            if(signal.aborted)return;
-            const source=await file.text();
-            if(signal.aborted)return;
-            if(area==="slides"){
-              const deck=Sb(JSON.parse(source).deck);
-              frame.classList.add("toolkit-preview-slide");
-              wqe(deck,frame,Math.min(step-1,deck.slides.length-1),false);
-            }else if(area==="design"){
-              const svg=yr("svg",{role:"img","aria-label":value});
-              HT(svg,Jz(source));frame.append(svg);
-            }else{
-              await toolkitMountTemplatePreview(frame,"motion",{id:"practice",project:()=>aH(source)},signal);
-            }
-            if(!signal.aborted)output.replaceChildren(frame);
-          }catch{ /* Keep the editable practice card if an optional renderer is unavailable. */ }
-        },100);
-        signal.addEventListener("abort",()=>clearTimeout(delay),{once:true});
-      }
+    };
+    frame.onload=()=>{
+      frame.onload=null;
+      const reduce=matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)").matches||document.documentElement.dataset.motion==="reduce";
+      frame.contentWindow.postMessage({type:"kt-start",value:start,reduce},"*",[channel.port2]);
+    };
+    try{
+      frame.srcdoc=toolkitPracticeSource(area);
+      section.append(frame);
+    }catch(error){
+      console.warn(error);
+      status.textContent="Das Beispiel ist nicht verfügbar. Du kannst es überspringen.";
     }
-    function interact(){
-      stop();pointer.hidden=true;
-      lab.querySelectorAll(".kt-lit").forEach(el=>el.classList.remove("kt-lit"));
-    }
-    input.onfocus=()=>{interact();paint(2);};
-    input.oninput=()=>{current.value=input.value;current.changed=input.value!==start;paint(2);};
-    function tool(label,at){
-      const b=button(label,()=>{interact();paint(at);});
-      select(".kt-actions").append(b);return b;
-    }
-    const one=tool(first,1),two=tool(last,2);
-    function play(){
-      interact();paint(0);
-      if(matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)").matches||document.documentElement.dataset.motion==="reduce"){paint(2);return;}
-      pointer.hidden=false;
-      const steps=[activeIcon,input,one,two];
-      let previous={transform:"translate(12px,12px)"};
-      steps.forEach((element,i)=>{
-        timers.push(setTimeout(()=>{
-          if(draft!==current)return;
-          const a=lab.getBoundingClientRect(),r=element.getBoundingClientRect();
-          const point={transform:"translate("+(r.left-a.left+r.width*.56)+"px,"+(r.top-a.top+r.height*.54)+"px)"};
-          animations.push(pointer.animate([previous,point],{duration:420,easing:"cubic-bezier(.2,.8,.2,1)",fill:"forwards"}));previous=point;
-          timers.push(setTimeout(()=>{
-            steps.forEach(el=>el.classList.toggle("kt-lit",el===element));
-            if(i>=2)paint(i-1);
-          },430));
-        },i*940));
-      });
-      timers.push(setTimeout(interact,3900));
-    }
-    function forward(){
-      if(current.changed&&!input.reportValidity())return;
-      leave(advance);
-    }
-    footer.append(button("Wiederholen",play),button("App überspringen",()=>leave(advance)),button("Weiter",forward,true));
-    play();
+    footer.append(button("Wiederholen",()=>leave(show)),button("App überspringen",()=>leave(advance)),button("Weiter",()=>leave(advance),true));
   }
   function leave(next){
     if(busy||pending)return;
     if(!draft?.changed){next();return;}
-    stop();pending=next;
+    busy=true;
+    draft.frame.inert=true;draft.next=next;
+    draft.timer=setTimeout(()=>unavailable(draft),12000);
+    draft.port.postMessage("check");
+  }
+  function unavailable(current){
+    if(draft!==current||!current.next)return;
+    clearTimeout(current.timer);busy=false;current.frame.inert=false;
+    const next=current.next;current.next=null;
+    confirmLeave(next,true);
+  }
+  function confirmLeave(next,failed=false){
+    pending=next;
     const prompt=document.createElement("dialog");prompt.className="kt-tour-confirm";
     prompt.setAttribute("aria-label","Eigene Änderungen behalten?");
     prompt.innerHTML="<h3>Eigene Änderungen behalten?</h3><p role='status'>Nur mit „Behalten“ öffnet sich dein Beispiel als eigenes Dokument.</p>";
@@ -254,8 +190,6 @@ function toolkitStartTour(replay) {
     const discard=button("Verwerfen",()=>{prompt.close();pending=null;next();});
     const keep=button("Behalten",async()=>{
       if(busy)return;
-      const field=section.querySelector("input");
-      if(!field.checkValidity()){prompt.close();field.reportValidity();return;}
       busy=true;
       for(const b of [back,discard,keep])b.disabled=true;
       try{
@@ -264,7 +198,9 @@ function toolkitStartTour(replay) {
       }catch{prompt.querySelector("p").textContent="Das Beispiel konnte nicht geöffnet werden. Deine Änderungen sind noch da.";}
       finally{busy=false;for(const b of [back,discard,keep])b.disabled=false;}
     },true);
-    prompt.append(back,discard,keep);
+    prompt.append(back,discard);
+    if(failed)prompt.querySelector("p").textContent="Das Beispiel kann noch nicht übernommen werden. Prüfe deine Eingaben oder verwirf deine Änderungen.";
+    else prompt.append(keep);
     prompt.oncancel=e=>{if(busy)e.preventDefault();};
     prompt.onclose=()=>{pending=null;prompt.remove();};
     document.body.append(prompt);prompt.showModal();
@@ -310,7 +246,10 @@ async function toolkitTourFile({area,value}) {
     const model=JSON.parse(await sample.text());
     if(area==="writer"){
       model.title=title;
-      model.content.content=[Mi(Jc(value,"bold")),Mi("Am Feldrand blüht der erste Mohn.")];
+      const line=(text,size)=>innerWidth<580
+        ?Mi({...Jc(text),marks:[{type:"textStyle",attrs:{fontSize:size+"pt"}}]})
+        :Mi(text);
+      model.content.content=[line(value,26),line("Am Feldrand blüht der erste Mohn.",21)];
     }else if(area==="slides"){
       model.deck.title=title;
       model.deck.slides=model.deck.slides.slice(0,2);
@@ -342,11 +281,168 @@ async function toolkitTourFile({area,value}) {
   return file;
 }
 
-async function toolkitKeepTourDraft(draft) {
+async function toolkitKeepTourDraft(draft,dirty=true) {
   const {area}=draft;
   await UY[area];
-  const file=await toolkitTourFile(draft);
+  const file=draft.file;
   if(area==="references")await lA([file]);
-  else if(await Ls[area].openFile(file,{recoveredDirty:true})===false)throw new Error("Öffnen fehlgeschlagen");
+  else if(await Ls[area].openFile(file,{recoveredDirty:dirty})===false)throw new Error("Öffnen fehlgeschlagen");
   us(area,{focus:false});
+}
+
+// Run a separate copy of the real editors. Only compiled assets are shared.
+// The sandbox has an opaque origin, no native bridge and no persistent store.
+function toolkitPracticeSource(area) {
+  Nm();
+  const packed=document.getElementById("kt-pristine").textContent;
+  const pristine=new TextDecoder().decode(ire(Uint8Array.from(atob(packed),c=>c.charCodeAt(0))));
+  const styles=Array.from(document.querySelectorAll("head style[data-kt-base]"),el=>el.outerHTML).join("");
+  const assets=["toolkitSpellPack-payload","toolkitSpellWorkerSource-payload","toolkitSpeechWorkerSource-payload","toolkitSpeechAssets-payload","toolkit-pdf-worker"];
+  const visual=document.getElementById("kt-screen");
+  // A blob module import is forbidden in an opaque sandbox. PDF.js also
+  // supports its pinned worker as an inline, main-thread module.
+  const worker=area==="pdf" ? '<script type="module">'+
+    new TextDecoder().decode(ire(toolkitPdfWorkerBytes())).replaceAll(/<\/script/gi,"<\\/script")+"<\/script>" : "";
+  return '<!doctype html><html lang="de" data-theme="dark" data-toolkit-booting data-toolkit-theme="glass" data-toolkit-boot-area="home" data-kt-practice="'+area+'"><head>'+
+    `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; worker-src blob:; media-src blob: data:; font-src blob: data:; img-src blob: data:; base-uri 'none'; form-action 'none'">`+
+    document.querySelector("meta[name=kulinna-version]").outerHTML+styles+"<script>("+toolkitPracticeStorage.toString()+")()<\/script>"+pristine+
+    assets.map(id=>document.getElementById(id)?.outerHTML||"").join("")+worker+toolkitTourRuntime.outerHTML+
+    (visual?.outerHTML||"")+(visual?.nextElementSibling?.tagName==="SCRIPT"?visual.nextElementSibling.outerHTML:"")+"</body></html>";
+}
+function toolkitPracticeStorage(){
+  const fetchLocal=window.fetch.bind(window);
+  window.fetch=(url,options)=>/^(blob|data):/.test(url?.url||url)?fetchLocal(url,options):Promise.reject(new TypeError("Übung ist offline"));
+  for(const key of ["localStorage","sessionStorage"]){
+    const map=new Map();
+    Object.defineProperty(window,key,{value:{
+      getItem:k=>map.get(String(k))??null,setItem:(k,v)=>map.set(String(k),String(v)),
+      removeItem:k=>map.delete(String(k)),clear:()=>map.clear(),key:i=>Array.from(map.keys())[i]??null,
+      get length(){return map.size;}
+    }});
+  }
+  for(const key of ["showOpenFilePicker","showSaveFilePicker","showDirectoryPicker","BroadcastChannel","open"])
+    Object.defineProperty(window,key,{value:undefined});
+  Object.defineProperty(navigator,"locks",{value:undefined});
+  if(window.chrome?.webview)Object.defineProperty(window.chrome,"webview",{value:undefined});
+  function block(e){e.stopImmediatePropagation();e.preventDefault();}
+  for(const type of ["drop","dragover"])window.addEventListener(type,e=>{if(e.dataTransfer?.types.includes("Files"))block(e);},true);
+  window.addEventListener("beforeunload",e=>e.stopImmediatePropagation(),true);
+  window.addEventListener("keydown",e=>{
+    if((e.ctrlKey||e.metaKey)&&/^[nsowp]$/i.test(e.key))block(e);
+  },true);
+  window.addEventListener("click",e=>{
+    if(e.target.closest("a[href],input[type=file],.workspace-switch,#at-rail,#global-document-tabs,[id$='-open'],[id$='-home'],[id$='-new'],[id$='-tab-file'],[id$='-save']"))block(e);
+  },true);
+}
+
+if(document.documentElement.hasAttribute("data-kt-practice")&&window!==window.top){
+  window.addEventListener("message",async function receive(event){
+    const area=document.documentElement.dataset.ktPractice;
+    if(event.source!==parent||event.data?.type!=="kt-start"||!event.ports[0])return;
+    window.removeEventListener("message",receive);
+    const port=event.ports[0];
+    const send=(type,data={})=>port.postMessage({type,...data});
+    try{
+      const file=await toolkitTourFile({area,value:event.data.value});
+      await toolkitKeepTourDraft({area,file},false);
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+      if(area==="writer"&&De.paper.getBoundingClientRect().width>fC.clientWidth){
+        // Use Write's own Fit to Width command inside the exercise only.
+        oat();
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+        fC.scrollTo({left:0,top:0,behavior:"instant"});
+      }
+      const id=area==="references"?Ah()?.id:(Ls[area].documents().find(item=>item.active)??Ls[area].documents().at(-1))?.id;
+      if(!id)throw Error("Kein Übungsdokument");
+      const capture=()=>toolkitDocumentVersionCapture(area,id);
+      const fingerprint=async snapshot=>(await toolkitDocumentVersionFingerprint(snapshot)).fingerprint;
+      let baseline=await fingerprint(await capture());
+      let stopped=false, touched=false;
+      const cursor=document.createElement("i");
+      cursor.className="kt-pointer";cursor.setAttribute("aria-hidden","true");document.body.append(cursor);
+      const stop=()=>{stopped=true;cursor.remove();document.querySelector(".kt-lit")?.classList.remove("kt-lit");};
+      const interact=e=>{
+        if(!e.isTrusted)return;
+        stop();
+        if(!touched){touched=true;send("touch");}
+      };
+      for(const type of ["pointerdown","keydown","input","paste"])window.addEventListener(type,interact,true);
+      port.onmessage=async({data})=>{
+        if(data==="stop"){stop();return;}
+        if(data!=="check")return;
+        try{
+          const snapshot=await capture();
+          if(!snapshot)throw Error("Übungsdokument fehlt");
+          const changed=baseline!==await fingerprint(snapshot);
+          const file=changed?await toolkitDocumentVersionFile(snapshot):null;
+          if(changed&&!(file instanceof File))throw Error("Übungsdatei fehlt");
+          send("checked",{file});
+        }catch(error){console.warn(error);send("failed");}
+      };
+      send("ready");
+      const click=el=>el.click();
+      const steps={
+        writer:[
+          [".ProseMirror","Markiere den Titel im Dokument.",()=>De.editor.commands.setTextSelection({from:1,to:1+event.data.value.length})],
+          ["button[data-cmd=bold]","Mit „Fett“ hebst du deine Auswahl hervor.",()=>De.editor.chain().setTextSelection({from:1,to:1+event.data.value.length}).setBold().run()]
+        ],
+        slides:[
+          ["#slides-thumbnails","Links siehst du die Reihenfolge deiner Folien."],
+          ["#slides-thumbnails .slide-thumb[title='Licht und Tiefe']","Klicke auf eine Folie, um sie zu bearbeiten.",click]
+        ],
+        data:[
+          ["#data-tab-charts","Unter „Diagramme“ kannst du deine Tabelle grafisch darstellen.",click],
+          ["#data-chart-toggle","Mit diesem Schalter blendest du das Diagramm ein.",el=>{if(el.getAttribute("aria-expanded")!=="true")el.click();}]
+        ],
+        design:[
+          ["#design-layer-list","Jedes Objekt auf dem Plakat hat eine eigene Ebene."],
+          ["#design-layer-list [role=option],#design-layer-list [data-layer-id],#design-layer-list> :first-child","Wähle die Ebene aus, die du bearbeiten möchtest.",click]
+        ],
+        motion:[
+          ["#motion-play","Starte die Vorschau über der Zeitleiste.",click],
+          ["#motion-play","Mit der gleichen Taste hältst du die Vorschau an.",click]
+        ],
+        pdf:[
+          ["#toolkit-pdf-footer-zoom","Unten siehst du die aktuelle Vergrößerung."],
+          ["#toolkit-pdf-footer-zoom + button","Mit Plus zoomst du in das Dokument.",click]
+        ],
+        text:[
+          [".cm-content","Hier kannst du das HTML direkt ändern."],
+          ["#code-preview-toggle","Die Vorschau zeigt dir das Ergebnis.",el=>{if(!document.querySelector("#code-preview-close")?.getClientRects().length)el.click();}]
+        ],
+        references:[
+          ["#refs-tab-notes","Unter „Notizen“ sammelst du Gedanken zur Quelle.",click],
+          ["#refs-tab-details","In den Details ergänzt du die bibliografischen Angaben.",click]
+        ],
+        invoice:[
+          ["#invoice-editor button[title=Positionen]","Öffne die Positionen der Rechnung.",click],
+          ["#invoice-editor input[type=text]","Ändere die Leistung, die Menge oder den Preis.",el=>el.focus()]
+        ]
+      };
+      if(event.data.reduce){stop();return;}
+      const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+      try{
+        for(const [selector,tip,action] of steps[area]){
+          await wait(680);
+          if(stopped)return;
+          const el=Array.from(document.querySelectorAll(selector)).find(n=>n.getClientRects().length);
+          if(!el)continue;
+          send("tip",{text:tip});
+          if(selector!==".ProseMirror")el.scrollIntoView({block:"nearest",inline:"nearest"});
+          const r=el.getBoundingClientRect();
+          cursor.style.transform="translate("+Math.min(innerWidth-20,r.left+r.width*.5)+"px,"+Math.min(innerHeight-24,r.top+Math.min(32,r.height*.5))+"px)";
+          await wait(440);
+          if(stopped)return;
+          el.classList.add("kt-lit");
+          action?.(el);
+          const snapshot=await capture();
+          baseline=await fingerprint(snapshot);
+          await wait(560);
+          el.classList.remove("kt-lit");
+        }
+        if(!stopped)send("tip",{text:"Probier es selbst aus. Eigene Änderungen kannst du beim Weitergehen behalten."});
+      }catch(error){console.warn(error);}
+      finally{stop();}
+    }catch(error){console.warn(error);send("failed");}
+  });
 }

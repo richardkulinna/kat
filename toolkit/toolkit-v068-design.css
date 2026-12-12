@@ -1,0 +1,27 @@
+dialog.toolkit-dialog.kt-design-lab {
+  inline-size:min(42rem,96vw);
+  max-inline-size:96vw;
+  padding:1rem;
+  max-block-size:94dvh;
+  overflow:hidden;
+}
+dialog.kt-design-lab[open] { display:flex; flex-direction:column; gap:.5rem; }
+.kt-design-lab :is(h2,h3,p) { margin:0; }
+.kt-design-lab header,.kt-design-row {display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}
+.kt-design-lab header { justify-content:space-between; }
+.kt-design-lab .kt-design-scroll { overflow:auto; min-height:0; padding:.3rem; }
+.kt-design-lab section { display:grid; gap:.65rem; margin-top:.75rem; border-top:1px solid var(--studio-rule); padding-block:.8rem; }
+.kt-design-lab .kt-design-row label { display:grid; flex:1 1 7rem; gap:.25rem; font-size:.86rem; }
+.kt-design-lab .kt-design-row :is(input,select) { width:100%; min-width:0; height:2.5rem; }
+.kt-design-lab .kt-design-row button { min-height:2.5rem; white-space:normal; }
+.kt-design-lab [data-proof] { display:grid; gap:.25rem; padding:1.2rem; border-inline-start:.85rem solid; }
+.kt-design-lab [data-proof] strong { font-size:clamp(1.45rem,4vw,2.4rem); line-height:1.15; }
+.kt-design-lab .kt-kit-name :is(input,span) { grid-area:1/1; }
+.kt-design-lab .kt-kit-name input { padding:1rem .5rem .1rem; }
+.kt-design-lab .kt-kit-name span { align-self:center; padding-inline:.5rem; pointer-events:none; transform-origin:left center; }
+.kt-design-lab .kt-kit-name input:is(:focus,:not(:placeholder-shown))+span {transform:translateY(-.6rem) scale(.8)}
+.kt-design-lab footer:empty {display:none}
+.kt-design-lab footer { font-weight:600; }
+:root[data-toolkit-website-preview] #design-brand {display:none!important}
+
+.kt-design-lab button[data-close] { min-width:2.75rem; min-height:2.75rem; font-size:1.35rem; }

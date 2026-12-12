@@ -226,17 +226,24 @@ Write-Host 'Two real Code windows share Kulinna.Toolkit.text and snap side by si
 $deadline = (Get-Date).AddSeconds(10)
 do {
     $current = @([ToolkitTaskbarProbe]::Read($window))
-    $documents = $current | Where-Object { $_.Visible -and $_.Handle -eq $Owner -and $_.Title -eq 'Documents | Kulinna Toolkit' }
+    $launcher = $current | Where-Object { $_.Visible -and $_.Handle -eq $Owner -and $_.Title -eq 'Kulinna Toolkit' }
+    $documentsId = if ($launcher) { 'Kulinna.Toolkit.documents' } else { 'Kulinna.Toolkit' }
+    $documents = $current | Where-Object { $_.Visible -and $_.Title -eq 'Documents | Kulinna Toolkit' }
     $documentsProxies = @($current | Where-Object {
         !$_.Visible -and ($_.Title -eq 'Documents' -or $_.Title -match 'Fenster [0-9]+ . (Code|Write)') -and
-        [ToolkitTaskbarProbe]::AppId($_.Handle) -eq 'Kulinna.Toolkit'
+        [ToolkitTaskbarProbe]::AppId($_.Handle) -eq $documentsId
     })
     if ($documents -and $documentsProxies.Count -eq 4) { break }
     Start-Sleep -Milliseconds 200
 } while ((Get-Date) -lt $deadline)
-if (!$documents -or [ToolkitTaskbarProbe]::AppId($documents.Handle) -ne 'Kulinna.Toolkit' -or
+if (!$documents -or [ToolkitTaskbarProbe]::AppId($documents.Handle) -ne $documentsId -or
     $documentsProxies.Count -ne 4 -or !($documentsProxies.Title -contains 'Documents')) {
     throw ('Expected Documents and three cross-workspace preview windows. Observed: ' + ($current.Title -join ', '))
+}
+if ($launcher -and ($documents.Handle -eq $Owner -or [ToolkitTaskbarProbe]::AppId($Owner) -ne 'Kulinna.Toolkit' -or
+    [ToolkitTaskbarProbe]::RelaunchCommand($documents.Handle) -notlike '* --workspace documents' -or
+    [ToolkitTaskbarProbe]::RelaunchIcon($documents.Handle) -notmatch 'documents\.ico"?,0$')) {
+    throw 'Toolkit and Documents must have distinct HWNDs, shell groups, commands and icons.'
 }
 $detachedLink = $documentsProxies | Where-Object { $_.Title.EndsWith('Taskbar-Second-Window.txt') }
 if (!$detachedLink) { throw 'Documents did not provide a link to the detached Code window.' }

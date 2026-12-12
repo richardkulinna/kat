@@ -16,10 +16,32 @@ const settingsButton=rail.querySelector('[data-go="toolkit-options"]');
 settingsButton.before(commands);
 settingsButton.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2h4l.7 2.5 2 .9 2.4-1.1 2.1 3.6-2 1.8v4.6l2 1.8-2.1 3.6-2.4-1.1-2 .9L14 22h-4l-.7-2.5-2-.9-2.4 1.1-2.1-3.6 2-1.8V9.7l-2-1.8 2.1-3.6 2.4 1.1 2-.9Z"/><circle cx="12" cy="12" r="3.3"/></svg><span>Einstellungen</span>';
 const go=a=>window.ktSwap(()=>{const b=$('.workspace-switch [data-workspace="'+a+'"]');if(b)b.click();body.classList.remove('at-show')});
-$('.at-logo').onclick=()=>go('home');
-rail.querySelectorAll('[data-at]').forEach(btn=>{btn.onclick=()=>go(btn.dataset.at);btn.oncontextmenu=e=>{e.preventDefault();$('.workspace-switch [data-workspace="'+btn.dataset.at+'"]').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,clientX:e.clientX,clientY:e.clientY}))}});
-function update(){const a=body.dataset.activeWorkspace||'home';rail.querySelectorAll('[data-at]').forEach(el=>el.setAttribute('aria-current',String(el.dataset.at===a)));}
-new MutationObserver(update).observe(body,{attributes:true,attributeFilter:['data-active-workspace']});update();
+const homeWorkspace=id('home-workspace'),brand=$('.at-logo');
+const openHub=documents=>window.ktSwap(()=>homeWorkspace.toolkitOpenHub(documents));
+brand.onclick=()=>openHub(false);
+settingsButton.addEventListener('pointerdown',()=>{
+  homeWorkspace.toolkitFocusBeforeSettings=document.activeElement;
+});
+settingsButton.addEventListener('pointercancel',()=>delete homeWorkspace.toolkitFocusBeforeSettings);
+rail.querySelectorAll('[data-at]').forEach(btn=>{btn.onclick=()=>btn.dataset.at==='home'?openHub(true):go(btn.dataset.at);btn.oncontextmenu=e=>{e.preventDefault();$('.workspace-switch [data-workspace="'+btn.dataset.at+'"]').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,clientX:e.clientX,clientY:e.clientY}))}});
+function update(){
+  const area=body.dataset.overview||body.dataset.activeWorkspace||'home';
+  const hub=area==='home'&&id('toolkit-preferences').hidden;
+  const documents=homeWorkspace.hasAttribute('data-docs-explorer');
+  brand.setAttribute('aria-current',String(hub&&!documents));
+  for (const button of rail.querySelectorAll('[data-at]')) {
+    const current=button.dataset.at==='home'?hub&&documents:button.dataset.at===area;
+    button.setAttribute('aria-current',String(current));
+  }
+  if(!id('toolkit-preferences').hidden) document.title='Einstellungen – Kulinna Toolkit';
+  else if(hub&&!id('toolkit-home-credits')?.matches(':not([hidden])')) document.title=documents?'Documents – Kulinna Toolkit':'Kulinna Toolkit';
+}
+const active=new MutationObserver(update);
+active.observe(body,{attributeFilter:['data-active-workspace','data-overview']});
+active.observe(homeWorkspace,{attributeFilter:['data-docs-explorer']});
+active.observe(id('toolkit-preferences'),{attributeFilter:['hidden']});
+document.addEventListener('kulinna:workspace-changed',update);
+update();
 function theme(t){window.atTheme=t;root.dataset.theme=t;document.dispatchEvent(new Event('kulinna:theme'));try{localStorage.setItem('atelier-mode',t)}catch{}}
 theme('dark');
 const h=$('.home-heading');h.insertAdjacentHTML('beforeend','<div class="atelier" id="at-actions"><button data-go="home-create-toggle">'+svg(16)+'Neu erstellen</button><button data-go="home-import">Öffnen</button></div>');
@@ -37,7 +59,7 @@ samples.querySelectorAll('button').forEach(b=>{
   window.ktSamplePeek(b,apps[b.dataset.example]);
 });
 samples.querySelectorAll('button').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await window.atExample(apps[b.dataset.example]);id('home-tab-open').click()}finally{b.disabled=false}});
-const extras=document.createElement('div');extras.className='atelier';extras.id='at-tools';extras.innerHTML='<button id="at-demo">Beispiele</button><button id="at-explorer">Explorer</button><button data-go="home-template-gallery">Vorlagen</button><button data-go="team-standards-open">Standards</button><button data-go="home-media">Medien</button>';
+const extras=document.createElement('div');extras.className='atelier';extras.id='at-tools';extras.innerHTML='<button id="at-demo">Beispiele</button><button id="at-explorer">Documents</button><button data-go="home-template-gallery">Vorlagen</button><button data-go="team-standards-open">Standards</button><button data-go="home-media">Medien</button>';
 tabs.before(extras);
 const examples=v=>{lib.classList.toggle('at-demo',v);id('at-demo').setAttribute('aria-pressed',String(v))};
 id('at-demo').onclick=()=>examples(true);
@@ -102,9 +124,10 @@ const brand=document.querySelector('#at-rail .at-logo');
 brand.title='Kulinna Toolkit';
 // Preserve the real heading as both focus destination and depth surface.
 const home=document.getElementById('home-title');
+home.tabIndex=-1;
 const label=home.querySelector('.toolkit-depth-face')||home;
 for(const node of label.childNodes){
-  if(node.nodeType===Node.TEXT_NODE && node.data.trim())node.data='Meine Dokumente';
+  if(node.nodeType===Node.TEXT_NODE && node.data.trim())node.data='Toolkit';
 }
 document.querySelectorAll('#at-covers button').forEach(button=>button.setAttribute('aria-label',button.querySelector('span').textContent+' aus Vorlage erstellen'));
 const select=document.querySelector('#home-format');

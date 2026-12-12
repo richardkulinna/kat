@@ -1,6 +1,6 @@
 # Kulinna Toolkit bis 0.75
 
-Stand 12. Dezember 2026 · 0.67.0 ist veröffentlicht. Als Nächstes folgt 0.68 mit Designwerkzeugen, Markenbibliotheken und interaktiver Markenvorschau.
+Stand 12. Dezember 2026 · 0.68.0 ist veröffentlicht. Als Nächstes folgt 0.69 mit Verknüpfungen, Datenwerkzeugen und der interaktiven Diagrammdemo.
 
 Jede neue Verbesserungsrunde kombiniert Richards Wünsche mit dem nächsten Versionspaket. Gemeinsame Funktionen gelten für Desktop und Browser, soweit die Plattformen sie unterstützen. Jede Runde umfasst auch tools.kulinna.art, drei Verbesserungen, eine neue Funktion, Fehlerprüfung, Veröffentlichung und Nachkontrolle beider Updater. Nur geprüfte Ergebnisse abhaken. Offene Aufgaben bleiben sichtbar und wandern in die nächste Runde. Nach zehn weiteren Runden ist 0.75 das Ziel.
 
@@ -30,13 +30,20 @@ Jede neue Verbesserungsrunde kombiniert Richards Wünsche mit dem nächsten Vers
 - [x] Windows – Glas-Icons, Fensterposition, Monitor, Wiederherstellung und Zoom im Setup. Bridge 4 für direkte Oberflächenupdates und Schutz vor Versionsrückschritten im neuen Host.
 - [x] tools.kulinna.art – zehn neue Bildschirmaufnahmen bei Hover oder Fokus, Touch-Ansicht und Suche nach deutschen und englischen Begriffen. Drei interaktive Beispiele für Schule, Studium und Büro mit Hinweisen zum Windows-Setup.
 - [ ] Noch prüfen – Windows-Installation, Taskleisten-Pins, Monitorwechsel, Zoom, Downgrade-Warnung, Update mit echten Dokumenten und Kaltstart nach Shutdown.
-- [ ] Weiterführen – Übungen in den vollständigen Editoren, Projektpaket mit Aufgaben und Quellen, freie zweidimensionale Kartenpositionen und Git-Vergleich direkt aus einem Repository.
+- [ ] Weiterführen – Projektpaket mit Aufgaben und Quellen, freie zweidimensionale Kartenpositionen und Git-Vergleich direkt aus einem Repository.
 - [ ] Start weiter optimieren. Im Chromium-Test mit drei Durchläufen dauerte der Erstaufruf im Median 1.935 ms, die Wiederherstellung zweier bearbeiteter Dokumente nach Browser-Neustart 1.997 ms. Ziel 100 ms offen.
 
 ## 0.68 · Design und Marken
-- [ ] Windows und gemeinsame Funktionen – Auto Layout, Varianten, Constraints, Bézier-Werkzeuge, Pfadoperationen, Masken und nichtdestruktive Effekte.
-- [ ] Browser-App und gemeinsame Funktionen – Brand Kits, Design Tokens, Komponenten, Mesh-Verläufe, variable Schriften, Zeichenflächen, CSS/SVG-Export und Druckprüfung. Photo für RAW-Entwicklung und Bildkorrekturen.
-- [ ] tools.kulinna.art – Interaktive Markenvorschau mit eigenen Farben und Schriften, Filter für Vorlagen, echte Vorher-Nachher-Vergleiche und optimierte Vorschaubilder.
+
+- [x] Toolkit und Documents trennen. Die Startseite weicht der gewählten App, Documents bleibt ein eigenes Fenster im neuen Windows-Host. In den Einstellungen führen Zurück und Esc zum Dokument.
+- [x] Documents mit Ordnerhierarchie und Projekten, Fremddateien, Konfliktprüfung, gecachten Vorschauen, zweizeiligen Namen und Wiederherstellung per Tastatur. Papierkorb, lokale Auswahl, Ordneränderungen und gespeicherte Einstellungen unterstützen Rückgängig und Wiederholen.
+- [x] Echte Übungseditoren ohne dauerhafte Ablage, Zoom von 25 bis 400 Prozent, schnellerer Tabwechsel, Vorschau nach 400 ms mit 200 ms zusätzlich beim Öffnen, Rechtsklick auf das Plus und dezente Schreibanimationen.
+- [x] Lokale Autosave-Dateien im neuen Windows-Host unter Toolkit/Explorer oder im gewählten Ordner. Browser mit Verzeichnisfreigabe. Bei erkannten Fremdänderungen stoppt die Sicherung.
+- [x] Design mit lokalen Markenprofilen und Komponenten, Farbvarianten, Anordnen, Verankern, Masken, Pfade verbinden und umkehren, Vierfarbverlauf, Helligkeit, Sättigung, CSS-Export und einfacher Druckprüfung.
+- [x] tools.kulinna.art mit Markenvorschau, Filter, Vorher-Nachher-Vergleich, Profilübergabe an Design und zehn aktuellen Screenshots.
+- [ ] Weiterführen – vollständiges Auto Layout, boolesche Pfadoperationen, editierbare Verlaufsnetze, verknüpfte Komponenten, frei einstellbare Schriftachsen und RAW-Entwicklung.
+- [ ] Native Installation und Neustart unter Windows, Verhalten auf mehreren Monitoren, echter Kaltstart sowie zusätzliche Aktionen für Rückgängig und Wiederholen prüfen.
+- [ ] Das Ziel von 100 ms für alle Starts bleibt offen. Zehn Wechsel zwischen Write und Code dauerten im Median 78 ms, der Erstaufruf in Chromium 1.509 ms. Die Messwerte stehen in verification/RELEASE-068.md.
 
 ## 0.69 · Verknüpfungen und Daten
 - [ ] Windows und gemeinsame Funktionen – Smart Objects zwischen Data, Design, Present, Write und Motion. Live, mit Bestätigung, eingefroren und unabhängig. Eigene Gestaltung bewahren.

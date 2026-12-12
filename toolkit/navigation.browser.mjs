@@ -8,6 +8,7 @@ const browser = await chromium.launch({executablePath: process.env.CHROMIUM || "
 try {
   const page = await browser.newPage({viewport: {width: 1280, height: 800}, reducedMotion: "reduce"});
   page.setDefaultTimeout(5000);
+  page.setDefaultNavigationTimeout(30000);
   const errors = [];
   page.on("pageerror", e => errors.push(e.message));
   const site = "https://tools.kulinna.art/toolkit/studio/";
@@ -15,7 +16,13 @@ try {
   await page.route("**/*", route => route.request().url() === site
     ? route.fulfill({body, contentType: "text/html; charset=utf-8"}) : route.abort());
   await page.context().addInitScript(() => { if (window === window.top) localStorage.setItem("kulinna-tour-v1", "done"); });
-  await page.goto(site);
+  await page.goto(site + "#app=documents");
+  await page.locator("#home-workspace[data-docs-explorer]").waitFor();
+  assert.equal(await page.locator("#at-rail [data-at=home]").getAttribute("aria-current"), "true");
+  await page.locator("#docs-back").click();
+  await page.locator("#at-covers").waitFor();
+  assert.equal(await page.locator(".at-logo").getAttribute("aria-current"), "true");
+  await page.evaluate(() => location.hash = "app=toolkit");
   await page.locator("#at-rail .kt-rail-divider").first().waitFor();
   const rail = () => page.locator("#at-rail nav > :visible").evaluateAll(items =>
     items.map(item => item.dataset.at || "|"));
@@ -89,7 +96,7 @@ try {
   await page.mouse.move(600,400);
   await page.waitForTimeout(250);
   await write.hover();
-  await page.waitForTimeout(750);
+  await page.waitForTimeout(200);
   assert.equal(await expanded(), false);
   assert.equal(await preview.isVisible(), false);
   await page.locator("#at-rail.kt-expanded").waitFor();
@@ -99,10 +106,12 @@ try {
   await present.hover();
   assert.equal(await preview.isVisible(), false);
   assert.equal(await page.locator("[data-kt-pointed]").getAttribute("data-at"), "slides");
-  await page.mouse.move(600,400);
-  await page.waitForTimeout(70);
   assert.equal(await expanded(), true);
-  await page.waitForTimeout(200);
+  await preview.waitFor();
+  assert.equal(await preview.locator("strong").innerText(), "Present");
+  await page.mouse.move(600,400);
+  await preview.waitFor({state:"hidden"});
+  await page.locator("#at-rail.kt-expanded").waitFor({state:"hidden",timeout:1000});
   assert.equal(await expanded(), false);
 
   // A held text selection is ignored. The same completed selection allows hover.
@@ -119,6 +128,8 @@ try {
   await mark.waitFor();
   assert.ok((await mark.boundingBox()).width >= 44);
   await page.locator("#at-rail [data-at=home]").click();
+  await page.locator("#home-workspace[data-docs-explorer]").waitFor();
+  await page.locator("#at-rail .at-logo").click();
   await page.locator("#at-covers button").first().click();
   await page.locator("#at-rail [data-at=writer][data-kt-open]").waitFor();
   for (const selector of [".kt-autosave", "#toolkit-advanced-writer-open"]) {
@@ -126,6 +137,30 @@ try {
     await button.hover({position:{x:5,y:28}});
     assert.ok(["visible","hidden","clip"].includes(await button.evaluate(el => getComputedStyle(el.parentElement).overflowY)), "No vertical scrollbar on hover");
   }
+  // Both ways out of Settings must preserve the document and keyboard focus.
+  const input = page.locator("#writer-workspace .ProseMirror[contenteditable=true]:visible").first();
+  const activeTab = () => page.locator("#global-document-tabs [aria-selected=true]").evaluate(el => el.closest("[data-document-key]").dataset.documentKey);
+  const original = await activeTab();
+  for (const exit of ["Escape", "back"]) {
+    await input.focus();
+    await settings.click();
+    await page.locator("#toolkit-preferences").waitFor();
+    if (exit === "Escape") await page.keyboard.press("Escape");
+    else await page.locator("#toolkit-settings-back").click();
+    await input.waitFor();
+    assert.equal(await activeTab(), original);
+    assert.ok(await input.evaluate(el => document.activeElement === el));
+  }
+  const plus = page.locator("#toolkit-new-window");
+  await plus.click({button:"right"});
+  const create = page.locator("#kt-new-document");
+  await create.waitFor();
+  assert.deepEqual(await create.locator("button").evaluateAll(items => items.map(b => b.dataset.area)),appOrder);
+  await page.keyboard.press("Escape");
+  await plus.press("Alt+ArrowDown");
+  await create.locator("[data-area=text]").click();
+  await page.locator("#text-workspace .cm-content:visible").first().waitFor();
+  assert.notEqual(await activeTab(),original);
   assert.deepEqual(errors, []);
   console.log("App layout, visibility, dividers, save and reload passed");
 } finally {

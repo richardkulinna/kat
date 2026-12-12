@@ -1,0 +1,38 @@
+@media screen {
+  /* Scrollport painting stays fixed even for scrollbar jumps beyond one screen. */
+  html:root[data-theme] body :is(#writer-scroll,#slides-viewport,#motion-viewport,#design-viewport,#pdf-viewer).toolkit-editor-ground > .toolkit-editor-ambient {display:none!important}
+  html:root[data-theme]:not([data-toolkit-workspace-light="off"]) body :is(#writer-scroll,#slides-viewport,#motion-viewport,#design-viewport,#pdf-viewer).toolkit-editor-ground {
+    background-image:
+      radial-gradient(ellipse at 42% 42%,color-mix(in srgb,var(--toolkit-ground-color) 6%,transparent),transparent 27%),
+      radial-gradient(ellipse at 59% 58%,color-mix(in srgb,var(--toolkit-ground-color) 9%,transparent),transparent 30%)!important;
+    background-attachment:scroll!important;
+    background-size:300% 300%!important;
+    background-position:center!important;
+    background-repeat:no-repeat!important;
+  }
+  html:root[data-theme] body #writer-workspace #writer-paper-stage .writer-sheet :is(.writer-page-header,.writer-page-footer,.toolkit-writer-page-part-input) {
+    background-color:inherit!important;
+    color:var(--document-color,#192335)!important;
+  }
+  html:root[data-theme] body #text-workspace #text-tools-home > .code-ribbon-group {
+    flex:0 0 max-content!important;max-inline-size:none!important;min-inline-size:max-content!important;
+    column-gap:8px!important;
+  }
+  html:root[data-theme] body #text-workspace #text-tools-home > .code-mode-tools {
+    margin-inline-start:auto!important;padding-inline-start:18px!important;justify-content:flex-end!important;
+  }
+  html:root[data-theme] body #text-workspace #text-tools-home {justify-content:flex-start!important;column-gap:12px!important}
+  html:root[data-theme] body #text-workspace #text-tools-home #code-preview-toggle {flex:none!important;min-width:max-content!important}
+  .toolkit-direct-zoom-presets {flex-wrap:wrap}
+}
+@media screen {
+  html:root[data-theme] body #references-workspace #refs-body[data-toolkit-enlarged] {overflow:auto!important}
+  html:root[data-theme] body #invoice-workspace .invoice-editorial-paper-scroll .invoice-editorial-paper {
+    inline-size:calc(min(100%,40rem) * var(--toolkit-invoice-zoom,1));
+    max-inline-size:none;
+  }
+  html:root[data-theme] body #invoice-workspace #invoice-editor .invoice-inline-editorial .invoice-editorial-paper-scroll[data-fit-page] .invoice-editorial-paper {
+    inline-size:calc(min(100%,40rem,max(10rem,(100cqh - .15rem)*.70707)) * var(--toolkit-invoice-zoom,1));
+  }
+  html:root[data-theme] body #invoice-workspace .invoice-editorial-pages {grid-template-columns:minmax(0,1fr)}
+}

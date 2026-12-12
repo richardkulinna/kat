@@ -32,7 +32,7 @@ try {
     await page.context().addInitScript(() => { if (window === window.top) localStorage.setItem("kulinna-tour-v1", "done"); });
     await page.goto(site);
     await page.locator("#home-title .toolkit-depth-face").waitFor();
-    assert.equal(await page.locator("#home-title").innerText(), "Meine Dokumente");
+    assert.equal(await page.locator("#home-title").innerText(), "Toolkit");
     const write = page.locator("#at-rail [data-at=writer]");
     const cover = page.locator("#at-covers button").first();
     const card = cover.locator("div");

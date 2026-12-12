@@ -138,7 +138,17 @@ try {
         if ((Get-FileHash -LiteralPath $baseline).Hash -ne $BaselineSetupSha256) {
             throw 'The previously published installer does not match the pinned SHA-256.'
         }
-        # Extract the pinned embedded ZIP directly. The old setup itself is never executed.
+        # The portable ZIP is an assembly resource. Trailing PE data may
+        # put the ZIP directory beyond the search range of Python's ZipFile.
+        # Read the pinned resource without invoking the setup entry point.
+        $setup = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes($baseline))
+        $payload = $setup.GetManifestResourceStream('Kulinna.Portable.zip')
+        if (!$payload) { throw 'Missing portable archive in published setup.' }
+        $zip = Join-Path $fixture 'baseline.zip'
+        try {
+            $output = [IO.File]::Create($zip)
+            try { $payload.CopyTo($output) } finally { $output.Dispose() }
+        } finally { $payload.Dispose() }
         $extract = @'
 from pathlib import Path
 from sys import argv
@@ -150,7 +160,7 @@ with ZipFile(argv[1]) as archive:
 '@
         $extractScript = Join-Path $fixture 'extract.py'
         [IO.File]::WriteAllText($extractScript, $extract)
-        & python $extractScript $baseline $fixture
+        & python $extractScript $zip $fixture
         if ($LASTEXITCODE) { throw 'Published Toolkit host extraction failed.' }
         $HostExe = Join-Path $fixture 'Kulinna.Toolkit.exe'
         $next = (Resolve-Path -LiteralPath $TargetHtml).Path

@@ -125,7 +125,13 @@ function Assert-ColdStartup([Diagnostics.Process]$app, [string]$title, [string]$
         if ($app.HasExited) { throw "$scenario exited before showing Documents and the editor." }
         $windows = @([KulinnaStartupProbe]::Current($app.Id))
         if ($windows | Where-Object { $_.AppId -eq 'StartupDialog' }) {
-            throw "$scenario showed a native Toolkit startup error dialog."
+            Add-Type -AssemblyName UIAutomationClient
+            Add-Type -AssemblyName UIAutomationTypes
+            $popup = $windows | Where-Object { $_.AppId -eq 'StartupDialog' } | Select-Object -First 1
+            $window = [Windows.Automation.AutomationElement]::FromHandle($popup.Handle)
+            $nodes = $window.FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition)
+            $details = ($nodes | ForEach-Object { $_.Current.Name }) -join ' '
+            throw "$scenario showed a native Toolkit startup error dialog. $details"
         }
         if (!$first -and $windows) {
             if ($windows.Count -ne 1 -or $windows[0].AppId -ne 'Kulinna.Toolkit' -or

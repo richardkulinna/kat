@@ -97,6 +97,8 @@ try {
             -Cache (Join-Path $runtimeRoot 'manual-update-probe') -Version $Version
     }
     Write-Host "Windows CLR loaded both binaries, and the original installer verified and extracted Toolkit $Version."
+    Add-Type -AssemblyName UIAutomationClient
+    Add-Type -AssemblyName UIAutomationTypes
     $previousProfile = $env:WEBVIEW2_USER_DATA_FOLDER
     try {
         if ($TaskbarTabs -or $CaptionCornerClick) {
@@ -136,6 +138,10 @@ try {
         throw "Toolkit did not report its start view. Window title: $($hostProcess.MainWindowTitle)"
     }
     $startupTimer.Stop()
+    $window = [Windows.Automation.AutomationElement]::FromHandle($hostProcess.MainWindowHandle)
+    if ($window.Current.ClassName -eq '#32770' -or $window.Current.FrameworkId -ne 'WPF') {
+        throw 'Startup reached a system dialog instead of the Toolkit window.'
+    }
     Write-Host "Toolkit process startup $Version $($startupTimer.ElapsedMilliseconds) ms to WebView2 title"
     Write-Host "Native WebView2 opened $($hostProcess.MainWindowTitle) for Toolkit $Version."
     if ($CaptionCorner -or $CaptionCornerClick) {

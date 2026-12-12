@@ -148,6 +148,7 @@ if (finder) {
   const items = [...finder.querySelectorAll('li')].map(item => ({
     item, link: item.querySelector('a'), search: normalize(item.textContent + ' ' + item.dataset.keywords),
   }));
+  const project = finder.querySelector('.portal-project-preview');
   const shot = finder.querySelector('figure');
   const picture = shot.querySelector('img');
   const dialog = finder.querySelector('dialog');
@@ -155,6 +156,12 @@ if (finder) {
     if (item.hidden) return;
     for (const row of items) row.item.toggleAttribute('data-current', row.item === item);
     const {image, alt, title, description} = item.dataset;
+    shot.hidden = !!item.dataset.project;
+    if (project) {
+      project.hidden = !item.dataset.project;
+      for (const sample of project.children) sample.hidden = sample.dataset.previewProject !== item.dataset.project;
+    }
+    if (item.dataset.project) return;
     shot.querySelector('a').href = image;
     if (picture.getAttribute('src') !== image && !compact.matches) picture.src = image;
     picture.alt = alt;
@@ -179,6 +186,7 @@ if (finder) {
     });
     item.addEventListener('focusin', () => select(item));
     const enlargeButton = item.querySelector('button');
+    if (!enlargeButton) continue;
     enlargeButton.hidden = false;
     enlargeButton.addEventListener('click', () => { select(item); enlarge(); });
   }
@@ -196,7 +204,7 @@ if (finder) {
     });
     clear.hidden = !input.value;
     if (matches.length) select(matches[0].item);
-    shot.hidden = !matches.length;
+    else { shot.hidden = true; if (project) project.hidden = true; }
     status.textContent = !input.value.trim() ? '' : matches.length === 0 ?
       'Kein Treffer. Versuche „Brief“, „Tabelle“ oder „PDF“.' :
       matches.length === 1 ? '1 Treffer' : matches.length + ' Treffer';
@@ -332,4 +340,105 @@ if (chart) {
   chart.querySelector('[data-chart-demo]').hidden = false;
   document.querySelector('[data-chart-jump]').hidden = false;
   if (location.hash === '#diagramm') chart.scrollIntoView();
+}
+
+const plan = document.querySelector('.portal-plan');
+if (plan) {
+  const lanes = [...plan.querySelectorAll('[data-stage]')];
+  const names = lanes.map(lane=>lane.querySelector('h3').textContent);
+  const initial = lanes.map(lane=>lane.querySelector('li span').textContent);
+  const form = plan.querySelector('form');
+  const note = plan.querySelector('textarea');
+  const copy = plan.querySelector('[data-plan-copy]');
+  const status = plan.querySelector('[role=status]');
+  let dragged = null;
+
+  function move(card, target) {
+    lanes[target].querySelector('ul').append(card);
+    const select = card.querySelector('select');
+    select.value = String(target);
+    select.focus({preventScroll:true});
+    card.scrollIntoView({block:'nearest'});
+    status.textContent = '„' + card.firstChild.textContent + '“ ist jetzt in „' + names[target] + '“.';
+  }
+  function add(text, stage=0) {
+    const card = document.createElement('li');
+    const title = document.createElement('span');
+    title.textContent = text;
+    const select = document.createElement('select');
+    select.setAttribute('aria-label','Status von „'+text+'“');
+    names.forEach((name,index)=>select.add(new Option(name,String(index))));
+    select.value = String(stage);
+    select.addEventListener('change',()=>move(card,select.selectedIndex));
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.textContent = '×';
+    remove.setAttribute('aria-label','Karte „'+text+'“ entfernen');
+    remove.addEventListener('click',()=>{
+      const next = card.nextElementSibling || card.previousElementSibling;
+      card.remove();
+      (next?.querySelector('select') || form.elements.task).focus();
+      status.textContent = 'Karte entfernt.';
+    });
+    card.append(title,select,remove);
+    title.draggable = true;
+    title.addEventListener('dragstart',event=>{
+      dragged=card;
+      event.dataTransfer.effectAllowed='move';
+      event.dataTransfer.setData('text/plain',text);
+    });
+    title.addEventListener('dragend',()=>{
+      dragged=null;
+      lanes.forEach(lane=>lane.removeAttribute('data-target'));
+    });
+    lanes[stage].querySelector('ul').append(card);
+  }
+  for (const [index,lane] of lanes.entries()) {
+    lane.addEventListener('dragover',event=>{
+      if (!dragged) return;
+      event.preventDefault();
+      lane.dataset.target='';
+    });
+    lane.addEventListener('dragleave',event=>{
+      if (!lane.contains(event.relatedTarget)) lane.removeAttribute('data-target');
+    });
+    lane.addEventListener('drop',event=>{
+      if (!dragged) return;
+      event.preventDefault();
+      move(dragged,index);
+      dragged=null;
+      lane.removeAttribute('data-target');
+    });
+  }
+  function reset() {
+    lanes.forEach(lane=>lane.querySelector('ul').replaceChildren());
+    initial.forEach(add);
+    form.reset();
+    note.value=note.defaultValue;
+  }
+  function create(input) {
+    const value = input.value.trim();
+    if (!value) {
+      input.focus();
+      status.textContent = 'Gib zuerst einen Text ein.';
+      return false;
+    }
+    add(value);
+    status.textContent = 'Neue Karte unter „Offen“ angelegt.';
+    return true;
+  }
+  form.addEventListener('submit',event=>{
+    event.preventDefault();
+    if (create(form.elements.task)) form.reset();
+    form.elements.task.focus();
+  });
+  copy.addEventListener('click',()=>create(note));
+  plan.querySelector('[data-plan-reset]').addEventListener('click',()=>{
+    reset();
+    status.textContent='Beispiel zurückgesetzt.';
+  });
+  reset();
+  note.readOnly=false;
+  copy.hidden=false;
+  plan.querySelector('.portal-plan-tools').hidden=false;
 }

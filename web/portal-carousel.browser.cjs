@@ -19,7 +19,8 @@ async function run() {
     showcase,
   };
   const bundle = process.env.KULINNA_PREVIEW_HTML && await readFile(process.env.KULINNA_PREVIEW_HTML, 'utf8');
-  const version = bundle ? /<meta name="kulinna-version" content="([0-9.]+)">/.exec(bundle)[1] : '0.69.0';
+  const version = bundle ? /<meta name="kulinna-version" content="([0-9.]+)">/.exec(bundle)[1] : '0.70.0';
+  const planning = +version.split('.')[0] > 0 || +version.split('.')[1] >= 70;
   const worker = withToolsSite({fetch: request => request.url.endsWith('kulinna-toolkit.html')
     ? new Response(null, {headers:{'content-type':'text/html'}}) : Response.json({version})}, assets);
   async function preview(route) {
@@ -123,7 +124,43 @@ async function run() {
     const results = finder.locator('li:visible a');
     const screenshot = process.env.KULINNA_FINDER_SCREENSHOT;
     if (screenshot) await finderPage.page.screenshot({path:screenshot});
-    assert.equal(await results.count(),10);
+    assert.equal(await results.count(),planning ? 12 : 10);
+    if (planning) {
+      const plan = finderPage.page.locator('.portal-plan');
+      const cards = plan.locator('li');
+      const entry = plan.getByRole('textbox',{name:'Neue Aufgabe'});
+      assert.equal(await cards.count(),3);
+      await entry.fill('Licht testen');
+      await entry.press('Enter');
+      const card = cards.filter({hasText:'Licht testen'});
+      await card.locator('select').selectOption('1');
+      assert.equal(await plan.locator('[data-stage="1"] li').count(),2);
+      await plan.scrollIntoViewIfNeeded();
+      const from = await card.locator('span').boundingBox();
+      const to = await plan.locator('[data-stage="2"] h3').boundingBox();
+      const mouse = finderPage.page.mouse;
+      await mouse.move(from.x+10,from.y+10);
+      await mouse.down();
+      await mouse.move(to.x+20,to.y+10,{steps:20});
+      await mouse.up();
+      assert.equal(await plan.locator('[data-stage="2"] li').count(),2);
+      await card.locator('button').click();
+      assert.equal(await cards.count(),3);
+      await plan.locator('textarea').fill('Heute um 14 Uhr die Kabel prüfen');
+      await plan.locator('[data-plan-copy]').click();
+      assert.equal(await plan.locator('[data-stage="0"] li').count(),2);
+      assert.equal(await cards.filter({hasText:'die Kabel prüfen'}).count(),1);
+      await plan.locator('[data-plan-reset]').click();
+      assert.equal(await cards.count(),3);
+      if (process.env.KULINNA_PLAN_SCREENSHOT) await plan.screenshot({path:process.env.KULINNA_PLAN_SCREENSHOT});
+      for (const [term,app] of [['mindmap','boards'],['Schnellnotiz','notes']]) {
+        await query.fill(term);
+        assert.equal(await results.count(),1);
+        assert.equal(await results.first().getAttribute('href'),'/toolkit/studio/#app='+app);
+        assert(await finder.locator('[data-preview-project='+app+']').isVisible());
+        await query.press('Escape');
+      }
+    }
     const picture = finder.locator('figure img');
     for (const [index, app] of portalApps.entries()) {
       await results.nth(index).hover();
@@ -149,7 +186,7 @@ async function run() {
     await query.fill('zzzz');
     assert.match(await finder.getByRole('status').innerText(),/Kein Treffer/);
     await finder.getByRole('button').click();
-    assert.equal(await results.count(),10);
+    assert.equal(await results.count(),planning ? 12 : 10);
     await query.fill('Brief schreiben');
     assert.equal(await results.count(),1);
     await query.press('Enter');
@@ -157,6 +194,13 @@ async function run() {
     await finderPage.context.close();
 
     const mobile = await open({viewport:{width:390,height:844},hasTouch:true,colorScheme:'dark',reducedMotion:'reduce'});
+    if (planning) {
+      const plan = mobile.page.locator('.portal-plan');
+      await plan.locator('[data-plan-copy]').tap();
+      assert.equal(await plan.locator('li').count(),4);
+      assert(await plan.evaluate(el=>el.scrollWidth<=el.clientWidth));
+      if (process.env.KULINNA_PLAN_SCREENSHOT) await plan.screenshot({path:process.env.KULINNA_PLAN_SCREENSHOT+'.mobile.png'});
+    }
     const narrowChart = mobile.page.locator('.portal-chart');
     await narrowChart.getByRole('combobox').selectOption('independent');
     assert(await narrowChart.evaluate(el=>el.scrollWidth<=el.clientWidth));

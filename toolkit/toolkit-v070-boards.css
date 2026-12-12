@@ -1,0 +1,41 @@
+#kt-hub70 .boards70 {--b70-line:color-mix(in srgb,currentColor 16%,transparent);display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0;min-width:0;height:100%;font-size:14px;line-height:1.45}
+#kt-hub70 .boards70 :is(button,input,select,textarea) {font:inherit;min-height:36px;border-radius:10px;padding:6px 10px;box-sizing:border-box;min-width:0;max-width:100%;white-space:normal;height:auto}
+#kt-hub70 .boards70 button {cursor:pointer}
+#kt-hub70 .boards70 button:disabled {opacity:.45;cursor:default}
+#kt-hub70 .boards70 :focus-visible {outline:3px solid #aa96ff;outline-offset:2px}
+#kt-hub70 .b70-tools,#kt-hub70 .b70-foot,#kt-hub70 .b70-row {display:flex;align-items:center;gap:7px;justify-content:space-between}
+#kt-hub70 .b70-tools {flex-wrap:wrap;justify-content:flex-start;padding:10px 16px;border-bottom:1px solid var(--b70-line)}
+#kt-hub70 .b70-tools [data-b=list] {max-width:170px}
+#kt-hub70 .b70-tools [data-b=name] {flex:1 1 124px}
+#kt-hub70 .b70-tools :is([data-b=add],[aria-pressed=true]) {background:#d7ceff!important;color:#221c3a!important;font-weight:650}
+#kt-hub70 .b70-main {min-height:0;min-width:0;display:flex;position:relative}
+#kt-hub70 .b70-scroll {flex:1;min-width:0;overflow:auto;overscroll-behavior:contain;background:radial-gradient(circle at 1px 1px,var(--b70-line) 1px,transparent 1.4px) 0 0/19px 19px,linear-gradient(140deg,#7665fc0b,transparent)}
+#kt-hub70 .b70-plane {position:relative;min-width:100%;min-height:100%;isolation:isolate}
+#kt-hub70 .b70-plane>svg {position:absolute;inset:0;pointer-events:none;fill:none;stroke:#a18bea;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#kt-hub70 .b70-plane.b70-draw {cursor:crosshair;touch-action:none}
+#kt-hub70 .b70-draw .b70-card {pointer-events:none}
+#kt-hub70 .b70-plane .b70-card {position:absolute;box-sizing:border-box;display:flex;align-items:stretch;flex-direction:column;gap:6px;width:210px!important;height:132px!important;padding:14px 15px!important;border-radius:16px!important;background:linear-gradient(150deg,#ffffff38,transparent),var(--paper,#dbd4ff)!important;color:#222139!important;border:1px solid #ffffff44!important;box-shadow:0 6px 16px #0e102222,0 1px 3px #0e102222!important;text-align:left;overflow:hidden;cursor:grab;touch-action:none;user-select:none;transition:box-shadow .16s ease}
+#kt-hub70 .b70-plane [data-color="1"] {--paper:#c2dfff}
+#kt-hub70 .b70-plane [data-color="2"] {--paper:#b9ecda}
+#kt-hub70 .b70-plane [data-color="3"] {--paper:#ffe6a9}
+#kt-hub70 .b70-plane [data-color="4"] {--paper:#ffcddb}
+#kt-hub70 .b70-plane .b70-card[aria-pressed=true] {outline:3px solid #967aff;outline-offset:3px;z-index:1}
+#kt-hub70 .b70-card :is(strong,small,span) {color:inherit!important;display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;line-height:1.4}
+#kt-hub70 .b70-card strong {font-size:16px}
+#kt-hub70 .b70-card span {flex:1;white-space:pre-wrap;overflow-wrap:anywhere;opacity:.82}
+#kt-hub70 .b70-card small {font-size:12px}
+#kt-hub70 .b70-lane {position:absolute;top:18px;font-size:16px}
+#kt-hub70 .b70-empty {position:absolute;inset:95px auto auto 20px;width:min(270px,75vw);pointer-events:none}
+#kt-hub70 .b70-main>aside:not([hidden]) {display:flex;flex-direction:column;gap:12px;width:min(310px,40%);overflow:auto;border-left:1px solid var(--b70-line);padding:16px}
+#kt-hub70 .b70-main label {display:grid;gap:4px;font-size:13px}
+#kt-hub70 .b70-main textarea {resize:vertical;min-height:95px}
+#kt-hub70 .b70-foot {font-size:12px;padding:9px 16px;border-top:1px solid var(--b70-line);flex-wrap:wrap}
+#kt-hub70 .b70-foot [data-b=status] {font-weight:600}
+@media(max-width:720px),(max-height:520px){
+ #kt-hub70 .b70-main>aside:not([hidden]) {position:absolute;inset:0;width:auto;z-index:3;background:var(--at-bg,#191b20);border-left:none}
+ #kt-hub70 .b70-row {position:sticky;top:-16px;background:inherit;padding-block:6px;z-index:1}
+ #kt-hub70 .b70-tools {gap:5px;padding:7px 8px;overflow:auto;max-height:30dvh}
+ #kt-hub70 .boards70 .b70-tools :is(button,input,select) {font-size:12px;padding:6px 7px;min-height:36px}
+ #kt-hub70 .b70-foot {padding:5px 10px}
+ #kt-hub70 .b70-foot [data-b=tip] {display:none}
+}

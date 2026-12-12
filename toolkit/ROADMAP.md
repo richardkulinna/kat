@@ -1,6 +1,6 @@
 # Kulinna Toolkit bis 0.75
 
-Stand 12. Dezember 2026 · 0.69.0 ist veröffentlicht. Als Nächstes folgt 0.70.
+Stand 12. Dezember 2026 · 0.70.0 ist veröffentlicht. Als Nächstes folgt 0.71.
 
 Jede neue Verbesserungsrunde kombiniert Richards Wünsche mit dem nächsten Versionspaket. Gemeinsame Funktionen gelten für Desktop und Browser, soweit die Plattformen sie unterstützen. Jede Runde umfasst auch tools.kulinna.art, drei Verbesserungen, eine neue Funktion, Fehlerprüfung, Veröffentlichung und Nachkontrolle beider Updater. Nur geprüfte Ergebnisse abhaken. Offene Aufgaben bleiben sichtbar und wandern in die nächste Runde. Nach zehn weiteren Runden ist 0.75 das Ziel.
 
@@ -49,12 +49,13 @@ Jede neue Verbesserungsrunde kombiniert Richards Wünsche mit dem nächsten Vers
 - [x] Windows und gemeinsame Funktionen – Smart Objects zwischen Data, Design, Present, Write und Motion. Live, mit Bestätigung, eingefroren und unabhängig. Eigene Gestaltung bewahren.
 - [x] Browser-App und gemeinsame Funktionen – Pivot-Tabellen, Dashboards, Formelerklärung, Bereinigungsvorschau, Szenarien, Diagrammempfehlungen und aktualisierbare CSV/JSON-Importe. Design Tokens in Code.
 - [x] tools.kulinna.art – Interaktive Demo mit verknüpftem Diagramm und sichtbaren Auswirkungen einer Zahlenänderung. Dokumentation der Verbindungszustände.
-- [ ] Verbindungen über das Schließen hinaus erweitern. Der aktuelle Inhalt wird gespeichert. Pivot wird als Werte eingefügt und Importdateien werden erneut gewählt. Dashboard-Anzahl deutlicher beschriften.
+- [ ] Verbindungen über das Schließen hinaus erweitern. Der aktuelle Inhalt wird gespeichert. Pivot wird als Werte eingefügt und Importdateien werden erneut gewählt.
 
 ## 0.70 · Boards und Notes
-- [ ] Windows und gemeinsame Funktionen – Boards mit Whiteboard, Mindmaps, Projektplanung und Verknüpfungen zu Toolkit-Dokumenten.
-- [ ] Browser-App und gemeinsame Funktionen – Notes mit Schnellnotizen, Wissensdatenbank, Querverweisen und Wissensgraph. Boards per Tastatur, Maus und Touch bedienen.
-- [ ] tools.kulinna.art – Boards und Notes mit echten Arbeitsbeispielen in die App-Auswahl integrieren. Mini-Board zum Ausprobieren ohne Konto.
+- [x] Windows und gemeinsame Funktionen – Boards mit Whiteboard, Mindmaps, Projektplanung und Verknüpfungen zu Toolkit-Dokumenten.
+- [x] Browser-App und gemeinsame Funktionen – Notes mit Schnellnotizen, Wissensdatenbank, Querverweisen und Wissensgraph. Boards per Tastatur, Maus und Touch bedienen.
+- [x] tools.kulinna.art – Boards und Notes mit echten Arbeitsbeispielen in die App-Auswahl integrieren. Mini-Board zum Ausprobieren ohne Konto.
+- [x] Data unterscheidet belegte Felder von Zahlen. Bei gleichzeitigen Änderungen bleiben beide Board-Fassungen gespeichert. Notizübernahmen sind Kopien mit Rücklink.
 
 ## 0.71 · Recherche und Dokumente
 - [ ] Windows und gemeinsame Funktionen – Write mit Typografieprüfung, Verzeichnissen, Textbausteinen, Lesbarkeit, Serienbriefen und wissenschaftlichem Arbeiten. Kein Fokusmodus.

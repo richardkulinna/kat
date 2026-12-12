@@ -12,7 +12,7 @@ Die Nutzerprüfung führte zum Erhalt von Diagrammtitel und ID bei unveränderte
 
 ## Messung in Chromium unter Linux
 
-Median in Millisekunden. 1 Durchläufe je Version. Frisches Profil mit übersprungener Tour, beim Neuladen und Neustart zwei bearbeitete Dokumente. Die Messung „mit Browser“ enthält den Chromium-Prozessstart. Einzelmessungen schwanken mit der Systemlast.
+Median in Millisekunden. Ein Durchlauf je Version. Frisches Profil mit übersprungener Tour, beim Neuladen und Neustart zwei bearbeitete Dokumente. Die Messung „mit Browser“ enthält den Chromium-Prozessstart. Einzelmessungen schwanken mit der Systemlast.
 
 | Version | Erstaufruf | Neuladen | Neustart | Erstaufruf mit Browser | Neustart mit Browser |
 |---|---:|---:|---:|---:|---:|

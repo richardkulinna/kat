@@ -1,0 +1,48 @@
+html:root body #home-workspace:has(#docs-template) #at-actions #kt-open-boards {--hub-accent:#64d5bf}
+html:root body #home-workspace:has(#docs-template) #at-actions #kt-open-notes {--hub-accent:#ffc166}
+html:root body #home-workspace:has(#docs-template) #at-actions :is(#kt-open-boards,#kt-open-notes) {
+  background:color-mix(in srgb,var(--hub-accent) 15%,var(--at-bg))!important;
+  border-color:color-mix(in srgb,var(--hub-accent) 28%,transparent)!important;
+}
+html:root body #home-workspace:has(#docs-template) #at-actions :is(#kt-open-boards,#kt-open-notes) svg {color:color-mix(in srgb,var(--hub-accent) 75%,currentColor)}
+html:root body #home-workspace:has(#docs-template) #at-actions :is(#kt-open-boards,#kt-open-notes):hover {background:color-mix(in srgb,var(--hub-accent) 25%,var(--at-bg))!important}
+html:root body #home-workspace[data-docs-explorer]:has(#docs-template) #at-actions :is(#kt-open-boards,#kt-open-notes) {display:none!important}
+html:root body dialog#kt-hub70[open] {
+  display:grid!important;
+  grid-template-rows:auto minmax(0,1fr) auto;
+  inset:0;
+  margin:auto;
+  padding:0;
+  width:min(1440px,calc(var(--toolkit-interface-width,100vw) - 32px));
+  height:min(1040px,calc(var(--toolkit-interface-height,100dvh) - 32px));
+  max-width:none;
+  max-height:none;
+  box-sizing:border-box;
+  background:color-mix(in srgb,var(--at-panel) 70%,transparent);
+  color:var(--at-ink);
+  backdrop-filter:blur(32px);
+  border:1px solid var(--at-line);
+  border-radius:18px;
+  overflow:hidden;
+  box-shadow:0 12px 64px #0004;
+}
+#kt-hub70::backdrop {background:#0b0c1366}
+#kt-hub70 > header {display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--at-line)}
+#kt-hub70 > header h2 {margin:0;font:650 20px/1.2 var(--at-font)}
+#kt-hub70 > header small {color:var(--at-muted);font:500 12px/1.25 var(--at-font)}
+#kt-hub70-close {display:grid;place-items:center;flex:none;width:36px;height:36px;margin-inline-start:auto}
+#kt-hub70-close svg {width:18px;height:18px}
+#kt-hub70 > .kt-hub70-body {display:grid;grid-template:minmax(0,1fr) / minmax(0,1fr);overflow:auto;min-width:0;min-height:0}
+#kt-hub70 > [role=status] {margin:0;padding:8px 16px}
+@media (max-width:680px) {
+  html:root body dialog#kt-hub70[open] {
+    width:var(--toolkit-interface-width,100vw);
+    height:var(--toolkit-interface-height,100dvh);
+    border-radius:0;
+    border:none;
+  }
+  #kt-hub70 > header {padding:6px 10px}
+}
+@media (prefers-reduced-transparency:reduce),(forced-colors:active) {
+  html:root body dialog#kt-hub70[open] {background:var(--at-panel);backdrop-filter:none}
+}

@@ -253,3 +253,22 @@ test('0.69 gives each feed its actual version, links to the diagram and explains
     assert.equal(updates.includes('Windows-Setup 0.69.0'),windows==='0.69.0');
   }
 });
+
+test('0.70 adds planning tools only when the browser supports them, retaining all ten captures', async () => {
+  for (const [browser,windows,enabled] of [
+    ['0.70.0','0.69.0',true],['0.69.0','0.70.0',false],['0.70.0','0.70.0',true],
+    [undefined,'0.70.0',false],['0.70.0',undefined,true],
+  ]) {
+    const {portal}=worker({browser,windows});
+    const home=await (await portal.fetch(request('/'))).text();
+    const updates=await (await portal.fetch(request('/toolkit/updates/'))).text();
+    assert.equal((home.match(/data-image=/g)??[]).length,10);
+    for(const text of ['href="/toolkit/studio/#app=boards"','href="/toolkit/studio/#app=notes"','id="mini-board"','id="planning-apps"']) {
+      assert.equal(home.includes(text),enabled);
+    }
+    assert.equal(updates.includes('href="/#mini-board"'),enabled);
+    assert.equal((updates.match(/id="neu"/g)??[]).length,1);
+    const platform=[browser==='0.70.0'&&'Browser',windows==='0.70.0'&&'Windows'].filter(Boolean).join(' und ');
+    assert.ok(updates.includes('Neu in Toolkit 0.70.0 für '+platform+'</h2>'));
+  }
+});

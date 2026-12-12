@@ -6,6 +6,9 @@ const assetRoot = '/assets/tools-portal/';
 const previewRoot = '/toolkit/vorschau/';
 const releaseVersion = /^(\d{1,5}\.\d{1,5}\.\d{1,5})$/;
 const productIcon = {
+  boards: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16M5.5 8h1m5 3h1m5-3h1"/>',
+  notes: '<path d="M5 3h14v12l-6 6H5zM13 21v-6h6M8 8h8M8 12h5"/>',
+  add: '<path d="M5 12h14M12 5v14"/>',
   search: '<circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/>',
   clear: '<path d="m6 6 12 12M6 18 18 6"/>',
   browser: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18m-14-2h.01"/>',
@@ -114,7 +117,77 @@ function supportsOriginalPreview(version) {
   return major > 0 || minor >= 55;
 }
 
-function toolFinder(revision, captureVersion) {
+function supportsPlanning(version) {
+  if (!releaseVersion.test(version ?? '')) return false;
+  const [major,minor] = version.split('.').map(Number);
+  return major > 0 || minor >= 70;
+}
+
+const planSteps = [
+  ['Offen','Plakat am Markt aufhängen'],
+  ['In Arbeit','Bühnenplan mit der Band abstimmen'],
+  ['Erledigt','Stadtgarten reservieren'],
+];
+const projectNote = 'Am Samstag bis 11 Uhr die Mikrofone für den Soundcheck aufbauen.';
+
+function planningLinks() {
+  const apps = [
+    ['boards','Boards','Projekt planen','Whiteboard Kanban Mindmap Planung Karten Projekte Aufgaben organisieren'],
+    ['notes','Notes','Notizen sammeln','Notizbuch Notizen Schnellnotiz Wissen Querverweise Ideen merken Wissensgraph'],
+  ];
+  return `<ul id="planning-apps" aria-label="Planen und Notieren">${apps.map(([app,name,task,keywords])=>`
+    <li data-project="${app}" data-keywords="${keywords}">
+      <a data-cursor-link href="/toolkit/studio/#app=${app}">
+        <i>${icon(app)}</i><strong>${name}</strong><span>${task}</span>${icon('arrow')}
+      </a>
+    </li>`).join('')}</ul>`;
+}
+
+function projectPreview() {
+  return `<div class="portal-project-preview" hidden>
+    <div data-preview-project="boards">
+      <h3>Boards · Sommerfest</h3>
+      ${planSteps.map(([stage,task])=>`<p><strong>${stage}</strong>${task}</p>`).join('')}
+      ${link('#mini-board','Aufgaben verschieben','boards','quiet')}
+    </div>
+    <div data-preview-project="notes">
+      <h3>Notes · Aufbau am Samstag</h3>
+      <p>${projectNote}</p>
+      ${link('#mini-note','Notiz bearbeiten','notes','quiet')}
+    </div>
+  </div>`;
+}
+
+function miniBoard() {
+  return `<section class="portal-plan" id="mini-board" aria-labelledby="plan-title">
+    <h2 id="plan-title">Ein Sommerfest planen</h2>
+    <p>Probiere Boards und Notes ohne Konto aus. Deine Änderungen bleiben bis zum Neuladen auf dieser Seite.</p>
+    <div class="portal-plan-tools" hidden>
+      <form data-plan-create>
+        <label><input name="task" type="text" required maxlength="100" placeholder=" " autocomplete="off"><span>Neue Aufgabe</span></label>
+        <button type="submit" class="portal-link portal-link--launch">${icon('add')}Karte anlegen</button>
+      </form>
+      <button type="button" class="portal-link portal-link--secondary" data-plan-reset>${icon('clear')}Beispiel zurücksetzen</button>
+    </div>
+    <div class="portal-plan-columns">
+      ${planSteps.map(([stage,task],index)=>`<section data-stage="${index}" aria-labelledby="plan-step-${index}">
+        <h3 id="plan-step-${index}">${stage}</h3>
+        <ul><li><span>${task}</span></li></ul>
+      </section>`).join('')}
+    </div>
+    <p role="status" aria-atomic="true"></p>
+    <div class="portal-plan-note">
+      <label id="mini-note"><textarea rows="3" maxlength="400" placeholder=" " readonly>${projectNote}</textarea><span>Notes · Aufbau am Samstag</span></label>
+      <button type="button" class="portal-link portal-link--secondary" data-plan-copy hidden>${icon('boards')}Notiz als Karte übernehmen</button>
+    </div>
+    <div class="portal-actions">
+      ${link('/toolkit/studio/#app=boards','Boards öffnen','boards','quiet')}
+      ${link('/toolkit/studio/#app=notes','Notes öffnen','notes','quiet')}
+    </div>
+  </section>`;
+}
+
+function toolFinder(revision, captureVersion, planning) {
   const links = portalApps.map(({area, asset, name, task, keywords, description, screenshot}) => `<li
     data-keywords="${keywords} ${description}" data-title="${name}" data-description="${description}"
     data-image="${assetRoot}apps/${asset}.webp?v=${revision}" data-alt="${screenshot}">
@@ -129,13 +202,14 @@ function toolFinder(revision, captureVersion) {
     <div class="portal-choices">
       <div role="search" hidden>
         ${icon('search')}
-        <label><input type="search" placeholder=" " autocomplete="off" aria-controls="finder-results">
+        <label><input type="search" placeholder=" " autocomplete="off" aria-controls="finder-results${planning ? ' planning-apps' : ''}">
           <span>Was möchtest du tun?</span>
         </label>
         <button type="button" aria-label="Suche zurücksetzen" title="Suche zurücksetzen" hidden>${icon('clear')}</button>
       </div>
       <p role="status" aria-atomic="true"></p>
       <ul id="finder-results">${links}</ul>
+      ${planning ? planningLinks() : ''}
     </div>
     <figure class="portal-shot">
       <a href="${assetRoot}apps/${initial.asset}.webp?v=${revision}" title="Bildschirmaufnahme vergrößern">
@@ -145,6 +219,7 @@ function toolFinder(revision, captureVersion) {
         ${captureVersion ? `<small>Bildschirmaufnahmen · ${captureVersion}</small>` : ''}
       </figcaption>
     </figure>
+    ${planning ? projectPreview() : ''}
     <dialog aria-label="Bildschirmaufnahme">
       <form method="dialog"><strong></strong><button type="submit" aria-label="Schließen" autofocus>${icon('clear')}</button></form>
       <img alt="" width="1920" height="1080">
@@ -263,6 +338,9 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.70.0': (windows,browser) => `
+      <p>Mit Boards ordnest du Aufgaben auf einem Whiteboard und planst Projekte. Notes sammelt kurze Notizen und verknüpft zusammengehörige Themen.</p>
+      ${supportsPlanning(browser) ? '<a href="/#mini-board">Boards und Notes ohne Konto ausprobieren</a>' : ''}`,
   '0.69.0': () => `
       <p>Ändere im Beispiel die Verkaufszahlen in Data und vergleiche die Auswirkungen auf das Diagramm in Present. Du kannst Werte direkt übernehmen, bestätigen, einfrieren oder als eigene Kopie bearbeiten.</p>
       <a href="/#diagramm">Verknüpftes Diagramm ausprobieren</a>`,
@@ -303,6 +381,7 @@ function portalReleases(browser, windows) {
 
 function portalHome(request, { browser, windows }, assetRevision, captureVersion) {
   const [current] = portalReleases(browser, windows);
+  const planning = supportsPlanning(browser);
   const tools = [
     ['/colors/', 'Colors', 'Farbharmonien entwickeln und Kontraste prüfen.', 'colors'],
     ['/studio/type.html', 'Typostudio', 'Schriftgrößen und Zeilenabstände im Satzbild vergleichen.', 'type'],
@@ -318,8 +397,11 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
       ${windows ? windowsLink(windows) : link(updateRoot, 'Downloads', 'download')}
     </div>
   </section>
-  ${toolFinder(assetRevision, captureVersion)}
-  <p class="portal-data-jump">${link('#diagramm', 'Verknüpftes Diagramm ausprobieren', 'grid', 'quiet', ' data-chart-jump hidden')}</p>
+  ${toolFinder(assetRevision, captureVersion, planning)}
+  <p class="portal-data-jump">
+    ${planning ? link('#mini-board', 'Mini-Board ausprobieren', 'boards', 'quiet') : ''}
+    ${link('#diagramm', 'Verknüpftes Diagramm ausprobieren', 'grid', 'quiet', ' data-chart-jump hidden')}</p>
+  ${planning ? miniBoard() : ''}
   ${productPreview(browser, assetRevision)}
   ${linkedChart(assetRevision)}
   ${brandPreview()}
@@ -341,7 +423,7 @@ function portalReleaseNotes(version, index, browser, windows) {
   const platforms = [browser === version && 'Browser', windows === version && 'Windows'].filter(Boolean).join(' und ');
   const id = index === 0 ? 'neu' : 'neu-' + version.replaceAll('.','');
   return `<section aria-labelledby="${id}">
-    <h2 id="${id}">Neu in Toolkit ${version} für ${platforms}</h2>${releaseNotes[version](windows)}
+    <h2 id="${id}">Neu in Toolkit ${version} für ${platforms}</h2>${releaseNotes[version](windows,browser)}
   </section>`;
 }
 

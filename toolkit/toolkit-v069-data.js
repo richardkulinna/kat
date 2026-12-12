@@ -203,7 +203,7 @@ function data69Open(initial) {
     const group=field(options,"Zeilen",names);
     const col=m?field(options,"Spalten",["Ohne",...names]):null;
     const value=field(options,"Werte",names,Math.max(0,names.findIndex((_,i)=>data.some(r=>Number.isFinite(r[i])))));
-    const fn=field(options,"Berechnung",["Summe","Anzahl","Mittelwert","Minimum","Maximum"]);
+    const fn=field(options,"Berechnung",["Summe","Belegte Felder","Mittelwert","Minimum","Maximum"]);
     const out=el(content,"div");
     function refresh(){
       out.replaceChildren();
@@ -241,7 +241,8 @@ function data69Open(initial) {
         });out.append(diff);
       }else{
         const cards=el(out,"article"),values=data.map(r=>r[+value.value]);
-        ["Summe","Anzahl","Mittelwert","Minimum","Maximum"].forEach((label,i)=>el(el(cards,"div",label),"strong",_a(calc(values,i))||"–"));
+        ["Summe","Belegte Felder","Mittelwert","Minimum","Maximum"].forEach((label,i)=>el(el(cards,"div",label),"strong",_a(calc(values,i))||"–"));
+        el(out,"p",values.filter(Number.isFinite).length+" Zahlen für Summe, Mittelwert, Minimum und Maximum. Belegte Felder enthalten auch Text.");
         const max=Math.max(1,...rows.map(r=>Math.abs(r[1])));
         table(out,[...heads,"Betrag"],rows.map(([label,n])=>{
           const bar=document.createElement("progress");bar.max=max;bar.value=Math.abs(n);

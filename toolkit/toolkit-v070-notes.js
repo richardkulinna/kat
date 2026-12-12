@@ -6,7 +6,7 @@ toolkitHub70.register("notes", (container, requested) => {
       <button class="nt-primary" data-nt="new">＋ Schnellnotiz</button>
       <label>Notizen durchsuchen<input type="search" placeholder="Titel, Text oder #Thema"></label>
       <div class="nt-tags"></div>
-      <div class="nt-list" aria-label="Wissensdatenbank"></div>
+      <div class="nt-found"></div><div class="nt-list" aria-label="Wissensdatenbank"></div>
     </aside>
     <section>
       <div class="nt-tools">
@@ -18,7 +18,7 @@ toolkitHub70.register("notes", (container, requested) => {
       </div>
       <label>Titel<input name="title" maxlength="120" placeholder="Schnellnotiz"></label>
       <label class="nt-body">Notiz<textarea maxlength="50000" placeholder="Halte eine Idee fest. Mit #Thema ordnest du sie ein."></textarea></label>
-      <div class="nt-status" role="status"></div>
+      <div class="nt-metrics"></div><div class="nt-status" role="status"></div>
     </section>
     <aside>
       <h3>Querverweise</h3>
@@ -104,9 +104,13 @@ toolkitHub70.register("notes", (container, requested) => {
       const info=document.createElement("small");
       info.textContent=note.text.trim().slice(0,60)||"Leere Notiz";b.append(info);
     }
+    const count=list.childElementCount;
+    find(".nt-found").textContent=query?count+" von "+notes.length+" Notizen":count===1?"1 Notiz":count+" Notizen";
     if(!list.childElementCount)list.textContent=query?"Keine Treffer.":"Deine erste Notiz entsteht beim Schreiben.";
   }
   function buttons(){
+    const words=(current.text.match(/\S+/gu)||[]).length;
+    find(".nt-metrics").textContent=words?(words===1?"1 Wort":words+" Wörter")+" · "+current.text.length+" Zeichen · "+Math.ceil(words/200)+" Min. Lesezeit":"Mit #Thema findest du deine Notiz später wieder.";
     action("undo").disabled=!undo.length;action("redo").disabled=!redo.length;
     action("board").disabled=!!toolkitHub70.notesDraft||!(current.title.trim()||current.text.trim());
     action("tasks").disabled=!!toolkitHub70.notesDraft||!current.text.trim();

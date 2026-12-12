@@ -67,10 +67,13 @@ function toolkitDocumentsFeatured() {
   document.querySelectorAll("#at-samples [data-example]").forEach(button => {
     const area = ["home","writer","slides","data","design","motion","pdf","text","references"][Number(button.dataset.example)];
     const filename = button.firstElementChild.textContent.trim();
-    toolkitBindQuickLook(button, {workspace:area,filename}, filename, async () => {
+    const record = {workspace:area, filename, title:filename};
+    const read = async () => {
       await UY[area];
       return toolkitWebsiteTemplateFile(area,toolkitWebsiteSamples[area]);
-    });
+    };
+    toolkitBindQuickLook(button, record, filename, read);
+    toolkitBindDocumentPeek(button, record, read);
   });
 }
 

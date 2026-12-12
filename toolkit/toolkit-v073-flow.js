@@ -80,7 +80,7 @@ toolkitHub70.register("flow",container=>{
   panel.className="kt-flow73";
   panel.innerHTML=`
     <aside>
-      <h3>1 · Ablauf</h3>
+      <h3 class="flow-step"><span>1</span>Ablauf</h3>
       <label>Vorlage oder eigener Ablauf<select name="recipe"></select></label>
       <ol></ol>
       <div class="flow-params" hidden><label>Suchtext<input name="find" maxlength="256"></label><label>Ersetzen durch<input name="value" maxlength="256"></label></div>
@@ -98,7 +98,7 @@ toolkitHub70.register("flow",container=>{
       <small>Gespeichert werden Schritte und Parameter. Eingabedateien, Ergebnisse und Freigaben bleiben außerhalb des Rezepts.</small>
     </aside>
     <section>
-      <h3>2 · Eingabe</h3>
+      <h3 class="flow-step"><span>2</span>Eingabe</h3>
       <label>Quelle<select name="source"><option value="paste">Text einfügen</option><option value="files">Dateistapel</option></select></label>
       <label>Format<select name="format"><option value="txt">Text</option><option value="csv">CSV</option><option value="json">JSON</option></select></label>
       <label>Text<textarea rows="7" name="text" placeholder="Zeile für Zeile einfügen"></textarea></label>
@@ -111,8 +111,9 @@ toolkitHub70.register("flow",container=>{
       <button class="flow-main" data-flow="preview" disabled>Vorschau erstellen →</button>
     </section>
     <section>
-      <h3>3 · Ergebnis</h3>
+      <h3 class="flow-step"><span>3</span>Ergebnis</h3>
       <div class="flow-status" role="status"></div>
+      <div class="flow-empty"><strong>Vom Beispiel zur eigenen Datei</strong><p>Wähle einen Ablauf und setze das Beispiel ein. Gib die Vorschau frei und prüfe das Ergebnis hier, bevor du eigene Daten verwendest.</p></div>
       <div class="flow-result" hidden>
         <label>Ergebnisdatei<select name="result"></select></label>
         <small class="flow-count"></small>
@@ -138,7 +139,7 @@ toolkitHub70.register("flow",container=>{
   function reset(){
     version++;results=[];field("read").checked=field("write").checked=false;
     field("output").value="";field("result").replaceChildren();
-    get(".flow-result").hidden=true;
+    get(".flow-result").hidden=true;get(".flow-empty").hidden=false;panel.dataset.stage="input";
     action("preview").disabled=action("export").disabled=true;
     status.textContent=available?"Gib die Eingabe für eine lokale Vorschau frei.":"Eigener Speicher nicht verfügbar. Vorlagen bleiben nutzbar.";
   }
@@ -237,6 +238,7 @@ toolkitHub70.register("flow",container=>{
     const approved=field("read").checked;
     reset();field("read").checked=approved;
     action("preview").disabled=!approved;
+    if(approved)status.textContent="Freigabe erteilt. Starte jetzt die Vorschau.";
   };
   field("write").onchange=()=>{action("export").disabled=!field("write").checked};
   function result(){
@@ -277,7 +279,7 @@ toolkitHub70.register("flow",container=>{
       picker.replaceChildren();
       results.forEach((row,i)=>picker.add(new Option(row.name,i)));
       result();
-      get(".flow-result").hidden=false;
+      get(".flow-result").hidden=false;get(".flow-empty").hidden=true;panel.dataset.stage="result";
       status.textContent=results.length+" Ergebnisse · "+size+" Bytes · lokal verarbeitet";
       action("export").textContent=results.length===1?"↓ Datei herunterladen":"↓ "+results.length+" Dateien als ZIP";
       field("read").checked=false;

@@ -26,7 +26,7 @@
           resize.observe(row);
           state.observe(row,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-selected','aria-pressed','hidden','class']});
         }
-        pending.push(measure(row));
+        if (!row.closest("[hidden]")) pending.push(measure(row));
       });
       pending.forEach(paint);
     });

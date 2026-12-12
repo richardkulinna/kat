@@ -47,3 +47,17 @@
 @media (prefers-reduced-transparency:reduce) {
   #kt-hub70 .kt-notes70 dialog.nt-confirm {background:Canvas}
 }
+#kt-hub70 .kt-notes70 {
+  & aside {background:color-mix(in srgb,currentColor 3%,transparent)}
+  & .nt-found, & .nt-metrics {font-size:13px;font-weight:560}
+  & .nt-found {border-bottom:1px solid var(--nt-line);padding-block:5px}
+  & .nt-list button {padding:12px;margin-bottom:4px}
+  & .nt-list button[aria-current=true] {box-shadow:inset 4px 0 #e7a23e;background:#f4ac3924!important}
+  & .nt-list small {margin-top:4px}
+  & label.nt-body {padding:14px 18px;background:color-mix(in srgb,currentColor 3%,transparent)}
+  & .nt-body textarea {line-height:1.7}
+  & .nt-body:focus-within {border-color:#dc992e}
+  & .nt-body textarea:focus-visible {outline:none}
+  & .nt-graph:not(:has(svg)) {background:#edb44116;border:1px dashed var(--nt-line);border-radius:14px;padding:16px}
+  & .nt-tags button {background:#e6ac3d18}
+}

@@ -19,7 +19,7 @@
     column-gap:8px!important;
   }
   html:root[data-theme] body #text-workspace #text-tools-home > .code-mode-tools {
-    margin-inline-start:auto!important;padding-inline-start:18px!important;justify-content:flex-end!important;
+    margin-inline-start:0!important;padding-inline-start:0!important;justify-content:flex-start!important;
   }
   html:root[data-theme] body #text-workspace #text-tools-home {justify-content:flex-start!important;column-gap:12px!important}
   html:root[data-theme] body #text-workspace #text-tools-home #code-preview-toggle {flex:none!important;min-width:max-content!important}

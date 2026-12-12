@@ -19,9 +19,11 @@ async function run() {
     showcase,
   };
   const bundle = process.env.KULINNA_PREVIEW_HTML && await readFile(process.env.KULINNA_PREVIEW_HTML, 'utf8');
-  const version = bundle ? /<meta name="kulinna-version" content="([0-9.]+)">/.exec(bundle)[1] : '0.74.0';
-  const team = +version.split('.')[0] > 0 || +version.split('.')[1] >= 74;
+  const version = bundle ? /<meta name="kulinna-version" content="([0-9.]+)">/.exec(bundle)[1] : '0.76.0';
+  const starterHelp = +version.split('.')[0] > 0 || +version.split('.')[1] >= 74;
   const flow = +version.split('.')[0] > 0 || +version.split('.')[1] >= 73;
+  const forms = flow && +version.split('.')[0]===0 && +version.split('.')[1]<76;
+  const team = starterHelp && forms;
   const gallery = +version.split('.')[0] > 0 || +version.split('.')[1] >= 72;
   const research = +version.split('.')[0] > 0 || +version.split('.')[1] >= 71;
   const planning = +version.split('.')[0] > 0 || +version.split('.')[1] >= 70;
@@ -312,7 +314,7 @@ async function run() {
     const results = finder.locator('li:visible a');
     const screenshot = process.env.KULINNA_FINDER_SCREENSHOT;
     if (screenshot) await finderPage.page.screenshot({path:screenshot});
-    assert.equal(await results.count(),flow ? 14 : planning ? 12 : 10);
+    assert.equal(await results.count(),forms ? 14 : flow ? 13 : planning ? 12 : 10);
     if (planning) {
       const plan = finderPage.page.locator('.portal-plan');
       const cards = plan.locator('li');
@@ -341,7 +343,7 @@ async function run() {
       await plan.locator('[data-plan-reset]').click();
       assert.equal(await cards.count(),3);
       if (process.env.KULINNA_PLAN_SCREENSHOT) await plan.screenshot({path:process.env.KULINNA_PLAN_SCREENSHOT});
-      for (const [term,app] of [['mindmap','boards'],['Schnellnotiz','notes'],...(flow ? [['Stapelverarbeitung','flow'],['Fragebogen','forms']] : [])]) {
+      for (const [term,app] of [['mindmap','boards'],['Schnellnotiz','notes'],...(flow ? [['Stapelverarbeitung','flow']] : []),...(forms ? [['Fragebogen','forms']] : [])]) {
         await query.fill(term);
         assert.equal(await results.count(),1);
         assert.equal(await results.first().getAttribute('href'),'/toolkit/studio/#app='+app);
@@ -375,7 +377,7 @@ async function run() {
     await query.fill('zzzz');
     assert.match(await finder.getByRole('status').innerText(),/Kein Treffer/);
     await finder.getByRole('button').click();
-    assert.equal(await results.count(),flow ? 14 : planning ? 12 : 10);
+    assert.equal(await results.count(),forms ? 14 : flow ? 13 : planning ? 12 : 10);
     for(const [term,app] of [['Aktenvermerk schreiben','Write'],['Lernzettel','Write'],['Quellenangabe','References'],['Haushaltsplan','Data']]) {
       await query.fill(term);
       assert.deepEqual(await results.locator('strong').allTextContents(),[app]);
@@ -443,7 +445,7 @@ async function run() {
     for(const path of ['/','/toolkit/updates/']) {
       const page = check.page;
       if(path!=='/') await page.goto(origin+path);
-      if(team) {
+      if(starterHelp) {
         const help=page.locator('#starthilfe summary');
         await help.press('Enter');
         assert(await page.locator('#starthilfe p').first().isVisible());

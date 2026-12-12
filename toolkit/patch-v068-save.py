@@ -22,6 +22,10 @@ def apply(header, bundle):
         </div>
         <p class="toolkit-interface-help">Die Ordnerwahl gilt sofort für neu aktivierte Sicherungen auf diesem Gerät. Bereits geöffnete Sicherungen behalten ihren Speicherort. Originale bleiben unverändert.</p>
         </div></fieldset>''' + anchor)
+    edit('r.push({id:u,workspace:s,originalId:c.id,',
+         'r.push({id:u,workspace:s,originalId:c.id,autosave76:toolkitDocumentAutosave.enabled(s,c.id),')
+    edit('    for (const row of e?.rows??[]) {',
+         '    for (const row of e?.rows??[]) {\n      if (row.autosave76===true) await toolkitDocumentAutosave.resume(row.workspace,row.originalId);')
     anchor = 'const toolkitDocumentAutosave = (() => {'
     edit(anchor, (root / 'toolkit-v068-save.js').read_text(encoding="utf-8") + '\n' + anchor)
     edit('const local = workspace === "invoice" || workspace === "references";',
@@ -42,7 +46,7 @@ def apply(header, bundle):
   }
   // Serialize after any pending idle write.""")
     edit('    entry.backupCandidate = record;', '''    if (!restore && active(entry)) {
-      try { await toolkitDiskAutosave.write(toolkitDocumentAutosave.target(workspace,id)?.disk, snapshot, archive?.file); }
+      try { await toolkitDiskAutosave.write(toolkitDocumentAutosave.target(workspace,id)?.disk, snapshot, archive?.file); await toolkitDocumentAutosave.remember(workspace,id); }
       catch (error) {
         entry.saved = null;
         toolkitDocumentAutosave.forget(workspace,id);

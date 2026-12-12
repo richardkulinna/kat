@@ -41,7 +41,7 @@
           <button data-b="delete">Karte entfernen</button>
         </aside>
       </div>
-      <div class="b70-foot"><span data-b="tip"></span><span data-b="status" role="status">Laden …</span></div>`;
+      <div class="b70-foot"><span data-b="tip"></span><span class="b70-progress"></span><span data-b="status" role="status">Laden …</span></div>`;
     host.replaceChildren(root);
     const ui=Object.fromEntries(Array.from(root.querySelectorAll("[data-b]"),el=>[el.dataset.b,el]));
     const plane=ui.plane;
@@ -196,13 +196,18 @@
     }
     function paint(){
       const map=layout();
+      const completed=board.cards.filter(c=>c.lane===2).length;
+      const progress=root.querySelector(".b70-progress");
+      progress.textContent=completed+" von "+board.cards.length+" erledigt";
+      progress.hidden=!board.cards.length;
+      progress.style.setProperty("--done",(completed/Math.max(board.cards.length,1)*100)+"%");
       const layer=svg("svg",{"aria-hidden":"true",width:"100%",height:"100%"});
       plane.replaceChildren(layer);
       let width=board.mode==="free"?1800:board.mode==="plan"?760:270,height=board.mode==="free"?1200:280;
       if(board.mode==="plan")lanes.forEach((lane,i)=>{
         const title=document.createElement("strong");
         title.className="b70-lane";title.textContent=lane+" · "+board.cards.filter(c=>c.lane===i).length;
-        title.style.left=20+250*i+"px";plane.append(title);
+        title.dataset.lane=i;title.style.left=20+250*i+"px";plane.append(title);
       });
       if(board.mode==="free")for(const points of board.ink){
         layer.append(svg("polyline",{points}));
@@ -229,7 +234,15 @@
       }
       if(!board.cards.length&&!board.ink.length){
         const welcome=document.createElement("p");welcome.className="b70-empty";
-        welcome.textContent="Beginne mit „+ Karte“ oder drücke N.";plane.append(welcome);
+        const headline=document.createElement("strong"),hint=document.createElement("span");
+        headline.textContent=board.mode==="map"?"Was ist dein Hauptthema?":board.mode==="plan"?"Was steht als Erstes an?":"Halte deine erste Idee fest";
+        hint.textContent=board.mode==="map"?"Erstelle die erste Karte. Mit „+ Zweig“ ergänzt du Gedanken.":board.mode==="plan"?"Lege Aufgaben an und ziehe sie in die passende Spalte.":"Verschiebe Karten frei oder zeichne direkt auf der Fläche.";
+        const create=document.createElement("button");
+        create.type="button";create.dataset.toolkitNoIcon="";
+        create.textContent="＋ Erste Karte anlegen";
+        create.onpointerdown=e=>e.stopPropagation();
+        create.onclick=e=>{e.stopPropagation();ui.add.click()};
+        welcome.append(headline,hint,create);plane.append(welcome);
       }
       plane.style.width=width+"px";plane.style.height=height+"px";
     }

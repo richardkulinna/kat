@@ -244,3 +244,21 @@ html:root[data-theme] body #kt-new-document button {
 html:root[data-theme] body #kt-new-document button:is(:hover,:focus-visible) {
   background:color-mix(in srgb,var(--studio-ink) 12%,transparent)!important;
 }
+
+/* Keep the compact logo square and center the icon without a hidden label shifting it. */
+html:root[data-theme] body.no-compact #at-rail button.at-logo {
+  height:calc(var(--rail) - 21px)!important;
+  margin-block:10px 12px!important;
+}
+html:root[data-theme] body.no-compact #at-rail:not(.kt-expanded) :is(button.at-logo,#kt-update) {
+  justify-content:center!important;
+  padding-inline:0!important;
+  gap:0!important;
+}
+html:root[data-theme] body.no-compact #at-rail:not(.kt-expanded) :is(button.at-logo,#kt-update) span {
+  display:none!important;
+}
+html:root[data-theme] body #at-rail #kt-update:not([hidden]) {
+  justify-content:center!important;
+  padding-inline:0!important;
+}

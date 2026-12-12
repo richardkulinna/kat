@@ -28,3 +28,18 @@
     & :is(section,aside){overflow:visible;padding:13px;border-inline:none;border-bottom:1px solid var(--flow-rule)}
   }
 }
+#kt-hub70 .kt-flow73 {
+  & .flow-step {display:flex;align-items:center;gap:10px;font-size:20px}
+  & .flow-step span {display:grid;place-items:center;width:34px;height:34px;border-radius:12px;font-size:16px;background:var(--flow-rule)}
+  & aside .flow-step span {background:#d7ceff;color:#291c44}
+  & section:first-of-type .flow-step span {background:#ffdfab;color:#482803}
+  &[data-stage=result] section:last-child .flow-step span {background:#8ee4c8;color:#123e34}
+  & section:last-child {background:#4cb69a09}
+  & ol {list-style:none;padding:0;display:grid;gap:4px;counter-reset:flowstep}
+  & li {padding:10px;border-radius:10px;background:#a98ae91a;counter-increment:flowstep}
+  & li::before {content:counter(flowstep,decimal-leading-zero);font-weight:650;margin-inline-end:10px}
+  & .flow-empty {padding:18px;border:1px dashed var(--flow-rule);margin-block:14px;border-radius:16px}
+  & .flow-empty p {margin-bottom:0}
+  & .flow-grant:has(input:checked) {background:#36bf9419;border-color:#32af8b}
+  & label:focus-within {border-color:currentColor}
+}

@@ -15,7 +15,7 @@ else:
 if hashlib.sha256(original_bytes).hexdigest() != expected_hash:
     raise ValueError("The Toolkit 0.21.1 baseline does not match its published SHA-256.")
 original = original_bytes.decode("utf-8")
-version = "0.75.1"
+version = "0.76.0"
 start = original.index("<script>") + len("<script>")
 end = original.index("</script>", start)
 header = original[:start]
@@ -446,14 +446,15 @@ if "KULINNA_BUILD_PATCHES" not in os.environ:
     for module_name in ('present', 'motion', 'export', 'speed'):
         module_file = root / f"patch-v072-{module_name}.py"
         header, bundle = runpy.run_path(str(module_file))["apply"](header,bundle)
-    for module_name in ('hub', 'flow', 'forms', 'code', 'invoice'):
+    for module_name in ('hub', 'flow', 'code', 'invoice'):
         module_file = root / f"patch-v073-{module_name}.py"
         header, bundle = runpy.run_path(str(module_file))["apply"](header,bundle)
-    for module_name in ('sync', 'history', 'share'):
-        module_file = root / f"patch-v074-{module_name}.py"
-        header, bundle = runpy.run_path(str(module_file))["apply"](header,bundle)
+    # Forms and Team stay in source but are not shipped or registered.
     for module_name in ('usability', 'documents', 'quickstart', 'perf'):
         module_file = root / f"patch-v075-{module_name}.py"
+        header, bundle = runpy.run_path(str(module_file))["apply"](header,bundle)
+    for module_name in ('fast',):
+        module_file = root / f"patch-v076-{module_name}.py"
         header, bundle = runpy.run_path(str(module_file))["apply"](header,bundle)
 menu_surfaces = (root / "toolkit-v045-menu-surfaces.css").read_text(encoding="utf-8")
 header = replace(header, '</head>', '<style>\n' + menu_surfaces + '</style>\n</head>')

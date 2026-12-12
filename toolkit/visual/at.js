@@ -15,7 +15,11 @@ commands.innerHTML=svg(11,20)+'<span>Befehle</span>';
 const settingsButton=rail.querySelector('[data-go="toolkit-options"]');
 settingsButton.before(commands);
 settingsButton.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2h4l.7 2.5 2 .9 2.4-1.1 2.1 3.6-2 1.8v4.6l2 1.8-2.1 3.6-2.4-1.1-2 .9L14 22h-4l-.7-2.5-2-.9-2.4 1.1-2.1-3.6 2-1.8V9.7l-2-1.8 2.1-3.6 2.4 1.1 2-.9Z"/><circle cx="12" cy="12" r="3.3"/></svg><span>Einstellungen</span>';
-const go=a=>window.ktSwap(()=>{const b=$('.workspace-switch [data-workspace="'+a+'"]');if(b)b.click();body.classList.remove('at-show')});
+const go=(a,event)=>window.ktSwap(()=>{
+  const button=$('.workspace-switch [data-workspace="'+a+'"]');
+  if(button)button.dispatchEvent(new MouseEvent(event.type,{bubbles:true,cancelable:true,detail:event.detail}));
+  body.classList.remove('at-show');
+});
 const homeWorkspace=id('home-workspace'),brand=$('.at-logo');
 const openHub=documents=>window.ktSwap(()=>homeWorkspace.toolkitOpenHub(documents));
 brand.onclick=()=>openHub(false);
@@ -23,7 +27,18 @@ settingsButton.addEventListener('pointerdown',()=>{
   homeWorkspace.toolkitFocusBeforeSettings=document.activeElement;
 });
 settingsButton.addEventListener('pointercancel',()=>delete homeWorkspace.toolkitFocusBeforeSettings);
-rail.querySelectorAll('[data-at]').forEach(btn=>{btn.onclick=()=>btn.dataset.at==='home'?openHub(true):go(btn.dataset.at);btn.oncontextmenu=e=>{e.preventDefault();$('.workspace-switch [data-workspace="'+btn.dataset.at+'"]').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,clientX:e.clientX,clientY:e.clientY}))}});
+rail.querySelectorAll('[data-at]').forEach(btn=>{btn.onclick=event=>btn.dataset.at==='home'?openHub(true):go(btn.dataset.at,event);
+  if(btn.dataset.at!=='home'){
+    btn.ondblclick=event=>go(btn.dataset.at,event);
+    btn.setAttribute('aria-keyshortcuts','Shift+Enter');
+    btn.setAttribute('aria-description','Doppelklick oder Umschalt und Eingabe öffnet die App-Übersicht.');
+    btn.addEventListener('keydown',event=>{
+      if(!event.shiftKey||event.key!=='Enter')return;
+      event.preventDefault();
+      go(btn.dataset.at,{type:'dblclick',detail:2});
+    });
+  }
+  btn.oncontextmenu=e=>{e.preventDefault();$('.workspace-switch [data-workspace="'+btn.dataset.at+'"]').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,clientX:e.clientX,clientY:e.clientY}))}});
 function update(){
   const area=body.dataset.overview||body.dataset.activeWorkspace||'home';
   const hub=area==='home'&&id('toolkit-preferences').hidden;

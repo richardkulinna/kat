@@ -363,10 +363,20 @@ const planSteps = [
 ];
 const projectNote = 'Am Samstag bis 11 Uhr die Mikrofone für den Soundcheck aufbauen.';
 
-function supportsTeam(version) {
+function supportsStarterHelp(version) {
   if (!releaseVersion.test(version ?? '')) return false;
   const [major,minor] = version.split('.').map(Number);
   return major > 0 || minor >= 74;
+}
+
+function supportsForms(version) {
+  if (!supportsFlow(version)) return false;
+  const [major,minor] = version.split('.').map(Number);
+  return major === 0 && minor < 76;
+}
+
+function supportsTeam(version) {
+  return supportsStarterHelp(version) && supportsForms(version);
 }
 
 function teamSection() {
@@ -409,7 +419,7 @@ function supportsFlow(version) {
   return major > 0 || minor >= 73;
 }
 
-function flowTemplates() {
+function flowTemplates(forms) {
   return `<section class="portal-flow" id="ablaeufe" aria-labelledby="flow-title">
     <h2 id="flow-title">Abläufe ausprobieren</h2>
     <p>Wer hilft beim Sommerfest? Bereinige die Liste der Helfer oder bereite die Schichten als JSON-Datei vor.</p>
@@ -441,21 +451,23 @@ function flowTemplates() {
         </div>
       </div>
     </div>
-    <p>In Flow kannst du auch mehrere Dateien auf einmal verarbeiten. Mit Forms erstellst du lokale Umfragen und übernimmst Antworten aus JSON-Dateien in Data.</p>
+    <p>In Flow kannst du auch mehrere Dateien auf einmal verarbeiten.${forms ? ' Mit Forms erstellst du lokale Umfragen und übernimmst Antworten aus JSON-Dateien in Data.' : ''}</p>
     <div class="portal-actions">
       ${link('/toolkit/studio/#app=flow','Flow öffnen','flow','quiet')}
-      ${link('/toolkit/studio/#app=forms','Forms öffnen','forms','quiet')}
+      ${forms ? link('/toolkit/studio/#app=forms','Forms öffnen','forms','quiet') : ''}
     </div>
   </section>`;
 }
 
-function planningLinks(flow) {
+function planningLinks(flow, forms) {
   const apps = [
     ['boards','Boards','Projekt planen','Whiteboard Kanban Mindmap Planung Karten Projekte Aufgaben organisieren'],
     ['notes','Notes','Notizen sammeln','Notizbuch Notizen Schnellnotiz Wissen Querverweise Ideen merken Wissensgraph'],
   ];
   if (flow) apps.push(
     ['flow','Flow','Abläufe automatisieren','Automatisierung Stapelverarbeitung Smart Export Listen bereinigen'],
+  );
+  if (forms) apps.push(
     ['forms','Forms','Umfragen erstellen','Fragebogen Formular Formulare Umfrage Antworten Befragung'],
   );
   return `<ul id="planning-apps" aria-label="Weitere Arbeitsbereiche">${apps.map(([app,name,task,keywords])=>`
@@ -466,7 +478,7 @@ function planningLinks(flow) {
     </li>`).join('')}</ul>`;
 }
 
-function projectPreview(flow) {
+function projectPreview(flow, forms) {
   return `<div class="portal-project-preview" hidden>
     <div data-preview-project="boards">
       <h3>Boards · Sommerfest</h3>
@@ -483,8 +495,8 @@ function projectPreview(flow) {
       <p><strong>Eingabe</strong>Mira, Tom, Mira</p>
       <p><strong>Ergebnis</strong>Mira, Tom</p>
       ${link('#ablaeufe','Liste bereinigen','flow','quiet')}
-    </div>
-    <div data-preview-project="forms">
+    </div>` : ''}
+    ${forms ? `<div data-preview-project="forms">
       <h3>Forms · Schichtplanung</h3>
       <p>Wann kannst du beim Sommerfest helfen?</p>
       <p><strong>Aufbau</strong>10 bis 12 Uhr</p>
@@ -533,7 +545,7 @@ function starterHelp() {
   </details>`;
 }
 
-function toolFinder(revision, captureVersion, planning, flow) {
+function toolFinder(revision, captureVersion, planning, flow, forms) {
   const links = portalApps.map(({area, asset, name, task, keywords, description, screenshot}) => `<li
     data-keywords="${keywords} ${description}" data-title="${name}" data-description="${description}"
     data-image="${assetRoot}apps/${asset}.webp?v=${revision}" data-alt="${screenshot}">
@@ -556,7 +568,7 @@ function toolFinder(revision, captureVersion, planning, flow) {
       <p id="finder-help" hidden>Suche etwa nach „Brief“, „Referat“ oder „Budget“. Wähle mit den Pfeiltasten und öffne mit Enter.</p>
       <p role="status" aria-atomic="true"></p>
       <ul id="finder-results">${links}</ul>
-      ${planning ? planningLinks(flow) : ''}
+      ${planning ? planningLinks(flow, forms) : ''}
     </div>
     <figure class="portal-shot">
       <a href="${assetRoot}apps/${initial.asset}.webp?v=${revision}" title="Bildschirmaufnahme vergrößern">
@@ -566,7 +578,7 @@ function toolFinder(revision, captureVersion, planning, flow) {
         ${captureVersion ? `<small>Bildschirmaufnahmen · ${captureVersion}</small>` : ''}
       </figcaption>
     </figure>
-    ${planning ? projectPreview(flow) : ''}
+    ${planning ? projectPreview(flow, forms) : ''}
     <dialog aria-label="Bildschirmaufnahme">
       <form method="dialog"><strong></strong><button type="submit" aria-label="Schließen" autofocus>${icon('clear')}</button></form>
       <img alt="" width="1920" height="1080">
@@ -685,6 +697,13 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.76.0': (windows,browser) => `
+      <p>In Boards, Notes und Flow gibt es neue Hilfen für deine Arbeit.</p>
+      <ul><li>Boards hilft dir beim Anlegen der ersten Karte und zeigt, wie viele Aufgaben erledigt sind.</li>
+      <li>Notes zählt Wörter und Zeichen und schätzt die Lesezeit.</li>
+      <li>Flow führt dich mit Beispieldaten zur Vorschau. So kannst du das Ergebnis prüfen, bevor du eigene Dateien verwendest.</li></ul>
+      ${supportsPlanning(browser) ? '<p><a href="/#mini-board">Boards und Notes am Beispiel eines Sommerfests ausprobieren</a></p>' : ''}
+      ${supportsFlow(browser) ? '<a href="/#ablaeufe">Eine Helferliste mit Flow bereinigen</a>' : ''}`,
   '0.75.1': (windows,browser) => `
       ${windows==='0.75.1'?'<p><strong>Windows-Start reparieren</strong></p><p>Wenn Toolkit beim Start oder Öffnen einer Datei schließt, installiere das Windows-Setup 0.75.1. Es korrigiert den Zugriff auf den Autosave-Ordner. Ein reines Oberflächenupdate kann diese Programmdatei nicht ersetzen.</p>':''}
       ${releaseNotes['0.75.0'](windows,browser)}`,
@@ -743,7 +762,7 @@ const releaseNotes = {
       <p>Beim Schließen fragt das Toolkit bei bereits gespeicherten Dokumenten nicht erneut nach. Die PDF-Verarbeitung lädt erst, wenn du sie brauchst.</p>`,
 };
 function portalReleases(browser, windows) {
-  return [...new Set([browser,windows])].filter(version=>releaseNotes[version] || supportsTeam(version))
+  return [...new Set([browser,windows])].filter(version=>releaseNotes[version] || supportsStarterHelp(version))
     .sort((a,b)=>b.localeCompare(a,'en',{numeric:true}));
 }
 
@@ -760,6 +779,7 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
   const gallery = supportsGallery(browser);
   const flow = supportsFlow(browser);
   const team = supportsTeam(browser);
+  const forms = supportsForms(browser);
   const tools = [
     ['/colors/', 'Colors', 'Farbharmonien entwickeln und Kontraste prüfen.', 'colors'],
     ['/studio/type.html', 'Typostudio', 'Schriftgrößen und Zeilenabstände im Satzbild vergleichen.', 'type'],
@@ -776,8 +796,8 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
     </div>
   </section>
   ${repairNotice(windows)}
-  ${supportsTeam(browser) ? starterHelp() : ''}
-  ${toolFinder(assetRevision, captureVersion, planning, flow)}
+  ${supportsStarterHelp(browser) ? starterHelp() : ''}
+  ${toolFinder(assetRevision, captureVersion, planning, flow, forms)}
   <p class="portal-data-jump">
     ${team ? link('#team', 'Gerät und Freigaben', 'team', 'quiet') : ''}
     ${flow ? link('#ablaeufe', 'Abläufe ausprobieren', 'flow', 'quiet') : ''}
@@ -786,7 +806,7 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
     ${planning ? link('#mini-board', 'Mini-Board ausprobieren', 'boards', 'quiet') : ''}
     ${link('#diagramm', 'Verknüpftes Diagramm ausprobieren', 'grid', 'quiet', ' data-chart-jump hidden')}</p>
   ${team ? teamSection() : ''}
-  ${flow ? flowTemplates() : ''}
+  ${flow ? flowTemplates(forms) : ''}
   ${gallery ? animationGallery(assetRevision) : ''}
   ${research ? researchGuide() : ''}
   ${planning ? miniBoard() : ''}
@@ -829,7 +849,7 @@ function portalUpdates(request, { browser, windows }, assetRevision) {
   return page(request, 'updates', `<section class="portal-downloads">
     <h1>Kulinna Toolkit</h1>
     ${entries.length ? `<ul class="portal-release-list">${entries.join('')}</ul>` : '<p role="status">Die Downloads sind gerade nicht erreichbar.</p>'}
-    ${supportsTeam(browser) ? starterHelp() : ''}
+    ${supportsStarterHelp(browser) ? starterHelp() : ''}
     ${portalReleases(browser, windows).map((version,index)=>portalReleaseNotes(version,index,browser,windows)).join('')}
   </section>`, assetRevision, entries.length ? 200 : 503);
 }

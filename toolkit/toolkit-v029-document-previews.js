@@ -697,6 +697,10 @@ function toolkitCompactDocumentVisual(main, record, filename, original, readBlob
   toolkitBindDocumentNameMotion(main, name);
   toolkitUpdateRowFilename(main, filename);
   if (!main.matches("button")) main.tabIndex = 0;
+  toolkitBindDocumentPeek(main, record, readBlob);
+}
+
+function toolkitBindDocumentPeek(main, record, readBlob) {
   let hover = false;
   main.addEventListener("pointerenter", event => {
     if (event.pointerType === "touch") return;

@@ -1,7 +1,8 @@
 ;(()=>{
   const root=document.documentElement;
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
-  const motion=()=>root.dataset.motion!=="reduce"&&!reduced.matches&&!document.hidden;
+  const forced=matchMedia("(forced-colors: active)");
+  const motion=()=>!forced.matches&&root.dataset.motion!=="reduce"&&!reduced.matches&&!document.hidden;
   const scrollport="#writer-scroll,#slides-viewport,#design-viewport,#motion-viewport,#pdf-viewer,#home-workspace,.overview-content,.invoice-editorial-paper-scroll";
   let scroll=0,active,goal=0,last=0;
   function cancel(){
@@ -40,14 +41,13 @@
   for(const name of ["pointerdown","keydown","visibilitychange","kulinna:workspace-changed"])document.addEventListener(name,cancel,true);
 
   // The actual edit is synchronous. Only the last painted glyph is overlaid.
-  let ink,host,raf=0;
+  let ink,raf=0;
   function finish(){
     cancelAnimationFrame(raf);raf=0;
     if(ink){ink.remove();ink=null;CSS.highlights?.delete("kt-writing")}
-    if(host){host.removeAttribute("data-kt-writing");host=null}
   }
   for(const event of ["pointerdown","beforeinput","compositionstart","focusout","scroll"])document.addEventListener(event,finish,true);
-  // Use native editing in form controls. A transient caret uses the browser's own
+  // Use native editing in form controls. A transient underline uses the browser's own
   // wrapping metrics, without touching the field, its undo stack or its selection.
   function fieldCaret(el,glyph){
     if(!el.matches('textarea,input:not([type]),input[type=text],input[type=tel],input[type=url]')||
@@ -71,13 +71,16 @@
     const left=box.left+(r.left-origin.left-el.scrollLeft)*scale;
     const top=el.tagName==="TEXTAREA"?box.top+(r.top-origin.top-el.scrollTop)*scale:box.top+(box.height-h)/2;
     if(!Number.isFinite(left+top)||!w||!h||left<box.left||left+w>box.right||top<box.top||top+h>box.bottom)return;
-    ink=document.createElement("span");ink.className="kt-writing-ink";
-    ink.setAttribute("aria-hidden","true");
-    Object.assign(ink.style,{left:left+"px",top:top+"px",width:w+"px",height:h+"px",color:style.color});
-    document.body.append(ink);
-    host=el;host.dataset.ktWriting="";
-    const current=ink;
-    setTimeout(()=>{if(ink===current)finish()},55);
+    markGlyph(left,top+h,w);
+  }
+  function markGlyph(left,bottom,width,range){
+    const current=ink=document.createElement("span");
+    current.className="kt-writing-ink";
+    current.setAttribute("aria-hidden","true");
+    Object.assign(current.style,{left:left+"px",top:(bottom-1.5)+"px",width:width+"px"});
+    document.body.append(current);
+    if(range)CSS.highlights.set("kt-writing",new Highlight(range));
+    setTimeout(()=>{if(ink===current)finish()},95);
   }
   document.addEventListener("input",event=>{
     if(!event.isTrusted||!motion()||event.isComposing||event.inputType!=="insertText"||!event.data||
@@ -97,29 +100,76 @@
       if(!rect.width||!rect.height||rect.left<0||rect.right>innerWidth||rect.bottom>innerHeight)return;
       const style=getComputedStyle(node.parentElement);
       if(style.direction==="rtl"||style.writingMode!=="horizontal-tb")return;
-      ink=document.createElement("span");ink.className="kt-writing-ink";
-      ink.setAttribute("aria-hidden","true");ink.textContent=event.data;
-      Object.assign(ink.style,{left:rect.left+"px",top:rect.top+"px",width:rect.width+"px",height:rect.height+"px",
-        font:style.font,fontSize:Math.min(parseFloat(style.fontSize)*(node.parentElement.getBoundingClientRect().width/node.parentElement.offsetWidth||1),rect.height)+"px",lineHeight:rect.height+"px",color:style.color,textDecoration:style.textDecoration});
-      document.body.append(ink);
-      CSS.highlights.set("kt-writing",new Highlight(range));
-      host=target;host.dataset.ktWriting="";
-      const current=ink;
-      const a=ink.animate([{clipPath:"inset(0 100% 0 0)"},{clipPath:"inset(0 0 0 0)"}],{duration:50});
-      a.onfinish=a.oncancel=()=>{if(current===ink)finish()};
+      markGlyph(rect.left,rect.bottom,rect.width,range);
     });
   },true);
-  // Format feedback also covers keyboard commands and hover previews without editing document markup.
+
+  // Paint selection feedback outside the document. Formatting may replace the
+  // selected nodes, so use fresh client rectangles after the editor command.
+  let previewFrame=0;
+  const marks=new Set();
+  function clearFormat(){
+    cancelAnimationFrame(previewFrame);
+    for(const node of marks)node.remove();
+    marks.clear();
+  }
   function format(e){
-    if(!motion())return;
+    if(!motion()||e.isComposing)return;
+    let label;
     if(e.type==="keydown"){
-      if(!(e.ctrlKey||e.metaKey)||!["b","i","u"].includes(e.key.toLowerCase()))return;
+      if(!(e.ctrlKey||e.metaKey)||e.altKey||e.repeat)return;
+      label={b:"bold",i:"italic",u:"underline"}[e.key.toLowerCase()];
     }else{
       const b=e.target.closest("button,[role=menuitem]");
-      if(!b||e.type==="pointerover"&&b.contains(e.relatedTarget)||!/fett|kursiv|unterstreich|schriftfarbe|textfarbe|aufzähl|nummerier|liste|durchstreich|bold|italic|underline/i.test([b.title,b.ariaLabel,b.id].join(" ")))return;
+      if(!b||b.disabled||e.type==="pointerover"&&b.contains(e.relatedTarget))return;
+      label=[b.title,b.ariaLabel,b.id,b.dataset.command,b.dataset.action].join(" ");
     }
-    const block=getSelection()?.anchorNode?.parentElement?.closest("p,li,h1,h2,h3,h4,h5,h6,.cm-line");
-    if(block?.closest("[contenteditable=true]"))block.animate([{opacity:.78},{opacity:1}],{duration:95});
+    if(!/fett|kursiv|unterstreich|schriftfarbe|textfarbe|aufzähl|nummerier|liste|durchstreich|bold|italic|underline|strike/i.test(label))return;
+    const underline=/unterstreich|underline/i.test(label);
+    const strike=/durchstreich|strike/i.test(label);
+    const hover=e.type==="pointerover";
+    clearFormat();
+    previewFrame=requestAnimationFrame(()=>{
+      if(!motion())return;
+      const selection=getSelection();
+      if(!selection?.rangeCount)return;
+      const range=selection.getRangeAt(0);
+      const parent=range.startContainer.nodeType===3?range.startContainer.parentElement:range.startContainer;
+      const editor=parent.closest?.("[contenteditable=true]");
+      if(!editor||!editor.contains(range.endContainer))return;
+      if(range.collapsed){
+        const block=parent.closest("p,li,h1,h2,h3,h4,h5,h6,.cm-line");
+        if(!block)return;
+        const local=new Range();
+        local.selectNodeContents(block);
+        draw(local);
+      }else draw(range);
+    });
+    function draw(range){
+      const fragment=document.createDocumentFragment();
+      let index=0;
+      for(const rect of range.getClientRects()){
+        if(!rect.width||!rect.height||rect.bottom<0||rect.top>innerHeight||rect.right<0||rect.left>innerWidth)continue;
+        const mark=document.createElement("span");
+        const line=underline||strike;
+        mark.className="kt-format-ink";
+        mark.setAttribute("aria-hidden","true");
+        Object.assign(mark.style,{left:rect.left+"px",width:rect.width+"px",
+          top:(underline?rect.bottom-2:strike?rect.top+rect.height*.5:rect.top)+"px",
+          height:line?"2px":rect.height+"px"});
+        marks.add(mark);fragment.append(mark);
+        const alpha=(line?.85:.19)*(hover?.6:1);
+        const animation=mark.animate([
+          {transform:"scaleX(0)",opacity:alpha},
+          {transform:"scaleX(1)",opacity:alpha,offset:.64},
+          {transform:"scaleX(1)",opacity:0}
+        ],{duration:hover?175:240,delay:Math.min(index*14,80),easing:"cubic-bezier(.2,.6,.35,1)",fill:"both"});
+        animation.onfinish=animation.oncancel=()=>{mark.remove();marks.delete(mark)};
+        if(++index>=48)break;
+      }
+      document.body.append(fragment);
+    }
   }
+  for(const name of ["scroll","beforeinput","visibilitychange","kulinna:workspace-changed"])document.addEventListener(name,clearFormat,true);
   for(const event of ["pointerover","click","keydown"])document.addEventListener(event,format,true);
 })();

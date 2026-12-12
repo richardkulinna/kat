@@ -2,7 +2,7 @@
 
 python benchmark-versions.py kulinna-toolkit.html --rounds 3 > results.jsonl
 The two reference HTML files can also be supplied offline as 0.63.0.html and
-0.74.0.html in --references DIR. Requires Playwright and Chromium.
+0.75.1.html in --references DIR. Requires Playwright and Chromium.
 """
 
 import argparse
@@ -24,7 +24,7 @@ from playwright.sync_api import sync_playwright
 
 REFERENCE = {
     "0.63.0": "40f0817f2eaffdf90787b167bb2fada54d9cf0f6ed9cf6385efc84bff8736dff",
-    "0.74.0": "db11e853bad34df1bb75f146efcf28fc650577070a6ff8d7e327afed8cf17920",
+    "0.75.1": "9d7b6ce9fa344dc79e3a09948cb7515f4f9c40ecf3fd52357b8853fca39f7fc2",
 }
 measure = runpy.run_path(str(Path(__file__).with_name("benchmark-startup.py")))["measure"]
 

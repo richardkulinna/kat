@@ -4,17 +4,23 @@ html:root body :is(button,[role=button],[role=tab],[role=menuitem]) {
 }
 html:root body :is(button,[role=button],[role=tab],[role=menuitem]) > :is(svg,img,span) {vertical-align:middle}
 html:root body :is(button,[role=button],[role=tab],[role=menuitem]) > :is(svg,img) {align-self:center}
-::highlight(kt-writing) {color:transparent}
-[data-kt-writing] {caret-color:transparent!important}
-.kt-writing-ink {
-  position:fixed;pointer-events:none;white-space:pre;overflow:visible;
-  z-index:9999;user-select:none;display:block;
+/* Keep the native insertion point visible throughout the edit. */
+.kt-writing-ink,.kt-format-ink {
+  position:fixed;pointer-events:none;z-index:9999;user-select:none;display:block;
+  transform-origin:left center;border-radius:2px;box-sizing:border-box;
+  background:var(--toolkit-selection-accent,#397cf1);
 }
-.kt-writing-ink::after {
-  content:"";position:absolute;inset:0 auto 0 0;width:1px;background:currentColor;
-  animation:kt-caret .05s linear forwards
+.kt-writing-ink {height:1.5px;animation:kt-ink-wipe 90ms ease-out both}
+@keyframes kt-ink-wipe {
+  0% {transform:scaleX(0);opacity:.28}
+  56% {transform:scaleX(1);opacity:.65}
+  100% {transform:scaleX(1);opacity:0}
 }
-@keyframes kt-caret {to{left:calc(100% - 1px)}}
+::highlight(kt-writing) {color:color-mix(in srgb,currentColor 72%,var(--toolkit-selection-accent,#397cf1))}
+@media (prefers-reduced-motion:reduce),(forced-colors:active) {
+  .kt-writing-ink,.kt-format-ink {display:none!important}
+}
+:root[data-motion=reduce] :is(.kt-writing-ink,.kt-format-ink){display:none!important}
 @media (prefers-reduced-motion:no-preference) {
   :root:not([data-motion=reduce]) :is(.docs-thumbnail img,.docs-thumbnail canvas,#kt-peek:not([hidden])) {animation:kt-reveal .105s ease-out}
 }

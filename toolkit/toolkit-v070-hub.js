@@ -1,5 +1,17 @@
 const toolkitHub70 = (() => {
   const labels = {boards:"Boards", notes:"Notes"};
+  function hubMark(area){
+    const paths={
+      boards:'<rect x="3" y="4" width="12" height="15" rx="3" fill="#8061d8"/><rect x="10" y="7" width="11" height="14" rx="3" fill="#73e0bf"/><path d="M13 11h5m-5 3h3" stroke="#15423e" stroke-width="1.6" stroke-linecap="round"/>',
+      notes:'<path d="M3 5q0-3 3-3h12q3 0 3 3v10l-7 7H6q-3 0-3-3Z" fill="#ffca65"/><path d="M14 22v-5q0-2 2-2h5" fill="#eb7253"/><path d="M7 7h10M7 11h6" stroke="#63310b" stroke-width="1.8" stroke-linecap="round"/>',
+      flow:'<path d="M6 6h10q4 0 4 3t-4 3H8q-4 0-4 3t4 3h10" stroke="#a88afa" stroke-width="3" fill="none"/><circle cx="6" cy="6" r="4" fill="#fa639e"/><path d="M15 13l8 5-8 5Z" fill="#33ccab"/>'
+    };
+    if(!Object.hasOwn(paths,area))return null;
+    const mark=document.createElementNS("http://www.w3.org/2000/svg","svg");
+    mark.setAttribute("viewBox","0 0 24 24");mark.setAttribute("aria-hidden","true");
+    mark.style.cssText="width:22px;height:22px;vertical-align:middle;flex:none;stroke:none";
+    mark.innerHTML=paths[area];return mark;
+  }
   const handlers = new Map();
   let active, launched = false, mounted = false, pending;
   const eligible = () => !toolkitIsolationArea() && !toolkitIsWebsitePreview();
@@ -21,6 +33,8 @@ const toolkitHub70 = (() => {
     for (const [area,icon,description] of [["boards","layout-template","Aufgaben auf Boards organisieren"],["notes","file-text","Notizen schreiben"]]) {
       const button = toolkitDocumentsControl(labels[area],icon,()=>open(area));
       button.id = "kt-open-"+area;
+      const mark=hubMark(area);
+      if(mark){button.dataset.toolkitNoIcon="";button.querySelector("svg")?.remove();button.prepend(mark)}
       button.title = description;
       button.setAttribute("aria-haspopup","dialog");
       actions.append(button);
@@ -98,6 +112,8 @@ const toolkitHub70 = (() => {
     dialog.innerHTML='<header><h2 id="kt-hub70-title"></h2><small>Lokal auf diesem Gerät</small></header><div class="kt-hub70-body"></div><p role="status" hidden></p>';
     const heading=dialog.querySelector("h2");
     heading.textContent=labels[area];
+    const emblem=hubMark(area);
+    if(emblem){emblem.style.marginInlineEnd="8px";heading.prepend(emblem)}
     const exit=toolkitDocumentsControl("Schließen","x",close,true);
     exit.id="kt-hub70-close";
     heading.parentElement.append(exit);

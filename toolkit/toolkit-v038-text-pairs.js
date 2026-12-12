@@ -97,10 +97,10 @@ function toolkitTypingPulse(editor, measure) {
     }
     const pulse = toolkitTypingFeedback;
     for (const active of pulse.getAnimations()) active.cancel();
-    pulse.style.left = point.left + "px";
-    pulse.style.top = point.top + (point.bottom - point.top) * .17 + "px";
-    pulse.style.height = (point.bottom - point.top) * .66 + "px";
-    pulse.animate([{opacity: .34, transform: "translateX(-1px)"}, {opacity: 0, transform: "translateX(1px)"}],
+    pulse.style.left = (point.left - 5) + "px";
+    pulse.style.top = (point.bottom - 2) + "px";
+    pulse.style.height = "2px";
+    pulse.animate([{opacity: .34, transform: "scaleX(.4)"}, {opacity: 0, transform: "scaleX(1)"}],
       {duration: 125, easing: "cubic-bezier(.22,.62,.34,1)"});
   });
 }

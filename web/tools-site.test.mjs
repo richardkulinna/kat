@@ -427,3 +427,16 @@ test('0.75.1 shows the setup repair at both downloads, gated on the Windows feed
     }
   }
 });
+
+test('0.76 keeps Boards, Notes and Flow while hiding Forms and Team by browser version',async()=>{
+  for (const [browser,windows,legacy] of [['0.76.0','0.75.1',false],['0.75.1','0.76.0',true],['0.76.0','0.76.0',false]]) {
+    const {portal}=worker({browser,windows});
+    const home=await (await portal.fetch(request('/'))).text();
+    const updates=await (await portal.fetch(request('/toolkit/updates/'))).text();
+    for(const text of ['#app=forms','#app=team','id="team"','data-preview-project="forms"','Forms','data-team-read']) assert.equal(home.includes(text),legacy,text);
+    for(const text of ['#app=boards','#app=notes','#app=flow','id="starthilfe"']) assert.ok(home.includes(text),text);
+    assert.ok(updates.includes('Neu in Toolkit 0.76.0'));
+    assert.ok(updates.includes('Boards, Notes und Flow'));
+    assert.doesNotMatch(updates,/#team|#app=forms/);
+  }
+});

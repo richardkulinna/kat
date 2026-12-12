@@ -7,12 +7,43 @@ const toolkitDocumentAutosave = (() => {
   const supports = (workspace, id) => toolkitDocumentVersions.supports(workspace, id) &&
     Boolean(toolkitDocumentVersionLive(workspace, id));
 
+  const storageKey = (area,id) => "autosave-target-v1:" + key(area,id);
+  async function remember(area,id) {
+    const value = target(area,id);
+    if (!value) return;
+    try {
+      await dr([{table:"decks",key:storageKey(area,id),value}]);
+    } catch {
+      e4("Die automatische Sicherung ist aktiv, muss aber nach einem Neustart erneut freigegeben werden.");
+    }
+  }
+  async function resume(area,id) {
+    try {
+      const value = await Br("decks",storageKey(area,id));
+      if (!value || value.workspace!==area || value.id!==id || !supports(area,id)) return;
+      if (area!=="invoice" && area!=="references") {
+        const loc=await toolkitDocumentVersions.location(area,id);
+        if (loc.external || (loc.archive?.id??loc.binding)!==value.archiveId) return;
+      }
+      const disk=value.disk;
+      if (disk?.handle && await disk.handle.queryPermission({mode:"readwrite"})!=="granted")
+        throw new Error();
+      if (!supports(area,id)) return;
+      targets.set(key(area,id),value);
+      changed(area,id);
+    } catch { e4("Gib den Speicherort zum automatischen Speichern erneut frei."); }
+  }
+
   function changed(workspace, id) {
+    _S();
     window.dispatchEvent(new CustomEvent("toolkit-autosave-change", {detail: {workspace, id}}));
   }
 
   function forget(workspace, id) {
-    if (targets.delete(key(workspace, id))) changed(workspace, id);
+    if (targets.delete(key(workspace, id))) {
+      void dr([{table:"decks",key:storageKey(workspace,id)}]).catch(()=>{});
+      changed(workspace,id);
+    }
   }
 
   async function set(workspace, id, on) {
@@ -67,7 +98,7 @@ const toolkitDocumentAutosave = (() => {
     }
   }
 
-  return {enabled, supports, target, set, forget};
+  return {enabled, supports, target, set, forget, remember, resume};
 })();
 
 function toolkitExternalSaveTarget(item) {

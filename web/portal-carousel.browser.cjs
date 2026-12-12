@@ -76,6 +76,38 @@ async function run() {
       console.log('Checked isolated release preview and all three samples in Toolkit '+version);
     }
 
+    // Exercise the standalone bundle behind the real portal link on an isolated origin.
+    // Opt in with KULINNA_WRITE_EXPORT=1 when jszip and a release HTML file are available.
+    if (process.env.KULINNA_WRITE_EXPORT==='1') {
+      assert(bundle,'KULINNA_PREVIEW_HTML must point to a complete Toolkit release');
+      const {page,context}=await open({viewport:{width:1366,height:768},reducedMotion:'reduce'});
+      await page.route(origin+'/toolkit/studio/',route=>route.fulfill({contentType:'text/html; charset=utf-8',body:bundle}));
+      await page.keyboard.press('Tab');
+      assert(await page.locator('.portal-skip').evaluate(link=>link===document.activeElement));
+      await page.keyboard.press('Enter');
+      const search=page.getByRole('searchbox');
+      await search.fill('Aktenvermerk schreiben');
+      await search.press('Enter');
+      await page.waitForURL('**/studio/#app=writer&editor=1');
+      const editor=page.locator('#writer-workspace .ProseMirror:visible').first();
+      await editor.waitFor();
+      const skip=page.getByText('Alles überspringen',{exact:true});
+      if(await skip.isVisible()) await skip.click();
+      await editor.click();
+      const text='Vermerk zur Sitzung am Freitag\nVorlage für die Abteilungsleitung';
+      await page.keyboard.insertText(text);
+      await page.keyboard.press('Control+s');
+      await page.locator('input[name=title]:visible').fill('Vermerk-Sitzung');
+      await page.locator('select[name=format]:visible').selectOption({label:'Word-Dokument (.docx)'});
+      await page.locator('select[name=destination]:visible').selectOption('browser');
+      const [file]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Speichern',exact:true}).click()]);
+      assert.equal(file.suggestedFilename(),'Vermerk-Sitzung.docx');
+      const docx=await require('jszip').loadAsync(await readFile(await file.path()));
+      const xml=await docx.file('word/document.xml').async('text');
+      for(const line of text.split('\n')) assert(xml.includes(line));
+      await context.close();
+      console.log('Verified Write export and both paragraphs in the downloaded DOCX.');
+    }
     const teamFixture = {
       device:'0123456789abcdef'.repeat(4),projects:2,updated:Date.now(),
       grants:['read','edit'].map((role,i)=>({
@@ -320,6 +352,7 @@ async function run() {
     const picture = finder.locator('figure img');
     for (const [index, app] of portalApps.entries()) {
       await results.nth(index).hover();
+      await finderPage.page.waitForFunction(asset=>document.querySelector('.portal-shot img').src.includes('/apps/'+asset+'.webp'),app.asset);
       assert.ok((await picture.getAttribute('src')).includes('/apps/'+app.asset+'.webp'));
       await picture.evaluate(img => img.decode());
     }
@@ -343,6 +376,10 @@ async function run() {
     assert.match(await finder.getByRole('status').innerText(),/Kein Treffer/);
     await finder.getByRole('button').click();
     assert.equal(await results.count(),flow ? 14 : planning ? 12 : 10);
+    for(const [term,app] of [['Aktenvermerk schreiben','Write'],['Lernzettel','Write'],['Quellenangabe','References'],['Haushaltsplan','Data']]) {
+      await query.fill(term);
+      assert.deepEqual(await results.locator('strong').allTextContents(),[app]);
+    }
     await query.fill('Brief schreiben');
     assert.equal(await results.count(),1);
     await query.press('Enter');
@@ -402,6 +439,22 @@ async function run() {
     assert(await mobile.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await mobile.context.close();
 
+    const check = await open({viewport:{width:320,height:680},reducedMotion:'reduce'});
+    for(const path of ['/','/toolkit/updates/']) {
+      const page = check.page;
+      if(path!=='/') await page.goto(origin+path);
+      if(team) {
+        const help=page.locator('#starthilfe summary');
+        await help.press('Enter');
+        assert(await page.locator('#starthilfe p').first().isVisible());
+      }
+      for(const width of [320,375,640,768,1024,1440]) {
+        await page.setViewportSize({width,height:720});
+        assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),path+' overflow at '+width);
+      }
+      assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('a[href^="#"]')].filter(a=>!document.getElementById(a.hash.slice(1))).map(a=>a.hash)),[]);
+    }
+    await check.context.close();
     const staticPage = await open({javaScriptEnabled:false,viewport:{width:320,height:844}});
     assert.equal(await staticPage.page.locator('#finder-results a').count(),10);
     if (gallery) assert.equal(await staticPage.page.locator('.portal-gallery nav a:visible').count(),3);

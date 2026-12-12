@@ -1,0 +1,10 @@
+#kt-check75 .kt-check75-actions { display:flex; flex-wrap:wrap; gap:8px; }
+#kt-check75 [hidden], #kt-check75 [role=status]:empty { display:none !important; }
+#kt-check75 [role=status] { font-size:13px; font-weight:600; line-height:1.45; margin:4px 0; }
+#kt-check75 dl { display:grid; grid-template-columns: minmax(100px, 30%) 1fr; gap:8px 14px; font-size:13px; line-height:1.45; margin:6px 0; overflow-wrap:anywhere; }
+#kt-check75 dt { font-weight:600; }
+#kt-check75 dd { margin:0; }
+@media (max-width:620px) {
+  #kt-check75 dl { grid-template-columns:1fr; gap:2px; }
+  #kt-check75 dd { margin-bottom:6px; }
+}

@@ -145,8 +145,16 @@ if (finder) {
   const status = finder.querySelector('[role=status]');
   const normalize = value => value.toLocaleLowerCase('de-DE').normalize('NFD')
     .replace(/\p{M}/gu, '').replaceAll('ß', 'ss').replace(/([aou])e/g, '$1');
+  const tasks = {
+    writer:'Vermerk Aktenvermerk Schreiben Anschreiben Bescheid Einladung Lernzettel Seminararbeit Facharbeit Lebenslauf Textdokument erstellen bearbeiten speichern',
+    slides:'Schulreferat Schaubilder Vortrag erstellen',
+    data:'Haushaltsplan Kostenübersicht Ausgabenliste Notenspiegel Teilnehmerliste',
+    references:'Quellenangabe Quellen prüfen Zitat Literaturrecherche',
+    home:'Datei laden vorhandene Datei öffnen',
+  };
   const items = [...finder.querySelectorAll('li')].map(item => ({
-    item, link: item.querySelector('a'), search: normalize(item.textContent + ' ' + item.dataset.keywords),
+    item, link: item.querySelector('a'), search: normalize(item.textContent + ' ' + item.dataset.keywords +
+      ' ' + (tasks[new URLSearchParams(item.querySelector('a').hash.slice(1)).get('app')] ?? '')),
   }));
   const project = finder.querySelector('.portal-project-preview');
   const shot = finder.querySelector('figure');
@@ -181,9 +189,13 @@ if (finder) {
     enlarge();
   });
   for (const {item} of items) {
+    // Don't fetch a screenshot for every row crossed on the way to a link.
+    let hoverTimer;
     item.addEventListener('pointerenter', event => {
-      if (event.pointerType !== 'touch' && !event.buttons) select(item);
+      if (event.pointerType !== 'touch' && !event.buttons)
+        hoverTimer = setTimeout(()=>select(item),90);
     });
+    item.addEventListener('pointerleave',()=>clearTimeout(hoverTimer));
     item.addEventListener('focusin', () => select(item));
     const enlargeButton = item.querySelector('button');
     if (!enlargeButton) continue;
@@ -232,6 +244,7 @@ if (finder) {
     }
   });
   finder.querySelector('[role=search]').hidden = false;
+  finder.querySelector('#finder-help').hidden = false;
   filter();
 }
 

@@ -97,6 +97,8 @@ try {
             -Cache (Join-Path $runtimeRoot 'manual-update-probe') -Version $Version
     }
     Write-Host "Windows CLR loaded both binaries, and the original installer verified and extracted Toolkit $Version."
+    Add-Type -AssemblyName UIAutomationClient
+    Add-Type -AssemblyName UIAutomationTypes
     $previousProfile = $env:WEBVIEW2_USER_DATA_FOLDER
     try {
         if ($TaskbarTabs -or $CaptionCornerClick) {
@@ -117,6 +119,7 @@ try {
             [IO.File]::WriteAllText($installedHtml, $source, [Text.UTF8Encoding]::new($false))
             $env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $runtimeRoot 'TaskbarWebView2'
         }
+        $startupTimer = [Diagnostics.Stopwatch]::StartNew()
         $hostProcess = Start-Process -PassThru -FilePath $exe
     } finally { $env:WEBVIEW2_USER_DATA_FOLDER = $previousProfile }
     $deadline = (Get-Date).AddSeconds(45)
@@ -129,11 +132,17 @@ try {
             throw "Toolkit exited with code $($hostProcess.ExitCode) before the app opened."
         }
         if ($hostProcess.MainWindowTitle -eq $expectedTitle) { break }
-        Start-Sleep -Milliseconds 300
+        Start-Sleep -Milliseconds 30
     } while ((Get-Date) -lt $deadline)
     if ($hostProcess.MainWindowTitle -ne $expectedTitle) {
         throw "Toolkit did not report its start view. Window title: $($hostProcess.MainWindowTitle)"
     }
+    $startupTimer.Stop()
+    $window = [Windows.Automation.AutomationElement]::FromHandle($hostProcess.MainWindowHandle)
+    if ($window.Current.ClassName -eq '#32770' -or $window.Current.FrameworkId -ne 'WPF') {
+        throw 'Startup reached a system dialog instead of the Toolkit window.'
+    }
+    Write-Host "Toolkit process startup $Version $($startupTimer.ElapsedMilliseconds) ms to WebView2 title"
     Write-Host "Native WebView2 opened $($hostProcess.MainWindowTitle) for Toolkit $Version."
     if ($CaptionCorner -or $CaptionCornerClick) {
         $clicked = & (Join-Path $PSScriptRoot 'verify-caption-corner.ps1') -Window $hostProcess.MainWindowHandle -Click:$CaptionCornerClick

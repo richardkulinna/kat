@@ -28,10 +28,11 @@ function update(){
   const area=body.dataset.overview||body.dataset.activeWorkspace||'home';
   const hub=area==='home'&&id('toolkit-preferences').hidden;
   const documents=homeWorkspace.hasAttribute('data-docs-explorer');
-  brand.setAttribute('aria-current',String(hub&&!documents));
+  const here=String(hub&&!documents);
+  if(brand.getAttribute('aria-current')!==here)brand.setAttribute('aria-current',here);
   for (const button of rail.querySelectorAll('[data-at]')) {
     const current=button.dataset.at==='home'?hub&&documents:button.dataset.at===area;
-    button.setAttribute('aria-current',String(current));
+    if(button.getAttribute('aria-current')!==String(current))button.setAttribute('aria-current',String(current));
   }
   if(!id('toolkit-preferences').hidden) document.title='Einstellungen – Kulinna Toolkit';
   else if(hub&&!id('toolkit-home-credits')?.matches(':not([hidden])')) document.title=documents?'Documents – Kulinna Toolkit':'Kulinna Toolkit';
@@ -46,7 +47,10 @@ function theme(t){window.atTheme=t;root.dataset.theme=t;document.dispatchEvent(n
 theme('dark');
 const h=$('.home-heading');h.insertAdjacentHTML('beforeend','<div class="atelier" id="at-actions"><button data-go="home-create-toggle">'+svg(16)+'Neu erstellen</button><button data-go="home-import">Öffnen</button></div>');
 const cards=document.createElement('div');cards.id='at-covers';cards.className='atelier';
-cards.innerHTML=atCovers.map((s,i)=>'<button><div>'+s+'</div><span>'+icon(i+1)+['Bericht','Präsentation','Finanzplan','Plakat'][i]+'</span></button>').join('');
+// Keep the full vector drawing for printing and the Write template. The
+// start screen only needs one image, not a document node for every stroke.
+const illustration=(svg,i)=>i===0?'<img alt="" width="340" height="250" draggable="false" style="display:block;width:100%;height:auto" src="data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)+'">':svg;
+cards.innerHTML=atCovers.map((s,i)=>'<button><div>'+illustration(s,i)+'</div><span>'+icon(i+1)+['Bericht','Präsentation','Finanzplan','Plakat'][i]+'</span></button>').join('');
 h.after(cards);
 cards.querySelectorAll('button').forEach((b,i)=>b.onclick=async()=>{b.disabled=true;try{await window.atLaunch(i)}finally{b.disabled=false}});
 const lib=$('.home-library'),tabs=id('home-library-tabs');

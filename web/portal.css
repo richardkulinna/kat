@@ -53,7 +53,7 @@ svg { inline-size: 1.175rem; block-size: 1.175rem; flex: 0 0 auto; }
 
 .portal-width { width: min(81rem, 100% - 2 * clamp(1.05rem, 5vw, 4.5rem)); margin-inline: auto; }
 .portal-skip {
-  z-index: 3;
+  z-index: 5;
   position: fixed;
   inset: .6rem auto auto .6rem;
   padding: .6rem 1rem;
@@ -753,3 +753,32 @@ html { scroll-padding-block-start: 4.75rem; }
 .portal-team summary {cursor:pointer;font-weight:700;padding:1rem 0;}
 .portal-team details p {max-width:70ch;margin-top:0;}
 .portal-team a:not(.portal-link) {color:var(--focus);text-underline-offset:.2rem;}
+
+.portal-help {border-block:1px solid var(--line);margin:1rem 0 1.65rem;}
+.portal-help summary {cursor:pointer;color:var(--focus);font-weight:700;padding:.8rem .25rem;}
+.portal-help p {max-width:70ch;text-wrap:pretty;}
+.portal-help a {color:var(--focus);text-underline-offset:.2rem;}
+.portal-help kbd {border:1px solid var(--quiet);padding:.06rem .3rem;border-radius:.2rem;}
+.portal-finder [role=search] {box-shadow:inset 0 0 0 1px var(--quiet);}
+.portal-finder [role=search]:focus-within {outline:3px solid var(--focus);outline-offset:3px;}
+.portal-choices p:empty {display:none;}
+.portal-choices [role=status] {font-weight:600;}
+.portal-data-jump {display:flex;flex-wrap:wrap;}
+.portal-data-jump .portal-link,.portal-release-list .portal-link {white-space:normal;text-align:start;}
+.portal-domain > span {color:var(--pink-ink);}
+.portal-width :is(select,textarea,input:not([type=checkbox],[type=range],[type=search])) {border-color:var(--quiet);}
+.portal-width :is(select,input:not([type=checkbox],[type=range])) {min-height:2.75rem;}
+@media (max-width:60rem) {
+  .portal-width :is(textarea,select,input) {font-size:1rem;}
+  .portal-topbar {flex-wrap:wrap;}
+  .portal-topbar nav {flex-shrink:0;}
+}
+@media (max-width:26rem) {
+  .portal-choices a {grid-template-columns:2rem minmax(0,1fr);gap:.05rem .6rem;}
+  .portal-choices a :is(img,i) {grid-row:1 / 3;}
+  .portal-choices a span {font-size:.875rem;}
+}
+@media (pointer:coarse) {
+  .portal-choices button[data-enlarge] {display:grid;}
+  .portal-team summary,.portal-research summary,.portal-footer a {min-block-size:2.75rem;}
+}

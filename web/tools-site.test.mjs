@@ -385,3 +385,31 @@ test('0.74 team is local to the browser release and distinguishes account sessio
     assert.equal((await (await account.fetch(request('/konto/',{method:'POST'}))).text()).includes('/#team'),false);
   }
 });
+
+test('finder and downloads explain storage and respect independent versions and capture metadata',async()=>{
+  const browser='1.2.3',windows='1.1.9';
+  const {portal}=worker({browser,windows});
+  const home=await (await portal.fetch(request('/'))).text();
+  const updates=await (await portal.fetch(request('/toolkit/updates/'))).text();
+  for(const page of [home,updates]) {
+    assert.match(page,/id="starthilfe"/);
+    assert.match(page,/Browser-Downloads/);
+    assert.match(page,/Word-Dokument/);
+    assert.match(page,/href="\/toolkit\/studio\/#app=writer&amp;editor=1"/);
+  }
+  assert.ok(home.includes('Bildschirmaufnahmen · '+views.captureVersion));
+  assert.ok(updates.includes('Toolkit '+browser+' für Browser'));
+  assert.ok(updates.includes('Toolkit '+windows+' für Windows'));
+  assert.ok(updates.includes('/v'+windows+'/Kulinna-Toolkit-'+windows+'-Setup-win-x64.exe'));
+  assert.ok(updates.includes('/v'+browser+'/kulinna-toolkit.html'));
+});
+
+test('0.75 release and local storage help match the current channels',async()=>{
+  for (const browser of ['0.74.0','0.75.0']) {
+    const {portal}=worker({browser,windows:'0.75.0'});
+    const page=await (await portal.fetch(request('/toolkit/updates/'))).text();
+    assert.ok(page.includes('Neu in Toolkit 0.75.0 für '+(browser==='0.75.0'?'Browser und Windows':'Windows')));
+    assert.equal(page.includes('Web Locks'),browser==='0.75.0');
+    assert.match(page,/Speicher prüfen/);
+  }
+});

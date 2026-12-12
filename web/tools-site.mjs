@@ -523,12 +523,22 @@ function miniBoard() {
   </section>`;
 }
 
+function starterHelp() {
+  return `<details class="portal-help" id="starthilfe">
+    <summary>Wie öffne und speichere ich eine Datei?</summary>
+    <p><strong>Vorhandene Datei</strong> · Wähle <a href="/toolkit/studio/#app=home">Toolkit</a> und dann „Öffnen“. Unter „Documents“ findest du die lokale Ablage für dieses Browserprofil.</p>
+    <p><strong>Neue Datei</strong> · Starte mit <a href="/toolkit/studio/#app=writer&amp;editor=1">Write für Texte</a>, <a href="/toolkit/studio/#app=slides&amp;editor=1">Present für Folien</a> oder <a href="/toolkit/studio/#app=data&amp;editor=1">Data für Tabellen</a>. Die Einführung beim ersten Start kannst du überspringen.</p>
+    <p><strong>Ein Beispiel für Write</strong> · Drücke bei einem neuen Text <kbd>Strg</kbd> + <kbd>S</kbd>. Gib einen Dateinamen ein und wähle „Word-Dokument (.docx)“ und „Browser-Downloads“. Klicke auf „Speichern“. Du findest die Datei in der Downloadliste deines Browsers.</p>
+    <p>Die lokale Ablage bleibt an das Browserprofil gebunden. Speichere wichtige Dateien zusätzlich auf deinem Gerät, bevor du Websitedaten löschst.</p>
+  </details>`;
+}
+
 function toolFinder(revision, captureVersion, planning, flow) {
   const links = portalApps.map(({area, asset, name, task, keywords, description, screenshot}) => `<li
     data-keywords="${keywords} ${description}" data-title="${name}" data-description="${description}"
     data-image="${assetRoot}apps/${asset}.webp?v=${revision}" data-alt="${screenshot}">
     <a data-cursor-link href="/toolkit/studio/#app=${area}${area === 'home' ? '' : '&amp;editor=1'}">
-      <img src="${assetRoot}apps/${asset}.svg?v=${revision}" width="32" height="32" alt="">
+      <img src="${assetRoot}apps/${asset}.svg?v=${revision}" decoding="async" width="32" height="32" alt="">
       <strong>${name}</strong><span>${task}</span>${icon('arrow')}
     </a>
     <button type="button" aria-label="Bildschirmaufnahme von ${name} anzeigen" data-enlarge hidden>${icon('expand')}</button>
@@ -536,13 +546,14 @@ function toolFinder(revision, captureVersion, planning, flow) {
   const initial = portalApps[0];
   return `<section class="portal-finder" id="werkzeuge" aria-label="Werkzeugfinder">
     <div class="portal-choices">
-      <div role="search" hidden>
+      <div role="search" aria-label="App finden" hidden>
         ${icon('search')}
-        <label><input type="search" placeholder=" " autocomplete="off" aria-controls="finder-results${planning ? ' planning-apps' : ''}">
+        <label><input type="search" placeholder=" " autocomplete="off" aria-describedby="finder-help" aria-controls="finder-results${planning ? ' planning-apps' : ''}">
           <span>Was möchtest du tun?</span>
         </label>
         <button type="button" aria-label="Suche zurücksetzen" title="Suche zurücksetzen" hidden>${icon('clear')}</button>
       </div>
+      <p id="finder-help" hidden>Suche etwa nach „Brief“, „Referat“ oder „Budget“. Wähle mit den Pfeiltasten und öffne mit Enter.</p>
       <p role="status" aria-atomic="true"></p>
       <ul id="finder-results">${links}</ul>
       ${planning ? planningLinks(flow) : ''}
@@ -674,6 +685,11 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.75.0': (windows,browser) => `
+      <p>Unter Einstellungen → Dokumente kannst du mit „Speicher prüfen“ einen Testtext lokal speichern und wiederherstellen. Der Bericht enthält keine Dokumentnamen oder Inhalte. Sichere wichtige Dateien weiterhin separat.</p>
+      <p>Documents zeigt die Größe der Auswahl und verschiebt mehrere markierte Dateien gemeinsam. In Boards wiederholt Strg+Y eine rückgängig gemachte Änderung.</p>
+      ${browser==='0.75.0'?'<p>Browser mit Web Locks halten die Arbeitsstände mehrerer Fenster beim Wiederherstellen getrennt.</p>':''}
+      <a href="/#starthilfe">Dateien öffnen und speichern</a>`,
   '0.74.0': (windows,browser) => `
       <p>In Team teilst du lokale Projekte mit ausgewählten Geräten. Als Eigentümer vergibst du Lese- oder Bearbeitungsrechte und verteilst Updates manuell als verschlüsselte, signierte Dateien. Ein Widerruf lässt bereits verteilte Kopien bestehen.</p>
       ${supportsTeam(browser) ? '<a href="/#team">Gerät und Freigaben prüfen</a>' : ''}`,
@@ -724,7 +740,8 @@ const releaseNotes = {
       <p>Beim Schließen fragt das Toolkit bei bereits gespeicherten Dokumenten nicht erneut nach. Die PDF-Verarbeitung lädt erst, wenn du sie brauchst.</p>`,
 };
 function portalReleases(browser, windows) {
-  return Object.keys(releaseNotes).filter(version => version === browser || version === windows);
+  return [...new Set([browser,windows])].filter(version=>releaseNotes[version] || supportsTeam(version))
+    .sort((a,b)=>b.localeCompare(a,'en',{numeric:true}));
 }
 
 function portalHome(request, { browser, windows }, assetRevision, captureVersion) {
@@ -749,6 +766,7 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
       ${windows ? windowsLink(windows) : link(updateRoot, 'Downloads', 'download')}
     </div>
   </section>
+  ${supportsTeam(browser) ? starterHelp() : ''}
   ${toolFinder(assetRevision, captureVersion, planning, flow)}
   <p class="portal-data-jump">
     ${team ? link('#team', 'Gerät und Freigaben', 'team', 'quiet') : ''}
@@ -782,6 +800,11 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
 function portalReleaseNotes(version, index, browser, windows) {
   const platforms = [browser === version && 'Browser', windows === version && 'Windows'].filter(Boolean).join(' und ');
   const id = index === 0 ? 'neu' : 'neu-' + version.replaceAll('.','');
+  if (!releaseNotes[version]) return `<section aria-labelledby="${id}">
+    <h2 id="${id}">Toolkit ${version} für ${platforms}</h2>
+    <p>Der Werkzeugfinder versteht jetzt auch Begriffe wie „Aktenvermerk“ und „Lernzettel“. Eine Starthilfe erklärt, wo du Dateien öffnest und wie du eine Word-Datei speicherst.</p>
+    <a href="/#werkzeuge">Passende App finden</a>
+  </section>`;
   return `<section aria-labelledby="${id}">
     <h2 id="${id}">Neu in Toolkit ${version} für ${platforms}</h2>${releaseNotes[version](windows,browser)}
   </section>`;
@@ -789,13 +812,14 @@ function portalReleaseNotes(version, index, browser, windows) {
 
 function portalUpdates(request, { browser, windows }, assetRevision) {
   const entries = [
-    windows && `<li><div><h2>Windows</h2><p>Setup für Windows mit x64-Prozessor</p></div>${windowsLink(windows, 'primary')}</li>`,
-    browser && `<li><div><h2>Browser</h2><p>Direkt starten oder die HTML-Datei zum lokalen Öffnen speichern.</p></div>
+    windows && `<li><div><h2>Windows</h2><p>Setup für Windows mit x64-Prozessor. Zur Aktualisierung nutze zuerst den Updatehinweis in der Seitenleiste.</p></div>${windowsLink(windows, 'primary')}</li>`,
+    browser && `<li><div><h2>Browser</h2><p>Öffne das Toolkit direkt im Browser. Für eine lokale Kopie lade die HTML-Datei herunter.</p></div>
       <div class="portal-actions">${launchLink()}${link(toolkitAsset(browser, 'kulinna-toolkit.html'), 'HTML-Datei ' + browser, 'file', 'secondary', ' download')}</div></li>`,
   ].filter(Boolean);
   return page(request, 'updates', `<section class="portal-downloads">
     <h1>Kulinna Toolkit</h1>
     ${entries.length ? `<ul class="portal-release-list">${entries.join('')}</ul>` : '<p role="status">Die Downloads sind gerade nicht erreichbar.</p>'}
+    ${supportsTeam(browser) ? starterHelp() : ''}
     ${portalReleases(browser, windows).map((version,index)=>portalReleaseNotes(version,index,browser,windows)).join('')}
   </section>`, assetRevision, entries.length ? 200 : 503);
 }

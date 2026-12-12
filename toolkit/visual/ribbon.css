@@ -120,3 +120,21 @@
     #nocturne-command-hint,html:root[data-theme] body[data-active-workspace] [data-no-ink]::after {transition:none!important}
   }
 }
+
+/* A single scrollable line of complete groups leaves room for the page. */
+@media screen and (max-width:680px) {
+  html:root[data-theme] body #writer-workspace .writer-tools #writer-home.writer-tool-row:not([hidden]) {
+    flex-wrap:nowrap!important;
+    overflow:auto!important;
+    max-height:none!important;
+    height:auto!important;min-height:0!important;align-items:flex-start!important;
+    scroll-snap-type:x proximity;
+    scrollbar-width:thin;
+    overscroll-behavior-inline:contain;
+    & > .writer-group {
+      flex:none!important;min-height:75px!important;width:max-content!important;
+      max-width:none!important;scroll-snap-align:start;
+    }
+    & > .toolkit-start-shortcuts {align-self:center!important}
+  }
+}

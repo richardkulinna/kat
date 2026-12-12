@@ -1,0 +1,6 @@
+[data-toolkit-advanced-option=smart-objects]>div {display:grid;gap:10px;min-width:0}
+[data-toolkit-advanced-option=smart-objects] :is(select,button) {max-width:100%;height:auto;min-height:34px;white-space:normal}
+[data-toolkit-advanced-option=smart-objects] p {margin:0;line-height:1.45;overflow-wrap:anywhere;white-space:pre-line}
+[data-toolkit-advanced-option=smart-objects] .smart-actions {display:flex;flex-wrap:wrap;gap:6px}
+[data-toolkit-advanced-option=smart-objects] label {display:grid;gap:6px}
+[data-toolkit-advanced-option=smart-objects] .smart-preview {border-inline-start:3px solid var(--accent,#9888ff);padding:4px 10px;max-height:9em;overflow:auto;user-select:text}

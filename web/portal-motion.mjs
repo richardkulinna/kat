@@ -275,3 +275,61 @@ if (brand) {
   document.querySelector('[data-brand-nav]').hidden = false;
   if (location.hash === '#marke') brand.scrollIntoView();
 }
+
+const chart = document.querySelector('.portal-chart');
+if (chart) {
+  const sources = [...chart.querySelectorAll('.portal-counts input')];
+  const rows = [...chart.querySelectorAll('li')];
+  const copies = rows.map(row => row.querySelector('input'));
+  const mode = chart.querySelector('select');
+  const status = chart.querySelector('[role=status]');
+  const total = chart.querySelector('[data-chart-total]');
+  const apply = chart.querySelector('[data-accept]');
+  // Store the last displayed snapshot separately from the editable source.
+  let shown = sources.map(input => Number(input.defaultValue));
+  function draw(commit = false) {
+    const independent = mode.value === 'independent';
+    const confirm = mode.value === 'confirm';
+    const source = sources.map(input => input.valueAsNumber);
+    const valid = inputs => inputs.every(input => input.validity.valid);
+    const pending = source.some((value, i) => value !== shown[i]);
+    if ((mode.value === 'live' || (confirm && commit)) && valid(sources)) shown = source;
+    if (independent && valid(copies)) shown = copies.map(input => input.valueAsNumber);
+    apply.hidden = !confirm;
+    apply.disabled = !pending || !valid(sources) || commit;
+    rows.forEach((row,i) => {
+      const label = row.querySelector('strong');
+      label.hidden = independent;
+      label.textContent = shown[i];
+      copies[i].hidden = !independent;
+      row.querySelector('i').style.width = (shown[i] / 2) + '%';
+    });
+    const sum = shown.reduce((a,b) => a+b, 0);
+    total.textContent = sum;
+    const invalid = [...sources,...(independent ? copies : [])].find(input => !input.validity.valid);
+    if (invalid) {
+      const name = invalid.getAttribute('aria-label') || invalid.labels[0].textContent;
+      status.textContent = 'Gib für ' + name + ' eine ganze Zahl von 0 bis 200 ein.';
+      return;
+    }
+    const note = chart.querySelector('[data-mode="'+mode.value+'"]').textContent;
+    status.textContent = confirm && !apply.disabled
+      ? 'Neue Zahlen liegen vor. Das Diagramm zeigt noch ' + sum + ' verkaufte Karten.'
+      : (confirm && commit ? 'Werte übernommen. ' : note + ' ') + 'Im Diagramm sind ' + sum + ' Karten verkauft.';
+  }
+  for (const input of [...sources,...copies]) input.addEventListener('input', () => draw());
+  mode.addEventListener('change', () => {
+    if (mode.value === 'independent') copies.forEach((input,i) => { input.value = shown[i]; });
+    draw();
+  });
+  apply.addEventListener('click', () => draw(true));
+  chart.querySelector('[data-chart-reset]').addEventListener('click', () => {
+    mode.value = 'live';
+    for (const input of sources) input.value = input.defaultValue;
+    draw();
+  });
+  draw();
+  chart.querySelector('[data-chart-demo]').hidden = false;
+  document.querySelector('[data-chart-jump]').hidden = false;
+  if (location.hash === '#diagramm') chart.scrollIntoView();
+}

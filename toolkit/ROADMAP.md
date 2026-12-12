@@ -1,6 +1,6 @@
 # Kulinna Toolkit bis 0.75
 
-Stand 12. Dezember 2026 · 0.68.0 ist veröffentlicht. Als Nächstes folgt 0.69 mit Verknüpfungen, Datenwerkzeugen und der interaktiven Diagrammdemo.
+Stand 12. Dezember 2026 · 0.69.0 ist veröffentlicht. Als Nächstes folgt 0.70.
 
 Jede neue Verbesserungsrunde kombiniert Richards Wünsche mit dem nächsten Versionspaket. Gemeinsame Funktionen gelten für Desktop und Browser, soweit die Plattformen sie unterstützen. Jede Runde umfasst auch tools.kulinna.art, drei Verbesserungen, eine neue Funktion, Fehlerprüfung, Veröffentlichung und Nachkontrolle beider Updater. Nur geprüfte Ergebnisse abhaken. Offene Aufgaben bleiben sichtbar und wandern in die nächste Runde. Nach zehn weiteren Runden ist 0.75 das Ziel.
 
@@ -46,9 +46,10 @@ Jede neue Verbesserungsrunde kombiniert Richards Wünsche mit dem nächsten Vers
 - [ ] Das Ziel von 100 ms für alle Starts bleibt offen. Zehn Wechsel zwischen Write und Code dauerten im Median 78 ms, der Erstaufruf in Chromium 1.509 ms. Die Messwerte stehen in verification/RELEASE-068.md.
 
 ## 0.69 · Verknüpfungen und Daten
-- [ ] Windows und gemeinsame Funktionen – Smart Objects zwischen Data, Design, Present, Write und Motion. Live, mit Bestätigung, eingefroren und unabhängig. Eigene Gestaltung bewahren.
-- [ ] Browser-App und gemeinsame Funktionen – Pivot-Tabellen, Dashboards, Formelerklärung, Bereinigungsvorschau, Szenarien, Diagrammempfehlungen und aktualisierbare CSV/JSON-Importe. Design Tokens in Code.
-- [ ] tools.kulinna.art – Interaktive Demo mit verknüpftem Diagramm und sichtbaren Auswirkungen einer Zahlenänderung. Dokumentation der Verbindungszustände.
+- [x] Windows und gemeinsame Funktionen – Smart Objects zwischen Data, Design, Present, Write und Motion. Live, mit Bestätigung, eingefroren und unabhängig. Eigene Gestaltung bewahren.
+- [x] Browser-App und gemeinsame Funktionen – Pivot-Tabellen, Dashboards, Formelerklärung, Bereinigungsvorschau, Szenarien, Diagrammempfehlungen und aktualisierbare CSV/JSON-Importe. Design Tokens in Code.
+- [x] tools.kulinna.art – Interaktive Demo mit verknüpftem Diagramm und sichtbaren Auswirkungen einer Zahlenänderung. Dokumentation der Verbindungszustände.
+- [ ] Verbindungen über das Schließen hinaus erweitern. Der aktuelle Inhalt wird gespeichert. Pivot wird als Werte eingefügt und Importdateien werden erneut gewählt. Dashboard-Anzahl deutlicher beschriften.
 
 ## 0.70 · Boards und Notes
 - [ ] Windows und gemeinsame Funktionen – Boards mit Whiteboard, Mindmaps, Projektplanung und Verknüpfungen zu Toolkit-Dokumenten.

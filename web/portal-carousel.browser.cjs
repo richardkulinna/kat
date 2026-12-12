@@ -19,7 +19,7 @@ async function run() {
     showcase,
   };
   const bundle = process.env.KULINNA_PREVIEW_HTML && await readFile(process.env.KULINNA_PREVIEW_HTML, 'utf8');
-  const version = bundle ? /<meta name="kulinna-version" content="([0-9.]+)">/.exec(bundle)[1] : '0.68.0';
+  const version = bundle ? /<meta name="kulinna-version" content="([0-9.]+)">/.exec(bundle)[1] : '0.69.0';
   const worker = withToolsSite({fetch: request => request.url.endsWith('kulinna-toolkit.html')
     ? new Response(null, {headers:{'content-type':'text/html'}}) : Response.json({version})}, assets);
   async function preview(route) {
@@ -72,6 +72,35 @@ async function run() {
     }
 
     const finderPage = await open({viewport:{width:1366,height:768},reducedMotion:'reduce'});
+    const chart = finderPage.page.locator('.portal-chart');
+    const sold = chart.locator('[data-chart-total]');
+    const state = chart.getByRole('combobox');
+    const friday = chart.getByRole('spinbutton',{name:'Freitag',exact:true});
+    const accept = chart.getByRole('button',{name:'Werte übernehmen'});
+    assert.equal(await sold.innerText(),'390');
+    await friday.fill('150');
+    assert.equal(await sold.innerText(),'420');
+    assert.equal(await chart.locator('li i').first().evaluate(bar=>bar.style.width),'75%');
+    await state.selectOption('confirm');
+    await friday.fill('300');
+    assert.match(await chart.getByRole('status').innerText(),/0 bis 200/);
+    assert(await accept.isDisabled());
+    await friday.fill('100');
+    assert.equal(await sold.innerText(),'420');
+    await accept.click();
+    assert.equal(await sold.innerText(),'370');
+    await state.selectOption('frozen');
+    await friday.fill('1');
+    assert.equal(await sold.innerText(),'370');
+    await state.selectOption('independent');
+    await chart.getByRole('spinbutton',{name:'Kopie Freitag'}).fill('200');
+    assert.equal(await sold.innerText(),'470');
+    assert.equal(await friday.inputValue(),'1');
+    await state.selectOption('live');
+    assert.equal(await sold.innerText(),'271');
+    await chart.getByRole('button',{name:'Zurücksetzen'}).click();
+    assert.equal(await sold.innerText(),'390');
+    if (process.env.KULINNA_CHART_SCREENSHOT) await chart.screenshot({path:process.env.KULINNA_CHART_SCREENSHOT});
     const lab = finderPage.page.locator('.portal-brand-lab');
     await lab.locator('[name=category]').selectOption('Büro');
     assert.equal(await lab.locator('[name=template] option').count(),1);
@@ -128,6 +157,11 @@ async function run() {
     await finderPage.context.close();
 
     const mobile = await open({viewport:{width:390,height:844},hasTouch:true,colorScheme:'dark',reducedMotion:'reduce'});
+    const narrowChart = mobile.page.locator('.portal-chart');
+    await narrowChart.getByRole('combobox').selectOption('independent');
+    assert(await narrowChart.evaluate(el=>el.scrollWidth<=el.clientWidth));
+    if (process.env.KULINNA_CHART_SCREENSHOT) await narrowChart.screenshot({path:process.env.KULINNA_CHART_SCREENSHOT+'.mobile.png'});
+    await mobile.page.evaluate(()=>scrollTo(0,0));
     if (screenshot) await mobile.page.screenshot({path:screenshot+'.mobile.png'});
     await mobile.page.getByRole('button',{name:'Bildschirmaufnahme von Write anzeigen'}).tap();
     const modal = mobile.page.getByRole('dialog');

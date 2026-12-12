@@ -223,12 +223,86 @@ function productPreview(version, revision) {
   </section>`;
 }
 
-function releasePlatforms(browser, windows, version) {
-  return [browser === version && 'Browser', windows === version && 'Windows'].filter(Boolean).join(' und ');
+function linkedChart(revision) {
+  const days = [['Freitag',120],['Samstag',180],['Sonntag',90]];
+  const modes = [
+    ['live', 'Live', 'Das Diagramm übernimmt jede gültige Änderung sofort.'],
+    ['confirm', 'Mit Bestätigung', 'Die bisherigen Werte bleiben sichtbar, bis du die Änderung bestätigst.'],
+    ['frozen', 'Eingefroren', 'Der aktuelle Stand bleibt erhalten. Wechsle zurück zu „Live“, um die neuesten Werte zu laden.'],
+    ['independent', 'Unabhängig', 'Die Kopie hat eigene Zahlen. Änderungen an der Quelle wirken sich nicht mehr auf sie aus.'],
+  ];
+  const image = name => `<img src="${assetRoot}apps/${name}.svg?v=${revision}" alt="" width="30" height="30">`;
+  return `<section class="portal-chart" id="diagramm" aria-labelledby="chart-title">
+    <h2 id="chart-title">Wie viele Karten sind verkauft?</h2>
+    <div data-chart-demo hidden>
+      <p>Ändere die Verkaufszahlen für das Festival. Pro Abend gibt es 200 Plätze.</p>
+      <div class="portal-chart-grid">
+        <div>
+          <h3>${image('data')}Data · Kartenverkauf</h3>
+          <div class="portal-counts">${days.map(([day,value])=>`<label><input type="number" value="${value}" min="0" max="200" required placeholder=" " aria-describedby="chart-status"><span>${day}</span></label>`).join('')}</div>
+          <label class="portal-chart-mode">Verknüpfung<select>${modes.map(([id,label])=>`<option value="${id}">${label}</option>`).join('')}</select></label>
+          <div class="portal-chart-actions">
+            <button type="button" class="portal-link portal-link--launch" data-accept hidden>${icon('enter')}Werte übernehmen</button>
+            <button type="button" class="portal-link portal-link--secondary" data-chart-reset>${icon('clear')}Zurücksetzen</button>
+          </div>
+        </div>
+        <figure>
+          <figcaption>${image('present')}Present · Festivalwochenende</figcaption>
+          <ol>${days.map(([day,value])=>`<li><span>${day}</span><div aria-hidden="true"><i></i></div>
+            <strong>${value}</strong><input type="number" aria-label="Kopie ${day}" aria-describedby="chart-status" min="0" max="200" required hidden></li>`).join('')}</ol>
+          <p>Insgesamt <strong data-chart-total></strong> von 600 Karten</p>
+        </figure>
+      </div>
+      <p id="chart-status" role="status" aria-atomic="true"></p>
+    </div>
+    <details><summary>Was bedeuten die vier Verbindungszustände?</summary><dl>
+      ${modes.map(([id,label,text])=>`<dt>${label}</dt><dd data-mode="${id}">${text}</dd>`).join('')}
+    </dl></details>
+  </section>`;
+}
+
+// Each feed can advance separately. Use the actual version string for each platform.
+const releaseNotes = {
+  '0.69.0': () => `
+      <p>Ändere im Beispiel die Verkaufszahlen in Data und vergleiche die Auswirkungen auf das Diagramm in Present. Du kannst Werte direkt übernehmen, bestätigen, einfrieren oder als eigene Kopie bearbeiten.</p>
+      <a href="/#diagramm">Verknüpftes Diagramm ausprobieren</a>`,
+  '0.68.0': () => `
+      <p>Die Startseite heißt jetzt Toolkit. Im Bereich Documents findest du deine Dateien und Ordner mit Vorschau.</p>
+      <p>In Design kannst du unter „Einfügen“ mit „Marke &amp; Layout“ Farben und Schriften speichern, eine Farbvariante auf einer neuen Zeichenfläche anlegen und CSS-Variablen exportieren.</p>
+      <p>Beim Wechsel zwischen Tabs bleibt der Arbeitsbereich im Blick. Den Zoom steuerst du über „Ansicht“.</p>
+      <a href="/#marke">Farben und Schrift auf einer Vorlage vergleichen</a>`,
+  '0.67.0': windows => `
+      <p>Beim ersten Start kannst du deine Apps auswählen und einzeln ausprobieren. In den Einstellungen lässt sich die Einführung wiederholen.</p>
+      <p>Im Explorer siehst du die Inhalte deiner Dokumente schon vor dem Öffnen. Mit einem Doppelklick öffnest du die Datei.</p>
+      ${windows === '0.67.0' ? `<h3>Windows aktualisieren</h3>
+      <p>Öffne den Updatehinweis über der Befehlssuche in der Seitenleiste. „Alles speichern und aktualisieren“ sichert deine Änderungen für den Neustart lokal. Externe Originaldateien bleiben unverändert.</p>
+      <p>Für die neuen Symbole in der Windows-Taskleiste installiere das aktuelle Windows-Setup.</p>` : ''}`,
+  '0.66.1': windows => `
+      <p>„Alles speichern und aktualisieren“ sichert Änderungen für den Neustart lokal. Schließe offene Dialoge in allen Fenstern vor dem Update.</p>
+      ${windows === "0.66.1" ? `<h3>Windows zeigt nur den Setup-Download?</h3>
+      <p>Mit Version 0.59 bis 0.65 speicherst du deine Änderungen einmal selbst und klickst in den Einstellungen auf „Nach Updates suchen“. Wähle anschließend „Alles speichern und aktualisieren“.</p>
+      <p>Wenn du das Windows-Setup 0.66.0 installiert hast oder die neue Fensterbewegung benötigst, speichere alle Dokumente, schließe das Toolkit und installiere einmal das Setup 0.66.1. Danach kannst du wieder direkt in der App aktualisieren.</p>` : ""}`,
+  '0.66.0': windows => `
+      <p>In Docs findest du Write, Present, Data und References zusammen. Von dort erreichst du den Explorer, deine Standards und Vorlagen.</p>
+      <p>Die Apps folgen einer gemeinsamen Reihenfolge. In Code hast du mehr Platz für den Quelltext.</p>
+      ${windows === "0.66.0" ? `<p>Für die sichtbare Fensterbewegung beim Ziehen an der Seitenleiste installiere einmal das neue Windows-Setup.</p>` : ""}
+      <h3>Wann speichert das Toolkit?</h3>
+      <p>Wenn du „Automatisch speichern“ aktivierst, sichert das Toolkit auch deine bisherigen Änderungen sofort. Die Einstellung gilt für das geöffnete Dokument, bis du es schließt.</p>
+      <p>Bei einer externen Datei legst du zuerst über „Speichern unter“ eine Kopie in „Lokal“ an. Automatisch gespeichert wird diese Kopie. Die Originaldatei bleibt unverändert.</p>`,
+  '0.65.0': () => `
+      <p>Mit dem Schalter „Automatisch speichern“ entscheidest du für jedes offene Dokument einzeln, ob das Toolkit Änderungen lokal sichert. Die Einstellung gilt, bis du das Dokument schließt.</p>
+      <p>Über die Befehlssuche öffnest du die „Speicherübersicht“. Dort siehst du, welche Dokumente im aktuellen Fenster noch ungesicherte Änderungen haben.</p>
+      <h3>Eine externe Datei bearbeiten</h3>
+      <p>Lege mit „Speichern unter“ zuerst eine Kopie in „Lokal“ an. Schalte dann „Automatisch speichern“ ein und bestätige mit „Aktivieren“. Die Originaldatei bleibt unverändert.</p>
+      <h3>Weitere Änderungen</h3>
+      <p>Beim Schließen fragt das Toolkit bei bereits gespeicherten Dokumenten nicht erneut nach. Die PDF-Verarbeitung lädt erst, wenn du sie brauchst.</p>`,
+};
+function portalReleases(browser, windows) {
+  return Object.keys(releaseNotes).filter(version => version === browser || version === windows);
 }
 
 function portalHome(request, { browser, windows }, assetRevision, captureVersion) {
-  const current = ['0.68.0', '0.67.0', '0.66.1', '0.66.0', '0.65.0'].find(version => releasePlatforms(browser, windows, version));
+  const [current] = portalReleases(browser, windows);
   const tools = [
     ['/colors/', 'Colors', 'Farbharmonien entwickeln und Kontraste prüfen.', 'colors'],
     ['/studio/type.html', 'Typostudio', 'Schriftgrößen und Zeilenabstände im Satzbild vergleichen.', 'type'],
@@ -245,7 +319,9 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
     </div>
   </section>
   ${toolFinder(assetRevision, captureVersion)}
+  <p class="portal-data-jump">${link('#diagramm', 'Verknüpftes Diagramm ausprobieren', 'grid', 'quiet', ' data-chart-jump hidden')}</p>
   ${productPreview(browser, assetRevision)}
+  ${linkedChart(assetRevision)}
   ${brandPreview()}
   <div class="portal-product-directory">
   ${current ? `<p>${link(updateRoot + '#neu', 'Was ist neu in Toolkit ' + current + '?', 'arrow')}</p>` : ''}
@@ -261,12 +337,15 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
   </div>`, assetRevision, 200, supportsToolkitPreview(browser));
 }
 
+function portalReleaseNotes(version, index, browser, windows) {
+  const platforms = [browser === version && 'Browser', windows === version && 'Windows'].filter(Boolean).join(' und ');
+  const id = index === 0 ? 'neu' : 'neu-' + version.replaceAll('.','');
+  return `<section aria-labelledby="${id}">
+    <h2 id="${id}">Neu in Toolkit ${version} für ${platforms}</h2>${releaseNotes[version](windows)}
+  </section>`;
+}
+
 function portalUpdates(request, { browser, windows }, assetRevision) {
-  const current = releasePlatforms(browser, windows, '0.67.0');
-  const newest = releasePlatforms(browser, windows, '0.68.0');
-  const platforms = releasePlatforms(browser, windows, '0.65.0');
-  const hotfix = releasePlatforms(browser, windows, '0.66.1');
-  const latest = releasePlatforms(browser, windows, '0.66.0');
   const entries = [
     windows && `<li><div><h2>Windows</h2><p>Setup für Windows mit x64-Prozessor</p></div>${windowsLink(windows, 'primary')}</li>`,
     browser && `<li><div><h2>Browser</h2><p>Direkt starten oder die HTML-Datei zum lokalen Öffnen speichern.</p></div>
@@ -275,46 +354,7 @@ function portalUpdates(request, { browser, windows }, assetRevision) {
   return page(request, 'updates', `<section class="portal-downloads">
     <h1>Kulinna Toolkit</h1>
     ${entries.length ? `<ul class="portal-release-list">${entries.join('')}</ul>` : '<p role="status">Die Downloads sind gerade nicht erreichbar.</p>'}
-    ${newest ? `<section aria-labelledby="neu">
-      <h2 id="neu">Neu in Toolkit 0.68.0 für ${newest}</h2>
-      <p>Die Startseite heißt jetzt Toolkit. Im Bereich Documents findest du deine Dateien und Ordner mit Vorschau.</p>
-      <p>In Design kannst du unter „Einfügen“ mit „Marke &amp; Layout“ Farben und Schriften speichern, eine Farbvariante auf einer neuen Zeichenfläche anlegen und CSS-Variablen exportieren.</p>
-      <p>Beim Wechsel zwischen Tabs bleibt der Arbeitsbereich im Blick. Den Zoom steuerst du über „Ansicht“.</p>
-      <a href="/#marke">Farben und Schrift auf einer Vorlage vergleichen</a>
-    </section>` : ''}
-    ${current ? `<section aria-labelledby="${newest?'neu-067':'neu'}">
-      <h2 id="${newest?'neu-067':'neu'}">Neu in Toolkit 0.67.0 für ${current}</h2>
-      <p>Beim ersten Start kannst du deine Apps auswählen und einzeln ausprobieren. In den Einstellungen lässt sich die Einführung wiederholen.</p>
-      <p>Im Explorer siehst du die Inhalte deiner Dokumente schon vor dem Öffnen. Mit einem Doppelklick öffnest du die Datei.</p>
-      ${windows === '0.67.0' ? `<h3>Windows aktualisieren</h3>
-      <p>Öffne den Updatehinweis über der Befehlssuche in der Seitenleiste. „Alles speichern und aktualisieren“ sichert deine Änderungen für den Neustart lokal. Externe Originaldateien bleiben unverändert.</p>
-      <p>Für die neuen Symbole in der Windows-Taskleiste installiere das aktuelle Windows-Setup.</p>` : ''}
-    </section>` : ''}
-    ${hotfix ? `<section aria-labelledby="${newest || current ? 'neu-0661' : 'neu'}">
-      <h2 id="${newest || current ? 'neu-0661' : 'neu'}">Toolkit 0.66.1 für ${hotfix}</h2>
-      <p>„Alles speichern und aktualisieren“ sichert Änderungen für den Neustart lokal. Schließe offene Dialoge in allen Fenstern vor dem Update.</p>
-      ${windows === "0.66.1" ? `<h3>Windows zeigt nur den Setup-Download?</h3>
-      <p>Mit Version 0.59 bis 0.65 speicherst du deine Änderungen einmal selbst und klickst in den Einstellungen auf „Nach Updates suchen“. Wähle anschließend „Alles speichern und aktualisieren“.</p>
-      <p>Wenn du das Windows-Setup 0.66.0 installiert hast oder die neue Fensterbewegung benötigst, speichere alle Dokumente, schließe das Toolkit und installiere einmal das Setup 0.66.1. Danach kannst du wieder direkt in der App aktualisieren.</p>` : ""}
-    </section>` : ''}
-    ${latest ? `<section aria-labelledby="${newest || current || hotfix ? 'neu-066' : 'neu'}">
-      <h2 id="${newest || current || hotfix ? 'neu-066' : 'neu'}">Neu in Toolkit 0.66.0 für ${latest}</h2>
-      <p>In Docs findest du Write, Present, Data und References zusammen. Von dort erreichst du den Explorer, deine Standards und Vorlagen.</p>
-      <p>Die Apps folgen einer gemeinsamen Reihenfolge. In Code hast du mehr Platz für den Quelltext.</p>
-      ${windows === "0.66.0" ? `<p>Für die sichtbare Fensterbewegung beim Ziehen an der Seitenleiste installiere einmal das neue Windows-Setup.</p>` : ""}
-      <h3>Wann speichert das Toolkit?</h3>
-      <p>Wenn du „Automatisch speichern“ aktivierst, sichert das Toolkit auch deine bisherigen Änderungen sofort. Die Einstellung gilt für das geöffnete Dokument, bis du es schließt.</p>
-      <p>Bei einer externen Datei legst du zuerst über „Speichern unter“ eine Kopie in „Lokal“ an. Automatisch gespeichert wird diese Kopie. Die Originaldatei bleibt unverändert.</p>
-    </section>` : ''}
-    ${platforms ? `<section aria-labelledby="${newest || current || hotfix || latest ? 'neu-065' : 'neu'}">
-      <h2 id="${newest || current || hotfix || latest ? 'neu-065' : 'neu'}">Neu in Toolkit 0.65.0 für ${platforms}</h2>
-      <p>Mit dem Schalter „Automatisch speichern“ entscheidest du für jedes offene Dokument einzeln, ob das Toolkit Änderungen lokal sichert. Die Einstellung gilt, bis du das Dokument schließt.</p>
-      <p>Über die Befehlssuche öffnest du die „Speicherübersicht“. Dort siehst du, welche Dokumente im aktuellen Fenster noch ungesicherte Änderungen haben.</p>
-      <h3>Eine externe Datei bearbeiten</h3>
-      <p>Lege mit „Speichern unter“ zuerst eine Kopie in „Lokal“ an. Schalte dann „Automatisch speichern“ ein und bestätige mit „Aktivieren“. Die Originaldatei bleibt unverändert.</p>
-      <h3>Weitere Änderungen</h3>
-      <p>Beim Schließen fragt das Toolkit bei bereits gespeicherten Dokumenten nicht erneut nach. Die PDF-Verarbeitung lädt erst, wenn du sie brauchst.</p>
-    </section>` : ''}
+    ${portalReleases(browser, windows).map((version,index)=>portalReleaseNotes(version,index,browser,windows)).join('')}
   </section>`, assetRevision, entries.length ? 200 : 503);
 }
 

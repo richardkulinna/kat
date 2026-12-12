@@ -1,0 +1,11 @@
+#kt-code-tools .kt-token-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:6px}
+#kt-code-tools .kt-token-grid button {display:grid!important;grid-template-columns:26px minmax(0,1fr);align-items:center;gap:2px 8px;min-width:0;margin:0;padding:8px;line-height:1.35}
+#kt-code-tools .kt-token-grid button > .kt-token-swatch {grid-row:span 2;display:grid;place-items:center;aspect-ratio:1;border:1px solid var(--studio-rule);border-radius:8px}
+#kt-code-tools .kt-token-grid code {font-size:12px}
+#kt-code-tools .kt-token-preview {padding:10px;border:1px solid var(--studio-rule);border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+#kt-code-tools button.kt-token-insert {background:#2359ec!important;color:white!important}
+#kt-code-tools button[aria-pressed=true] {box-shadow:inset 0 0 0 1px var(--app-tint,currentColor)}
+#kt-code-tools button:has(mark) {display:block!important;white-space:pre-wrap!important}
+#kt-code-tools button:has(mark) small {margin:0;padding:0 0 3px}
+#kt-code-tools mark {background:#ffe27c;color:#212225}
+#kt-code-tools pre.kt-code-wrap {white-space:pre-wrap;overflow-wrap:anywhere}

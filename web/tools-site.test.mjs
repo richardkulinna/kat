@@ -234,3 +234,22 @@ test('0.68 links Toolkit, Documents and the brand comparison across mixed releas
     assert.match(updates,/Documents/);
   }
 });
+
+test('0.69 gives each feed its actual version, links to the diagram and explains all four modes', async () => {
+  for (const [browser,windows,platform] of [
+    ['0.69.0','0.68.0','Browser'], ['0.67.0','0.69.0','Windows'],
+    ['0.69.0','0.69.0','Browser und Windows'], [undefined,'0.69.0','Windows'], ['0.69.0', undefined,'Browser'],
+  ]) {
+    const {portal}=worker({browser,windows});
+    const home=await (await portal.fetch(request('/'))).text();
+    const updates=await (await portal.fetch(request('/toolkit/updates/'))).text();
+    assert.match(home,/Was ist neu in Toolkit 0\.69\.0/);
+    assert.match(home,/id="diagramm"/);
+    for(const name of ['Live','Mit Bestätigung','Eingefroren','Unabhängig']) assert.ok(home.includes('<dt>'+name+'</dt>'));
+    assert.equal((updates.match(/id="neu"/g)??[]).length,1);
+    assert.ok(updates.includes('Neu in Toolkit 0.69.0 für '+platform+'</h2>'));
+    assert.match(updates,/href="\/#diagramm"/);
+    assert.equal(updates.includes('HTML-Datei 0.69.0'),browser==='0.69.0');
+    assert.equal(updates.includes('Windows-Setup 0.69.0'),windows==='0.69.0');
+  }
+});

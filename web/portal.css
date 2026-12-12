@@ -595,8 +595,8 @@ html { scroll-padding-block-start: 4.75rem; }
 .portal-project-preview h3 { margin-top:0; font:800 1.65rem/1.2 var(--heading); }
 .portal-project-preview p {padding:1rem 0; border-top:1px solid var(--line); margin:0;}
 .portal-project-preview strong { display:inline-block; min-width:7rem; color:var(--focus); }
-:is(.portal-plan,.portal-flow) { margin:2rem 0 4rem; border-top:1px solid var(--line); padding-top:1.75rem; }
-:is(.portal-plan,.portal-flow) h2 { font:800 clamp(1.6rem,3vw,2.4rem)/1.15 var(--heading); margin:0; }
+:is(.portal-plan,.portal-flow,.portal-team) { margin:2rem 0 4rem; border-top:1px solid var(--line); padding-top:1.75rem; }
+:is(.portal-plan,.portal-flow,.portal-team) h2 { font:800 clamp(1.6rem,3vw,2.4rem)/1.15 var(--heading); margin:0; }
 .portal-plan :is(form,.portal-plan-tools,.portal-plan-note) {display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;}
 .portal-plan form {flex:1 1 25rem;}
 :is(.portal-plan,.portal-flow) label {display:grid; flex:1 1 14rem; min-width:0;}
@@ -605,8 +605,8 @@ html { scroll-padding-block-start: 4.75rem; }
 :is(.portal-plan,.portal-flow) label :is(input,textarea):is(:focus,:not(:placeholder-shown))+span {transform:translateY(-.68rem) scale(.8);}
 :is(.portal-plan,.portal-flow) :is(input,textarea,select) {border:1px solid var(--line); border-radius:var(--radius); min-width:0; width:100%; min-height:2.75rem; background:var(--canvas); color:inherit; font:inherit; padding:.45rem;}
 :is(.portal-plan,.portal-flow) :is(input,textarea) { padding:1.45rem .75rem .4rem; resize:vertical; }
-:is(.portal-plan,.portal-flow) button { cursor:pointer; }
-:is(.portal-plan,.portal-flow) .portal-link--secondary { color:inherit; background:none; }
+:is(.portal-plan,.portal-flow,.portal-team) button { cursor:pointer; }
+:is(.portal-plan,.portal-flow,.portal-team) .portal-link--secondary { color:inherit; background:none; }
 .portal-plan-columns { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem; margin-block:1.5rem .5rem; }
 .portal-plan-columns section {padding:.85rem; background:color-mix(in srgb,var(--ink) 5%,var(--canvas)); border-radius:var(--radius);}
 .portal-plan-columns section[data-target] {outline:2px solid var(--focus);}
@@ -620,7 +620,7 @@ html { scroll-padding-block-start: 4.75rem; }
 .portal-plan-columns li button {font-size:1.5rem; background:none; color:var(--quiet); border:none; border-radius:var(--radius);}
 .portal-plan-columns li button:hover {background:var(--wash);}
 .portal-plan [role=status] {min-height:1.5rem; color:var(--quiet); overflow-wrap:anywhere;}
-:is(.portal-plan,.portal-flow) .portal-actions {justify-content:start; margin-top:.5rem;}
+:is(.portal-plan,.portal-flow,.portal-team) .portal-actions {justify-content:start; margin-top:.5rem;}
 @media (max-width:48rem) {
   .portal-plan-columns {grid-template-columns:1fr;}
   .portal-project-preview {position:static; margin-top:.8rem;}
@@ -736,3 +736,20 @@ html { scroll-padding-block-start: 4.75rem; }
   .flow-info,.flow-columns {grid-template-columns:minmax(0,1fr);gap:.8rem;}
   .flow-info strong {display:inline;margin-right:.6rem;}
 }
+
+.team-local {background:color-mix(in srgb,var(--ink) 4%,var(--canvas));padding:clamp(.85rem,2vw,1.5rem);border-radius:var(--radius);}
+.team-local h3 {margin:0;font:800 1.15rem/1.3 var(--heading);}
+.team-local [role=status]:empty {display:none;}
+.team-local [role=status] {color:var(--quiet);margin-bottom:0;}
+.team-local :is(ul,code) {display:block;padding:0;margin:.5rem 0 0;list-style:none;}
+.team-local code {font-size:.92rem;line-height:1.55;user-select:all;}
+.team-local li {display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:.22rem;border-top:1px solid var(--line);padding:.9rem 0;}
+.team-local li strong {color:var(--focus);}
+.team-local li code {margin:0 0 .4rem;}
+.team-local small {color:var(--quiet);}
+.team-local li a {display:inline-flex;align-items:center;min-height:2.75rem;}
+#team-status {margin-top:1rem;overflow-wrap:anywhere;}
+#team-status h3 {margin-top:1.25rem;}
+.portal-team summary {cursor:pointer;font-weight:700;padding:1rem 0;}
+.portal-team details p {max-width:70ch;margin-top:0;}
+.portal-team a:not(.portal-link) {color:var(--focus);text-underline-offset:.2rem;}

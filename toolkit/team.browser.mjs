@@ -1,0 +1,77 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {createRequire} from "node:module";
+const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||"playwright");
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM||"/usr/bin/chromium",args:["--no-sandbox"]});
+const html=readFileSync(process.argv[2]);
+const site="https://tools.kulinna.art/toolkit/studio/";
+let pages=[];
+const errors=[];
+async function device(width){
+  const page=await browser.newPage({viewport:{width,height:820}});
+  page.setDefaultTimeout(7500);
+  page.on("pageerror",e=>errors.push(e.message));
+  page.on("dialog",d=>d.accept());
+  pages.push(page);
+  await page.route("**/*",route=>route.request().url()===site?route.fulfill({body:html,contentType:"text/html; charset=utf-8"}):route.abort());
+  await page.addInitScript(()=>window===top&&localStorage.setItem("kulinna-tour-v1","done"));
+  await page.goto(site+"#app=team",{timeout:35000});
+  const ui=page.locator(".team74");
+  const click=name=>ui.getByRole("button",{name,exact:true}).click();
+  const field=name=>ui.getByLabel(name);
+  const file=async name=>{
+    const f=page.waitForEvent("download");
+    await click(name);return (await f).path();
+  };
+  const wait=name=>ui.getByText(name,{exact:false}).first().waitFor();
+  await wait("Projekt erstellen");
+  return {page,ui,click,field,file,wait};
+}
+try{
+  const a=await device(1340),b=await device(390);
+  await b.click("Projekt beitreten");
+  const card=await b.file("Gerätekarte speichern");
+  await a.click("Projekt erstellen");
+  await a.field("Projektname").fill("Testprojekt");
+  await a.click("Lokal anlegen");
+  await a.field("Projekttext").fill("Eine geheime Zeile");
+  await a.field("Anhänge auswählen").setInputFiles({name:"Notiz.txt",mimeType:"text/plain",buffer:Buffer.from("Text")});
+  await a.wait("Datei hinzugefügt");
+  await a.click("Version speichern");
+  await a.wait("Noch nicht weitergegeben");
+  await a.click("Freigaben");
+  await a.field("Gerätekarte öffnen").setInputFiles(card);
+  await a.field("Recht").selectOption("edit");
+  await a.ui.getByRole("checkbox").check();
+  await a.click("Freigabe anlegen");
+  const invite=await a.file("Stand weitergeben");
+  assert(!readFileSync(invite,"utf8").includes("geheime"));
+  await b.field("Projektdatei öffnen").setInputFiles(invite);
+  await b.ui.getByRole("checkbox").check();
+  await b.click("Projekt annehmen");
+  await b.wait("Stand lokal übernommen");
+  assert.equal(await b.field("Projekttext").inputValue(),"Eine geheime Zeile");
+  assert(await b.ui.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.querySelector(".t74-body").scrollWidth<=el.querySelector(".t74-body").clientWidth+1));
+  await b.field("Projekttext").fill("Rückmeldung");
+  await b.click("Version speichern");await b.wait("Noch nicht weitergegeben");
+  const back=await b.file("Änderungen zurückgeben");
+  await a.click("Zum Projekt");
+  await a.field("Projekttext").fill("Andere Zeile");
+  await a.click("Version speichern");await a.wait("Noch nicht weitergegeben");
+  await a.field("Rückgaben prüfen").setInputFiles(back);
+  await a.wait("Parallele Änderungen");
+  await a.click("Externe Fassung");await a.click("Auswahl prüfen");await a.click("Konflikt auflösen");
+  await a.wait("Beide Fassungen");
+  assert.equal(await a.field("Projekttext").inputValue(),"Rückmeldung");
+  await a.field("Rückgaben prüfen").setInputFiles(back);
+  await a.wait("bereits übernommen");
+  await a.click("Freigaben");await a.click("Widerrufen");await a.wait("Gerät widerrufen");
+  await a.click("Zum Projekt");
+  await a.field("Rückgaben prüfen").setInputFiles(back);
+  await a.wait("keine gültige Bearbeitungsfreigabe");
+  assert.deepEqual(errors,[]);
+  console.log("Team · 2 devices, attachment, encrypted project, parallel edits, merge, replay, revocation");
+}catch(e){
+  for(const p of pages)console.error((await p.locator("body").innerText()).slice(-720));
+  console.error(errors);throw e;
+}finally{await browser.close()}

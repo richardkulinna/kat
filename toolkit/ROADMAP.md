@@ -1,6 +1,6 @@
 # Kulinna Toolkit bis 0.75
 
-Stand 12. Dezember 2026 · 0.73.0 ist veröffentlicht. Als Nächstes folgt 0.74.
+Stand 12. Dezember 2026 · 0.74.0 ist veröffentlicht. Als Nächstes folgt 0.75.
 
 Jede neue Verbesserungsrunde kombiniert Richards Wünsche mit dem nächsten Versionspaket. Gemeinsame Funktionen gelten für Desktop und Browser, soweit die Plattformen sie unterstützen. Jede Runde umfasst auch tools.kulinna.art, drei Verbesserungen, eine neue Funktion, Fehlerprüfung, Veröffentlichung und Nachkontrolle beider Updater. Nur geprüfte Ergebnisse abhaken. Offene Aufgaben bleiben sichtbar und wandern in die nächste Runde. Nach zehn weiteren Runden ist 0.75 das Ziel.
 
@@ -77,8 +77,9 @@ Jede neue Verbesserungsrunde kombiniert Richards Wünsche mit dem nächsten Vers
 
 ## 0.74 · Zusammenarbeit
 - [ ] Windows und gemeinsame Funktionen – Sichere Synchronisierung von Arbeitsumgebungen, Rollen und Berechtigungen sowie kontrollierte Offline-Rückkehr.
-- [ ] Browser-App und gemeinsame Funktionen – Gemeinsame Projekte, Konfliktauflösung und visuelle Versionsgeschichte mit gezielter Wiederherstellung. Einladungen und lokale Daten klar trennen.
-- [ ] tools.kulinna.art – Kontobereich mit Gerätestatus, Speicherorten, Synchronisierungsstatus, Freigaben und nachvollziehbarem Widerruf.
+- [x] Browser-App und gemeinsame Funktionen – Gemeinsame Projekte, Konfliktauflösung und visuelle Versionsgeschichte mit gezielter Wiederherstellung. Einladungen und lokale Daten klar trennen.
+- [x] tools.kulinna.art – Kontobereich mit Gerätestatus, Speicherorten, Synchronisierungsstatus, Freigaben und nachvollziehbarem Widerruf.
+- [x] Manueller Abgleich von Teamprojekten mit getrennten Schlüsseln, Rollen, Widerruf, Verlauf und Konfliktprüfung. Die Synchronisierung ganzer Arbeitsumgebungen im Hintergrund bleibt offen. Der Gerätestatus auf der Website gilt nur für das aktuelle Browserprofil.
 
 ## 0.75 · Gesamtprüfung
 - [ ] 0.75 direkt mit dem archivierten Build 0.63 unter gleichen Bedingungen vergleichen und in Millisekunden und Prozent je Messpunkt berichten.

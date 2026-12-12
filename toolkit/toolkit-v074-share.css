@@ -1,0 +1,25 @@
+html:root body #home-workspace:has(#docs-template) #at-actions #kt-open-team{
+  background:color-mix(in srgb,#40bfae 15%,var(--at-bg))!important;border-color:color-mix(in srgb,#40bfae 40%,transparent)!important
+}
+#kt-hub70 .team74{
+  --line:color-mix(in srgb,currentColor 18%,transparent);
+  display:flex;flex-direction:column;min-width:0;min-height:0;font:14px/1.45 var(--at-font,system-ui);
+  & nav{display:flex;align-items:center;padding:10px 24px;border-bottom:1px solid var(--line)}
+  & .t74-body{overflow:auto;overscroll-behavior:contain;padding:20px clamp(14px,4vw,36px) 48px;overflow-wrap:anywhere;scrollbar-gutter:stable}
+  & .t74-body>h3{margin:0 0 12px;font-size:21px}
+  & :is(p,h4,article,label,code,pre,.t74-row){margin-block:12px}
+  & .t74-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  & label{display:grid;min-width:0;gap:6px}
+  & .t74-check{display:flex;align-items:center;flex-direction:row-reverse;justify-content:flex-end}
+  & :is(button,input,select,textarea){font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:10px;max-width:100%;padding:7px 12px;min-height:36px}
+  & button{cursor:pointer;white-space:normal;overflow-wrap:anywhere}
+  & button:hover{background:color-mix(in srgb,currentColor 9%,transparent)}
+  & button:disabled{opacity:.55;cursor:default}
+  & select option{background:var(--at-bg);color:var(--at-fg)}
+  & textarea{min-height:155px;resize:vertical;line-height:1.55}
+  & article{border:1px solid var(--line);padding:14px;border-radius:14px}
+  & code,& pre{display:block;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 monospace;user-select:text}
+  & .t74-msg:not(:empty){padding:8px 22px;background:color-mix(in srgb,#36c9ba 17%,transparent);overflow:auto;max-height:24%;overflow-wrap:anywhere}
+  & button.t74-main{background:#a90858;color:white;border-color:transparent;font-weight:600}
+  & :focus-visible{outline:2px solid currentColor;outline-offset:2px}
+}

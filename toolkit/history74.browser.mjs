@@ -1,0 +1,82 @@
+import {readFileSync} from "node:fs";
+import {createRequire} from "node:module";
+import assert from "node:assert/strict";
+const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||"playwright");
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM||"/usr/bin/chromium",args:["--no-sandbox"]});
+try{
+  const p=await browser.newPage({viewport:{width:360,height:740}});
+  const errors=[];
+  p.on("pageerror",e=>errors.push(e.message));
+  p.setDefaultTimeout(2500);
+  await p.setContent('<section id="kt-hub70"><div class="team74"><div id="mount"></div></div></section>');
+  const read=file=>readFileSync(new URL("./toolkit-v074-"+file,import.meta.url),"utf8");
+  await p.addStyleTag({content:read("history.css")});
+  await p.addScriptTag({content:read("files.js")+"\n"+read("history.js")});
+  await p.evaluate(()=>{
+    const file={name:"Gleich.txt",data:""};
+    const current={id:"local",author:"<img src=x>",time:5000,text:"Gleich\nLokal\nEnde",files:[{name:"Plan.pdf",data:"QQ=="},file]};
+    const incoming={...current,id:"external",time:6000,text:"Gleich\nExtern\nEnde",files:[{name:"plan.PDF",data:"Qg=="},file]};
+    const older={...current,id:"'><script>",time:1,text:"<svg onload=alert(0)>\r\nAlt\n",files:[]};
+    window.data={current,incoming,older,versions:[current,older],onRestore:v=>window.save=v,onResolve:async v=>{if(window.fail)throw Error("Konflikt erneut prüfen");window.save=v}};
+    window.show=opts=>{window.save=null;history74(document.querySelector("#mount"),{...data,...opts});};
+    show({incoming:null});
+  });
+  const click=name=>p.getByRole("button",{name,exact:true}).click();
+  const fits=async()=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth));
+  const saved=()=>p.evaluate(()=>window.save);
+  await fits();
+  assert.equal(await p.locator("img,svg,#mount script").count(),0);
+  await click("Diese Version wiederherstellen");
+  assert.equal(await saved(),null);
+  await click("Abbrechen");
+  await click("Diese Version wiederherstellen");
+  await click("Als neue Version übernehmen");
+  assert.deepEqual(await saved(),await p.evaluate(()=>data.older));
+  await p.evaluate(()=>show({readonly:true}));
+  assert.equal(await p.locator(".h74-actions,.h74-conflict").count(),0);
+  assert.deepEqual(await p.locator(".h74-lines code").allTextContents(),["Lokal","Extern"]);
+  await click("Alle Zeilen");
+  assert.deepEqual(await p.locator(".h74-lines code").allTextContents(),["Gleich","Lokal","Extern","Ende"]);
+  for(const [name,source] of [["Lokale Fassung","current"],["Externe Fassung","incoming"]]){
+    await p.evaluate(()=>show());
+    await click(name);
+    await click("Auswahl prüfen");
+    assert.equal(await saved(),null);
+    await click("Konflikt auflösen");
+    const {text,files}=await p.evaluate(k=>data[k],source);
+    assert.deepEqual(await saved(),{text,files});
+  }
+  await p.evaluate(()=>show());
+  await click("Selbst kombinieren");
+  await fits();
+  assert.equal(await p.locator("textarea").inputValue(),"Gleich\nLokal\nExtern\nEnde");
+  const names=p.locator(".h74-choice input[type=text]");
+  assert.deepEqual(await names.evaluateAll(list=>list.map(el=>el.value)),["Plan.pdf","Gleich.txt","plan (2).PDF"]);
+  for(const name of ["Plan.pdf","../x","CON"]){
+    await names.last().fill(name);
+    assert.ok(await p.getByText("Auswahl prüfen").isDisabled());
+  }
+  await names.last().fill("Neu.pdf");
+  await p.locator("input[type=checkbox]").nth(1).uncheck();
+  await click("Auswahl prüfen");
+  await p.locator("textarea").fill("Neu");
+  assert.equal(await p.getByText("Konflikt auflösen").count(),0);
+  await click("Auswahl prüfen");
+  await p.evaluate(()=>window.fail=true);
+  await click("Konflikt auflösen");
+  assert.equal(await p.getByRole("status").innerText(),"Konflikt erneut prüfen");
+  await p.evaluate(()=>window.fail=false);
+  await click("Konflikt auflösen");
+  assert.deepEqual(await saved(),{text:"Neu",files:[{name:"Plan.pdf",data:"QQ=="},{name:"Neu.pdf",data:"Qg=="}]});
+  await p.setViewportSize({width:980,height:800});
+  await p.evaluate(()=>show({incoming:{...data.incoming,files:Array.from({length:10},(_,i)=>({name:i+".pdf",data:""}))}}));
+  await click("Selbst kombinieren");
+  assert.ok(await p.getByText("Auswahl prüfen").isDisabled());
+  await fits();
+  await p.evaluate(()=>show({current:{...data.current,text:"A\n".repeat(2000)},incoming:{...data.incoming,text:"B\n".repeat(2000)}}));
+  assert.equal(await p.locator(".h74-lines code").count(),160);
+  await p.getByText(/Weitere Zeilen anzeigen/).click();
+  assert.equal(await p.locator(".h74-lines code").count(),320);
+  assert.deepEqual(errors,[]);
+  console.log("history74 passed – restore, readonly, line diff, file conflicts, local/external/custom, errors, 360/980 px, large changes");
+}finally{await browser.close();}

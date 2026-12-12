@@ -737,3 +737,87 @@ if (flowLab) {
   selectRecipe('list');
   flowLab.hidden = false;
 }
+
+const team = document.querySelector('.portal-team');
+if (team) {
+  const read = team.querySelector('[data-team-read]');
+  const hide = team.querySelector('[data-team-hide]');
+  const status = team.querySelector('[role=status]');
+  const panel = team.querySelector('#team-status');
+  const device = panel.querySelector('code');
+  const list = panel.querySelector('ul');
+  const key = 'kt-team74-status';
+  const hex = /^[a-f0-9]{64}$/i;
+  const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+  const matches = (pattern,value)=>typeof value==='string' && pattern.test(value);
+  const fingerprint = value=>value.match(/.{8}/g).join(' ');
+  function valid(data) {
+    return matches(hex,data?.device) && Number.isSafeInteger(data.updated) && data.updated>0 &&
+      Number.isFinite(new Date(data.updated).getTime()) &&
+      Number.isSafeInteger(data.projects) && data.projects>=0 &&
+      Array.isArray(data.grants) && data.grants.every(grant=>
+        matches(uuid,grant?.id) && matches(hex,grant.device) && matches(uuid,grant.project) &&
+        ['read','edit'].includes(grant.role));
+  }
+  function clearStatus() {
+    panel.hidden = hide.hidden = true;
+    list.replaceChildren();
+    device.textContent = status.textContent = '';
+    read.textContent = 'Lokal prüfen';
+  }
+  function addGrant(grant) {
+    const row = document.createElement('li');
+    const role = document.createElement('strong');
+    role.textContent = grant.role==='edit' ? 'Bearbeiten' : 'Lesen';
+    const target = document.createElement('code');
+    target.textContent = fingerprint(grant.device);
+    const id = document.createElement('small');
+    id.textContent = 'Freigabe '+grant.id;
+    const project = document.createElement('small');
+    project.textContent = 'Projekt '+grant.project;
+    const link = document.createElement('a');
+    link.textContent = 'Widerruf in Team';
+    link.setAttribute('aria-label','Widerruf in Team für Freigabe '+grant.id);
+    // Keep the project identifier in the fragment. No device or grant ID leaves the page.
+    link.href = '/toolkit/studio/#app=team&id='+grant.project;
+    row.append(role,target,id,project,link);
+    list.append(row);
+  }
+  read.hidden = false;
+  read.addEventListener('click',event=>{
+    if (!event.isTrusted) return;
+    clearStatus();
+    let raw;
+    try {
+      raw = localStorage.getItem(key);
+    } catch {
+      status.textContent = 'Der Browser blockiert den lokalen Speicher. Prüfe die Website-Einstellungen.';
+      return;
+    }
+    if (raw===null) {
+      status.textContent = 'Noch kein Team-Status in diesem Browserprofil. Öffne Team hier und prüfe dann erneut.';
+      return;
+    }
+    let data;
+    try { data = JSON.parse(raw); } catch { data = null; }
+    if (!valid(data)) {
+      status.textContent = 'Der lokale Stand ist unvollständig. Öffne Team und prüfe danach erneut.';
+      return;
+    }
+    const updated = new Date(data.updated).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'medium'});
+    status.textContent = 'Lokaler Stand vom '+updated+' · '+data.projects+(data.projects===1?' Projekt':' Projekte')+
+      ' · '+data.grants.length+(data.grants.length===1?' aktive Freigabe':' aktive Freigaben');
+    device.textContent = fingerprint(data.device);
+    data.grants.forEach(addGrant);
+    panel.hidden = hide.hidden = false;
+    read.textContent = 'Erneut prüfen';
+  });
+  hide.addEventListener('click',()=>{ clearStatus(); read.focus(); });
+  window.addEventListener('pagehide',clearStatus);
+  window.addEventListener('storage',event=>{
+    if (!panel.hidden && (event.key===key || event.key===null)) {
+      clearStatus();
+      status.textContent = 'Der lokale Stand hat sich geändert. Prüfe ihn erneut.';
+    }
+  });
+}

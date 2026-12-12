@@ -19,7 +19,8 @@ async function run() {
     showcase,
   };
   const bundle = process.env.KULINNA_PREVIEW_HTML && await readFile(process.env.KULINNA_PREVIEW_HTML, 'utf8');
-  const version = bundle ? /<meta name="kulinna-version" content="([0-9.]+)">/.exec(bundle)[1] : '0.73.0';
+  const version = bundle ? /<meta name="kulinna-version" content="([0-9.]+)">/.exec(bundle)[1] : '0.74.0';
+  const team = +version.split('.')[0] > 0 || +version.split('.')[1] >= 74;
   const flow = +version.split('.')[0] > 0 || +version.split('.')[1] >= 73;
   const gallery = +version.split('.')[0] > 0 || +version.split('.')[1] >= 72;
   const research = +version.split('.')[0] > 0 || +version.split('.')[1] >= 71;
@@ -75,6 +76,68 @@ async function run() {
       console.log('Checked isolated release preview and all three samples in Toolkit '+version);
     }
 
+    const teamFixture = {
+      device:'0123456789abcdef'.repeat(4),projects:2,updated:Date.now(),
+      grants:['read','edit'].map((role,i)=>({
+        role,device:String(i+1).repeat(64),id:'ef58845a-a554-4b14-a1db-d240c61100f'+i,
+        project:'3dd875d7-deb7-4ee9-9898-c4e2f09b523'+i,
+      })),
+    };
+    if (team) {
+      const {page,context}=await open({viewport:{width:1280,height:850}});
+      await page.addInitScript(data=>{
+        localStorage.setItem('kt-team74-status',JSON.stringify(data));
+        window.teamReads=0;
+        const read = Storage.prototype.getItem;
+        Storage.prototype.getItem=function(key){
+          if(key==='kt-team74-status') window.teamReads++;
+          return read.call(this,key);
+        };
+      },teamFixture);
+      await page.reload();
+      const section=page.locator('#team');
+      const read=section.locator('[data-team-read]');
+      const rows=section.locator('li');
+      const status=section.getByRole('status');
+      await read.waitFor();
+      await read.evaluate(button=>button.click());
+      assert.equal(await page.evaluate(()=>window.teamReads),0);
+      assert.equal(await rows.count(),0);
+      const requests=[];
+      page.on('request',req=>requests.push(req.url()));
+      await read.press('Enter');
+      assert.equal(await page.evaluate(()=>window.teamReads),1);
+      assert.match(await status.textContent(),/2 Projekte · 2 aktive Freigaben/);
+      assert.deepEqual(await rows.locator('strong').allTextContents(),['Lesen','Bearbeiten']);
+      for(const [i,grant] of teamFixture.grants.entries()) {
+        assert.equal(await rows.nth(i).locator('a').getAttribute('href'),'/toolkit/studio/#app=team&id='+grant.project);
+        assert.equal((await rows.nth(i).locator('code').textContent()).replaceAll(' ',''),grant.device);
+        assert((await rows.nth(i).innerText()).includes(grant.id));
+      }
+      if(process.env.KULINNA_TEAM_SCREENSHOT) await section.screenshot({path:process.env.KULINNA_TEAM_SCREENSHOT+'desktop.png'});
+      await section.locator('[data-team-hide]').click();
+      assert.equal(await rows.count(),0);
+      assert.equal(await section.locator('code').textContent(),'');
+      const write = data=>page.evaluate(value=>localStorage.setItem('kt-team74-status',JSON.stringify(value)),data);
+      await write({...teamFixture,grants:teamFixture.grants.slice(1)});
+      await read.click();
+      assert.equal(await rows.count(),1);
+      assert.equal(await rows.locator('strong').textContent(),'Bearbeiten');
+      for(const bad of [{project:'javascript:alert(1)'},{role:'owner'},{device:'<img>'},{id:null}]) {
+        await write({...teamFixture,grants:[{...teamFixture.grants[0],...bad}]});
+        await read.click();
+        assert.equal(await rows.count(),0);
+        assert.match(await status.textContent(),/unvollständig/);
+      }
+      await page.evaluate(()=>localStorage.removeItem('kt-team74-status'));
+      await read.click();
+      assert.match(await status.textContent(),/Noch kein/);
+      await page.evaluate(()=>{Storage.prototype.getItem=()=>{throw new Error('blocked')}});
+      await read.click();
+      assert.match(await status.textContent(),/blockiert/);
+      assert.deepEqual(requests.filter(url=>!url.startsWith(origin+'/assets/')),[]);
+      await context.close();
+    }
     const finderPage = await open({viewport:{width:1366,height:768},reducedMotion:'reduce'});
     if (flow) {
       const page = finderPage.page;
@@ -287,6 +350,14 @@ async function run() {
     await finderPage.context.close();
 
     const mobile = await open({viewport:{width:390,height:844},hasTouch:true,colorScheme:'dark',reducedMotion:'reduce'});
+    if (team) {
+      const section = mobile.page.locator('#team');
+      await mobile.page.evaluate(value=>localStorage.setItem('kt-team74-status',JSON.stringify(value)),teamFixture);
+      await section.locator('[data-team-read]').tap();
+      assert(await section.evaluate(el=>el.scrollWidth<=el.clientWidth));
+      if(process.env.KULINNA_TEAM_SCREENSHOT) await section.screenshot({path:process.env.KULINNA_TEAM_SCREENSHOT+'mobile.png'});
+      await section.locator('[data-team-hide]').tap();
+    }
     if (flow) {
       const lab = mobile.page.locator('.portal-flow');
       await lab.locator('[data-flow-preview]').tap();

@@ -360,3 +360,28 @@ test('0.73 Flow and Forms follow browser availability independently of the Windo
     assert.ok(updates.includes('Neu in Toolkit 0.73.0 für '+platform+'</h2>'));
   }
 });
+
+test('0.74 team is local to the browser release and distinguishes account sessions',async()=>{
+  for (const [browser,windows,enabled] of [
+    ['0.74.0','0.73.0',true],['0.73.0','0.74.0',false],['0.74.0','0.74.0',true],
+    [undefined,'0.74.0',false],['0.74.0',undefined,true],
+  ]) {
+    const {portal}=worker({browser,windows});
+    const home=await (await portal.fetch(request('/'))).text();
+    const updates=await (await portal.fetch(request('/toolkit/updates/'))).text();
+    for(const text of ['id="team"','href="/toolkit/studio/#app=team"','data-team-read','href="/konto/?bereich=sicherheit#geraete"','Bereits verteilte Kopien bleiben erhalten'])
+      assert.equal(home.includes(text),enabled,text);
+    assert.equal(updates.includes('href="/#team"'),enabled);
+    const platform=[browser==='0.74.0'&&'Browser',windows==='0.74.0'&&'Windows'].filter(Boolean).join(' und ');
+    assert.ok(updates.includes('Neu in Toolkit 0.74.0 für '+platform+'</h2>'));
+    const devices='<h2 id="devices-heading">Verbundene Geräte</h2>';
+    const account=withToolsSite({fetch:input=>input.url.endsWith('/browser.json') ? Response.json({version:browser}) :
+      new Response('<body>'+devices+'</body>',{headers:{'content-type':'text/html','cache-control':'private, no-store'}})},views);
+    const response=await account.fetch(request('/konto/?bereich=sicherheit'));
+    assert.equal(response.headers.get('cache-control'),'private, no-store');
+    const page=await response.text();
+    assert.ok(page.includes(devices));
+    assert.equal(page.includes('href="/#team"'),enabled);
+    assert.equal((await (await account.fetch(request('/konto/',{method:'POST'}))).text()).includes('/#team'),false);
+  }
+});

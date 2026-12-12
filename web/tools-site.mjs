@@ -9,6 +9,7 @@ const productIcon = {
   play: '<path d="M6 4v16l13-8z"/>',
   pause: '<path d="M7 4v16M17 4v16" stroke-width="4"/>',
   rewind: '<path d="M4 5v14M19 5v14L8 12z"/>',
+  team: '<circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a7 7 0 0 1 14 0v1M16 5a3 3 0 0 1 0 6m2 3a6 6 0 0 1 4 6"/>',
   flow: '<rect x="3" y="3" width="7" height="6" rx="1"/><rect x="14" y="15" width="7" height="6" rx="1"/><path d="M6 9v9h8m-3-3 3 3-3 3"/>',
   forms: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M7 8h10M7 12h1m3 0h6M7 16h1m3 0h6"/>',
   boards: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16M5.5 8h1m5 3h1m5-3h1"/>',
@@ -362,6 +363,46 @@ const planSteps = [
 ];
 const projectNote = 'Am Samstag bis 11 Uhr die Mikrofone für den Soundcheck aufbauen.';
 
+function supportsTeam(version) {
+  if (!releaseVersion.test(version ?? '')) return false;
+  const [major,minor] = version.split('.').map(Number);
+  return major > 0 || minor >= 74;
+}
+
+function teamSection() {
+  return `<section class="portal-team" id="team" aria-labelledby="team-title">
+    <h2 id="team-title">Gerät und Freigaben</h2>
+    <p>Teile Projekte im Bereich „Team“ ohne Konto. Deine <a href="/konto/?bereich=sicherheit#geraete">Kontoanmeldungen</a> verwaltest du getrennt davon.</p>
+    <div class="flow-info">
+      <p><strong>Speicherort</strong>Projekte, Anhänge und Geräteschlüssel liegen in diesem Browserprofil. Exportierte Dateien liegen dort, wo du sie speicherst.</p>
+      <p><strong>Manueller Abgleich</strong>Nur der Eigentümer verteilt Updates als verschlüsselte, signierte Dateien. Es gibt keinen automatischen Abgleich im Hintergrund.</p>
+      <p><strong>Geräte prüfen</strong>Tauscht Gerätekarten aus und vergleicht den vollständigen Fingerabdruck über einen zweiten Kanal, etwa am Telefon. Erst dann erteilt der Eigentümer Zugriff.</p>
+    </div>
+    <div class="team-local">
+      <h3>Dieses Browserprofil</h3>
+      <p>Erst auf Klick liest die Seite den lokalen Stand mit Fingerabdrücken, Projektanzahl und Freigaben. Projektnamen und Inhalte bleiben in Team. Die Übersicht wird nicht hochgeladen.</p>
+      <div class="portal-actions">
+        <button type="button" class="portal-link portal-link--primary" data-team-read aria-controls="team-status" hidden>Lokal prüfen</button>
+        <button type="button" class="portal-link portal-link--secondary" data-team-hide hidden>Ausblenden</button>
+        ${link('/toolkit/studio/#app=team','Team öffnen','team','quiet')}
+      </div>
+      <noscript>Öffne Team direkt oder aktiviere JavaScript für die lokale Übersicht.</noscript>
+      <p role="status" aria-atomic="true"></p>
+      <div id="team-status" hidden>
+        <strong>Dein Gerätefingerabdruck</strong>
+        <code></code>
+        <h3>Von dir erteilte Freigaben</h3>
+        <ul></ul>
+      </div>
+    </div>
+    <details>
+      <summary>Rollen und Widerruf</summary>
+      <p>Mit „Lesen“ kannst du das Projekt ansehen. Mit „Bearbeiten“ kannst du Änderungen an den Eigentümer zurückgeben. Nur der Eigentümer verwaltet die Freigaben.</p>
+      <p>Öffne das Projekt über „Widerruf in Team“. Vergleiche den Fingerabdruck und wähle beim richtigen Gerät „Widerrufen“. Bereits verteilte Kopien bleiben erhalten. Prüfe danach hier erneut, ob die Freigabe verschwunden ist.</p>
+    </details>
+  </section>`;
+}
+
 function supportsFlow(version) {
   if (!releaseVersion.test(version ?? '')) return false;
   const [major,minor] = version.split('.').map(Number);
@@ -633,6 +674,9 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.74.0': (windows,browser) => `
+      <p>In Team teilst du lokale Projekte mit ausgewählten Geräten. Als Eigentümer vergibst du Lese- oder Bearbeitungsrechte und verteilst Updates manuell als verschlüsselte, signierte Dateien. Ein Widerruf lässt bereits verteilte Kopien bestehen.</p>
+      ${supportsTeam(browser) ? '<a href="/#team">Gerät und Freigaben prüfen</a>' : ''}`,
   '0.73.0': (windows,browser) => `
       <p>Flow bereinigt Listen und wandelt Dateien mit Smart Export auch im Stapel um. In Forms erstellst du lokale Umfragen, sammelst Antworten als JSON-Dateien und wertest sie in Data aus.</p>
       ${supportsFlow(browser) ? '<a href="/#ablaeufe">Abläufe mit eigenen Daten ausprobieren</a>' : ''}`,
@@ -689,6 +733,7 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
   const research = supportsResearch(browser);
   const gallery = supportsGallery(browser);
   const flow = supportsFlow(browser);
+  const team = supportsTeam(browser);
   const tools = [
     ['/colors/', 'Colors', 'Farbharmonien entwickeln und Kontraste prüfen.', 'colors'],
     ['/studio/type.html', 'Typostudio', 'Schriftgrößen und Zeilenabstände im Satzbild vergleichen.', 'type'],
@@ -706,11 +751,13 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
   </section>
   ${toolFinder(assetRevision, captureVersion, planning, flow)}
   <p class="portal-data-jump">
+    ${team ? link('#team', 'Gerät und Freigaben', 'team', 'quiet') : ''}
     ${flow ? link('#ablaeufe', 'Abläufe ausprobieren', 'flow', 'quiet') : ''}
     ${gallery ? link('#animationen', 'Animationen ansehen', 'play', 'quiet') : ''}
     ${research ? link('#hausarbeit', 'Hausarbeit mit Quellen verfassen', 'write', 'quiet') : ''}
     ${planning ? link('#mini-board', 'Mini-Board ausprobieren', 'boards', 'quiet') : ''}
     ${link('#diagramm', 'Verknüpftes Diagramm ausprobieren', 'grid', 'quiet', ' data-chart-jump hidden')}</p>
+  ${team ? teamSection() : ''}
   ${flow ? flowTemplates() : ''}
   ${gallery ? animationGallery(assetRevision) : ''}
   ${research ? researchGuide() : ''}
@@ -843,7 +890,7 @@ function websiteSubpage(path) {
   return /^\/(?:login|konto(?:\/|$)|artistic-tools(?:\/|$)|colors(?:\/|$)|studio(?:\/|$)|toolkit\/(?:einstellungen|verbinden))/.test(path);
 }
 
-async function addVersionNote(response, env, loadRelease) {
+async function addVersionNote(response, env, loadRelease, pathname) {
   if (!response.body || !response.headers.get('content-type')?.startsWith('text/html')) return response;
   const version = await currentVersion(loadRelease, env, 'browser');
   if (!version) return response;
@@ -853,6 +900,10 @@ async function addVersionNote(response, env, loadRelease) {
     const link = `<a href="${updateRoot}" class="toolkit-subpage-release">Toolkit ${version}</a>`;
     marked = html.includes('</footer>') ? html.replace('</footer>', ` <span aria-hidden="true">·</span> ${link}</footer>`) :
       html.replace('</body>', `<footer style="width:min(94rem,92%);margin:0 auto 1.25rem;font-size:.85rem">${link}</footer></body>`);
+  }
+  if (/^\/konto\/?$/.test(pathname) && supportsTeam(version)) {
+    marked = marked.replace('<h2 id="devices-heading">Verbundene Geräte</h2>',
+      '$&<p class="form-help">Das Trennen einer Anmeldung ändert keine lokalen Projektfreigaben. <a href="/#team">Gerät und Freigaben in Team prüfen</a></p>');
   }
   const headers = new Headers(response.headers);
   headers.delete('content-length');
@@ -876,7 +927,7 @@ export function withToolsSite(base, assets, {
     const home = pathname === '/' || pathname === '/index.html';
     if (!read || (!home && pathname !== updateRoot)) {
       const response = await base.fetch(request, env, ctx);
-      return request.method === 'GET' && websiteSubpage(pathname) ? addVersionNote(response, env, loadRelease) : response;
+      return request.method === 'GET' && websiteSubpage(pathname) ? addVersionNote(response, env, loadRelease, pathname) : response;
     }
     const [browser, windows] = await Promise.all([
       currentVersion(loadRelease, env, 'browser'),

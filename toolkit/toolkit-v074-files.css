@@ -1,0 +1,35 @@
+#kt-hub70 .team74 .team-files74 {
+  min-width:0;
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:8px;
+  overflow-wrap:anywhere;
+  --files-rule:color-mix(in srgb,currentColor 18%,transparent);
+  --files-accent:color-mix(in srgb,#539aff 14%,transparent);
+  & h3 {margin:0;font:600 16px/1.35 var(--at-font,system-ui)}
+  & small {font-size:13px;line-height:1.45}
+  & [hidden], & :is(p,ul):empty {display:none!important}
+  & p {margin:0;line-height:1.45}
+  & ul {margin:0;padding:0;list-style:none;display:grid;gap:8px}
+  & li {min-width:0;display:grid;gap:8px;padding:10px;border:1px solid var(--files-rule);border-radius:11px}
+  & li > div:not(.team-preview74), & .team-drop74 {
+    display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;
+  }
+  & li strong {min-width:0;flex:1;font-size:14px;user-select:text;unicode-bidi:isolate}
+  & li small {margin-inline-start:auto}
+  & .team-drop74 {padding:10px;border:1px dashed var(--files-rule);border-radius:11px}
+  &[data-drag] .team-drop74 {background:var(--files-accent);border-color:currentColor}
+  & button {
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:6px 10px;
+    min-height:36px;max-width:100%;width:auto;white-space:normal;
+    border-radius:8px;border:1px solid var(--files-rule);font:500 13px/1.4 var(--at-font,system-ui);
+  }
+  & button:is(:hover,:focus-visible,[aria-expanded=true]):enabled {background:var(--files-accent)}
+  & button > span[aria-hidden] {display:inline-flex}
+  & button svg {width:16px;height:16px}
+  & button:focus-visible {outline:2px solid currentColor;outline-offset:2px}
+  & .team-warning74 {background:color-mix(in srgb,#ffa940 12%,transparent);padding:10px;border-radius:8px}
+  & .team-warning74 p {width:100%;font-size:13px}
+  & pre {margin:0;max-height:30vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;font:13px/1.5 monospace}
+  & canvas {display:block;max-width:100%;max-height:36vh;object-fit:contain}
+}

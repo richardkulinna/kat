@@ -11,12 +11,21 @@ window.addEventListener("DOMContentLoaded", () => {
             const selector = area === "writer" ? '#writer-file [data-cmd="save"]'
                 : area === "text" ? "#save-document" : null;
             if (!selector) return;
+            const name = area === "writer" ? "Kulinna-Cold-Startup-Write"
+                : route.has("isolated") ? "Kulinna-Standalone-Code.md" : "Kulinna-Cold-Startup.md";
+            const marker = "fixture-saved-" + name;
+            if (localStorage.getItem(marker)) { clearInterval(timer); return; }
             const tabs = document.querySelectorAll('#global-document-tabs [role=tab]');
-            if (![...tabs].some(tab => /Kulinna-(Cold-Startup|Standalone-Code)/.test(tab.getAttribute('aria-label')))) return;
+            if (![...tabs].some(tab => tab.getAttribute("aria-label")?.includes(name))) return;
             const save = document.querySelector(selector);
             if (!save || save.disabled) return;
             clearInterval(timer);
-            save.click();
+            // Do not save an opening placeholder or re-save on session restore.
+            setTimeout(() => {
+                if (document.body.dataset.activeWorkspace !== area) return;
+                save.click();
+                localStorage.setItem(marker, "done");
+            }, area === "writer" ? 800 : 2000);
         }, 150);
         setTimeout(() => clearInterval(timer), 12000);
         return;

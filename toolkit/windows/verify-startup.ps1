@@ -224,7 +224,7 @@ function Copy-StartupFixture([string]$script) {
 }
 
 function Assert-SuiteClose([Diagnostics.Process]$app, [IntPtr]$owner, [int]$windows) {
-    Start-Sleep -Milliseconds 4500
+    Start-Sleep -Milliseconds 6000
     [void][KulinnaStartupProbe]::PostMessage($owner, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
     Start-Sleep -Milliseconds 1500
     if ($app.HasExited -or @([KulinnaStartupProbe]::Current($app.Id)).Count -ne $windows) {
@@ -374,7 +374,7 @@ try {
         Start-Sleep -Milliseconds 600
         $current = @([KulinnaStartupProbe]::Current($process.Id))
         if ($current.Count -ne 2 -or !($current | Where-Object { $_.Handle -eq $windows[0] -and $_.Title.StartsWith($name) }) -or
-            ($current | Where-Object { $_.Title.Contains($aliasName) })) { throw 'The hard-link alias produced another editable document or target.' }
+            ($current | Where-Object { $_.Title.Contains($aliasName) })) { throw "The hard-link alias produced another editable document or target. Found $($current.Title -join ', ')." }
         Write-Host 'Reopening the hard-link alias restored the exact editor HWND and kept the original document active.'
     }
     if ($Isolation) {

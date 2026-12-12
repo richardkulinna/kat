@@ -1,6 +1,6 @@
 # Kulinna Toolkit bis 0.75
 
-Stand 12. Dezember 2026 · 0.71.0 ist veröffentlicht. Als Nächstes folgt 0.72.
+Stand 12. Dezember 2026 · 0.72.0 ist veröffentlicht. Als Nächstes folgt 0.73.
 
 Jede neue Verbesserungsrunde kombiniert Richards Wünsche mit dem nächsten Versionspaket. Gemeinsame Funktionen gelten für Desktop und Browser, soweit die Plattformen sie unterstützen. Jede Runde umfasst auch tools.kulinna.art, drei Verbesserungen, eine neue Funktion, Fehlerprüfung, Veröffentlichung und Nachkontrolle beider Updater. Nur geprüfte Ergebnisse abhaken. Offene Aufgaben bleiben sichtbar und wandern in die nächste Runde. Nach zehn weiteren Runden ist 0.75 das Ziel.
 
@@ -64,9 +64,10 @@ Jede neue Verbesserungsrunde kombiniert Richards Wünsche mit dem nächsten Vers
 - [ ] Die echte Erweiterungsinstallation und native Windows-Nutzung prüfen. Die OCR arbeitet pro Seite. Bildkompression entfernt die Textschicht. Die Barrierefreiheitsprüfung ist kein PDF/UA-Nachweis.
 
 ## 0.72 · Präsentation und Motion
-- [ ] Windows und gemeinsame Funktionen – Present mit Morph, räumlichem Zoom, Referentenansicht, Layoutvarianten, interaktiven Wegen, Aufnahme und Live-Diagrammen.
-- [ ] Browser-App und gemeinsame Funktionen – Motion mit Kurveneditor, Keyframes, 3D-Kamera, Tiefenschärfe, Motion Blur, Parenting, Komponenten, Beats, Typografie und MP4/WebM/GIF/Lottie-Export.
-- [ ] tools.kulinna.art – Interaktive Animationsgalerie mit Wiedergabesteuerung, reduzierter Bewegung, Standbildern und nachgeladenen Medien.
+- [x] Windows und gemeinsame Funktionen – Present mit Morph, räumlichem Zoom, Referentenansicht, Layoutvarianten, interaktiven Wegen, Aufnahme und Live-Diagrammen.
+- [x] Browser-App und gemeinsame Funktionen – Motion mit Kurveneditor, Keyframes, 3D-Kamera, Tiefenschärfe, Motion Blur, Parenting, Komponenten, Beats, Typografie und MP4/WebM/GIF/Lottie-Export.
+- [x] tools.kulinna.art – Interaktive Animationsgalerie mit Wiedergabesteuerung, reduzierter Bewegung, Standbildern und nachgeladenen Medien.
+- [ ] Echte Bildschirmfreigabe und native Windows-Wiedergabe prüfen. Die Kamera nutzt Ebenen im Raum. Lottie enthält eine Bildsequenz. Die Exporte sind ohne Ton.
 
 ## 0.73 · Flow und Automatisierung
 - [ ] Windows und gemeinsame Funktionen – Flow für wiederkehrende Abläufe, Stapelverarbeitung, Smart Export und lokal freigegebene Skripte. Code mit Terminal, Git, Language Server, Formatierung, Tastenkürzeln und Gerätevorschau.

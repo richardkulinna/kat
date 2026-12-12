@@ -482,3 +482,169 @@ if (study) {
   controls.hidden = false;
   showStep(0,false);
 }
+
+const gallery = document.querySelector('.portal-gallery');
+if (gallery) {
+  const find = selector => gallery.querySelector(selector);
+  const links = [...gallery.querySelectorAll('[data-scene]')];
+  const poster = find('img');
+  const canvas = find('canvas');
+  const ctx = canvas.getContext('2d');
+  const play = find('[data-play]');
+  const stills = find('[data-stills]');
+  const clock = find('[data-clock]');
+  const slider = find('[type=range]');
+  const speed = find('select');
+  const status = find('[role=status]');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const duration = Number(slider.max);
+  const media = new Map();
+  let active = links[0], layers = null, position = 0, running = false, frame, lastTime;
+
+  // A single, lazily decoded sprite contains four full-resolution image planes.
+  // Compute transforms from the playhead, so seeking and playback agree exactly.
+  function layer(index, x=0, y=0, scale=1, angle=0, cx=600, cy=337.5) {
+    ctx.save();
+    ctx.translate(cx+x,cy+y);
+    ctx.scale(scale,scale);
+    ctx.rotate(angle);
+    ctx.translate(-cx,-cy);
+    ctx.drawImage(layers,0,index*675,1200,675,0,0,1200,675);
+    ctx.restore();
+  }
+  function render() {
+    slider.value = Math.round(position/50)*50;
+    const time = (position/1000).toFixed(1).replace('.',',');
+    clock.textContent = time+' / 6,0 s';
+    slider.setAttribute('aria-valuetext',time+' Sekunden von 6');
+    if (!layers) return;
+    const t = position/duration;
+    const ease = (1-Math.cos(t*Math.PI))/2;
+    ctx.clearRect(0,0,1200,675);
+    if (active.dataset.scene === 'abendfahrt') {
+      layer(0);
+      layer(1,-20*ease,0,1+.04*ease);
+      layer(2,340*t,-4*Math.sin(t*8*Math.PI),1,.018*Math.sin(t*6*Math.PI),417,475);
+      layer(3,-105*ease,0,1+.2*ease,0,600,675);
+    } else if (active.dataset.scene === 'takt') {
+      layer(0);
+      layer(1,0,0,1,t*2*Math.PI);
+      layer(2,0,0,1,-t*2*Math.PI);
+      layer(3,0,0,1+.15*Math.pow(Math.sin(12*Math.PI*t),8));
+    } else {
+      const zoom = 1+1.4*ease;
+      // All map planes share the same camera. The caption stays in screen space.
+      layer(0,-130*ease,64*ease,zoom,0,730,273);
+      layer(1,-130*ease,64*ease,zoom,0,730,273);
+      layer(2,-130*ease,64*ease,1+.45*ease,0,730,273);
+      layer(3);
+    }
+    canvas.hidden = false;
+    poster.hidden = true;
+  }
+  function updateControls() {
+    play.setAttribute('data-playing',String(running));
+    play.querySelector('span').textContent = running ? 'Pause' : stills.checked ?
+      'Nächstes Bild' : position === duration ? 'Wiederholen' : 'Abspielen';
+    speed.disabled = stills.checked;
+  }
+  function pause() {
+    running = false;
+    cancelAnimationFrame(frame);
+    updateControls();
+  }
+  function tick(now) {
+    if (!running) return;
+    position = Math.min(duration,position + (now-lastTime)*Number(speed.value));
+    lastTime = now;
+    render();
+    if (position === duration) pause();
+    else frame = requestAnimationFrame(tick);
+  }
+  function requestScene() {
+    if (layers) {
+      render();
+      if (running) {
+        lastTime = performance.now();
+        frame = requestAnimationFrame(tick);
+      }
+      return;
+    }
+    const selected = active;
+    if (media.has(selected)) return;
+    status.textContent = 'Animation wird geladen …';
+    const image = new Image();
+    media.set(selected,image);
+    image.onload = () => {
+      if (selected !== active) return;
+      layers = image;
+      status.textContent = '';
+      requestScene();
+    };
+    image.onerror = () => {
+      media.delete(selected);
+      if (selected !== active) return;
+      pause();
+      position=0;
+      render();
+      status.textContent = 'Die Animation konnte nicht geladen werden. Versuche es erneut.';
+    };
+    image.src = selected.dataset.media;
+  }
+  function seek(value) {
+    position = value;
+    pause();
+    render();
+    if (!layers && position) requestScene();
+  }
+  function setStills() {
+    pause();
+    slider.step = stills.checked ? '1000' : '50';
+    if (stills.checked) seek(Math.round(position/1000)*1000);
+  }
+  for (const link of links) link.addEventListener('click', event => {
+    if (event.ctrlKey || event.shiftKey || event.metaKey || event.altKey) return;
+    event.preventDefault();
+    if (active === link) return;
+    active.removeAttribute('aria-current');
+    active = link;
+    active.setAttribute('aria-current','true');
+    status.textContent = '';
+    const cached = media.get(link);
+    layers = cached?.naturalWidth ? cached : null;
+    poster.src = link.href;
+    poster.alt = link.dataset.description;
+    canvas.setAttribute('aria-label',poster.alt);
+    canvas.hidden = true;
+    poster.hidden = false;
+    find('[data-scene-text]').textContent = poster.alt;
+    const editor = find('[data-scene-editor]');
+    editor.href = '/toolkit/studio/#app='+link.dataset.area+'&editor=1';
+    editor.querySelector('span').textContent = link.dataset.app+' öffnen';
+    seek(0);
+  });
+  play.addEventListener('click', () => {
+    if (running) return pause();
+    if (stills.checked) return seek(position === duration ? 0 : position + 1000);
+    if (position === duration) position = 0;
+    running = true;
+    updateControls();
+    requestScene();
+  });
+  slider.addEventListener('input',()=>seek(Number(slider.value)));
+  find('[data-rewind]').addEventListener('click',()=>seek(0));
+  stills.addEventListener('change',setStills);
+  reduced.addEventListener('change',()=>{
+    stills.checked = reduced.matches;
+    setStills();
+  });
+  document.addEventListener('visibilitychange',()=>{ if (document.hidden) pause(); });
+  new IntersectionObserver(entries=>{
+    if (!entries.at(-1).isIntersecting) pause();
+  }).observe(find('.portal-player'));
+  canvas.setAttribute('aria-label',poster.alt);
+  stills.checked = reduced.matches;
+  setStills();
+  render();
+  find('.portal-player').hidden = false;
+}

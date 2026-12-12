@@ -6,6 +6,9 @@ const assetRoot = '/assets/tools-portal/';
 const previewRoot = '/toolkit/vorschau/';
 const releaseVersion = /^(\d{1,5}\.\d{1,5}\.\d{1,5})$/;
 const productIcon = {
+  play: '<path d="M6 4v16l13-8z"/>',
+  pause: '<path d="M7 4v16M17 4v16" stroke-width="4"/>',
+  rewind: '<path d="M4 5v14M19 5v14L8 12z"/>',
   boards: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16M5.5 8h1m5 3h1m5-3h1"/>',
   notes: '<path d="M5 3h14v12l-6 6H5zM13 21v-6h6M8 8h8M8 12h5"/>',
   add: '<path d="M5 12h14M12 5v14"/>',
@@ -115,6 +118,121 @@ function supportsToolkitPreview(version) {
 function supportsOriginalPreview(version) {
   const [major, minor] = version.split('.').map(Number);
   return major > 0 || minor >= 55;
+}
+
+function supportsGallery(version) {
+  if (!releaseVersion.test(version ?? '')) return false;
+  const [major,minor] = version.split('.').map(Number);
+  return major > 0 || minor >= 72;
+}
+
+// Each original illustration has four transparent planes. The static cover uses
+// the same artwork as the player, with no external fonts, scripts or images.
+const galleryScenes = {
+  abendfahrt: {
+    title:'Abendfahrt', app:'Motion', area:'motion', technique:'Parallaxe',
+    description:'Ein Segelboot kreuzt vor der Küste. Die nahen Felsen bewegen sich schneller als die Berge am Horizont.',
+    artwork:()=>[
+      `<rect width="1200" height="675" fill="#ffbc82"/>
+       <circle cx="850" cy="248" r="152" fill="#fff3c7"/>
+       <path fill="#ed845a" d="M0 278 170 187 238 206 410 139 566 251 685 238 845 288 1043 174 1200 240V450H0Z"/>
+       <path fill="#3e777a" d="M0 195 173 266 285 244 444 316 535 301 681 365 945 334 1136 225 1200 247V450H0Z"/>
+       <rect y="380" width="1200" height="295" fill="#128080"/>
+       <path stroke="#ffdfa1" stroke-width="6" stroke-linecap="round" d="M738 393h224m-190 20h161m-204 24h129m-51 26h119m-138 31h58m-4 36h71"/>
+       <g fill="#132f40"><text x="66" y="97" font-family="Georgia,serif" font-size="82">Abendfahrt</text>
+       <text x="71" y="137" font-size="20" letter-spacing="6">FJORD  /  20.48 UHR</text></g>`,
+      `<path fill="#1b515f" d="M0 261 117 285 208 325 279 339 469 416H0ZM1200 247 1134 270 1097 314 1028 331 945 393H1200Z"/>
+       <path fill="none" stroke="#173540" stroke-linecap="round" stroke-width="4" d="M613 92q14 -3 25 11q6 -15 23 -18M703 137q12 -1 19 9q6 -13 18 -15"/>`,
+      `<path fill="#fff4d1" d="M415 262 415 462 302 462Z"/>
+       <path fill="#ff633b" d="M427 305 516 461 427 461Z"/>
+       <path fill="#102f43" d="M279 474H535L503 503H315Z"/>
+       <path stroke="#102f43" stroke-width="5" d="M421 255v222"/>
+       <path fill="#e43725" d="M420 255h-52l52 24Z"/>
+       <path fill="none" stroke="#7edac7" stroke-width="5" d="M226 511h244m-283 10h117m35 11h81"/>`,
+      `<path fill="#102f43" d="M0 466 103 502 146 570 274 575 365 631 501 675H0ZM1200 427 1091 502 1052 559 950 570 920 601 784 647 711 675H1200Z"/>
+       <path fill="#ffb267" d="M0 466 103 502 146 570 129 563 96 509ZM1200 427 1091 502 1052 559 1112 507Z"/>`,
+    ],
+  },
+  takt: {
+    title:'Takt', app:'Motion', area:'motion', technique:'Rhythmus',
+    description:'Zwei Kränze drehen sich gegenläufig. Der Schriftzug setzt mit jedem Schlag einen neuen Akzent.',
+    artwork:()=>[
+      `<rect width="1200" height="675" fill="#171943"/>
+       <text x="58" y="76" font-size="23" letter-spacing="6" fill="#f3f0d7">STUDIO  /  120 BPM</text>
+       <path stroke="#f3f0d7" stroke-width="3" d="M73 582v44m-22-22h44m1032-555v44m-22-22h44"/>`,
+      '<g fill="#ff614f">'+Array.from({length:24},(_,i)=>`<rect x="577" y="34" width="46" height="${i%3===0?125:72}" rx="23" transform="rotate(${i*15} 600 338)"/>`).join('')+'</g>',
+      '<g stroke="#c7fd59" stroke-width="13" stroke-linecap="round">'+Array.from({length:36},(_,i)=>`<path d="M600 132v${i%4===0?52:24}" transform="rotate(${i*10} 600 338)"/>`).join('')+'</g>',
+      `<text x="600" y="395" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="160" fill="#fff5df" stroke="#171943" stroke-width="14" paint-order="stroke">TAKT</text>`,
+    ],
+  },
+  lageplan: {
+    title:'Lageplan', app:'Present', area:'slides', technique:'Räumlicher Zoom',
+    description:'Die Folie führt vom Stadtteil bis zur Bühne am Fluss. Der Ortsname bleibt beim Zoomen lesbar.',
+    artwork:()=>[
+      `<rect width="1200" height="675" fill="#eae1c9"/>
+       <g transform="rotate(-16 600 338)">${Array.from({length:70},(_,i)=>`<rect x="${(i%10)*150-130}" y="${Math.floor(i/10)*130-110}" width="129" height="108" rx="8" fill="${i%7===0?'#99b992':'#d1bda7'}"/>`).join('')}</g>
+       <path fill="none" stroke="#568fa7" stroke-width="130" d="M-50 150Q320 666 703 466T1260 248"/>
+       <path fill="none" stroke="#f9f4e3" stroke-width="31" d="M0 552 1200 72M320 0 515 675M965 0 717 675"/>
+       <path fill="#355b49" d="M667 207 790 162 849 299 714 347Z"/>`,
+      `<path d="M204 453 423 365 389 254 645 154 730 273" fill="none" stroke="#ad2033" stroke-width="10" stroke-dasharray="16 9"/>
+       <circle cx="204" cy="453" r="16" fill="#ad2033"/>`,
+      `<circle cx="730" cy="273" r="34" fill="#b01a3c" stroke="#fff9ed" stroke-width="6"/><path d="m721 254 27 19-27 19z" fill="#fff9ed"/>`,
+      `<path fill="#1b303a" d="M0 499H522V675H0Z"/>
+       <text x="42" y="557" letter-spacing="6" font-size="21" fill="#f9e38c">STADTFEST  /  BÜHNE 2</text>
+       <text x="40" y="635" font-size="69" font-weight="700" fill="#fff9ed">Am Fluss</text>`,
+    ],
+  },
+};
+
+function galleryAsset(request, file) {
+  const match = /^([a-z]+)(-ebenen)?\.svg$/.exec(file);
+  if (!match || !Object.hasOwn(galleryScenes,match[1])) return result(request,null,'text/plain',404);
+  const scene = galleryScenes[match[1]];
+  const layers = scene.artwork();
+  const height = match[2] ? 675*layers.length : 675;
+  const content = layers.map((layer,index)=>`<svg y="${match[2]?index*675:0}" width="1200" height="675" overflow="hidden">${layer}</svg>`).join('');
+  return result(request,`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="${height}" viewBox="0 0 1200 ${height}" font-family="Arial,sans-serif"><title>${scene.title}</title>${content}</svg>`,'image/svg+xml; charset=utf-8');
+}
+
+function animationGallery(revision) {
+  const folder = assetRoot+'galerie/';
+  const query = revision ? '?v='+revision : '';
+  const choices = Object.entries(galleryScenes).map(([id,scene],index)=>`
+    <a href="${folder}${id}.svg${query}" data-scene="${id}" data-media="${folder}${id}-ebenen.svg${query}"
+      data-description="${scene.description}" data-area="${scene.area}" data-app="${scene.app}" ${index?'':'aria-current="true"'}>
+      ${icon('play')}<span><strong>${scene.title}</strong>${scene.app} · ${scene.technique}</span>
+    </a>`).join('');
+  return `<section class="portal-gallery" id="animationen" aria-labelledby="gallery-title">
+    <h2 id="gallery-title">Animationsgalerie</h2>
+    <div class="portal-gallery-layout">
+      <div>
+        <nav aria-label="Animation auswählen">${choices}</nav>
+        <p data-scene-text>${galleryScenes.abendfahrt.description}</p>
+        ${link('/toolkit/studio/#app=motion&amp;editor=1','Motion öffnen','external','secondary',' data-scene-editor')}
+      </div>
+      <div>
+        <div class="portal-stage">
+          <img width="1200" height="675" loading="lazy" decoding="async" src="${folder}abendfahrt.svg${query}" alt="${galleryScenes.abendfahrt.description}">
+          <canvas width="1200" height="675" role="img" hidden></canvas>
+        </div>
+        <div class="portal-player" hidden>
+          <div class="portal-timeline">
+            <input type="range" min="0" max="6000" step="50" value="0" aria-label="Zeitposition">
+            <span data-clock>0,0 / 6,0 s</span>
+          </div>
+          <div class="portal-playback">
+            <button type="button" class="portal-link portal-link--launch" data-play>
+              ${icon('play')}${icon('pause')}<span>Abspielen</span>
+            </button>
+            <button type="button" class="portal-link" data-rewind aria-label="Zum Anfang" title="Zum Anfang">${icon('rewind')}</button>
+            <label>Tempo<select aria-label="Tempo"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="1.5">1,5×</option><option value="2">2×</option></select></label>
+            <label><input type="checkbox" data-stills> Nur Standbilder</label>
+          </div>
+          <p role="status"></p>
+        </div>
+      </div>
+    </div>
+  </section>`;
 }
 
 function supportsResearch(version) {
@@ -450,6 +568,9 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.72.0': (windows,browser) => `
+      <p>Die neue Animationsgalerie zeigt, wie sich räumlicher Zoom, verschiedene Bewegungsgeschwindigkeiten und Rhythmus auf eine Szene auswirken. Du kannst die Wiedergabe anhalten und einzelne Standbilder vergleichen.</p>
+      ${supportsGallery(browser) ? '<a href="/#animationen">Animationen für Present und Motion ausprobieren</a>' : ''}`,
   '0.71.0': (windows,browser) => `
       <p>In References kannst du Quellen prüfen und in Write für deine Hausarbeit zitieren. Die PDF-App erkennt nach Zustimmung deutschen und englischen Text auf deinem Gerät.</p>
       ${supportsResearch(browser) ? '<a href="/#hausarbeit">Mit der Beispielbibliothek zur Hausarbeit</a>' : ''}`,
@@ -498,6 +619,7 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
   const [current] = portalReleases(browser, windows);
   const planning = supportsPlanning(browser);
   const research = supportsResearch(browser);
+  const gallery = supportsGallery(browser);
   const tools = [
     ['/colors/', 'Colors', 'Farbharmonien entwickeln und Kontraste prüfen.', 'colors'],
     ['/studio/type.html', 'Typostudio', 'Schriftgrößen und Zeilenabstände im Satzbild vergleichen.', 'type'],
@@ -515,9 +637,11 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
   </section>
   ${toolFinder(assetRevision, captureVersion, planning)}
   <p class="portal-data-jump">
+    ${gallery ? link('#animationen', 'Animationen ansehen', 'play', 'quiet') : ''}
     ${research ? link('#hausarbeit', 'Hausarbeit mit Quellen verfassen', 'write', 'quiet') : ''}
     ${planning ? link('#mini-board', 'Mini-Board ausprobieren', 'boards', 'quiet') : ''}
     ${link('#diagramm', 'Verknüpftes Diagramm ausprobieren', 'grid', 'quiet', ' data-chart-jump hidden')}</p>
+  ${gallery ? animationGallery(assetRevision) : ''}
   ${research ? researchGuide() : ''}
   ${planning ? miniBoard() : ''}
   ${productPreview(browser, assetRevision)}
@@ -559,6 +683,8 @@ function portalUpdates(request, { browser, windows }, assetRevision) {
 }
 
 function portalAsset(request, path, assets) {
+  const galleryRoot = assetRoot + 'galerie/';
+  if (path.startsWith(galleryRoot)) return galleryAsset(request,path.slice(galleryRoot.length));
   if (path === assetRoot + 'Lernforschung.ris') return researchLibrary(request);
   if (path === assetRoot + 'portal.css') return result(request, assets.css, 'text/css; charset=utf-8');
   if (path === assetRoot + 'motion.mjs') return result(request, assets.motion, 'text/javascript; charset=utf-8');

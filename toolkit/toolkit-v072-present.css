@@ -1,0 +1,18 @@
+html body #present72 {
+  width:min(660px,92vw);max-height:86dvh;overflow:auto;box-sizing:border-box;
+  background:color-mix(in srgb,Canvas 70%,transparent);color:CanvasText;
+  border:1px solid #87939555;border-radius:17px;padding:22px;backdrop-filter:blur(26px);
+  box-shadow:0 12px 30px #0002;font:14px/1.5 var(--at-font,system-ui);
+  & header,& section{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  & h2{margin:0 auto 0 0;font-size:21px}
+  & label{display:grid;flex:1;min-width:172px;padding:6px 10px;font-size:12px;border:1px solid #87939575;border-radius:10px}
+  & :is(button,input,select){min-width:0;font:inherit;color:inherit;font-size:14px;background:transparent;padding:5px 0;border:none}
+  & button{border-radius:10px;min-height:36px;border:1px solid #87939575;padding:7px 11px;margin:3px;cursor:pointer}
+  & button:hover{background:#87939525}
+  & button:disabled{opacity:.55}
+}
+#slides-presentation #present72-controls {display:flex;align-items:center;gap:6px;padding:3px 12px;font-variant-numeric:tabular-nums}
+#slides-presentation #present72-controls output {color:inherit;background:transparent}
+#slides-presentation #present72-stop:not([hidden]) {background:#a6074d;color:white}
+@media (prefers-reduced-transparency:reduce){html body #present72{background:Canvas}}
+#slides-presentation .slides-present-notes-pane:has(#present72-controls) {grid-template-rows:auto auto minmax(0,1fr)}

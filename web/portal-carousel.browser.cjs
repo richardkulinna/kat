@@ -19,7 +19,8 @@ async function run() {
     showcase,
   };
   const bundle = process.env.KULINNA_PREVIEW_HTML && await readFile(process.env.KULINNA_PREVIEW_HTML, 'utf8');
-  const version = bundle ? /<meta name="kulinna-version" content="([0-9.]+)">/.exec(bundle)[1] : '0.71.0';
+  const version = bundle ? /<meta name="kulinna-version" content="([0-9.]+)">/.exec(bundle)[1] : '0.72.0';
+  const gallery = +version.split('.')[0] > 0 || +version.split('.')[1] >= 72;
   const research = +version.split('.')[0] > 0 || +version.split('.')[1] >= 71;
   const planning = +version.split('.')[0] > 0 || +version.split('.')[1] >= 70;
   const worker = withToolsSite({fetch: request => request.url.endsWith('kulinna-toolkit.html')
@@ -74,6 +75,44 @@ async function run() {
     }
 
     const finderPage = await open({viewport:{width:1366,height:768},reducedMotion:'reduce'});
+    if (gallery) {
+      const page = finderPage.page;
+      const player = page.locator('.portal-gallery');
+      const screen = player.locator('canvas');
+      const slider = player.getByRole('slider');
+      const play = player.locator('[data-play]');
+      const mediaCount = ()=>page.evaluate(()=>performance.getEntriesByType('resource').filter(entry=>entry.name.includes('-ebenen.svg')).length);
+      assert.equal(await mediaCount(),0);
+      assert(await player.locator('[data-stills]').isChecked());
+      for (const [index,scene] of ['abendfahrt','takt','lageplan'].entries()) {
+        await player.locator('[data-scene='+scene+']').click();
+        await player.locator('img').evaluate(img=>img.decode());
+        assert.equal(await mediaCount(),index);
+        await play.click();
+        await screen.waitFor();
+        assert.equal(await slider.inputValue(),'1000');
+        const prior = await screen.evaluate(canvas=>canvas.toDataURL());
+        await slider.press('ArrowRight');
+        assert.equal(await slider.inputValue(),'2000');
+        assert.notEqual(await screen.evaluate(canvas=>canvas.toDataURL()),prior);
+        assert.equal(await mediaCount(),index+1);
+        if (process.env.KULINNA_GALLERY_SCREENSHOT) await player.screenshot({path:process.env.KULINNA_GALLERY_SCREENSHOT+scene+'.png'});
+      }
+      await page.emulateMedia({reducedMotion:'no-preference'});
+      await player.locator('select').selectOption('2');
+      await player.locator('[data-rewind]').click();
+      await play.click();
+      await page.waitForFunction(()=>+document.querySelector('.portal-timeline input').value>=100);
+      await play.click();
+      assert.equal(await play.getAttribute('data-playing'),'false');
+      await slider.press('End');
+      assert.equal(await slider.inputValue(),'6000');
+      await play.click();
+      await page.emulateMedia({reducedMotion:'reduce'});
+      await player.getByRole('button',{name:'Nächstes Bild'}).waitFor();
+      assert.equal(await play.getAttribute('data-playing'),'false');
+      assert.equal(await mediaCount(),3);
+    }
     if (research) {
       const guide = finderPage.page.locator('.portal-research');
       assert.equal(await guide.locator('.portal-papers li').count(),3);
@@ -215,6 +254,14 @@ async function run() {
     await finderPage.context.close();
 
     const mobile = await open({viewport:{width:390,height:844},hasTouch:true,colorScheme:'dark',reducedMotion:'reduce'});
+    if (gallery) {
+      const player = mobile.page.locator('.portal-gallery');
+      await player.locator('[data-scene=takt]').tap();
+      await player.locator('[data-play]').tap();
+      await player.locator('canvas').waitFor();
+      assert(await player.evaluate(el=>el.scrollWidth<=el.clientWidth));
+      if (process.env.KULINNA_GALLERY_SCREENSHOT) await player.screenshot({path:process.env.KULINNA_GALLERY_SCREENSHOT+'mobile.png'});
+    }
     if (planning) {
       const plan = mobile.page.locator('.portal-plan');
       await plan.locator('[data-plan-copy]').tap();
@@ -246,6 +293,7 @@ async function run() {
 
     const staticPage = await open({javaScriptEnabled:false,viewport:{width:320,height:844}});
     assert.equal(await staticPage.page.locator('#finder-results a').count(),10);
+    if (gallery) assert.equal(await staticPage.page.locator('.portal-gallery nav a:visible').count(),3);
     if (research) assert.equal(await staticPage.page.locator('.portal-study section:visible').count(),4);
     await staticPage.context.close();
     assert.deepEqual(errors,[]);

@@ -1,0 +1,15 @@
+#toolkit-advanced-drawer .m72{display:grid;gap:10px;min-width:0}
+#toolkit-advanced-drawer .m72 details{border:1px solid #9396a840;border-radius:12px;padding:10px;min-width:0}
+#toolkit-advanced-drawer .m72 summary{cursor:pointer;font-weight:650}
+#toolkit-advanced-drawer .m72 :is(section,details)>*+*{margin-top:9px}
+#toolkit-advanced-drawer .m72 label{display:grid;gap:4px;min-width:0;font-size:12px}
+#toolkit-advanced-drawer .m72 :is(input,select,button){min-width:0;width:100%;max-width:100%;height:auto;min-height:34px;white-space:normal;box-sizing:border-box}
+#toolkit-advanced-drawer .m72 button{margin-top:5px}
+#toolkit-advanced-drawer .m72 .m72-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#toolkit-advanced-drawer .m72 .m72-keys{display:flex;flex-wrap:wrap;gap:4px}
+#toolkit-advanced-drawer .m72 .m72-keys button{width:auto}
+#toolkit-advanced-drawer .m72 .m72-keys button[aria-pressed=true]{background:#dbd3ff!important;color:#191331!important}
+#toolkit-advanced-drawer .m72 svg{display:block;width:100%;height:auto;max-height:190px;background:linear-gradient(145deg,#9789ff20,#9485fa06);border-radius:8px;touch-action:none}
+#toolkit-advanced-drawer .m72 path{fill:none;stroke:#8e90ab;stroke-width:1.5px}
+#toolkit-advanced-drawer .m72 path:nth-child(3){stroke:#a78bfa;stroke-width:3px}
+#toolkit-advanced-drawer .m72 circle{fill:#fff;stroke:#7652dc;stroke-width:3px;cursor:grab}

@@ -307,3 +307,38 @@ test('sample library is a local download of three distinct, complete RIS records
   assert.equal((await portal.fetch(request(url,{method:'HEAD'}))).body,null);
   assert.deepEqual(calls,[]);
 });
+
+test('0.72 gallery follows the browser feed and keeps notes separate on staggered releases',async()=>{
+  for (const [browser,windows,enabled] of [
+    ['0.72.0','0.71.0',true],['0.71.0','0.72.0',false],['0.72.0','0.72.0',true],
+    [undefined,'0.72.0',false],['0.72.0',undefined,true],
+  ]) {
+    const {portal}=worker({browser,windows});
+    const home=await (await portal.fetch(request('/'))).text();
+    const updates=await (await portal.fetch(request('/toolkit/updates/'))).text();
+    assert.equal(home.includes('id="animationen"'),enabled);
+    assert.equal((home.match(/data-scene="/g)??[]).length,enabled?3:0);
+    assert.equal(updates.includes('href="/#animationen"'),enabled);
+    assert.equal((updates.match(/id="neu"/g)??[]).length,1);
+    const platform=[browser==='0.72.0'&&'Browser',windows==='0.72.0'&&'Windows'].filter(Boolean).join(' und ');
+    assert.ok(updates.includes('Neu in Toolkit 0.72.0 für '+platform+'</h2>'));
+  }
+});
+
+test('gallery serves independent, script-free SVG posters and four-plane media locally',async()=>{
+  const {portal,calls}=worker();
+  for(const scene of ['abendfahrt','takt','lageplan']) {
+    for(const suffix of ['','-ebenen']) {
+      const url='/assets/tools-portal/galerie/'+scene+suffix+'.svg';
+      const response=await portal.fetch(request(url));
+      assert.equal(response.status,200);
+      assert.match(response.headers.get('content-type'),/^image\/svg\+xml/);
+      const artwork=await response.text();
+      assert.ok(artwork.includes('viewBox="0 0 1200 '+(suffix?2700:675)+'"'));
+      assert.doesNotMatch(artwork,/<script|<animate|<image|href=/i);
+      assert.equal((await portal.fetch(request(url,{method:'HEAD'}))).body,null);
+    }
+  }
+  assert.equal((await portal.fetch(request('/assets/tools-portal/galerie/unknown.svg'))).status,404);
+  assert.deepEqual(calls,[]);
+});

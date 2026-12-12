@@ -1,0 +1,7 @@
+.toolkit-export-dialog .kt-motion-format-hint {
+  margin:2px 0 8px;
+  max-width:100%;
+  overflow-wrap:anywhere;
+  font:500 13px/1.45 var(--at-font,system-ui);
+  color:var(--studio-ink);
+}

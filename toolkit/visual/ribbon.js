@@ -2,27 +2,33 @@
   const tabs='.app-ribbon-tabs,.slides-ribbon-tabs,.writer-sections,.invoice-workspace-tabs';
   const rails='.writer-tools,.slides-ribbon-panels,.motion-ribbon-panels,.data-ribbon,.design-ribbon-panels,.pdf-tools,.refs-ribbon-panels,.text-ribbon-tools,.app-ribbon-actions,.toolkit-custom-status';
   const observed=new WeakSet();
-  function paint(row){
+  function measure(row){
     const sel=row.querySelector(':scope > button[aria-selected=true],:scope > button.active,:scope > button[aria-pressed=true]');
-    if (!sel?.offsetWidth) {row.removeAttribute('data-no-ink');return}
-    const left=sel.offsetLeft+6,width=Math.max(12,sel.offsetWidth-12);
-    row.style.setProperty('--no-start',left+'px');
-    row.style.setProperty('--no-width',width+'px');
-    row.setAttribute('data-no-ink','');
+    const width=sel?.offsetWidth;
+    if(!width)return {row};
+    return {row,start:(sel.offsetLeft+6)+'px',width:Math.max(12,width-12)+'px'};
+  }
+  function paint({row,start,width}){
+    if (!width) {row.removeAttribute('data-no-ink');return}
+    if(row.style.getPropertyValue('--no-start')!==start)row.style.setProperty('--no-start',start);
+    if(row.style.getPropertyValue('--no-width')!==width)row.style.setProperty('--no-width',width);
+    if(!row.hasAttribute('data-no-ink'))row.setAttribute('data-no-ink','');
   }
   let frame=0;
   const refresh=()=>{
     if(frame)return;
     frame=requestAnimationFrame(()=>{
       frame=0;
+      const pending=[];
       document.querySelectorAll(tabs).forEach(row=>{
         if(!observed.has(row)){
           observed.add(row);
           resize.observe(row);
           state.observe(row,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-selected','aria-pressed','hidden','class']});
         }
-        paint(row);
+        pending.push(measure(row));
       });
+      pending.forEach(paint);
     });
   };
   const resize=new ResizeObserver(refresh),state=new MutationObserver(refresh);

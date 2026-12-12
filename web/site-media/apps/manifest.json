@@ -1,6 +1,6 @@
 {
-  "version": "0.71.0",
-  "sourceSha256": "5a9e1dddfe9747e58bfbd52e7d4470b195a0f0a0f05188107ce6adaa25467d66",
+  "version": "0.72.0",
+  "sourceSha256": "65009fd66d0c0c1c0c6667f2d69bf9602e0ba5cc9c89e67fba04caf4db6253c5",
   "width": 1920,
   "height": 1080,
   "images": {
@@ -13,24 +13,24 @@
       "bytes": 251416
     },
     "present": {
-      "sha256": "2c59d9d99ab5342f556f2ad3a88e05a602cd532305e837df9fbfe7ecf64cb99d",
-      "bytes": 194982
+      "sha256": "fc007b42887c47f9ccc3fe81bb0bd8f0ca72cba0519b600b63e215d7979523d0",
+      "bytes": 197194
     },
     "data": {
-      "sha256": "cbb26c3deb6a85e90924cb6cb7fbf67c2c42308304029e857a1d60664c0510a8",
-      "bytes": 89652
+      "sha256": "407af749bc37b6aa96365f3a1ca81feec71886df3143728109ba6e496ed4c94c",
+      "bytes": 89624
     },
     "design": {
       "sha256": "ee5285f4c9091d0a9e0944c17affe2c88e31448be61df632205b332b41abb9f7",
       "bytes": 342666
     },
     "motion": {
-      "sha256": "f2408aaf719b2d6c94a610b1d8a2ca4d1949126479709259ae7d64399a3f2eb3",
-      "bytes": 235418
+      "sha256": "e05675c07a8b665f7cb6eee133fa8ce38951a67b894bc2dd1c8ace4677fdd3a8",
+      "bytes": 236078
     },
     "pdf": {
-      "sha256": "c9ec842dd9f608329207e8ea354ab2b17e80983092685363b12ace69a7e055b5",
-      "bytes": 328392
+      "sha256": "94d32ebd3106c60ca49de8890afabe6525f0d1f2298701e0077a195de4e1b5e6",
+      "bytes": 334118
     },
     "code": {
       "sha256": "f032ef810af54062e35465e24bdbf38a790cb4b613c25ac33357b22573ee4c67",

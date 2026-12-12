@@ -51,3 +51,11 @@
 - Prüfe vollständige Aufgaben in Hell und Dunkel, bei 100 und 125 Prozent Zoom sowie in einem bis auf 390 Pixel verengten Fenster. Fixierte Leisten lassen alle per Tastatur fokussierten Elemente sichtbar. Biete für Ziehen auch eine Aktion per Klick oder Tipp an. [UI & UX](https://app.notion.com/p/4252804dbc69811ba4ccecfd07dbdc20)
 
 Der vollständige Designstandard und das Formatmodul werden in Notion gepflegt. [Kulinna-Designstandard](https://app.notion.com/p/3f42804dbc6981c4a8bee4d156b71a46) · [Apps und Web](https://app.notion.com/p/41f2804dbc6981458064c9d32684a228)
+
+### Anpassbare Arbeitsbereiche im Kulinna Toolkit
+
+- Beziehe Reihenfolge, Sichtbarkeit und Abschnittstrenner aus einer gemeinsamen Einstellung. Zeige die aktuelle Liste und die verfügbaren Apps nebeneinander. Halte Documents als festen Einstieg erreichbar. Biete zum Ziehen auch Pfeile und Tastaturbedienung an.
+- Richte in Code die Nummern rechtsbündig an der Stellenzahl der letzten Zeile aus. Lasse links und rechts je eine Zeichenbreite für Lesezeichen und Faltpfeile. Prüfe auch das Löschen über eine Stellenzahlgrenze hinweg.
+- Animiere bei Projektkarten die innere Vorschau. Die Schaltfläche behält Position und Größe. Nutze für räumliche Titel die echte Überschrift und erhalte ihren Fokus. Der Werkzeugwechsel beginnt beim Auslösen.
+- Wenn der Browser die Dateiauswahl blockiert, erhalte Dateinamen und Format. Biete die lokale Ablage und einen Download zur Wahl an. Warte vor dem Speichern auf die Entscheidung.
+- Miss den Start nach dem Herunterfahren, den Start eines neuen Prozesses und die Sitzungswiederherstellung getrennt. Prüfe Inhalte, Reihenfolge und Fokus aller Fenster. Ein Tab mit dem richtigen Namen allein belegt noch kein geladenes Dokument.

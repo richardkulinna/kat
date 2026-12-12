@@ -44,7 +44,10 @@ def encode_fonts(header):
     header, count = re.subn(r'url\(data:font/ttf;base64,([A-Za-z0-9+/=]+)\) format\("truetype"\)', pack, header)
     if count != 4:
         raise ValueError(f"Expected four original TrueType faces, found {count}")
-    return header
+    # All supported engines (including WebView2) support WOFF2. Keep the
+    # standalone WOFF faces and remove only redundant second sources.
+    return re.sub(r'format\("woff2"\),url\(data:font/woff;base64,[A-Za-z0-9+/=]+\) format\("woff"\)',
+                  'format("woff2")', header)
 
 
 def move_payloads(header, bundle):

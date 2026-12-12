@@ -21,18 +21,16 @@ try {
     ? route.fulfill({body:html, contentType:"text/html; charset=utf-8"}) : route.abort());
   await page.goto(site);
   await page.waitForFunction(()=>window.positionChromiumTestMenu&&!document.documentElement.hasAttribute("data-toolkit-booting"));
-  const header = page.locator(".workspace-header");
-  const tab = selector => page.locator('.workspace-switch [data-workspace="'+selector+'"]');
+  const tab = selector => page.locator('#at-rail [data-at="'+selector+'"]');
   async function checkHeader() {
-    const row = await header.evaluate(element => ({
-      height:element.getBoundingClientRect().height,
-      top:element.querySelector('[data-workspace="home"]').getBoundingClientRect().top - element.getBoundingClientRect().top,
-      control:element.querySelector('[data-workspace="home"]').getBoundingClientRect().height,
-      right:element.querySelector(".studio-utilities").getBoundingClientRect().right,
-      viewport:innerWidth,
-    }));
-    assert.ok(row.height <= row.control + 4 && row.height <= 33 && row.top >= 1 && row.top <= 4, JSON.stringify(row));
-    assert.ok(row.right <= row.viewport + 1, JSON.stringify(row));
+    const row = await page.evaluate(() => {
+      const rail = document.querySelector("#at-rail").getBoundingClientRect();
+      const home = document.querySelector('#at-rail [data-at="home"]').getBoundingClientRect();
+      return {width:rail.width, height:home.height, right:rail.right, viewport:innerWidth,
+        controls:document.querySelectorAll("#at-rail nav [data-at]:not([hidden])").length};
+    });
+    assert.ok(row.width>0 && row.width<row.viewport && row.height>=24 && row.controls===10, JSON.stringify(row));
+    assert.ok(row.right<=row.viewport, JSON.stringify(row));
   }
   await checkHeader();
   await page.setViewportSize({width:390,height:760});
@@ -104,7 +102,7 @@ try {
     return box.right > 392 && box.right <= innerWidth-7;
   });
   assert.deepEqual(errors,[]);
-  console.log("Compact header, centered dropdowns, neutral document close and split menu placement at 125% passed.");
+  console.log("App rail, centered dropdowns, neutral document close and split menu placement at 125% passed.");
 } finally {
   await browser.close();
 }

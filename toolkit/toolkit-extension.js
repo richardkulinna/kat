@@ -4,7 +4,7 @@ function installToolkitNavigation(apps, goTo, current) {
   const appIds = [...buttons.keys()].filter(id => id !== "home");
   const names = new Map([...buttons].map(([id, button]) => [id, button.textContent.trim()]));
   const storageKey = "kulinna.toolkit.app-bar";
-  const defaultLayout = ["writer", "slides", "data", "separator:default", "pdf", "text", "references"];
+  const defaultLayout = ["writer", "slides", "data", "design", "motion", "separator:default", "pdf", "text", "references", "invoice"];
   const separatorPattern = /^separator:[a-z0-9-]+$/i;
   const separatorNodes = new Map();
   let settings = document.getElementById("toolkit-app-rows");
@@ -20,6 +20,14 @@ function installToolkitNavigation(apps, goTo, current) {
   documentsDivider.dataset.fixedDivider = "documents";
   buttons.get("home").after(documentsDivider);
   let preferences = read();
+  // Keep the visual rail independent of temporary tabs for unpinned documents.
+  nav.toolkitAppLayout = () => [...preferences];
+  function refreshLayout() {
+    const next = read();
+    if (preferences.length === next.length && preferences.every((id, i) => id === next[i])) return;
+    preferences = next;
+    nav.dispatchEvent(new Event("kulinna:app-layout"));
+  }
   let pending;
   let layoutAtOpen;
   let selected;
@@ -97,9 +105,11 @@ function installToolkitNavigation(apps, goTo, current) {
   const drawer = Po("div", "", "toolkit-drawer-apps");
   drawer.setAttribute("role", "group");
   drawer.setAttribute("aria-label", "Verfügbare Apps und Trenner");
-  const drawerTitle = Po("h3", "App-Drawer");
-  const left = action("chevron-left", "Nach links verschieben", () => move(-1));
-  const right = action("chevron-right", "Nach rechts verschieben", () => move(1));
+  const drawerTitle = Po("h3", "Hinzufügen");
+  const barTitle = Po("h3", "In der Seitenleiste");
+  const hint = Po("p", "Wähle eine App oder einen Trenner. Verschiebe die Auswahl mit den Pfeilen oder ziehe sie an die gewünschte Stelle.");
+  const left = action("chevron-up", "Nach oben verschieben", () => move(-1));
+  const right = action("chevron-down", "Nach unten verschieben", () => move(1));
   const remove = action("x", "Aus der App-Leiste entfernen", () => removeEntry(selected));
   const reset = action("rotate-ccw", "Standardreihenfolge verwenden", () => {
     pending = [...defaultLayout];
@@ -108,7 +118,8 @@ function installToolkitNavigation(apps, goTo, current) {
   });
   controls.append(selection, left, right, remove, reset);
   settings.classList.add("toolkit-drawer");
-  settings.append(preview, controls, drawerTitle, drawer);
+  settings.closest("fieldset").querySelector("legend").textContent = "App-Leiste und Seitenleiste";
+  settings.append(hint, barTitle, drawerTitle, preview, drawer, controls);
 
   function action(icon, label, onClick) {
     const button = Frn(icon, label, onClick);
@@ -143,11 +154,7 @@ function installToolkitNavigation(apps, goTo, current) {
     const button = [...region.querySelectorAll("[data-app-entry]")].find(item => item.dataset.appEntry === id);
     if (!button) return;
     button.focus({preventScroll: true});
-    if (region !== preview) return;
-    const item = button.getBoundingClientRect();
-    const bar = preview.getBoundingClientRect();
-    if (item.left < bar.left) preview.scrollLeft += item.left - bar.left - 6;
-    if (item.right > bar.right) preview.scrollLeft += item.right - bar.right + 6;
+    button.scrollIntoView({block: "nearest", inline: "nearest"});
   }
 
   function reflectSelection() {
@@ -206,19 +213,21 @@ function installToolkitNavigation(apps, goTo, current) {
   function renderSettings() {
     const fixed = buttonFor("home", "Documents · dauerhaft sichtbar");
     fixed.disabled = true;
+    fixed.append(Po("span", labelFor("home")));
     const divider = Po("span", "", "toolkit-drawer-separator toolkit-drawer-fixed-separator");
     divider.setAttribute("aria-hidden", "true");
     divider.dataset.fixedDivider = "documents";
     preview.replaceChildren(fixed, ...(pending.length ? [divider] : []), ...pending.map(id => {
       const button = buttonFor(id, labelFor(id));
+      button.append(Po("span", labelFor(id)));
       button.draggable = true;
       button.addEventListener("click", () => { selected = id; reflectSelection(); });
       button.addEventListener("keydown", event => {
-        if (event.altKey || event.ctrlKey || event.metaKey || !["ArrowLeft", "ArrowRight", "Delete"].includes(event.key)) return;
+        if (event.altKey || event.ctrlKey || event.metaKey || !["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Delete"].includes(event.key)) return;
         event.preventDefault();
         selected = id;
         if (event.key === "Delete") removeEntry(id);
-        else move(event.key === "ArrowLeft" ? -1 : 1, true);
+        else move(["ArrowUp", "ArrowLeft"].includes(event.key) ? -1 : 1, true);
       });
       return button;
     }));
@@ -226,7 +235,7 @@ function installToolkitNavigation(apps, goTo, current) {
     drawer.replaceChildren(...available.map(id => {
       const button = buttonFor(id, labelFor(id) + " hinzufügen");
       button.append(Po("span", labelFor(id)));
-      button.disabled = id === "new-separator" && !pending.length;
+      button.disabled = pending.length >= 31 || (id === "new-separator" && !pending.length);
       button.draggable = !button.disabled;
       button.addEventListener("click", () => insert(id));
       return button;
@@ -244,9 +253,9 @@ function installToolkitNavigation(apps, goTo, current) {
     const tile = event.target.closest("[data-app-entry]");
     if (tile && preview.contains(tile)) {
       const box = tile.getBoundingClientRect();
-      return {tile, before: tile.dataset.appEntry !== "home" && event.clientX < box.left + box.width / 2};
+      return {tile, before: tile.dataset.appEntry !== "home" && event.clientY < box.top + box.height / 2};
     }
-    const next = [...preview.querySelectorAll("[data-app-entry]")].find(item => event.clientX < item.getBoundingClientRect().left);
+    const next = [...preview.querySelectorAll("[data-app-entry]")].find(item => event.clientY < item.getBoundingClientRect().top);
     return next ? {tile: next, before: next.dataset.appEntry !== "home"} : {tile: preview.lastElementChild, before: false};
   }
 
@@ -309,20 +318,21 @@ function installToolkitNavigation(apps, goTo, current) {
   });
   settingsPage.toolkitAppLayoutDraft = () => JSON.stringify(pending) === layoutAtOpen ? null : [...pending];
   settingsPage.addEventListener("kulinna:settings-saved", () => {
-    preferences = read();
+    refreshLayout();
     pending = [...preferences];
     layoutAtOpen = JSON.stringify(pending);
     update();
   });
   window.addEventListener("storage", event => {
     if (event.key !== storageKey && event.key !== zC) return;
-    preferences = read();
+    refreshLayout();
     update();
   });
   document.addEventListener("kulinna:documents", update);
   document.addEventListener("kulinna:workspace-changed", update);
   document.addEventListener("kulinna:overview", update);
   update();
+  nav.dispatchEvent(new Event("kulinna:app-layout"));
   return function afterClosing(workspace) {
     if (current() === workspace && !preferences.includes(workspace) && !apps[workspace].documents().length) {
       goTo("home");

@@ -13,11 +13,13 @@ def change(source, old, new):
 
 
 def apply(header, bundle):
-    # The first Documents card still has its exact art before the boot mask is removed.
+    # The visual shell hides the legacy artwork. Render only on actual exposure.
+    bundle = change(bundle, '    inView = entry.isIntersecting;', '    inView = entry.isIntersecting;\n    if (inView) paintArtwork();')
     bundle = change(bundle, '    image.src = toolkitHomeArtwork(id);', '''    if (canPaintArtwork()) image.src = toolkitHomeArtwork(id);''')
     bundle = change(bundle, '  function choose(index) {\n    index = (index + toolkitHomeFeatures.length)', '''  const root = document.documentElement;
   const home = document.getElementById("home-workspace");
-  const canPaintArtwork = () => !home.hidden && !root.hasAttribute("data-toolkit-booting");
+  const canPaintArtwork = () => !home.hidden && !root.hasAttribute("data-toolkit-booting") &&
+    inView;
   function paintArtwork() {
     if (!canPaintArtwork()) return;
     for (const image of artwork.querySelectorAll(".toolkit-home-art-frame img")) {

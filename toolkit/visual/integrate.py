@@ -14,7 +14,7 @@ def apply(header,bundle,tail):
     variants={style:[icon(style,n) for n in names] for style in ('glass','original','symbols')}
     assets='window.ktVisualIcons='+json.dumps(variants)+';window.ktLogo='+json.dumps(icon('original','kulinna-toolkit'))+';'
     css='\n'.join(read(n+'.css') for n in 'editors at nocturne ribbon scenes writer visual'.split())
-    js='\n;'.join(read(n+'.js') for n in 'covers scenes at nocturne ribbon writer visual'.split())
+    js='\n;'.join(read(n+'.js') for n in 'covers scenes at nocturne ribbon writer visual navigation'.split())
     i=tail.rindex('</body>')
     tail=tail[:i]+'''<style media="print">#at-rail,#at-covers,#at-samples,#at-actions,#at-bar,#at-tools,#kt-peek{display:none!important}</style>
 <style id="kt-screen" media="not all">'''+css+'''</style><script>

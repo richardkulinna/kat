@@ -48,10 +48,10 @@ SAVE = '''async function ad({workspace,id,title,formats,defaultFormat,mode}) {
       (location.destination === "library" || !location.destination && !location.nativeFileId && !location.path);
     const destinations = FU();
     const browserPicker = !eh && typeof window.showSaveFilePicker === "function" && window.top === window;
-    if (browserPicker) destinations.splice(1, 0, {value:"browser-file",label:"Datei auswählen…"});
+    if (browserPicker) destinations.splice(1, 0, {value:"browser-file",label:"Datei auf dem Computer…"});
     const external = eh ? "file" : browserPicker ? "browser-file" : "library";
-    const choice = (inPlace || localInPlace) ? {format:boundFormat, destination:inPlace ? "existing" : "library"} : await Kt(
-      mode === "save-as" ? "Speicherort ändern" : "In Documents speichern",
+    let choice = (inPlace || localInPlace) ? {format:boundFormat, destination:inPlace ? "existing" : "library"} : await Kt(
+      mode === "save-as" ? "Speicherort ändern" : "Speichern unter",
       [{name:"title", label:"Dateiname", value:boundName ? toolkitDocumentNameParts(boundName).name : title, required:true, maxLength:180},
        {name:"format", label:"Format", value:mode === "save-as" && boundFormat ? boundFormat : format,
         options:Object.entries(formats).map(([key,value])=>({value:key,label:value.label+" (."+key+")"}))},
@@ -60,7 +60,15 @@ SAVE = '''async function ad({workspace,id,title,formats,defaultFormat,mode}) {
       "Speichern", undefined, choice => toolkitRequestBrowserSaveHandle(choice, formats)
     );
     if (!choice || !Object.hasOwn(formats,choice.format)) return null;
-    if (choice.pickerError) throw choice.pickerError;
+    if (choice.pickerError) {
+      // A blocked file picker must never redirect a save without consent.
+      const alternative = await Kt("Dateiauswahl blockiert. Wo möchtest du stattdessen speichern?",
+        [{name:"title", label:"Dateiname", value:choice.title, required:true, maxLength:180},
+         {name:"destination", label:"Speicherort", value:"library",
+          options:destinations.filter(item=>item.value!=="browser-file")}], "Speichern");
+      if (!alternative) return null;
+      choice = {...alternative,format:choice.format};
+    }
     const chosen = choice.format;
     const blob = await bytes(chosen);
     const renamedInLibrary = localInPlace && location.editorTitle && location.editorTitle !== editorTitle;

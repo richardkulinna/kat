@@ -135,7 +135,7 @@ const html = source.replace(anchor, `
     fs.writeFileSync(path.join(root,"hours-edit.xlsx"),Buffer.from(result.export));
     console.log("XLSX from actual Data importer/serializer: 27:00 → 28:00, validation and future blank retained");
 
-    await page.locator('.workspace-switch [data-workspace="writer"]').click();
+    await page.locator('#at-rail [data-at="writer"]').click();
     await page.locator("#overview-new").click();
     await page.locator(".writer-paper:visible .writer-document").waitFor();
     const writer = await page.evaluate(()=>officeTest.writer());

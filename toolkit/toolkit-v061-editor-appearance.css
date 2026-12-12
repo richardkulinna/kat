@@ -75,11 +75,33 @@
 #text-workspace #editor .cm-lineNumbers {
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
-  inline-size: calc(6ch + 16px);
+  inline-size: max-content;
   flex: none;
 }
 #text-workspace #editor .cm-lineNumbers .cm-gutterElement {
-  padding-inline: 7px 9px;
+  padding-inline: 0;
+  min-inline-size: 0;
+}
+/* CodeMirror's line-number spacer tracks all digits, even off screen.
+   Keep the two interactive gutters in the spaces on either side. */
+#text-workspace #editor :is(.cm-code-bookmarks, .cm-foldGutter) {
+  min-inline-size: 0;
+  inline-size: 1ch;
+  flex: none;
+  text-align: center;
+}
+#text-workspace #editor .cm-foldGutter { order: 1; }
+#text-workspace #editor .cm-foldGutter .cm-gutterElement { padding-inline: 0; }
+#text-workspace #editor .cm-code-bookmarks :is(.cm-code-bookmark,.cm-gutterElement:hover)::before {
+  inset-inline-start: 15%;
+  width: 70%;
+}
+#text-workspace #editor .cm-gutters {
+  border-inline-end: 0;
+  box-shadow: inset -1px 0 var(--studio-rule);
+}
+#text-workspace #editor .cm-line {
+  padding-inline-start: 0;
 }
 
 /* Data's screen-only colors retain real cell fills, colors, and typography. */

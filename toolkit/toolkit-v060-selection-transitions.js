@@ -132,5 +132,5 @@ function installToolkitSelectionTransitions() {
     state.observe(button, {attributes:true, attributeFilter:["aria-pressed"]});
     resize.observe(button);
   }
-  align(false);
+  // ResizeObserver measures the initial selection before the first visible paint.
 }

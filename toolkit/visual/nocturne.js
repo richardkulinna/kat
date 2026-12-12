@@ -47,7 +47,6 @@ document.addEventListener('keydown',e=>{
 const home=$('#home-workspace');
 const chooseOpen=()=>{if(docs.childElementCount&&$('.home-library.at-demo'))$('#home-tab-open').click()};
 new MutationObserver(()=>{if(!home.hidden)chooseOpen()}).observe(home,{attributes:true,attributeFilter:['hidden']});
-const heading=$('.home-heading>div:first-child');heading.setAttribute('aria-label','Meine Dokumente');
 const cards=$('#at-covers');
 for (const [i,el] of [...cards.querySelectorAll('button')].entries()){
  el.querySelector('i').innerHTML='<img alt="" width="20" height="20" src="'+window.ktVisualIcons.glass[i+1]+'">';

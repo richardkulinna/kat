@@ -29,10 +29,13 @@ h.after(cards);
 cards.querySelectorAll('button').forEach((b,i)=>b.onclick=async()=>{b.disabled=true;try{await window.atLaunch(i)}finally{b.disabled=false}});
 const lib=$('.home-library'),tabs=id('home-library-tabs');
 const samples=document.createElement('div');samples.id='at-samples';samples.className='atelier';
-const files=[[1,'Projektbrief.kwrite'],[2,'Portfolio.kpresent'],[3,'Projektbudget.kdata'],[4,'Jazzplakat.kdesign'],[5,'Opener.kmotion'],[6,'Abnahme.pdf'],[7,'Website.html'],[8,'Webstandards.kref']];
+const files=[[1,'Projektbrief – Hörspaziergang am Westkai.kwrite'],[2,'Portfolio.kpresent'],[3,'Projektbudget.kdata'],[4,'Jazzplakat.kdesign'],[5,'Opener.kmotion'],[6,'Abnahme.pdf'],[7,'Projektseite.html'],[8,'Webstandards.kref']];
 samples.innerHTML='<div><span>Name</span><span>Anwendung</span><span>Typ</span></div>'+files.map(([i,f])=>'<button data-example="'+i+'"><span><i style="--hue:'+hues[i]+'">'+svg(15,18)+'</i>'+f+'</span><span>'+icon(i)+names[i]+'</span><span>'+f.split('.').pop()+'</span></button>').join('');
 lib.append(samples);
-samples.querySelectorAll('button').forEach(b=>window.ktSamplePeek(b,apps[b.dataset.example]));
+samples.querySelectorAll('button').forEach(b=>{
+  b.title=b.firstElementChild.textContent;
+  window.ktSamplePeek(b,apps[b.dataset.example]);
+});
 samples.querySelectorAll('button').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await window.atExample(apps[b.dataset.example]);id('home-tab-open').click()}finally{b.disabled=false}});
 const extras=document.createElement('div');extras.className='atelier';extras.id='at-tools';extras.innerHTML='<button id="at-demo">Beispiele</button><button id="at-explorer">Explorer</button><button data-go="home-template-gallery">Vorlagen</button><button data-go="team-standards-open">Standards</button><button data-go="home-media">Medien</button>';
 tabs.before(extras);
@@ -41,8 +44,6 @@ id('at-demo').onclick=()=>examples(true);
 id('at-explorer').onclick=e=>e.currentTarget.setAttribute('aria-pressed',String($('.home-columns').classList.toggle('at-folder')));
 tabs.addEventListener('click',e=>{if(e.target.closest('button'))examples(false)},true);
 examples(true);
-const filter=id('home-filter');filter.addEventListener('input',()=>{for(const r of samples.querySelectorAll('button'))r.hidden=!r.textContent.toLowerCase().includes(filter.value.toLowerCase())});
-id('home-format').addEventListener('change',e=>{for(const r of samples.querySelectorAll('button'))r.hidden=!!e.target.value&&apps[r.dataset.example]!==e.target.value});
 document.querySelectorAll('[data-go]').forEach(el=>el.onclick=()=>{id(el.dataset.go).click();body.classList.remove('at-show')});
 
 })();
@@ -57,7 +58,39 @@ dots.onclick=()=>menu(tools.hidden);
 document.addEventListener('click',e=>{if(!dots.contains(e.target))menu(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)});
 const s=$('#home-filter'),f=$('#home-format'),apps=['home','writer','slides','data','design','motion','pdf','text','references'];
-const filter=()=>{for(const r of document.querySelectorAll('#at-samples button'))r.hidden=!!(f.value&&apps[r.dataset.example]!==f.value)||!r.textContent.toLowerCase().includes(s.value.trim().toLowerCase())};
+const samples=$('#at-samples');
+if(!f.querySelector('option[value="references"]'))f.add(new Option('References','references'));
+const rows=Array.from(samples.querySelectorAll('button[data-example]'),button=>({
+  button,app:apps[button.dataset.example],label:button.textContent.toLowerCase()
+}));
+const empty=document.createElement('p');
+empty.setAttribute('role','status');
+empty.textContent='Kein passendes Beispiel. ';
+const reset=document.createElement('button');
+reset.type='button';
+reset.textContent='Filter zurücksetzen';
+reset.onclick=()=>{
+  s.value=''; f.value='';
+  f.dispatchEvent(new Event('change',{bubbles:true}));
+  s.dispatchEvent(new Event('input',{bubbles:true}));
+  s.focus();
+};
+empty.append(reset);
+samples.append(empty);
+function filter(){
+  const query=s.value.trim().toLowerCase();
+  for(const {button,app,label} of rows)button.hidden=!!(f.value&&app!==f.value)||!label.includes(query);
+  empty.hidden=rows.some(row=>!row.button.hidden);
+}
+s.addEventListener('keydown',event=>{
+  if(event.key!=='Enter'||event.isComposing||!lib.classList.contains('at-demo'))return;
+  const matches=rows.filter(row=>!row.button.hidden);
+  if(matches.length===1){
+    event.preventDefault();
+    matches[0].button.click();
+  }
+});
+filter();
 f.addEventListener('change',filter);s.addEventListener('input',filter);
 s.placeholder='Dateien suchen …';
 const settings=$('#toolkit-preferences');
@@ -67,8 +100,12 @@ document.addEventListener('pointerdown',e=>{if(!e.target.closest('#at-rail,#at-e
 ;(()=>{
 const brand=document.querySelector('#at-rail .at-logo');
 brand.title='Kulinna Toolkit';
-const home=document.querySelector('.home-heading>div:first-child');
-home.setAttribute('role','heading');home.setAttribute('aria-level','1');home.setAttribute('aria-label','Meine Dokumente');
+// Preserve the real heading as both focus destination and depth surface.
+const home=document.getElementById('home-title');
+const label=home.querySelector('.toolkit-depth-face')||home;
+for(const node of label.childNodes){
+  if(node.nodeType===Node.TEXT_NODE && node.data.trim())node.data='Meine Dokumente';
+}
 document.querySelectorAll('#at-covers button').forEach(button=>button.setAttribute('aria-label',button.querySelector('span').textContent+' aus Vorlage erstellen'));
 const select=document.querySelector('#home-format');
 select.addEventListener('change',()=>select.title=select.selectedOptions[0]?.textContent||'Alle Apps');

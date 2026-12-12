@@ -50,13 +50,23 @@ async function toolkitRememberNativeSession(slots) {
 async function toolkitCollectStartupDrafts(main) {
   const rows = new Map((main?.rows ?? []).map(row => [row.id, row]));
   const live = new Map();
+  // Read only pending documents that are already open in this process.
+  const pendingIds = [];
+  for (const [area, app] of Object.entries(wh)) {
+    if (area === "home" || !app.applyPending) continue;
+    for (const doc of app.documents()) {
+      const key = Aet("main", area, doc.id);
+      if (rows.get(key)?.pending) pendingIds.push(key);
+    }
+  }
+  const {values: checkpoints} = await toolkitReadStartupDecks(pendingIds);
   for (const [workspace, app] of Object.entries(wh)) {
     if (workspace === "home") continue;
     for (const document of app.documents()) {
       const id = Aet("main", workspace, document.id);
       const previous = rows.get(id);
       if (previous?.pending && app.applyPending) {
-        const checkpoint = await Br("decks", id);
+        const checkpoint = checkpoints.get(id);
         if (checkpoint) app.applyPending(document.id, checkpoint.data);
       }
       const snapshot = await jG(workspace, document.id);

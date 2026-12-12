@@ -113,3 +113,59 @@
   margin-inline: .05rem;
 }
 .workspace-switch [data-fixed-divider][hidden] { display: none; }
+
+/* Use the same vertical reading and drop direction as the app rail. */
+#toolkit-app-rows.toolkit-drawer {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+#toolkit-app-rows > :is(p, .toolkit-drawer-actions) { grid-column: 1 / -1; margin: 0; }
+#toolkit-app-rows :is(.toolkit-drawer-bar, .toolkit-drawer-apps) {
+  flex-flow: column nowrap;
+  align-items: stretch;
+  max-block-size: clamp(11rem, 40vh, 23rem);
+  overflow: auto;
+  scrollbar-width: thin;
+}
+#toolkit-preferences #toolkit-app-rows .toolkit-drawer-tile {
+  justify-content: flex-start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+#toolkit-app-rows .toolkit-drawer-separator {
+  block-size: 2px;
+  inline-size: 1.45rem;
+}
+#toolkit-app-rows .toolkit-drawer-fixed-separator { inline-size: 100%; }
+#toolkit-app-rows .toolkit-drawer-tile[data-drop-edge]::after {
+  inset-inline: 0;
+  inset-block: -4px auto;
+  inline-size: auto;
+  block-size: 3px;
+}
+#toolkit-app-rows .toolkit-drawer-tile[data-drop-edge=after]::after { inset-block: auto -4px; }
+#at-rail nav button[data-at][hidden] { display: none !important; }
+#at-rail nav .kt-rail-divider {
+  height: 1px;
+  margin: 2px 9px;
+  background: #ffffff38;
+}
+@media (forced-colors: active) {
+  #at-rail nav .kt-rail-divider, #toolkit-app-rows .toolkit-drawer-separator { background: CanvasText; }
+}
+@container (max-width: 28rem) {
+  #toolkit-app-rows :is(.toolkit-drawer-bar, .toolkit-drawer-apps) {
+    padding: .25rem;
+    max-block-size: clamp(9rem, 26vh, 15rem);
+  }
+  #toolkit-preferences #toolkit-app-rows .toolkit-drawer-tile {
+    flex-direction: column;
+    padding: .35rem .1rem;
+    gap: .15rem;
+    font-size: .9rem;
+    text-align: center;
+  }
+  #toolkit-app-rows .toolkit-drawer-selection { flex-basis: 100%; }
+  #toolkit-app-rows .toolkit-drawer-selection:empty { display: none; }
+}

@@ -220,8 +220,9 @@ function installToolkitOverviewScenes() {
   let transition;
   let changed = true;
 
+  let sceneHidden = true;
   function canAnimate() {
-    return scene.isConnected && !document.hidden && !reduced.matches && !forced.matches &&
+    return !sceneHidden && scene.isConnected && !document.hidden && !reduced.matches && !forced.matches &&
       !root.hasAttribute("data-toolkit-booting") &&
       root.dataset.motion !== "reduce" && !unavailable;
   }
@@ -341,7 +342,10 @@ function installToolkitOverviewScenes() {
   document.addEventListener("visibilitychange", refresh);
   reduced.addEventListener("change", refresh);
   forced.addEventListener("change", refresh);
-  new ResizeObserver(refresh).observe(scene);
+  new ResizeObserver(([entry]) => {
+    sceneHidden = !entry.contentRect.width || !entry.contentRect.height;
+    refresh();
+  }).observe(scene);
   const viewObserver = new MutationObserver(update);
   for (const panel of [app, home, homeDashboard, invoice, invoiceDashboard, settings]) {
     viewObserver.observe(panel, {attributes: true, attributeFilter: ["hidden"]});

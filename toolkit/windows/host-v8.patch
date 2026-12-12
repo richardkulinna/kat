@@ -1714,7 +1714,7 @@
  				}
  				break;
  			}
-@@ -772,11 +1195,68 @@
+@@ -772,11 +1195,75 @@
  		}
  	}
  
@@ -1740,13 +1740,20 @@
 +					(slot == area || Guid.TryParseExact(slot, "D", out _)) && slots.Add(slot))
 +					plan.Add((area, slot));
 +			}
++			// Show and position each window in plan order on the dispatcher.
++			// Overlap at most two asynchronous WebView initializations.
++			var pendingViews = new List<Task>(2);
 +			for (int index = 0; index < plan.Count && !closing; index++)
 +			{
 +				var item = plan[index];
 +				if (Windows().Any(window => window.ownerId == item.Slot)) continue;
 +				// WPF only supports activating maximized windows on their first show. The latest one opens last.
-+				await OpenModule(item.Area, instanceId: item.Slot, restoring: true);
++				pendingViews.Add(OpenModule(item.Area, instanceId: item.Slot, restoring: true));
++				if (pendingViews.Count < 2) continue;
++				await Task.WhenAll(pendingViews);
++				pendingViews.Clear();
 +			}
++			await Task.WhenAll(pendingViews);
 +		}
 +		finally
 +		{
@@ -1788,7 +1795,7 @@
 +			child.Activated += MaximizeBackgroundWindow;
  		if (command != null)
  		{
-@@ -785,45 +1265,196 @@
+@@ -785,45 +1272,196 @@
  		try
  		{
  			child.Show();
@@ -2009,7 +2016,7 @@
  
  	private static SuiteWindow[] Windows()
  	{
-@@ -832,17 +1463,121 @@
+@@ -832,17 +1470,121 @@
  			select w).ToArray();
  	}
  
@@ -2136,7 +2143,7 @@
  			});
  		}
  	}
-@@ -861,12 +1596,16 @@
+@@ -861,12 +1603,16 @@
  				view.CoreWebView2.PostWebMessageAsJson(Json.Serialize(new
  				{
  					type = "kulinna.explorer-file",
@@ -2154,7 +2161,7 @@
  				Program.StartupError(error);
  				return;
  			}
-@@ -874,14 +1613,18 @@
+@@ -874,14 +1620,18 @@
  		view.CoreWebView2.PostWebMessageAsJson(Json.Serialize(message));
  	}
  
@@ -2180,7 +2187,7 @@
  	}
  
  	private void ApplyCaptionColor(string area)
-@@ -945,13 +1688,16 @@
+@@ -945,13 +1695,16 @@
  		{
  			view.Margin = new Thickness(0.0);
  		}
@@ -2204,7 +2211,7 @@
  		}
  	}
  
-@@ -968,13 +1714,28 @@
+@@ -968,13 +1721,28 @@
  		}
  	}
  
@@ -2240,7 +2247,7 @@
  	}
  
  	private void DisplaysChanged(object? sender, EventArgs args)
-@@ -1139,7 +1900,30 @@
+@@ -1139,7 +1907,30 @@
  
  	private void OnClosing(object? sender, CancelEventArgs args)
  	{

@@ -233,7 +233,7 @@ function installToolkitRibbonSizing() {
   document.addEventListener("click", event => {
     if (event.target.closest?.(".writer-sections, .slides-ribbon-tabs, .app-ribbon-tabs")) schedule();
   });
-  document.fonts?.ready.then(invalidateAll);
+  // The initial schedule and loadingdone cover loaded and pending fonts.
   document.fonts?.addEventListener("loadingdone", invalidateAll);
   schedule();
 }

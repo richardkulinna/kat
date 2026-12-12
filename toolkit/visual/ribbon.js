@@ -28,7 +28,7 @@
   const resize=new ResizeObserver(refresh),state=new MutationObserver(refresh);
   state.observe(document.body,{attributes:true,attributeFilter:['data-active-workspace','data-theme','data-overview']});
   refresh();
-  document.fonts.ready.then(refresh);
+  document.fonts.addEventListener("loadingdone",refresh);
   const tip=document.createElement('div');
   tip.id='nocturne-command-hint';
   tip.setAttribute('aria-hidden','true');

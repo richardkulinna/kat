@@ -14,7 +14,6 @@ html:root[data-theme] body.no-compact #at-rail button span{display:none!importan
 html:root[data-theme] body:not(.no-compact) #at-rail button span{display:block!important}
 html:root[data-theme] body #at-rail button[aria-current=true],html:root[data-theme] body #at-rail [aria-pressed=true]{color:white!important;background:color-mix(in srgb,var(--item,#afa6ff) 12%,#1d2027)!important}
 #at-rail [aria-current=true]:before{content:"";position:absolute;left:0;top:24%;bottom:24%;width:3px;border-radius:5px;background:var(--item)}
-#at-rail i img{transition:transform .19s ease}#at-rail button:hover i img{transform:translateY(-1px) scale(1.07)}
 body[data-app-icon-style=symbols] #at-rail i img{filter:brightness(0) invert(1)}
 html:root[data-theme] body #at-rail footer button{font-size:13px!important;height:38px!important}
 html:root[data-theme] body .workspace-header{height:48px!important;padding-inline:22px!important;gap:0!important;background:#181a1f!important}
@@ -24,7 +23,6 @@ html:root body #home-workspace #at-actions button,html:root body #app-overview .
 html:root body #home-workspace #at-actions button:first-child,html:root body #app-overview #overview-new{background:var(--app-tint)!important;color:#161420!important}
 html:root body #at-covers button div{border-radius:10px!important;box-shadow:0 6px 15px #0001}
 html:root body #at-covers button span{font-size:14px!important;font-weight:540}
-html:root body #at-covers button:hover div{transform:translateY(-3px);box-shadow:0 10px 24px #0004}
 html:root body #home-workspace #at-covers{margin-bottom:clamp(24px,4vh,42px)}
 html:root body #home-workspace #at-bar :is(#home-library-tabs button,#at-demo,#at-more){font:500 13px var(--at-font)!important;color:var(--at-muted)!important;height:33px!important}
 html:root body #home-workspace .home-library.at-demo #at-bar #at-demo,html:root body #home-workspace .home-library:not(.at-demo) #at-bar #home-library-tabs button[aria-selected=true]{color:var(--at-ink)!important;background:#31323f!important}

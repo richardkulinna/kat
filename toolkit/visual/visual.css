@@ -32,20 +32,11 @@ html:root[data-theme] body .home-heading{margin-top:0!important}
 html:root[data-theme][data-desktop-caption] body:has(#global-document-tabs:empty) #home-workspace .home-content{padding-top:48px!important}
 html:root[data-theme] body.no-focus #at-rail{display:none!important}
 html:root[data-motion=reduce] #at-rail,html:root[data-motion=reduce] #at-rail *{transition:none!important;animation:none!important}
-#kt-peek:not([hidden]){display:block;position:fixed;z-index:75;width:320px;pointer-events:none;background:#171922;color:#fafbff;overflow:hidden;border-radius:16px;box-shadow:0 12px 40px #0006;animation:kt-arrive .2s cubic-bezier(.18,.85,.25,1.08)}
+#kt-peek:not([hidden]){display:block;position:fixed;z-index:75;width:320px;pointer-events:none;background:#171922;color:#fafbff;overflow:hidden;border-radius:16px;box-shadow:0 12px 40px #0006}
 #kt-peek strong{display:block;padding:13px 18px;font:600 15px system-ui}
 #kt-peek>div{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 12px 12px}
 #kt-peek svg{display:block;width:100%;height:auto}
 #kt-peek>div svg{border-radius:8px}
-html.kt-moving{view-transition-name:none}
-html.kt-moving body>section[id$="-workspace"]:not([hidden]):not(:has(~ #app-overview:not([hidden]))),html.kt-moving body>#app-overview:not([hidden]){view-transition-name:kt-stage}
-::view-transition{pointer-events:none}
-::view-transition-old(kt-stage){animation:kt-depart .18s ease-in both}
-::view-transition-new(kt-stage){animation:kt-arrive .21s cubic-bezier(.23,.82,.22,1) both}
-@keyframes kt-arrive{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:none}}
-@keyframes kt-depart{to{opacity:0;transform:translateX(-7px)}}
-html[data-motion=reduce] #kt-peek{animation:none}
-@media(prefers-reduced-motion:reduce){#kt-peek,#at-rail,#at-rail *{animation:none!important;transition:none!important}}
 html:root[data-theme] body #home-workspace .home-library,
 html:root[data-theme] body #home-workspace .home-library .toolkit-home-file-row{--documents-file-type:6.25rem!important}
 html:root[data-theme] body #home-workspace .home-library .toolkit-file-extension{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -55,3 +46,64 @@ html:root[data-theme] body #toolkit-document-rail{container-type:inline-size}
 }
 html[data-toolkit-isolated] body #at-rail nav button:not([aria-current=true]){display:none!important}
 html[data-toolkit-isolated] body #at-rail .at-logo{pointer-events:none}
+
+/* Only the visual layers move. Keep document coordinates and hit targets stable. */
+@media (forced-colors:none) {
+  :root[data-toolkit-theme=glass] #at-rail nav button[aria-current=true] {
+    box-shadow:inset 0 1px #ffffff35,inset 0 -1px #0005!important;
+  }
+  :root[data-toolkit-theme=glass] #kt-peek:not([hidden]) {
+    background:rgb(23 25 34 / 70%);
+    backdrop-filter:blur(24px) saturate(135%);
+    box-shadow:inset 0 1px #ffffff40,0 12px 40px #0005;
+  }
+  @supports not (backdrop-filter:blur(1px)) {
+    :root[data-toolkit-theme=glass] #kt-peek:not([hidden]) {background:#171922}
+  }
+}
+@media (prefers-reduced-transparency:reduce) {
+  :root[data-toolkit-theme=glass] #kt-peek:not([hidden]) {background:#171922;backdrop-filter:none}
+}
+@media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
+  :root:not([data-motion=reduce]) {
+    --kt-settle:linear(0,-.045 10%,.62 45%,1.07 74%,1);
+  }
+  :root:not([data-motion=reduce]) #kt-peek:not([hidden]) {
+    transform-origin:left center;
+    animation:kt-preview-in 235ms ease-out;
+  }
+  @keyframes kt-preview-in {
+    from {opacity:.78;transform:perspective(680px) translateX(-6px) rotateY(-7deg)}
+    12% {transform:perspective(680px) translateX(-7px) rotateY(-8deg)}
+    74% {opacity:1;transform:perspective(680px) translateX(.6px) rotateY(.7deg)}
+    to {transform:none}
+  }
+  :root:not([data-motion=reduce]) #at-rail [aria-current=true] i {
+    animation:toolkit-depth-arrive 320ms ease-out;
+  }
+  :root:not([data-motion=reduce]) #at-rail i img {
+    transition:transform 150ms var(--toolkit-motion-return);
+  }
+  /* A short, non-blocking highlight on reveal, including same-window editor switches. */
+  @starting-style {
+    :root:not([data-motion=reduce]) body > :is(section[id$="-workspace"],#app-overview,#toolkit-preferences):not([hidden]),
+    :root:not([data-motion=reduce]) [role=tabpanel]:not([hidden]) {opacity:.9}
+  }
+  :root:not([data-motion=reduce]) body > :is(section[id$="-workspace"],#app-overview,#toolkit-preferences):not([hidden]),
+  :root:not([data-motion=reduce]) [role=tabpanel]:not([hidden]) {transition:opacity 90ms ease-out}
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) and (forced-colors:none) {
+  html:root:not([data-motion=reduce]) body #at-rail button:enabled:hover i img {
+    transform:perspective(140px) rotateY(-12deg) scale(1.07);
+    transition:transform 235ms var(--kt-settle);
+  }
+  html:root[data-toolkit-theme=glass]:not([data-motion=reduce]) body #at-covers button:enabled:hover div {
+    transform:perspective(880px) rotateX(2.5deg) rotateY(-2deg);
+    box-shadow:0 10px 24px #0004;
+    transition:transform 260ms var(--kt-settle),box-shadow .16s;
+  }
+}
+@media (prefers-reduced-motion:reduce), (forced-colors:active) {
+  html:root[data-theme] body #at-rail,html:root[data-theme] body #at-rail *,
+  html:root[data-theme] body #at-covers button div,html:root[data-theme] body #kt-peek * {animation:none!important;transition:none!important}
+}

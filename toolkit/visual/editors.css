@@ -132,7 +132,7 @@
     color:var(--at-ink)!important;
     box-shadow:none!important;
   }
-  html:root[data-theme] body :is(#toolkit-preferences-form,#toolkit-advanced-drawer,dialog[open]) :is(button.primary,.dialog-actions button[type=submit].primary) {
+  html:root[data-theme] body :is(#toolkit-preferences-form,#toolkit-advanced-drawer,dialog[open]) :is(button.primary,.dialog-actions button[type=submit].primary):not(:where(#toolkit-speech-play)) {
     background:var(--at-ink)!important;
     color:var(--at-bg)!important;
     box-shadow:none!important;

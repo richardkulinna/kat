@@ -1,0 +1,36 @@
+name: Verify published Toolkit 0.75
+on:
+  push:
+    branches: ['ci/verify-toolkit-075']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Fetch and verify exact published artifacts
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Get-VerifiedFile($Url,$File,$Sha) {
+            curl.exe -fsSL --retry 3 $Url -o $File
+            if ($LASTEXITCODE -ne 0 -or (Get-FileHash $File).Hash -ne $Sha) { throw "Download or checksum failure for $File" }
+          }
+          $root = "https://tools.kulinna.art/toolkit/updates"
+          Get-VerifiedFile "$root/v0.74.0/Kulinna-Toolkit-0.74.0-Setup-win-x64.exe" baseline.exe 8bca11bc318b090da01923be3228a2f9736a97d1ee754c952d074979b821151f
+          Get-VerifiedFile "$root/v0.75.0/Kulinna-Toolkit-0.75.0-Setup-win-x64.exe" release.exe 24dc229135b2e471b43032d405d77df5b3a361bea32a8127173f6a9be5baa917
+          Get-VerifiedFile "$root/v0.75.0/kulinna-toolkit.html" release.html eeff5224dda8577901540b867671663ce7905a55db488d34e70c5e481b16e668
+      - name: Install to temporary directory and wait for real WebView2 startup
+        shell: powershell
+        run: |
+          ./toolkit/windows/verify.ps1 -Setup release.exe -AppHtml release.html -Version 0.75.0 -NativeV8 -FileIconCheck
+      - name: Exercise previous Windows host with component update
+        if: always() && hashFiles('baseline.exe', 'release.html') != ''
+        shell: powershell
+        run: |
+          if ((Get-FileHash release.html).Hash -ne 'eeff5224dda8577901540b867671663ce7905a55db488d34e70c5e481b16e668') {throw 'HTML hash mismatch'}
+          ./toolkit/windows/verify-component-update.ps1 -BaselineSetup baseline.exe -BaselineSetupSha256 8bca11bc318b090da01923be3228a2f9736a97d1ee754c952d074979b821151f -TargetHtml release.html -Version 0.75.0 -Bridge 4

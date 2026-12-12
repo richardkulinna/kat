@@ -5,7 +5,6 @@ permissions:
 
 jobs:
   browser:
-    if: github.ref != 'refs/heads/ci/web-artifact-063'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     env:
@@ -133,7 +132,13 @@ jobs:
 
   release-readback:
     name: Verify original web release artifact (no deploy)
-    if: github.repository == 'richardkulinna/kat' && github.ref == 'refs/heads/ci/web-artifact-063' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    # The original source run must already have concluded. Never approve a new build here.
+    if: >-
+      github.repository == 'richardkulinna/kat' &&
+      ((github.event_name == 'pull_request' && github.base_ref == 'ci/toolkit-web-063') ||
+       (github.ref == 'refs/heads/ci/toolkit-web-063' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')))
+    outputs:
+      candidate: ${{ steps.readback.outputs.candidate }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -161,7 +166,8 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
           node --test --test-isolation=none web/verification/candidate.test.mjs
-      - name: Authenticate download and check exact archive, HTML and GitHub provenance
+      - id: readback
+        name: Authenticate download and check exact archive, HTML and GitHub provenance
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -175,5 +181,6 @@ jobs:
             artifact: (env.SOURCE_ARTIFACT | tonumber), archive: env.ARCHIVE_DIGEST,
             sha256: env.HTML_DIGEST
           }' "$record" > /dev/null
+          echo "candidate=$(jq -c . "$record")" >> "$GITHUB_OUTPUT"
           echo '### Web candidate verified (no deployment or release approval)' >> "$GITHUB_STEP_SUMMARY"
           jq -r 'to_entries[] | "- \(.key) — \(.value)"' "$record" >> "$GITHUB_STEP_SUMMARY"

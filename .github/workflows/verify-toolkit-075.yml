@@ -1,36 +1,37 @@
-name: Verify published Toolkit 0.75
+name: Verify published Toolkit 0.76
 on:
   push:
     branches: ['ci/verify-toolkit-075']
 permissions:
   contents: read
 jobs:
-  restore:
-    strategy:
-      fail-fast: false
-      matrix:
-        scenario: [MultipleWindows]
+  verify:
     runs-on: windows-2025
-    timeout-minutes: 8
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - name: Multiple windows and saved session with Write and Code
+      - name: Fetch and verify exact published artifacts
         shell: powershell
-        if: always()
         run: |
-          curl.exe -fsSL --retry 3 https://tools.kulinna.art/toolkit/updates/v0.75.1/Kulinna-Toolkit-0.75.1-Setup-win-x64.exe -o release.exe
-          if ((Get-FileHash release.exe).Hash -ne 'b4c63fdacff2b58a5d9d6d99e8d8f74a5b7f001a3cf854f02de90428a03ab13e') {throw 'Setup hash mismatch'}
-          $asm = [Reflection.Assembly]::LoadFrom((Resolve-Path release.exe).Path)
-          $payload = $asm.GetManifestResourceStream('Kulinna.Portable.zip')
-          $output = [IO.File]::Create((Join-Path $PWD 'release.zip'))
-          try { $payload.CopyTo($output) } finally { $output.Dispose(); $payload.Dispose() }
-          Expand-Archive -LiteralPath release.zip -DestinationPath D:/kt
-          try {
-            ./toolkit/windows/verify-startup.ps1 -HostExe D:/kt/Kulinna.Toolkit.exe -${{ matrix.scenario }}
-
-          } finally {
-            Start-Sleep -Seconds 2
-            Get-WinEvent -FilterHashtable @{LogName='Application';StartTime=(Get-Date).AddMinutes(-2);Level=2} -ErrorAction SilentlyContinue | Where-Object { $_.Message -match 'Kulinna' } | Select-Object -ExpandProperty Message
+          $ErrorActionPreference = 'Stop'
+          function Get-VerifiedFile($Url,$File,$Sha) {
+            curl.exe -fsSL --retry 3 $Url -o $File
+            if ($LASTEXITCODE -ne 0 -or (Get-FileHash $File).Hash -ne $Sha) { throw "Download or checksum failure for $File" }
           }
+          $root = "https://tools.kulinna.art/toolkit/updates"
+          Get-VerifiedFile "$root/v0.75.1/Kulinna-Toolkit-0.75.1-Setup-win-x64.exe" baseline.exe b4c63fdacff2b58a5d9d6d99e8d8f74a5b7f001a3cf854f02de90428a03ab13e
+          Get-VerifiedFile "$root/v0.76.0/Kulinna-Toolkit-0.76.0-Setup-win-x64.exe" release.exe 93a13f5461c4081b15835bf9c5fb53e0aa26b9ac992d5f61a1106127f00b2469
+          Get-VerifiedFile "$root/v0.76.0/kulinna-toolkit.html" release.html 95580181a08a91970768eb11ba0e8d5c1a827128427b4fcef831cdc40f2b7e86
+      - name: Install to temporary directory and wait for real WebView2 startup
+        shell: powershell
+        run: |
+          ./toolkit/windows/verify.ps1 -Setup release.exe -AppHtml release.html -Version 0.76.0 -NativeV8 -FileIconCheck
+      - name: Exercise previous Windows host with component update
+        if: always()
+        shell: powershell
+        run: |
+          if ((Get-FileHash release.html).Hash -ne '95580181a08a91970768eb11ba0e8d5c1a827128427b4fcef831cdc40f2b7e86') {throw 'HTML hash mismatch'}
+          ./toolkit/windows/verify-component-update.ps1 -BaselineSetup baseline.exe -BaselineSetupSha256 b4c63fdacff2b58a5d9d6d99e8d8f74a5b7f001a3cf854f02de90428a03ab13e -TargetHtml release.html -Version 0.75.1 -Bridge 4
+

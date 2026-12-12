@@ -9,6 +9,8 @@ const productIcon = {
   play: '<path d="M6 4v16l13-8z"/>',
   pause: '<path d="M7 4v16M17 4v16" stroke-width="4"/>',
   rewind: '<path d="M4 5v14M19 5v14L8 12z"/>',
+  flow: '<rect x="3" y="3" width="7" height="6" rx="1"/><rect x="14" y="15" width="7" height="6" rx="1"/><path d="M6 9v9h8m-3-3 3 3-3 3"/>',
+  forms: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M7 8h10M7 12h1m3 0h6M7 16h1m3 0h6"/>',
   boards: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16M5.5 8h1m5 3h1m5-3h1"/>',
   notes: '<path d="M5 3h14v12l-6 6H5zM13 21v-6h6M8 8h8M8 12h5"/>',
   add: '<path d="M5 12h14M12 5v14"/>',
@@ -360,12 +362,62 @@ const planSteps = [
 ];
 const projectNote = 'Am Samstag bis 11 Uhr die Mikrofone für den Soundcheck aufbauen.';
 
-function planningLinks() {
+function supportsFlow(version) {
+  if (!releaseVersion.test(version ?? '')) return false;
+  const [major,minor] = version.split('.').map(Number);
+  return major > 0 || minor >= 73;
+}
+
+function flowTemplates() {
+  return `<section class="portal-flow" id="ablaeufe" aria-labelledby="flow-title">
+    <h2 id="flow-title">Abläufe ausprobieren</h2>
+    <p>Wer hilft beim Sommerfest? Bereinige die Liste der Helfer oder bereite die Schichten als JSON-Datei vor.</p>
+    <div class="flow-info">
+      <p><strong>Datenfluss</strong>Die Eingabe gelangt nur in die Vorschau und ins Ergebnis in diesem Tab. Nichts wird hochgeladen.</p>
+      <p><strong>Rechte</strong>Du gibst nur den Text im Feld für die Vorschau frei. Den Download startest du separat.</p>
+      <p><strong>Kosten</strong>Beide Beispiele laufen kostenlos und ohne Konto.</p>
+    </div>
+    <div data-flow-lab hidden>
+      <div class="portal-actions" role="group" aria-label="Vorlage">
+        <button type="button" class="portal-link portal-link--secondary" data-recipe="list" aria-pressed="true">Liste bereinigen</button>
+        <button type="button" class="portal-link portal-link--secondary" data-recipe="json" aria-pressed="false">Smart Export</button>
+      </div>
+      <p id="flow-help"></p>
+      <div class="flow-columns">
+        <div>
+          <label><textarea rows="7" maxlength="16000" aria-describedby="flow-help" autocomplete="off" spellcheck="false" placeholder=" "></textarea><span>Eingabe</span></label>
+          <div class="portal-actions">
+            <button type="button" class="portal-link portal-link--primary" data-flow-preview>Vorschau freigeben</button>
+            <button type="button" class="portal-link portal-link--secondary" data-flow-reset>Beispiel laden</button>
+          </div>
+        </div>
+        <div class="flow-output">
+          <h3>Vorschau</h3>
+          <p role="status" aria-atomic="true"></p>
+          <pre tabindex="0" hidden></pre>
+          <button type="button" class="portal-link portal-link--primary" data-flow-run hidden>Datei erstellen</button>
+          <a class="portal-link portal-link--primary" download hidden>${icon('download')}<span></span></a>
+        </div>
+      </div>
+    </div>
+    <p>In Flow kannst du auch mehrere Dateien auf einmal verarbeiten. Mit Forms erstellst du lokale Umfragen und übernimmst Antworten aus JSON-Dateien in Data.</p>
+    <div class="portal-actions">
+      ${link('/toolkit/studio/#app=flow','Flow öffnen','flow','quiet')}
+      ${link('/toolkit/studio/#app=forms','Forms öffnen','forms','quiet')}
+    </div>
+  </section>`;
+}
+
+function planningLinks(flow) {
   const apps = [
     ['boards','Boards','Projekt planen','Whiteboard Kanban Mindmap Planung Karten Projekte Aufgaben organisieren'],
     ['notes','Notes','Notizen sammeln','Notizbuch Notizen Schnellnotiz Wissen Querverweise Ideen merken Wissensgraph'],
   ];
-  return `<ul id="planning-apps" aria-label="Planen und Notieren">${apps.map(([app,name,task,keywords])=>`
+  if (flow) apps.push(
+    ['flow','Flow','Abläufe automatisieren','Automatisierung Stapelverarbeitung Smart Export Listen bereinigen'],
+    ['forms','Forms','Umfragen erstellen','Fragebogen Formular Formulare Umfrage Antworten Befragung'],
+  );
+  return `<ul id="planning-apps" aria-label="Weitere Arbeitsbereiche">${apps.map(([app,name,task,keywords])=>`
     <li data-project="${app}" data-keywords="${keywords}">
       <a data-cursor-link href="/toolkit/studio/#app=${app}">
         <i>${icon(app)}</i><strong>${name}</strong><span>${task}</span>${icon('arrow')}
@@ -373,7 +425,7 @@ function planningLinks() {
     </li>`).join('')}</ul>`;
 }
 
-function projectPreview() {
+function projectPreview(flow) {
   return `<div class="portal-project-preview" hidden>
     <div data-preview-project="boards">
       <h3>Boards · Sommerfest</h3>
@@ -385,6 +437,19 @@ function projectPreview() {
       <p>${projectNote}</p>
       ${link('#mini-note','Notiz bearbeiten','notes','quiet')}
     </div>
+    ${flow ? `<div data-preview-project="flow">
+      <h3>Flow · Helferliste</h3>
+      <p><strong>Eingabe</strong>Mira, Tom, Mira</p>
+      <p><strong>Ergebnis</strong>Mira, Tom</p>
+      ${link('#ablaeufe','Liste bereinigen','flow','quiet')}
+    </div>
+    <div data-preview-project="forms">
+      <h3>Forms · Schichtplanung</h3>
+      <p>Wann kannst du beim Sommerfest helfen?</p>
+      <p><strong>Aufbau</strong>10 bis 12 Uhr</p>
+      <p><strong>Abbau</strong>18 bis 20 Uhr</p>
+      <p>Sammle die Antworten als JSON-Dateien und werte die Schichten in Data aus.</p>
+    </div>` : ''}
   </div>`;
 }
 
@@ -417,7 +482,7 @@ function miniBoard() {
   </section>`;
 }
 
-function toolFinder(revision, captureVersion, planning) {
+function toolFinder(revision, captureVersion, planning, flow) {
   const links = portalApps.map(({area, asset, name, task, keywords, description, screenshot}) => `<li
     data-keywords="${keywords} ${description}" data-title="${name}" data-description="${description}"
     data-image="${assetRoot}apps/${asset}.webp?v=${revision}" data-alt="${screenshot}">
@@ -439,7 +504,7 @@ function toolFinder(revision, captureVersion, planning) {
       </div>
       <p role="status" aria-atomic="true"></p>
       <ul id="finder-results">${links}</ul>
-      ${planning ? planningLinks() : ''}
+      ${planning ? planningLinks(flow) : ''}
     </div>
     <figure class="portal-shot">
       <a href="${assetRoot}apps/${initial.asset}.webp?v=${revision}" title="Bildschirmaufnahme vergrößern">
@@ -449,7 +514,7 @@ function toolFinder(revision, captureVersion, planning) {
         ${captureVersion ? `<small>Bildschirmaufnahmen · ${captureVersion}</small>` : ''}
       </figcaption>
     </figure>
-    ${planning ? projectPreview() : ''}
+    ${planning ? projectPreview(flow) : ''}
     <dialog aria-label="Bildschirmaufnahme">
       <form method="dialog"><strong></strong><button type="submit" aria-label="Schließen" autofocus>${icon('clear')}</button></form>
       <img alt="" width="1920" height="1080">
@@ -568,6 +633,9 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.73.0': (windows,browser) => `
+      <p>Flow bereinigt Listen und wandelt Dateien mit Smart Export auch im Stapel um. In Forms erstellst du lokale Umfragen, sammelst Antworten als JSON-Dateien und wertest sie in Data aus.</p>
+      ${supportsFlow(browser) ? '<a href="/#ablaeufe">Abläufe mit eigenen Daten ausprobieren</a>' : ''}`,
   '0.72.0': (windows,browser) => `
       <p>Die neue Animationsgalerie zeigt, wie sich räumlicher Zoom, verschiedene Bewegungsgeschwindigkeiten und Rhythmus auf eine Szene auswirken. Du kannst die Wiedergabe anhalten und einzelne Standbilder vergleichen.</p>
       ${supportsGallery(browser) ? '<a href="/#animationen">Animationen für Present und Motion ausprobieren</a>' : ''}`,
@@ -620,6 +688,7 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
   const planning = supportsPlanning(browser);
   const research = supportsResearch(browser);
   const gallery = supportsGallery(browser);
+  const flow = supportsFlow(browser);
   const tools = [
     ['/colors/', 'Colors', 'Farbharmonien entwickeln und Kontraste prüfen.', 'colors'],
     ['/studio/type.html', 'Typostudio', 'Schriftgrößen und Zeilenabstände im Satzbild vergleichen.', 'type'],
@@ -635,12 +704,14 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
       ${windows ? windowsLink(windows) : link(updateRoot, 'Downloads', 'download')}
     </div>
   </section>
-  ${toolFinder(assetRevision, captureVersion, planning)}
+  ${toolFinder(assetRevision, captureVersion, planning, flow)}
   <p class="portal-data-jump">
+    ${flow ? link('#ablaeufe', 'Abläufe ausprobieren', 'flow', 'quiet') : ''}
     ${gallery ? link('#animationen', 'Animationen ansehen', 'play', 'quiet') : ''}
     ${research ? link('#hausarbeit', 'Hausarbeit mit Quellen verfassen', 'write', 'quiet') : ''}
     ${planning ? link('#mini-board', 'Mini-Board ausprobieren', 'boards', 'quiet') : ''}
     ${link('#diagramm', 'Verknüpftes Diagramm ausprobieren', 'grid', 'quiet', ' data-chart-jump hidden')}</p>
+  ${flow ? flowTemplates() : ''}
   ${gallery ? animationGallery(assetRevision) : ''}
   ${research ? researchGuide() : ''}
   ${planning ? miniBoard() : ''}

@@ -342,3 +342,21 @@ test('gallery serves independent, script-free SVG posters and four-plane media l
   assert.equal((await portal.fetch(request('/assets/tools-portal/galerie/unknown.svg'))).status,404);
   assert.deepEqual(calls,[]);
 });
+
+test('0.73 Flow and Forms follow browser availability independently of the Windows feed',async()=>{
+  for (const [browser,windows,enabled] of [
+    ['0.73.0','0.72.0',true],['0.72.0','0.73.0',false],['0.73.0','0.73.0',true],
+    [undefined,'0.73.0',false],['0.73.0',undefined,true],
+  ]) {
+    const {portal}=worker({browser,windows});
+    const home=await (await portal.fetch(request('/'))).text();
+    const updates=await (await portal.fetch(request('/toolkit/updates/'))).text();
+    for(const text of ['id="ablaeufe"','href="/toolkit/studio/#app=flow"','href="/toolkit/studio/#app=forms"','data-flow-lab hidden','<strong>Datenfluss','<strong>Rechte','<strong>Kosten'])
+      assert.equal(home.includes(text),enabled,text);
+    assert.equal((home.match(/data-enlarge hidden/g)??[]).length,10);
+    assert.equal(updates.includes('href="/#ablaeufe"'),enabled);
+    assert.equal((updates.match(/id="neu"/g)??[]).length,1);
+    const platform=[browser==='0.73.0'&&'Browser',windows==='0.73.0'&&'Windows'].filter(Boolean).join(' und ');
+    assert.ok(updates.includes('Neu in Toolkit 0.73.0 für '+platform+'</h2>'));
+  }
+});

@@ -1,0 +1,19 @@
+html:root body dialog#invoice73[open]{display:grid!important;grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);gap:14px;width:min(940px,96vw)!important;height:min(800px,94dvh)!important;box-sizing:border-box;padding:clamp(12px,2.4vw,25px)!important;background:var(--at-bg,#191b20)!important;color:var(--at-ink,#f8fafb)!important;border-radius:20px!important;font:14px/1.45 Inter,system-ui,sans-serif}
+#invoice73 :is(header,nav,.i73-row){display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#invoice73 header{justify-content:space-between;font-size:19px}
+#invoice73 nav{max-height:24dvh;overflow:auto}
+#invoice73 :is(button,input,select,textarea),#finance73-open{max-width:100%;min-width:0;box-sizing:border-box;font:inherit;font-size:14px;min-height:36px;height:auto;white-space:normal;padding:7px 10px;border-radius:9px}
+#invoice73 button[aria-pressed=true]{background:#e5ddff!important;color:#221c3a!important;font-weight:650}
+#invoice73>section{min-height:0;overflow:auto;overscroll-behavior:contain;background:#9595b010;border-radius:12px;padding:16px;overflow-wrap:anywhere}
+#invoice73 section>*{margin:0 0 12px}
+#invoice73 label{display:grid;gap:4px;max-width:580px}
+#invoice73 label:has(input[type=checkbox]){display:flex;align-items:center}
+#invoice73 textarea{min-height:120px;resize:vertical}
+#invoice73 .i73-row{padding:10px 0;border-top:1px solid #9396a83a}
+#invoice73 .i73-row>span{flex:1 1 270px}
+#invoice73 .i73-row>section{flex-basis:100%}
+#invoice73 .i73-stats{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}
+#invoice73 .i73-stats div{padding:14px;background:#9985ff15;border-radius:12px}
+#invoice73 .i73-stats strong{display:block;font-size:20px;margin-top:8px}
+#invoice73 canvas{width:min(270px,100%);height:auto;image-rendering:pixelated}
+#invoice73 :focus-visible{outline:2px solid #a68cff;outline-offset:3px}

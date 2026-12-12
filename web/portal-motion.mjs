@@ -648,3 +648,92 @@ if (gallery) {
   render();
   find('.portal-player').hidden = false;
 }
+
+const flowLab = document.querySelector('[data-flow-lab]');
+if (flowLab) {
+  const find = selector => flowLab.querySelector(selector);
+  const input = find('textarea');
+  const output = find('pre');
+  const status = find('[role=status]');
+  const run = find('[data-flow-run]');
+  const download = find('a[download]');
+  const recipes = {
+    list: {
+      example: 'Mira\n  Tom\n\nMira\nLea',
+      help: 'Ein Name pro Zeile. Flow entfernt Leerzeichen an den Zeilenrändern, Leerzeilen und doppelte Einträge.',
+      file: 'Helferliste.txt', type: 'text/plain',
+      transform(value) {
+        const rows = [...new Set(value.split(/\r?\n/).map(line=>line.trim()).filter(Boolean))];
+        if (!rows.length) throw Error('Gib mindestens einen Namen ein.');
+        return rows.join('\n');
+      },
+    },
+    json: {
+      example: 'Name,Schicht\nMira,Aufbau\nTom,Abbau\nLea,Aufbau',
+      help: 'Einfache CSV mit Kopfzeile. Trenne die Spalten mit Kommas. Für Felder mit Anführungszeichen öffne Flow.',
+      file: 'Schichten.json', type: 'application/json',
+      transform(value) {
+        if (value.includes('"')) throw Error('Entferne die Anführungszeichen oder öffne Flow.');
+        const [keys,...rows] = value.trim().split(/\r?\n/).map(line=>line.split(',').map(cell=>cell.trim()));
+        if (keys.length<2 || !keys.every(Boolean) || new Set(keys).size!==keys.length)
+          throw Error('Gib mindestens zwei unterschiedliche Spaltennamen an und trenne sie mit Kommas.');
+        if (!rows.length) throw Error('Füge unter den Spaltennamen mindestens eine Datenzeile ein.');
+        if (keys.length * rows.length > 20000 || rows.length * keys.join('').length > 500000)
+          throw Error('Für diese Tabelle ist das Beispiel zu klein. Öffne dafür Flow.');
+        return JSON.stringify(rows.map((cells,index)=>{
+          if (cells.length!==keys.length) throw Error('Zeile '+(index+2)+' braucht '+keys.length+' Spalten.');
+          return Object.fromEntries(keys.map((key,i)=>[key,cells[i]]));
+        }),null,2);
+      },
+    },
+  };
+  let recipe;
+  function clearResult() {
+    if (download.href) URL.revokeObjectURL(download.href);
+    download.removeAttribute('href');
+    download.hidden = run.hidden = output.hidden = true;
+    output.textContent = '';
+    find('h3').textContent = 'Vorschau';
+    status.textContent = 'Prüfe deine Eingabe und gib sie für die Vorschau frei.';
+  }
+  function selectRecipe(name) {
+    recipe = recipes[name];
+    for (const button of flowLab.querySelectorAll('[data-recipe]'))
+      button.setAttribute('aria-pressed',String(button.dataset.recipe===name));
+    input.value = recipe.draft ?? recipe.example;
+    find('#flow-help').textContent = recipe.help;
+    clearResult();
+  }
+  for (const button of flowLab.querySelectorAll('[data-recipe]'))
+    button.addEventListener('click',()=>selectRecipe(button.dataset.recipe));
+  input.addEventListener('input',()=>{
+    recipe.draft = input.value;
+    clearResult();
+  });
+  find('[data-flow-reset]').addEventListener('click',()=>{
+    input.value = recipe.draft = recipe.example;
+    clearResult();
+  });
+  find('[data-flow-preview]').addEventListener('click',()=>{
+    clearResult();
+    try {
+      output.textContent = recipe.transform(input.value);
+      status.textContent = recipe.file+' · '+new Blob([output.textContent]).size+' Byte';
+      output.hidden = run.hidden = false;
+    } catch (error) {
+      status.textContent = error.message;
+    }
+  });
+  run.addEventListener('click',()=>{
+    download.href = URL.createObjectURL(new Blob([output.textContent],{type:recipe.type+';charset=utf-8'}));
+    download.download = recipe.file;
+    download.querySelector('span').textContent = recipe.file+' herunterladen';
+    find('h3').textContent = 'Ergebnis';
+    status.textContent = 'Die Datei ist bereit zum Download.';
+    download.hidden = false;
+    run.hidden = true;
+    download.focus();
+  });
+  selectRecipe('list');
+  flowLab.hidden = false;
+}

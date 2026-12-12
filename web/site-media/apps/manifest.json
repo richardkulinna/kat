@@ -1,40 +1,40 @@
 {
-  "version": "0.72.0",
-  "sourceSha256": "65009fd66d0c0c1c0c6667f2d69bf9602e0ba5cc9c89e67fba04caf4db6253c5",
+  "version": "0.73.0",
+  "sourceSha256": "b999dfef7bc8c48fbe0c9ab05e9ff1cad13115fa154409d233cf52d4a2bea2b6",
   "width": 1920,
   "height": 1080,
   "images": {
     "documents": {
-      "sha256": "f52164f40adf35edff3a82fd06d1d913cb3bb8917b3cd906d1cf2a3c5ee054fe",
-      "bytes": 136638
+      "sha256": "714368c1f8a541b3eb812670d2918979263ea0c82bcab9f9e2ffa4de2d51b6b3",
+      "bytes": 139136
     },
     "write": {
       "sha256": "98780ef2cabaf29d9e756028556a3194bb9d7e87e5f4e0b0c6593624792cfaac",
       "bytes": 251416
     },
     "present": {
-      "sha256": "fc007b42887c47f9ccc3fe81bb0bd8f0ca72cba0519b600b63e215d7979523d0",
-      "bytes": 197194
+      "sha256": "2c59d9d99ab5342f556f2ad3a88e05a602cd532305e837df9fbfe7ecf64cb99d",
+      "bytes": 194982
     },
     "data": {
-      "sha256": "407af749bc37b6aa96365f3a1ca81feec71886df3143728109ba6e496ed4c94c",
-      "bytes": 89624
+      "sha256": "cbb26c3deb6a85e90924cb6cb7fbf67c2c42308304029e857a1d60664c0510a8",
+      "bytes": 89652
     },
     "design": {
-      "sha256": "ee5285f4c9091d0a9e0944c17affe2c88e31448be61df632205b332b41abb9f7",
-      "bytes": 342666
+      "sha256": "2048ec30c0bcea50f4c2c10e96ddb93c5508eb2d603741be61947236b1a3cfd9",
+      "bytes": 342710
     },
     "motion": {
       "sha256": "e05675c07a8b665f7cb6eee133fa8ce38951a67b894bc2dd1c8ace4677fdd3a8",
       "bytes": 236078
     },
     "pdf": {
-      "sha256": "94d32ebd3106c60ca49de8890afabe6525f0d1f2298701e0077a195de4e1b5e6",
-      "bytes": 334118
+      "sha256": "8d8eacf727404849da2eb6e1397fcf5c993ed12b391a2927af2ea74e4a7db6f5",
+      "bytes": 332646
     },
     "code": {
-      "sha256": "f032ef810af54062e35465e24bdbf38a790cb4b613c25ac33357b22573ee4c67",
-      "bytes": 246302
+      "sha256": "cf2836d0cd02230ea7cf2a32a046f5f585023eb86775b4181c3689c16f0348a9",
+      "bytes": 246356
     },
     "references": {
       "sha256": "ab21428cec12e664e70113d4169ba9bc46b075e001abd1c75253d588f8d04403",

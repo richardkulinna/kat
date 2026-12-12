@@ -1,0 +1,58 @@
+import assert from "node:assert/strict";
+import {createRequire} from "node:module";
+import {readFileSync} from "node:fs";
+const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||"playwright");
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM||"/usr/bin/chromium",args:["--no-sandbox"]});
+try{
+  const context=await browser.newContext({viewport:{width:1280,height:850}});
+  const page=await context.newPage(),errors=[];
+  page.on("pageerror",e=>errors.push(e.message));
+  page.setDefaultTimeout(15000);
+  const url="https://forms.test/",html=readFileSync(process.argv[2],"utf8");
+  await page.route("**/*",route=>route.request().url()===url?route.fulfill({body:html,contentType:"text/html; charset=utf-8"}):route.abort());
+  await page.goto(url+"#app=forms");
+  const root=page.locator(".kf73"),click=name=>root.getByRole("button",{name,exact:true}).click();
+  await root.getByLabel("Titel").fill('Treffen <Test>');
+  await root.getByLabel("Frage 1").fill('Was? </script><img src=x>');
+  await click("Frage hinzufügen");
+  await root.getByLabel("Frage 2").fill("Personen");
+  await root.getByLabel("Antworttyp 2").selectOption("number");
+  await click("Frage hinzufügen");
+  await root.getByLabel("Frage 3").fill("Termin");
+  await root.getByLabel("Antworttyp 3").selectOption("choice");
+  await root.locator("textarea").fill("Freitag\nSamstag");
+  const download=async(p,action)=>{
+    const [file]=await Promise.all([p.waitForEvent("download"),action()]);
+    return readFileSync(await file.path(),"utf8");
+  };
+  const doc=await download(page,()=>click("Fragebogen herunterladen"));
+  const guest=await context.newPage(),outside=[];
+  guest.on("pageerror",e=>errors.push(e.message));
+  await guest.route("**/*",r=>{
+    if(r.request().url()==="https://offline.test/")return r.fulfill({body:doc,contentType:"text/html; charset=utf-8"});
+    outside.push(r.request().url());return r.abort();
+  });
+  await guest.goto("https://offline.test/");
+  assert.equal(await guest.locator("img").count(),0);
+  await guest.locator("textarea").fill("=1+1");
+  await guest.locator("input").fill("3");
+  await guest.locator("select").selectOption("Freitag");
+  const json=await download(guest,()=>guest.getByRole("button").click());
+  assert.deepEqual(outside,[]);
+  const upload=(data,i)=>({name:"Antwort"+i+".json",mimeType:"application/json",buffer:Buffer.from(data)});
+  await root.locator("input[type=file]").setInputFiles([json,json,'{}'].map(upload));
+  await root.getByText("1 übernommen", {exact:false}).waitFor();
+  assert.match(await root.locator("output").innerText(),/1 bereits vorhanden · 1 ungültig/);
+  await page.setViewportSize({width:390,height:760});
+  assert.ok(await root.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  await click("Zum Fragebogen");
+  const shared=await download(page,()=>click("Fragebogen herunterladen"));
+  assert.ok(!shared.includes("=1+1"));
+  await click("In Data öffnen");
+  await page.locator("#data-workspace .data-grid-cell:visible").first().waitFor();
+  const values=await page.locator("#data-workspace .data-grid-cell").allTextContents();
+  assert.ok(values.some(text=>text.includes("=1+1")),JSON.stringify(values.slice(0,40)));
+  assert.ok(values.includes("3")&&values.includes("Freitag"));
+  assert.deepEqual(errors,[]);
+  console.log("Offline questionnaire, no submission, safe Data cells, deduplication and 390px OK");
+}finally{await browser.close()}

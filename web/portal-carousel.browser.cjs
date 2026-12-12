@@ -19,7 +19,8 @@ async function run() {
     showcase,
   };
   const bundle = process.env.KULINNA_PREVIEW_HTML && await readFile(process.env.KULINNA_PREVIEW_HTML, 'utf8');
-  const version = bundle ? /<meta name="kulinna-version" content="([0-9.]+)">/.exec(bundle)[1] : '0.72.0';
+  const version = bundle ? /<meta name="kulinna-version" content="([0-9.]+)">/.exec(bundle)[1] : '0.73.0';
+  const flow = +version.split('.')[0] > 0 || +version.split('.')[1] >= 73;
   const gallery = +version.split('.')[0] > 0 || +version.split('.')[1] >= 72;
   const research = +version.split('.')[0] > 0 || +version.split('.')[1] >= 71;
   const planning = +version.split('.')[0] > 0 || +version.split('.')[1] >= 70;
@@ -75,6 +76,38 @@ async function run() {
     }
 
     const finderPage = await open({viewport:{width:1366,height:768},reducedMotion:'reduce'});
+    if (flow) {
+      const page = finderPage.page;
+      const lab = page.locator('.portal-flow');
+      const input = lab.locator('textarea');
+      const preview = lab.locator('[data-flow-preview]');
+      const run = lab.locator('[data-flow-run]');
+      const download = lab.locator('a[download]');
+      await input.fill(' Mira\nTom\n\nMira\n<svg>');
+      assert(await run.isHidden());
+      await preview.click();
+      assert.equal(await lab.locator('pre').textContent(),'Mira\nTom\n<svg>');
+      assert.equal(await lab.locator('pre svg').count(),0);
+      assert(await download.isHidden());
+      await run.click();
+      assert.equal(await download.getAttribute('download'),'Helferliste.txt');
+      await input.fill('Lea');
+      assert(await download.isHidden());
+      assert.equal(await download.getAttribute('href'),null);
+      await lab.locator('[data-recipe=json]').click();
+      await input.fill('A,A\n1,2');
+      await preview.click();
+      assert(await run.isHidden());
+      await lab.locator('[data-flow-reset]').click();
+      await preview.click();
+      await run.click();
+      const [file] = await Promise.all([page.waitForEvent('download'),download.click()]);
+      assert.equal(file.suggestedFilename(),'Schichten.json');
+      assert.equal(JSON.parse(require('node:fs').readFileSync(await file.path(),'utf8'))[0].Name,'Mira');
+      if(process.env.KULINNA_FLOW_SCREENSHOT) await lab.screenshot({path:process.env.KULINNA_FLOW_SCREENSHOT+'desktop.png'});
+      await lab.locator('[data-recipe=list]').click();
+      assert.equal(await input.inputValue(),'Lea');
+    }
     if (gallery) {
       const page = finderPage.page;
       const player = page.locator('.portal-gallery');
@@ -184,7 +217,7 @@ async function run() {
     const results = finder.locator('li:visible a');
     const screenshot = process.env.KULINNA_FINDER_SCREENSHOT;
     if (screenshot) await finderPage.page.screenshot({path:screenshot});
-    assert.equal(await results.count(),planning ? 12 : 10);
+    assert.equal(await results.count(),flow ? 14 : planning ? 12 : 10);
     if (planning) {
       const plan = finderPage.page.locator('.portal-plan');
       const cards = plan.locator('li');
@@ -213,7 +246,7 @@ async function run() {
       await plan.locator('[data-plan-reset]').click();
       assert.equal(await cards.count(),3);
       if (process.env.KULINNA_PLAN_SCREENSHOT) await plan.screenshot({path:process.env.KULINNA_PLAN_SCREENSHOT});
-      for (const [term,app] of [['mindmap','boards'],['Schnellnotiz','notes']]) {
+      for (const [term,app] of [['mindmap','boards'],['Schnellnotiz','notes'],...(flow ? [['Stapelverarbeitung','flow'],['Fragebogen','forms']] : [])]) {
         await query.fill(term);
         assert.equal(await results.count(),1);
         assert.equal(await results.first().getAttribute('href'),'/toolkit/studio/#app='+app);
@@ -246,7 +279,7 @@ async function run() {
     await query.fill('zzzz');
     assert.match(await finder.getByRole('status').innerText(),/Kein Treffer/);
     await finder.getByRole('button').click();
-    assert.equal(await results.count(),planning ? 12 : 10);
+    assert.equal(await results.count(),flow ? 14 : planning ? 12 : 10);
     await query.fill('Brief schreiben');
     assert.equal(await results.count(),1);
     await query.press('Enter');
@@ -254,6 +287,13 @@ async function run() {
     await finderPage.context.close();
 
     const mobile = await open({viewport:{width:390,height:844},hasTouch:true,colorScheme:'dark',reducedMotion:'reduce'});
+    if (flow) {
+      const lab = mobile.page.locator('.portal-flow');
+      await lab.locator('[data-flow-preview]').tap();
+      await lab.locator('[data-flow-run]').tap();
+      assert(await lab.evaluate(el=>el.scrollWidth<=el.clientWidth));
+      if(process.env.KULINNA_FLOW_SCREENSHOT) await lab.screenshot({path:process.env.KULINNA_FLOW_SCREENSHOT+'mobile.png'});
+    }
     if (gallery) {
       const player = mobile.page.locator('.portal-gallery');
       await player.locator('[data-scene=takt]').tap();

@@ -1,6 +1,6 @@
 # Kulinna Toolkit bis 0.75
 
-Stand 12. Dezember 2026 · 0.72.0 ist veröffentlicht. Als Nächstes folgt 0.73.
+Stand 12. Dezember 2026 · 0.73.0 ist veröffentlicht. Als Nächstes folgt 0.74.
 
 Jede neue Verbesserungsrunde kombiniert Richards Wünsche mit dem nächsten Versionspaket. Gemeinsame Funktionen gelten für Desktop und Browser, soweit die Plattformen sie unterstützen. Jede Runde umfasst auch tools.kulinna.art, drei Verbesserungen, eine neue Funktion, Fehlerprüfung, Veröffentlichung und Nachkontrolle beider Updater. Nur geprüfte Ergebnisse abhaken. Offene Aufgaben bleiben sichtbar und wandern in die nächste Runde. Nach zehn weiteren Runden ist 0.75 das Ziel.
 
@@ -70,9 +70,10 @@ Jede neue Verbesserungsrunde kombiniert Richards Wünsche mit dem nächsten Vers
 - [ ] Echte Bildschirmfreigabe und native Windows-Wiedergabe prüfen. Die Kamera nutzt Ebenen im Raum. Lottie enthält eine Bildsequenz. Die Exporte sind ohne Ton.
 
 ## 0.73 · Flow und Automatisierung
-- [ ] Windows und gemeinsame Funktionen – Flow für wiederkehrende Abläufe, Stapelverarbeitung, Smart Export und lokal freigegebene Skripte. Code mit Terminal, Git, Language Server, Formatierung, Tastenkürzeln und Gerätevorschau.
-- [ ] Browser-App und gemeinsame Funktionen – Forms mit Umfragen und Data-Übergabe. Plugin-Schnittstelle mit Berechtigungen. Rechnungen mit Angeboten, Zeit, Kundenhistorie, Wiederholungen, Liquidität, SEPA-QR, OCR, Steuerexport und bestätigtem Mahnwesen.
-- [ ] tools.kulinna.art – Vorlagen für Abläufe mit Eingabe, Vorschau und Ergebnis. Vor Ausführung benötigte Rechte, Kosten und Datenflüsse erklären.
+- [x] Windows und gemeinsame Funktionen – Flow für wiederkehrende Abläufe, Stapelverarbeitung, Smart Export und lokal freigegebene Skripte. Code mit Terminal, Git, Language Server, Formatierung, Tastenkürzeln und Gerätevorschau.
+- [x] Browser-App und gemeinsame Funktionen – Forms mit Umfragen und Data-Übergabe. Plugin-Schnittstelle mit Berechtigungen. Rechnungen mit Angeboten, Zeit, Kundenhistorie, Wiederholungen, Liquidität, SEPA-QR, OCR, Steuerexport und bestätigtem Mahnwesen.
+- [x] tools.kulinna.art – Vorlagen für Abläufe mit Eingabe, Vorschau und Ergebnis. Vor Ausführung benötigte Rechte, Kosten und Datenflüsse erklären.
+- [ ] Windows mit Belegen und die Übergabe aus lokal geöffneten Formularen unter file:// prüfen. Flow nutzt deklarative Skripte und Code ein Projektterminal. Kein automatischer Versand und keine Zahlungsaufträge.
 
 ## 0.74 · Zusammenarbeit
 - [ ] Windows und gemeinsame Funktionen – Sichere Synchronisierung von Arbeitsumgebungen, Rollen und Berechtigungen sowie kontrollierte Offline-Rückkehr.

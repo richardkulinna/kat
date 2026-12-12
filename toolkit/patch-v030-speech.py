@@ -1,7 +1,7 @@
 """Embed the local speech worker and integrate document extraction and controls."""
 
 import base64
-import gzip
+import zlib
 import hashlib
 import json
 from pathlib import Path
@@ -74,7 +74,7 @@ def apply(header, bundle):
         if name.endswith((".js", ".mjs")):
             modules[name] = data.decode("utf-8")
         else:
-            assets[name] = base64.b64encode(gzip.compress(data, mtime=0)).decode("ascii")
+            assets[name] = base64.b64encode(zlib.compress(data, 9, 31)).decode("ascii")
     files = {
         "SVOX-NOTICE.txt": "SVOX Pico (Apache 2.0)",
         "LAME-NOTICE.txt": "LAME-Hinweise",

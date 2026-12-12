@@ -1,7 +1,7 @@
 """Add local DE/EN spelling on prose surfaces using independently licensed dictionary data."""
 
 import base64
-import gzip
+import zlib
 import json
 from pathlib import Path
 
@@ -17,7 +17,7 @@ def replace(source, old, new):
 
 
 def pack(path):
-    return base64.b64encode(gzip.compress(path.read_text(encoding="utf-8").encode("utf-8"), compresslevel=9, mtime=0)).decode("ascii")
+    return base64.b64encode(zlib.compress(path.read_text(encoding="utf-8").encode("utf-8"), 9, 31)).decode("ascii")
 
 
 def apply(header, bundle):

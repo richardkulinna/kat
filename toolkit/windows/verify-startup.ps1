@@ -84,6 +84,22 @@ public static class KulinnaStartupProbe
         }
     }
 
+    [DllImport("user32.dll")] private static extern bool EnumChildWindows(IntPtr parent, EnumWindow callback, IntPtr context);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr SendMessageTimeout(IntPtr child, uint message, IntPtr capacity, StringBuilder text, uint flags, uint timeout, out IntPtr result);
+
+    public static string Describe(IntPtr dialog)
+    {
+        var details = new StringBuilder();
+        EnumChildWindows(dialog, delegate(IntPtr child, IntPtr unused) {
+            var text = new StringBuilder(2048);
+            IntPtr result;
+            if (SendMessageTimeout(child, 13, (IntPtr)text.Capacity, text, 2, 500, out result) != IntPtr.Zero)
+                details.Append(text).Append(" ");
+            return true;
+        }, IntPtr.Zero);
+        return details.ToString().Trim();
+    }
+
     public static Window[] Current(int pid)
     {
         var windows = new List<Window>();
@@ -125,12 +141,9 @@ function Assert-ColdStartup([Diagnostics.Process]$app, [string]$title, [string]$
         if ($app.HasExited) { throw "$scenario exited before showing Documents and the editor." }
         $windows = @([KulinnaStartupProbe]::Current($app.Id))
         if ($windows | Where-Object { $_.AppId -eq 'StartupDialog' }) {
-            Add-Type -AssemblyName UIAutomationClient
-            Add-Type -AssemblyName UIAutomationTypes
+            Start-Sleep -Milliseconds 400
             $popup = $windows | Where-Object { $_.AppId -eq 'StartupDialog' } | Select-Object -First 1
-            $window = [Windows.Automation.AutomationElement]::FromHandle($popup.Handle)
-            $nodes = $window.FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition)
-            $details = ($nodes | ForEach-Object { $_.Current.Name }) -join ' '
+            $details = [KulinnaStartupProbe]::Describe($popup.Handle)
             throw "$scenario showed a native Toolkit startup error dialog. $details"
         }
         if (!$first -and $windows) {

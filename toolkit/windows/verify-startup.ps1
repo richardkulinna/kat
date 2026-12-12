@@ -221,8 +221,9 @@ function Copy-StartupFixture([string]$script) {
 }
 
 function Assert-SuiteClose([Diagnostics.Process]$app, [IntPtr]$owner, [int]$windows) {
+    Start-Sleep -Milliseconds 1600
     [void][KulinnaStartupProbe]::PostMessage($owner, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
-    Start-Sleep -Milliseconds 500
+    Start-Sleep -Milliseconds 1500
     if ($app.HasExited -or @([KulinnaStartupProbe]::Current($app.Id)).Count -ne $windows) {
         throw 'Cancelling suite exit changed the open windows or closed the app.'
     }
@@ -274,7 +275,7 @@ try {
         $standalone = Start-Process -PassThru -FilePath $suiteExecutable -ArgumentList ('--isolated text --open "' + $isolatedFile + '"')
         $isolatedHandle = $null
 
-        $sawBorrowedOverview = $false
+        $sawWriteOverview = $false
         $sawWriteWindow = $false
         $deadline = (Get-Date).AddSeconds(40)
         while (!$process.HasExited -and (Get-Date) -lt $deadline) {
@@ -285,8 +286,8 @@ try {
                 } | Select-Object -First 1
                 if ($isolatedWindow) { $isolatedHandle = $isolatedWindow.Handle }
             }
-            if ($current.Count -eq 2 -and ($current | Where-Object { $_.Handle -eq $windows[0] -and $_.Title -eq 'Write | Kulinna Toolkit' -and $_.AppId -eq 'Kulinna.Toolkit.text' })) {
-                $sawBorrowedOverview = $true
+            if ($current.Count -eq 3 -and ($current | Where-Object { $_.Handle -ne $windows[0] -and $_.Title -eq 'Write | Kulinna Toolkit' -and $_.AppId -eq 'Kulinna.Toolkit.writer' })) {
+                $sawWriteOverview = $true
             }
             if (($current | Where-Object { $_.Handle -eq $windows[0] -and $_.Title.StartsWith($name) }) -and
                 ($current | Where-Object { $_.Handle -ne $windows[0] -and $_.AppId -eq 'Kulinna.Toolkit.writer' -and $_.Title.EndsWith('Write | Kulinna Toolkit') -and $_.Title -ne 'Write | Kulinna Toolkit' })) {
@@ -294,14 +295,14 @@ try {
             }
             Start-Sleep -Milliseconds 50
         }
-        if (!$sawBorrowedOverview -or !$sawWriteWindow) {
-            throw "Expected Write overview in the original Code HWND, then a Write document in its own HWND. Overview=$sawBorrowedOverview Editor=$sawWriteWindow. Last windows: $($current.Title -join ', ')."
+        if (!$sawWriteOverview -or !$sawWriteWindow) {
+            throw "Expected a separate Write overview followed by a Write document. Overview=$sawWriteOverview Editor=$sawWriteWindow. Last windows: $($current.Title -join ', ')."
         }
         if (!$isolatedHandle) { throw 'Standalone Code did not show its document while the integrated app was running.' }
         if (!$process.HasExited -or $process.ExitCode -ne 0) { throw 'The integrated process did not close normally after Ctrl+Shift+Q.' }
         $afterQuit = Assert-Standalone $standalone $isolatedName $name 'Standalone after integrated quit'
         if ($afterQuit -ne $isolatedHandle) { throw 'Integrated quit changed the standalone window.' }
-        Write-Host 'The existing Code HWND hosted the Write overview and then kept Code when Write opened in a distinct native window.'
+        Write-Host 'Code remained open while Write opened its overview and a document in a separate window.'
         Write-Host 'Ctrl+Shift+Q quit the integrated Windows process while standalone Code kept its own document.'
         return
     }

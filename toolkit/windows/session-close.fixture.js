@@ -1,3 +1,5 @@
+// Test a returning user's saved session. The first-run walkthrough is modal.
+localStorage.setItem('kulinna-tour-v1', 'done');
 window.addEventListener("DOMContentLoaded", () => {
     const route = new URLSearchParams(location.hash.slice(1));
     if (!route.has("documents-start")) return;

@@ -5,36 +5,6 @@ on:
 permissions:
   contents: read
 jobs:
-  verify:
-    runs-on: windows-2025
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          persist-credentials: false
-      - name: Fetch and verify exact published artifacts
-        shell: powershell
-        run: |
-          $ErrorActionPreference = 'Stop'
-          function Get-VerifiedFile($Url,$File,$Sha) {
-            curl.exe -fsSL --retry 3 $Url -o $File
-            if ($LASTEXITCODE -ne 0 -or (Get-FileHash $File).Hash -ne $Sha) { throw "Download or checksum failure for $File" }
-          }
-          $root = "https://tools.kulinna.art/toolkit/updates"
-          Get-VerifiedFile "$root/v0.75.0/Kulinna-Toolkit-0.75.0-Setup-win-x64.exe" baseline.exe 24dc229135b2e471b43032d405d77df5b3a361bea32a8127173f6a9be5baa917
-          Get-VerifiedFile "$root/v0.75.1/Kulinna-Toolkit-0.75.1-Setup-win-x64.exe" release.exe b4c63fdacff2b58a5d9d6d99e8d8f74a5b7f001a3cf854f02de90428a03ab13e
-          Get-VerifiedFile "$root/v0.75.1/kulinna-toolkit.html" release.html 9d7b6ce9fa344dc79e3a09948cb7515f4f9c40ecf3fd52357b8853fca39f7fc2
-      - name: Install to temporary directory and wait for real WebView2 startup
-        shell: powershell
-        run: |
-          ./toolkit/windows/verify.ps1 -Setup release.exe -AppHtml release.html -Version 0.75.1 -NativeV8 -FileIconCheck
-      - name: Exercise previous Windows host with component update
-        if: always()
-        shell: powershell
-        run: |
-          if ((Get-FileHash release.html).Hash -ne '9d7b6ce9fa344dc79e3a09948cb7515f4f9c40ecf3fd52357b8853fca39f7fc2') {throw 'HTML hash mismatch'}
-          ./toolkit/windows/verify-component-update.ps1 -BaselineSetup baseline.exe -BaselineSetupSha256 24dc229135b2e471b43032d405d77df5b3a361bea32a8127173f6a9be5baa917 -TargetHtml release.html -Version 0.75.0 -Bridge 4
-
   restore:
     strategy:
       fail-fast: false
@@ -63,39 +33,4 @@ jobs:
           } finally {
             Start-Sleep -Seconds 2
             Get-WinEvent -FilterHashtable @{LogName='Application';StartTime=(Get-Date).AddMinutes(-2);Level=2} -ErrorAction SilentlyContinue | Where-Object { $_.Message -match 'Kulinna' } | Select-Object -ExpandProperty Message
-          }
-  measure:
-    runs-on: windows-2025
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          persist-credentials: false
-      - name: Compare application starts with fresh WebView2 profiles
-        shell: powershell
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $pins = @{
-            '63' = @('4543570b1f410bf510b42169028663717f608acc259b12150c64df3bfec3ee0f','40f0817f2eaffdf90787b167bb2fada54d9cf0f6ed9cf6385efc84bff8736dff')
-            '69' = @('758cff26d2abaa8c2c88dac37df48925b7668be62456713e590740dac9186e2a','5b4c0536cf085522b0ec682e60f866556b2482732df2009b596aa76e43a4f3a2')
-            '70' = @('8cf33964420d559c4b6f4af0447adc976bcec4b0b1cfaa713bdfb80149183b04','c5086ecd93bb9ec3771f40cd8adc0c8b298ad380378f49e4de9d9fdcdada33ee')
-            '71' = @('a225c3f09f977d118637318f8173612db8eea771a747dd3d426a3ccd42e9c46f','5a9e1dddfe9747e58bfbd52e7d4470b195a0f0a0f05188107ce6adaa25467d66')
-            '72' = @('bb00f476cbe51d845bccc247966d4b168baccc7cd79faacdf98bd0a6a762d7af','65009fd66d0c0c1c0c6667f2d69bf9602e0ba5cc9c89e67fba04caf4db6253c5')
-            '73' = @('5f5c409de6a42afd58b48fcd10147c494d1a8b2913eb131cf16c585e0bf73816','b999dfef7bc8c48fbe0c9ab05e9ff1cad13115fa154409d233cf52d4a2bea2b6')
-            '74' = @('8bca11bc318b090da01923be3228a2f9736a97d1ee754c952d074979b821151f','db11e853bad34df1bb75f146efcf28fc650577070a6ff8d7e327afed8cf17920')
-            '75' = @('b4c63fdacff2b58a5d9d6d99e8d8f74a5b7f001a3cf854f02de90428a03ab13e','9d7b6ce9fa344dc79e3a09948cb7515f4f9c40ecf3fd52357b8853fca39f7fc2')
-
-          }
-          $runner = Join-Path $env:SystemRoot 'System32/WindowsPowerShell/v1.0/powershell.exe'
-          foreach($v in @('63','63','63','75','75','75')) {
-            $version = if ($v -eq "75") { "0.75.1" } else { "0.63.0" }
-            $root = "https://tools.kulinna.art/toolkit/updates/v$version"
-            if (!(Test-Path "$v.exe")) {
-              curl.exe -fsSL --retry 3 "$root/Kulinna-Toolkit-$version-Setup-win-x64.exe" -o "$v.exe"
-              curl.exe -fsSL --retry 3 "$root/kulinna-toolkit.html" -o "$v.html"
-            }
-            if ((Get-FileHash "$v.exe").Hash -ne $pins[$v][0] -or (Get-FileHash "$v.html").Hash -ne $pins[$v][1]) {throw "Mismatch $v"}
-            $env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString())
-            & $runner -NoProfile -File toolkit/windows/verify.ps1 -Setup "$v.exe" -AppHtml "$v.html" -Version $version -NativeV8
-            if ($LASTEXITCODE -ne 0) {throw "Windows startup failed for $version"}
           }

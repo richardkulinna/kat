@@ -1,6 +1,17 @@
+// Test a returning user's saved session. The first-run walkthrough is modal.
+localStorage.setItem('kulinna-tour-v1', 'done');
 window.addEventListener('DOMContentLoaded', () => {
     const launch = new URLSearchParams(location.hash.slice(1));
-    if (launch.get('neu') !== 'text' || launch.has('isolated')) return;
+    if (launch.has('isolated')) return;
+    if (launch.get('neu') === 'writer') {
+        const wait = setInterval(() => {
+            if (document.body.dataset.overview !== 'writer') return;
+            clearInterval(wait);
+            setTimeout(() => document.getElementById('overview-new').click(), 1600);
+        }, 100);
+        return;
+    }
+    if (launch.get('neu') !== 'text') return;
 
     const pause = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
     async function waitFor(condition) {
@@ -19,9 +30,6 @@ window.addEventListener('DOMContentLoaded', () => {
         if (!await waitFor(() => active() === 'text' && codeTab())) return;
         await pause(1600);
         document.querySelector('.workspace-switch [data-workspace=writer]').click();
-        if (!await waitFor(() => document.body.dataset.overview === 'writer' && codeTab())) return;
-        await pause(1600);
-        document.getElementById('overview-new').click();
         if (!await waitFor(() => active() === 'text' && !document.body.dataset.overview && codeTab() && writeTab())) return;
         await pause(6500);
         document.dispatchEvent(new KeyboardEvent('keydown', {

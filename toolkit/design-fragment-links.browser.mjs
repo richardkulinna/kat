@@ -40,6 +40,7 @@ try {
   page.on("pageerror", error => errors.push(error.message));
   await context.route("**/*",route=>route.request().url() === site
     ? route.fulfill({body:html, contentType:"text/html; charset=utf-8"}) : route.abort());
+  await page.context().addInitScript(()=>window===window.top&&localStorage.setItem("kulinna-tour-v1","done"));
   await page.goto(site);
   await page.waitForFunction(()=>window.fragmentQA&&!document.documentElement.hasAttribute("data-toolkit-booting"));
   const textSource = await page.evaluate(()=>fragmentQA.source("text",{text:"Erster Inhalt"}));

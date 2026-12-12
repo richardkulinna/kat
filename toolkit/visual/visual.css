@@ -69,10 +69,10 @@ html:root[data-theme] body.no-compact #at-rail button span{display:block!importa
 html:root[data-theme] body.no-compact #at-rail button :is(img,svg,i){flex:none!important}
 html:root[data-theme] body.no-compact #at-rail .at-logo{padding-left:6px!important;font-size:17px!important}
 html:root[data-theme] body.no-compact #at-rail footer button{padding-left:12px!important;gap:16px!important}
-html:root[data-theme] body.no-compact #at-rail:is(:hover,:has(:focus-visible),.kt-expanded){width:var(--rail-wide)!important;box-shadow:6px 0 24px #0004}
-html:root[data-theme] body.no-compact #at-rail:is(:hover,:has(:focus-visible),.kt-expanded) button span{opacity:1;transform:none;transition-delay:45ms}
+html:root[data-theme] body.no-compact #at-rail.kt-expanded{width:var(--rail-wide)!important;box-shadow:6px 0 24px #0004}
+html:root[data-theme] body.no-compact #at-rail.kt-expanded button span{opacity:1;transform:none;transition-delay:45ms}
 html:root[data-theme] body #at-rail .at-logo img{border-radius:8px}
-html:root[data-theme] body.no-compact #at-rail:not(:hover):not(:has(:focus-visible)):not(.kt-expanded) button span{visibility:hidden}
+html:root[data-theme] body.no-compact #at-rail:not(.kt-expanded) button span{visibility:hidden}
 html:root[data-theme] body #at-rail #at-search{margin:0!important}
 html:root[data-theme] body #at-rail nav{overflow-x:hidden}
 html:root[data-theme] body #at-rail footer{flex:none}
@@ -160,4 +160,49 @@ html[data-toolkit-isolated] body #at-rail .at-logo{pointer-events:none}
 @media (prefers-reduced-motion:reduce), (forced-colors:active) {
   html:root[data-theme] body #at-rail,html:root[data-theme] body #at-rail *,
   html:root[data-theme] body #at-covers button div,html:root[data-theme] body #kt-peek * {animation:none!important;transition:none!important}
+}
+
+/* Hover is a temporary visual marker. aria-current always names the active app. */
+html:root[data-theme] body #at-rail nav:has([data-kt-pointed]) [aria-current=true]:not([data-kt-pointed]) {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+#at-rail nav:has([data-kt-pointed]) [aria-current=true]:not([data-kt-pointed])::before { display:none; }
+html:root[data-theme] body #at-rail nav button[data-kt-pointed] {
+  background: color-mix(in srgb, var(--item) 23%, #151720) !important;
+  color: white !important;
+}
+#at-rail [data-kt-pointed]::before {
+  content:"";
+  position:absolute;
+  inset:24% auto 24% 0;
+  width:3px;
+  border-radius:5px;
+  background:var(--item);
+  pointer-events:none;
+}
+@media (forced-colors:none) {
+  :root[data-toolkit-theme=glass] :is(#at-rail, #kt-all-apps) img {
+    filter:drop-shadow(0 1px 1px #000b) drop-shadow(0 3px 3px #0007);
+  }
+  :root[data-toolkit-theme=glass] #app-overview #overview-title > svg {
+    filter:drop-shadow(0 2px 2px #0009) drop-shadow(0 5px 6px #0006);
+  }
+  :is(#at-rail, #kt-all-apps) [data-kt-open] :is(i, img:only-child:not(i img)) {
+    border-radius:7px;
+    box-shadow:0 0 10px 2px color-mix(in srgb,var(--item) 45%,transparent);
+  }
+}
+@media (forced-colors:active) {
+  :is(#at-rail, #kt-all-apps) [data-kt-open] img {outline:2px solid Highlight;}
+}
+/* Reserve vertical space for the pull animation without creating a scroll channel. */
+html:root[data-theme] body :is(.writer-sections, .slides-ribbon-tabs, #data-ribbon, #design-ribbon,
+    #motion-ribbon, #pdf-ribbon, #text-ribbon, #refs-ribbon, .invoice-workspace-tabs, #home-library-tabs)
+    :is(.kt-autosave,.toolkit-advanced-trigger)[data-toolkit-ui-pull] {
+  translate:var(--toolkit-control-pull-x,0px) 0 !important;
+}
+html:root[data-theme] body :is(.writer-sections, .slides-ribbon-tabs, #data-ribbon, #design-ribbon,
+    #motion-ribbon, #pdf-ribbon, #text-ribbon, #refs-ribbon, .invoice-workspace-tabs, #home-library-tabs):has(> :is(.kt-autosave,.toolkit-advanced-trigger)) {
+  overflow-y:hidden!important;
 }

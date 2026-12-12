@@ -1,45 +1,123 @@
-;(()=>{
-  const root=document.documentElement, rail=document.getElementById('at-rail');
-  if(root.dataset.toolkitIsolated)rail.querySelector(".at-logo").disabled=true;
-
-  const peek=document.createElement('div');
-  peek.id='kt-peek';
-  peek.hidden=true;
-  peek.setAttribute('aria-hidden','true');
+;(() => {
+  const root = document.documentElement;
+  const rail = document.getElementById("at-rail");
+  if (root.dataset.toolkitIsolated) rail.querySelector(".at-logo").disabled = true;
+  const peek = document.createElement("div");
+  peek.id = "kt-peek";
+  peek.hidden = true;
+  peek.setAttribute("aria-hidden", "true");
   document.body.append(peek);
-  let timer;
-  function dismiss(){
-    clearTimeout(timer);
-    peek.hidden=true;
-    peek.replaceChildren();
+
+  // The rail has one dwell timer. Every app gets its own fresh preview delay.
+  let expandTimer, closeTimer, previewTimer, target, selectingAcrossRail = false;
+  function dismiss() {
+    clearTimeout(previewTimer);
+    target?.removeAttribute("data-kt-pointed");
+    target = null;
+    peek.hidden = true;
+    if (peek.firstChild) peek.replaceChildren();
   }
-  for(const btn of rail.querySelectorAll('[data-at]')){
-    btn.removeAttribute('title');
-    function preview(e){
-      dismiss();
-      if(e.pointerType==='touch'||innerWidth<620||e.type==='focus'&&!btn.matches(':focus-visible'))return;
-      timer=setTimeout(()=>{
-        if(!btn.isConnected||btn.hidden||!btn.getClientRects().length)return;
-        const scene=window.ktScene(btn.dataset.at);
-        peek.innerHTML=scene||'<div>'+window.atCovers.join('')+'</div>';
-        const title=document.createElement('strong');
-        title.textContent=btn.getAttribute('aria-label');
-        peek.prepend(title);
-        peek.hidden=false;
-        peek.style.left=(rail.getBoundingClientRect().right+10)+'px';
-        peek.style.top=Math.max(8,Math.min(innerHeight-peek.offsetHeight-8,btn.getBoundingClientRect().top-10))+'px';
-      },380);
-    }
-    btn.addEventListener('pointerenter',preview);
-    btn.addEventListener('focus',preview);
-    btn.addEventListener('blur',dismiss);
-    btn.addEventListener('pointerleave',dismiss);
-  }
-  for(const name of ['pointerdown','keydown','blur','resize','scroll'])window.addEventListener(name,dismiss,{capture:true,passive:true});
-  window.ktSwap=action=>{
+  function collapse() {
+    selectingAcrossRail = false;
+    clearTimeout(expandTimer);
+    clearTimeout(closeTimer);
     dismiss();
-    // Dispatch synchronously. A compositor snapshot delayed document activation
-    // and the outgoing image could cover an already interactive workspace.
+    rail.classList.remove("kt-expanded");
+  }
+  function leave() {
+    selectingAcrossRail = false;
+    clearTimeout(expandTimer);
+    clearTimeout(closeTimer);
+    dismiss();
+    closeTimer = setTimeout(collapse, 200);
+  }
+  function expand(keyboard = false) {
+    clearTimeout(closeTimer);
+    clearTimeout(expandTimer);
+    if (keyboard) rail.classList.add("kt-expanded");
+    else if (!rail.classList.contains("kt-expanded")) {
+      expandTimer = setTimeout(() => rail.classList.add("kt-expanded"), 1000);
+    }
+  }
+  function preview(button) {
+    dismiss();
+    target = button;
+    button.setAttribute("data-kt-pointed", "");
+    previewTimer = setTimeout(() => {
+      if (!button.isConnected || button.hidden || !button.getClientRects().length || document.hidden) return;
+      const scene = window.ktScene(button.dataset.at);
+      peek.innerHTML = scene || "<div>" + window.atCovers.join("") + "</div>";
+      const title = document.createElement("strong");
+      title.textContent = button.getAttribute("aria-label");
+      peek.prepend(title);
+      const zoom = Number(getComputedStyle(root).getPropertyValue("--toolkit-interface-scale")) || 1;
+      const left = rail.getBoundingClientRect().right / zoom + 10;
+      const available = innerWidth / zoom - left - 8;
+      if (available < 100) return;
+      peek.style.width = Math.min(320, available) + "px";
+      peek.style.left = left + "px";
+      peek.hidden = false;
+      const top = button.getBoundingClientRect().top / zoom - 10;
+      peek.style.top = Math.max(8, Math.min(innerHeight / zoom - peek.offsetHeight - 8, top)) + "px";
+    }, 1200);
+  }
+
+  function selecting(event) {
+    if (!(event.buttons & 1)) return false;
+    const field = document.activeElement;
+    return window.getSelection()?.isCollapsed === false ||
+      (field?.matches("textarea,input") && field.selectionStart !== field.selectionEnd);
+  }
+  function hover(event) {
+    return event.pointerType !== "touch" && !selecting(event);
+  }
+  rail.addEventListener("pointerenter", event => {
+    selectingAcrossRail = event.pointerType !== "touch" && selecting(event);
+    if (!selectingAcrossRail && event.pointerType !== "touch") expand();
+  });
+  // Mouseup can finish a selection over the rail without another pointerenter.
+  window.addEventListener("pointerup", event => {
+    if (!selectingAcrossRail || event.button !== 0) return;
+    selectingAcrossRail = false;
+    const element = document.elementFromPoint(event.clientX, event.clientY);
+    if (!rail.contains(element)) return;
+    expand();
+    const button = element.closest("[data-at]");
+    if (button) preview(button);
+  }, true);
+  rail.addEventListener("pointerleave", leave);
+  rail.addEventListener("focusin", event => {
+    if (!event.target.matches(":focus-visible")) return;
+    expand(true);
+    const button = event.target.closest("[data-at]");
+    if (button) preview(button);
+  });
+  rail.addEventListener("focusout", event => {
+    if (!rail.contains(event.relatedTarget) && !rail.matches(":hover")) collapse();
+    else if (target === event.target) dismiss();
+  });
+  for (const button of rail.querySelectorAll("[data-at]")) {
+    button.removeAttribute("title");
+    button.addEventListener("pointerenter", event => { if (hover(event)) preview(button); });
+    button.addEventListener("pointerleave", () => { if (target === button) dismiss(); });
+  }
+  // Focus can remain on the old tab after the pointer has crossed a monitor edge.
+  window.addEventListener("blur", collapse);
+  window.addEventListener("pagehide", collapse);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) collapse(); });
+  document.addEventListener("pointerout", event => { if (!event.relatedTarget) collapse(); });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") collapse();
+    else dismiss();
+  }, true);
+  window.addEventListener("pointerdown", event => {
+    if (rail.contains(event.target)) dismiss();
+    else collapse();
+  }, true);
+  window.addEventListener("resize", dismiss);
+  window.addEventListener("scroll", dismiss, {capture:true, passive:true});
+  window.ktSwap = action => {
+    dismiss();
     return action();
   };
 })();

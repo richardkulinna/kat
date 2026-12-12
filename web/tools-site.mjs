@@ -113,50 +113,41 @@ function supportsOriginalPreview(version) {
   return major > 0 || minor >= 55;
 }
 
-function appShowcase(revision, captureVersion) {
-  const query = revision ? '?v=' + revision : '';
-  const slides = portalApps.map(({area, asset, name, description, screenshot}, index) => `<li>
-    <figure class="portal-app-slide">
-      <figcaption class="portal-app-caption">
-        <h3><a href="/toolkit/studio/#app=${area}" aria-label="${name} im Browser öffnen" data-cursor-link>
-          <img src="${assetRoot}apps/${asset}.svg${query}" width="36" height="36" alt=""><span>${name}</span>${icon('arrow')}
-        </a></h3>
-        <p>${description}</p>
-      </figcaption>
-      <img class="portal-app-screen" src="${assetRoot}apps/${asset}.webp${query}" width="1920" height="1080"
-        alt="${screenshot}" decoding="async"${index ? ' loading="lazy"' : ''}>
-    </figure>
-  </li>`).join('');
-  return `<section class="portal-apps" aria-labelledby="portal-apps-title" aria-roledescription="Karussell">
-    ${captureVersion ? `<p class="portal-kicker">Bildschirmaufnahmen · ${captureVersion}</p>` : ''}
-    <h2 id="portal-apps-title">Die Apps im Toolkit</h2>
-    <div class="portal-app-stage">
-      <div class="portal-app-controls" hidden>
-        <button type="button" data-app-previous aria-label="Vorherige App" aria-controls="portal-app-track">${icon('previous')}</button>
-        <button type="button" data-app-next aria-label="Nächste App" aria-controls="portal-app-track">${icon('next')}</button>
-        <span class="portal-visually-hidden" data-app-announcement role="status" aria-atomic="true"></span>
-        <span class="portal-visually-hidden" id="portal-app-shortcuts">Pfeiltasten wechseln die App. Die Leertaste schaltet den automatischen Wechsel ein oder aus.</span>
-      </div>
-      <ol class="portal-app-track" id="portal-app-track" aria-label="App-Vorschauen" tabindex="0">${slides}</ol>
-    </div>
-  </section>`;
-}
-
-function toolFinder(revision) {
-  const links = portalApps.map(({area, asset, name, task, keywords, description}) => `<li data-keywords="${keywords} ${description}">
+function toolFinder(revision, captureVersion) {
+  const links = portalApps.map(({area, asset, name, task, keywords, description, screenshot}) => `<li
+    data-keywords="${keywords} ${description}" data-title="${name}" data-description="${description}"
+    data-image="${assetRoot}apps/${asset}.webp?v=${revision}" data-alt="${screenshot}">
     <a data-cursor-link href="/toolkit/studio/#app=${area}${area === 'home' ? '' : '&amp;editor=1'}">
-      <img src="${assetRoot}apps/${asset}.svg?v=${revision}" width="34" height="34" alt="">
-      <span><strong>${task}</strong><small>${name}</small></span>${icon('arrow')}
+      <img src="${assetRoot}apps/${asset}.svg?v=${revision}" width="32" height="32" alt="">
+      <strong>${name}</strong><span>${task}</span>${icon('arrow')}
     </a>
+    <button type="button" aria-label="Bildschirmaufnahme von ${name} anzeigen" data-enlarge hidden>${icon('expand')}</button>
   </li>`).join('');
-  return `<section class="portal-finder" id="werkzeuge" aria-labelledby="finder-title">
-    <h2 id="finder-title">Was möchtest du tun?</h2>
-    <div role="search" hidden>
-      ${icon('search')}<input type="search" aria-label="Aufgabe oder App suchen" placeholder="Aufgabe oder App suchen" autocomplete="off" aria-controls="finder-results">
-      <button type="button" aria-label="Suche zurücksetzen" title="Suche zurücksetzen" hidden>${icon('clear')}</button>
+  const initial = portalApps[0];
+  return `<section class="portal-finder" id="werkzeuge" aria-label="Werkzeugfinder">
+    <div class="portal-choices">
+      <div role="search" hidden>
+        ${icon('search')}
+        <label><input type="search" placeholder=" " autocomplete="off" aria-controls="finder-results">
+          <span>Was möchtest du tun?</span>
+        </label>
+        <button type="button" aria-label="Suche zurücksetzen" title="Suche zurücksetzen" hidden>${icon('clear')}</button>
+      </div>
+      <p role="status" aria-atomic="true"></p>
+      <ul id="finder-results">${links}</ul>
     </div>
-    <p role="status" aria-atomic="true"></p>
-    <ul id="finder-results">${links}</ul>
+    <figure class="portal-shot">
+      <a href="${assetRoot}apps/${initial.asset}.webp?v=${revision}" title="Bildschirmaufnahme vergrößern">
+        <img src="${assetRoot}apps/${initial.asset}.webp?v=${revision}" width="1920" height="1080" alt="${initial.screenshot}">
+      </a>
+      <figcaption><strong>${initial.name}</strong> <span>${initial.description}</span>
+        ${captureVersion ? `<small>Bildschirmaufnahmen · ${captureVersion}</small>` : ''}
+      </figcaption>
+    </figure>
+    <dialog aria-label="Bildschirmaufnahme">
+      <form method="dialog"><strong></strong><button type="submit" aria-label="Schließen" autofocus>${icon('clear')}</button></form>
+      <img alt="" width="1920" height="1080">
+    </dialog>
   </section>`;
 }
 
@@ -168,6 +159,12 @@ function productPreview(version, revision) {
   return `<section class="portal-product" id="vorschau" aria-labelledby="portal-preview-title">
     ${available ? `<p class="portal-kicker">Browser · ${version}</p>` : ''}
     <h2 id="portal-preview-title">Vorschau</h2>
+    ${available && supportsOriginalPreview(version) ? `<div class="portal-examples" role="group" aria-label="Beispiel in der Vorschau öffnen" hidden>
+      <button type="button" data-example="slides">${icon('grid')}<span>Schule</span> Portfolio vorstellen</button>
+      <button type="button" data-example="references">${icon('file')}<span>Studium</span> Quellen sammeln</button>
+      <button type="button" data-example="data">${icon('type')}<span>Büro</span> Projektbudget planen</button>
+    </div>
+    <p class="portal-example-help">Änderungen bleiben bis zum Neuladen in der Vorschau. Mit „Im Toolkit weiterarbeiten“ übernimmst du das geöffnete Beispiel.</p>` : ''}
     <div class="portal-preview-layout">
       ${available ? `<button class="portal-preview-fullscreen" type="button" aria-label="Vorschau im Vollbild öffnen" title="Vorschau im Vollbild öffnen" aria-controls="portal-preview-frame" hidden>
         <span data-expand>${icon('expand')}</span><span data-shrink hidden>${icon('shrink')}</span>
@@ -175,7 +172,7 @@ function productPreview(version, revision) {
       <div class="portal-preview-stage" id="portal-preview-frame">
         <div class="portal-preview-screen">${screen}</div>
         ${available ? `<div class="portal-preview-actions">
-          ${link('/toolkit/studio/', 'Jetzt weiterschreiben', 'arrow', 'continue', ' data-portal-continue')}
+          ${link('/toolkit/studio/', 'Im Toolkit weiterarbeiten', 'arrow', 'continue', ' data-portal-continue')}
           <p data-preview-feedback role="status" hidden></p>
         </div>` : ''}
       </div>
@@ -188,7 +185,7 @@ function releasePlatforms(browser, windows, version) {
 }
 
 function portalHome(request, { browser, windows }, assetRevision, captureVersion) {
-  const current = ['0.66.1', '0.66.0', '0.65.0'].find(version => releasePlatforms(browser, windows, version));
+  const current = ['0.67.0', '0.66.1', '0.66.0', '0.65.0'].find(version => releasePlatforms(browser, windows, version));
   const tools = [
     ['/colors/', 'Colors', 'Farbharmonien entwickeln und Kontraste prüfen.', 'colors'],
     ['/studio/type.html', 'Typostudio', 'Schriftgrößen und Zeilenabstände im Satzbild vergleichen.', 'type'],
@@ -196,19 +193,15 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
   ];
   return page(request, 'home', `
   <section class="portal-hero" aria-labelledby="toolkit-title">
-    <div class="portal-intro">
     <div class="portal-hero-heading">
       <h1 id="toolkit-title">Kulinna <em>Toolkit</em></h1>
     </div>
-    <p>Vom ersten Entwurf bis zur Rechnung. Wähle eine Aufgabe und starte direkt im Browser.</p>
     <div class="portal-actions">
       ${launchLink(true)}
       ${windows ? windowsLink(windows) : link(updateRoot, 'Downloads', 'download')}
     </div>
-    </div>
-    ${toolFinder(assetRevision)}
   </section>
-  ${appShowcase(assetRevision, captureVersion)}
+  ${toolFinder(assetRevision, captureVersion)}
   ${productPreview(browser, assetRevision)}
   <div class="portal-product-directory">
   ${current ? `<p>${link(updateRoot + '#neu', 'Was ist neu in Toolkit ' + current + '?', 'arrow')}</p>` : ''}
@@ -225,6 +218,7 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
 }
 
 function portalUpdates(request, { browser, windows }, assetRevision) {
+  const current = releasePlatforms(browser, windows, '0.67.0');
   const platforms = releasePlatforms(browser, windows, '0.65.0');
   const hotfix = releasePlatforms(browser, windows, '0.66.1');
   const latest = releasePlatforms(browser, windows, '0.66.0');
@@ -236,15 +230,23 @@ function portalUpdates(request, { browser, windows }, assetRevision) {
   return page(request, 'updates', `<section class="portal-downloads">
     <h1>Kulinna Toolkit</h1>
     ${entries.length ? `<ul class="portal-release-list">${entries.join('')}</ul>` : '<p role="status">Die Downloads sind gerade nicht erreichbar.</p>'}
-    ${hotfix ? `<section aria-labelledby="neu">
-      <h2 id="neu">Toolkit 0.66.1 für ${hotfix}</h2>
+    ${current ? `<section aria-labelledby="neu">
+      <h2 id="neu">Neu in Toolkit 0.67.0 für ${current}</h2>
+      <p>Beim ersten Start kannst du deine Apps auswählen und einzeln ausprobieren. In den Einstellungen lässt sich die Einführung wiederholen.</p>
+      <p>Im Explorer siehst du die Inhalte deiner Dokumente schon vor dem Öffnen. Mit einem Doppelklick öffnest du die Datei.</p>
+      ${windows === '0.67.0' ? `<h3>Windows aktualisieren</h3>
+      <p>Öffne den Updatehinweis über der Befehlssuche in der Seitenleiste. „Alles speichern und aktualisieren“ sichert deine Änderungen für den Neustart lokal. Externe Originaldateien bleiben unverändert.</p>
+      <p>Für die neuen Symbole in der Windows-Taskleiste installiere das aktuelle Windows-Setup.</p>` : ''}
+    </section>` : ''}
+    ${hotfix ? `<section aria-labelledby="${current ? 'neu-0661' : 'neu'}">
+      <h2 id="${current ? 'neu-0661' : 'neu'}">Toolkit 0.66.1 für ${hotfix}</h2>
       <p>„Alles speichern und aktualisieren“ sichert Änderungen für den Neustart lokal. Schließe offene Dialoge in allen Fenstern vor dem Update.</p>
       ${windows === "0.66.1" ? `<h3>Windows zeigt nur den Setup-Download?</h3>
       <p>Mit Version 0.59 bis 0.65 speicherst du deine Änderungen einmal selbst und klickst in den Einstellungen auf „Nach Updates suchen“. Wähle anschließend „Alles speichern und aktualisieren“.</p>
       <p>Wenn du das Windows-Setup 0.66.0 installiert hast oder die neue Fensterbewegung benötigst, speichere alle Dokumente, schließe das Toolkit und installiere einmal das Setup 0.66.1. Danach kannst du wieder direkt in der App aktualisieren.</p>` : ""}
     </section>` : ''}
-    ${latest ? `<section aria-labelledby="${hotfix ? 'neu-066' : 'neu'}">
-      <h2 id="${hotfix ? 'neu-066' : 'neu'}">Neu in Toolkit 0.66.0 für ${latest}</h2>
+    ${latest ? `<section aria-labelledby="${current || hotfix ? 'neu-066' : 'neu'}">
+      <h2 id="${current || hotfix ? 'neu-066' : 'neu'}">Neu in Toolkit 0.66.0 für ${latest}</h2>
       <p>In Docs findest du Write, Present, Data und References zusammen. Von dort erreichst du den Explorer, deine Standards und Vorlagen.</p>
       <p>Die Apps folgen einer gemeinsamen Reihenfolge. In Code hast du mehr Platz für den Quelltext.</p>
       ${windows === "0.66.0" ? `<p>Für die sichtbare Fensterbewegung beim Ziehen an der Seitenleiste installiere einmal das neue Windows-Setup.</p>` : ""}
@@ -252,8 +254,8 @@ function portalUpdates(request, { browser, windows }, assetRevision) {
       <p>Wenn du „Automatisch speichern“ aktivierst, sichert das Toolkit auch deine bisherigen Änderungen sofort. Die Einstellung gilt für das geöffnete Dokument, bis du es schließt.</p>
       <p>Bei einer externen Datei legst du zuerst über „Speichern unter“ eine Kopie in „Lokal“ an. Automatisch gespeichert wird diese Kopie. Die Originaldatei bleibt unverändert.</p>
     </section>` : ''}
-    ${platforms ? `<section aria-labelledby="${hotfix || latest ? 'neu-065' : 'neu'}">
-      <h2 id="${hotfix || latest ? 'neu-065' : 'neu'}">Neu in Toolkit 0.65.0 für ${platforms}</h2>
+    ${platforms ? `<section aria-labelledby="${current || hotfix || latest ? 'neu-065' : 'neu'}">
+      <h2 id="${current || hotfix || latest ? 'neu-065' : 'neu'}">Neu in Toolkit 0.65.0 für ${platforms}</h2>
       <p>Mit dem Schalter „Automatisch speichern“ entscheidest du für jedes offene Dokument einzeln, ob das Toolkit Änderungen lokal sichert. Die Einstellung gilt, bis du das Dokument schließt.</p>
       <p>Über die Befehlssuche öffnest du die „Speicherübersicht“. Dort siehst du, welche Dokumente im aktuellen Fenster noch ungesicherte Änderungen haben.</p>
       <h3>Eine externe Datei bearbeiten</h3>
@@ -337,9 +339,9 @@ async function serveOriginalPreview(request, env, version, loadRelease, assets) 
   if (request.method === 'HEAD') return new Response(null,{headers});
   const prelude = `<script>${assets.previewIndexedDB.replace(/<\/script/gi,"<\\/script")}</script>`;
   return new HTMLRewriter()
-    .on('html',{element(el){ el.setAttribute('data-toolkit-website-preview',''); }})
+    .on('html',{element(el){ el.setAttribute('data-toolkit-website-preview',''); el.setAttribute('data-portal-visuals',''); }})
     .on('head',{element(el){
-      el.prepend(prelude,{html:true});
+      el.prepend(prelude + '<script>' + assets.previewBridge + '</script>',{html:true});
       el.append(`<style>${assets.originalPreviewStyles}</style>`,{html:true});
     }})
     .on('[autofocus]',{element(el){ el.removeAttribute('autofocus'); }})

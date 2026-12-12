@@ -1,7 +1,9 @@
 @media screen {
   html:root[data-theme] body[data-active-workspace] [id$="-workspace"] .kt-autosave[role=switch] {
     display:inline-flex!important;
-    position:sticky!important;
+    position:absolute!important;
+    inset-block-start:0;
+    block-size:32px!important;
     inset-inline-end:0;
     z-index:2;
     flex:0 0 auto!important;
@@ -9,13 +11,32 @@
     align-items:center!important;
     gap:8px!important;
     min-inline-size:44px!important;
-    width:auto!important;
+    box-sizing:border-box;
+    inline-size:var(--kt-save-space)!important;
+    justify-content:center!important;
     padding-inline:10px!important;
     background:var(--at-bg)!important;
     color:var(--at-ink)!important;
     font:500 12px/1.2 var(--at-font)!important;
     white-space:nowrap;
   }
+  [id$="-workspace"] { --kt-save-space: 216px; }
+  /* The existing ellipsis has a separate gutter, managed by the ribbon. */
+  html:root[data-theme] body[data-active-workspace] [id$="-workspace"] > :has(+ .kt-autosave) {
+    --kt-tab-end: var(--kt-save-space);
+    margin-inline-end:var(--kt-tab-end)!important;
+    max-inline-size:calc(100% - var(--kt-tab-end))!important;
+  }
+  html:root[data-theme] body[data-active-workspace] [id$="-workspace"] > [data-toolkit-editor-overflow]:has(+ .kt-autosave) {
+    --kt-tab-end:calc(var(--kt-save-space) + var(--toolkit-editor-ribbon-gutter));
+  }
+  /* Present and Rechnungen already put their tabs in a separate flex row. */
+  html:root[data-theme] body[data-active-workspace] [id$="-workspace"] :is(.slides-ribbon-heading,.invoice-workspace-navigation) > .kt-autosave[role=switch] {
+    position:static!important;
+    margin-inline-start:0!important;
+  }
+  html:root[data-theme] body[data-active-workspace] [id$="-workspace"] .kt-autosave[role=switch] > svg {display:none!important}
+  html:root[data-theme] body[data-active-workspace] [id$="-workspace"] .kt-autosave[role=switch][data-toolkit-ui-pull] {translate:none!important}
   .kt-autosave .kt-save-track {
     display:block!important;
     box-sizing:border-box;
@@ -40,7 +61,12 @@
     :root:not([data-motion=reduce]) .kt-save-track::after {transition:transform 150ms ease-out}
   }
   @media (max-width:1080px) {
+    [id$="-workspace"] { --kt-save-space: 52px; }
     html:root body .kt-autosave .kt-save-label {display:none!important}
+  }
+  @media (max-width:1380px) {
+    #slides-workspace, #invoice-workspace { --kt-save-space: 52px; }
+    :is(#slides-workspace,#invoice-workspace) .kt-autosave .kt-save-label {display:none!important}
   }
   @media (forced-colors:active) {
     .kt-save-track {outline:1px solid ButtonText}

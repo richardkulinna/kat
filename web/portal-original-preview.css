@@ -13,3 +13,10 @@
   flex-wrap:nowrap;
   max-inline-size:none;
 }
+/* The current application rail stays visible. File, account and operating
+   system actions belong in the full editor, outside this temporary preview. */
+html:root[data-toolkit-website-preview][data-theme] body #at-rail :is(
+  .at-logo, [data-at="home"], [data-at="invoice"], [data-go], [popovertarget],
+  [aria-label="Alle Apps"], #at-search, #at-tools, #at-update
+) { display:none !important; }
+html:root[data-toolkit-website-preview][data-theme] body :is(.kt-autosave,#kt-all-apps,#kt-peek) { display:none !important; }

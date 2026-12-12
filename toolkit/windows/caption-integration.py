@@ -19,7 +19,7 @@ def apply(source: Path):
 				SystemCommands.MinimizeWindow(this);''')
 
     edit("SuiteWindow.cs", "suiteWindow.taskbarDocuments = new TaskbarDocuments(",
-         "source.AddHook(WindowFrame.TrackLiveMove);\n\t\t\t\t\tsuiteWindow.taskbarDocuments = new TaskbarDocuments(")
+         "source.AddHook(new WindowFrame.MoveTracker().TrackLiveMove);\n\t\t\t\t\tsuiteWindow.taskbarDocuments = new TaskbarDocuments(")
 
     edit("WindowFrame.cs", "\tinternal static void Focus(Window window)", '''	[StructLayout(LayoutKind.Sequential)]
 	private struct CursorPosition
@@ -45,17 +45,28 @@ def apply(source: Path):
 
 	// Keep native capture, snapping, maximized restore and monitor DPI handling.
 	// In outline mode WM_MOVING supplies the proposed outer bounds in screen pixels.
-	internal static IntPtr TrackLiveMove(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
+	internal sealed class MoveTracker
 	{
-		const int Moving = 0x0216;
-		const uint NoSize = 1, NoZOrder = 4, NoActivate = 16;
-		if (message == Moving && lParam != IntPtr.Zero && !SystemParameters.DragFullWindows)
+		private int lastX, lastY;
+		private bool positioned;
+
+		internal IntPtr TrackLiveMove(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
 		{
+			const int Moving = 0x0216, EnterSizeMove = 0x0231, ExitSizeMove = 0x0232;
+			const uint NoSize = 1, NoZOrder = 4, NoActivate = 16, NoOwnerZOrder = 0x0200;
+			if (message == EnterSizeMove || message == ExitSizeMove) positioned = false;
+			if (message != Moving || lParam == IntPtr.Zero || SystemParameters.DragFullWindows) return IntPtr.Zero;
 			int left = Marshal.ReadInt32(lParam);
 			int top = Marshal.ReadInt32(lParam, sizeof(int));
-			SetWindowPos(hwnd, IntPtr.Zero, left, top, 0, 0, NoSize | NoZOrder | NoActivate);
+			if (!positioned || left != lastX || top != lastY)
+			{
+				lastX = left;
+				lastY = top;
+				positioned = SetWindowPos(hwnd, IntPtr.Zero, left, top, 0, 0,
+					NoSize | NoZOrder | NoActivate | NoOwnerZOrder);
+			}
+			return IntPtr.Zero;
 		}
-		return IntPtr.Zero;
 	}
 
 	internal static void BeginCaptionDrag(Window window)

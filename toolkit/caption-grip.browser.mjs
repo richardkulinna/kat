@@ -31,6 +31,7 @@ try {
   }, new URL(site).origin);
   await page.route("**/*",route=>[site,browserSite].includes(route.request().url())
     ? route.fulfill({body:html, contentType:"text/html; charset=utf-8"}) : route.abort());
+  await page.context().addInitScript(()=>window===window.top&&localStorage.setItem("kulinna-tour-v1","done"));
   await page.goto(site);
   const grip = page.locator(".toolkit-caption-grip");
   await grip.waitFor();

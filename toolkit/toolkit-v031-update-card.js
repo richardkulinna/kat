@@ -81,8 +81,36 @@ function gct() {
   let downloadError = "";
   let attemptedAt = 0;
   let automaticTimer;
-  let dismissed = read("dismissed");
-  const dismissalKey = () => release?.version + ":" + release?.state;
+  const trigger = document.createElement("button");
+  trigger.id = "kt-update";
+  trigger.type = "button";
+  trigger.hidden = true;
+  trigger.setAttribute("aria-controls", banner.id);
+  trigger.setAttribute("aria-expanded", "false");
+  trigger.innerHTML = '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m-5 5 5-5 5 5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><span>Update</span>';
+  const alternate = document.createElement("button");
+  alternate.type = "button";
+  alternate.id = "kt-update-setup";
+  alternate.textContent = "Windows-Setup herunterladen";
+  alternate.addEventListener("click", openSetup);
+  function mountUpdateMenu() {
+    const footer = document.querySelector("#at-rail footer");
+    if (!footer || toolkitIsWebsitePreview()) return;
+    footer.before(trigger);
+    banner.popover = "auto";
+    banner.setAttribute("aria-labelledby", heading.id);
+    document.body.append(banner);
+    banner.append(alternate);
+    trigger.popoverTargetElement = banner;
+    banner.addEventListener("toggle", () => {
+      const open = banner.matches(":popover-open");
+      trigger.setAttribute("aria-expanded", String(open));
+      if (open && !busy) actions[0].focus({preventScroll:true});
+    });
+    render();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded",mountUpdateMenu,{once:true});
+  else queueMicrotask(mountUpdateMenu);
   function render() {
     const state = release?.state;
     const waitingForWindows = go && state === "available" && canCloseForUpdate === null;
@@ -95,8 +123,12 @@ function gct() {
         state === "staged" && !canRestart
           ? "Öffne das Toolkit nach dem Speichern erneut, um das Update zu übernehmen." : offer[1];
       bannerStatus.textContent = downloadError || (busy && noticeText) || description;
-      banner.hidden = dismissalKey() === dismissed || state !== "staged" && release.version === dismissed;
+      trigger.title = heading.textContent;
+      trigger.setAttribute("aria-label", heading.textContent);
+      banner.hidden = false;
     } else banner.hidden = true;
+    trigger.hidden = !offer;
+    trigger.classList.toggle("kt-update-error", !!downloadError);
     checkButton.disabled = busy;
     const confirmedAt = Number(read("confirmed"));
     const checked = confirmedAt > 0 && confirmedAt < 8.64e15 ?
@@ -104,6 +136,8 @@ function gct() {
     const status = offer ? "Version " + release.version + " ist verfügbar." : "";
     settingsStatus.textContent = [downloadError || noticeText || status, checked].filter(Boolean).join(" ");
     const requiresSetup = needsNewUpdater || ["manual-available", "host", "setup-available", "setup-saved"].includes(state);
+    alternate.hidden = requiresSetup;
+    alternate.disabled = busy;
     setupButton.hidden = !go;
     setupButton.disabled = busy;
     for (const [index, button] of actions.entries()) {
@@ -273,10 +307,9 @@ function gct() {
   }
 
   close.addEventListener("click", () => {
-    dismissed = dismissalKey();
-    write("dismissed", dismissed);
-    render();
-    document.getElementById("home-create-toggle").focus({preventScroll:true});
+    if (banner.popover) banner.hidePopover();
+    else banner.hidden = true;
+    trigger.focus({preventScroll:true});
   });
   checkButton.addEventListener("click", () => request("check", true));
   setupButton.addEventListener("click", openSetup);
@@ -294,7 +327,7 @@ function gct() {
   });
   window.addEventListener("storage", event => {
     if (event.key === key("result")) { release = savedResult(); render(); }
-    if (event.key === key("dismissed")) { dismissed = read("dismissed"); render(); }
+
     if (event.key === key("attempted")) scheduleAutomatic();
   });
   window.addEventListener("online", () => automatic());

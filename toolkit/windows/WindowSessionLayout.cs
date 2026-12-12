@@ -11,6 +11,7 @@ using System.Windows;
 using System.Windows.Forms;
 using System.Windows.Interop;
 using System.Windows.Threading;
+using Microsoft.Web.WebView2.Wpf;
 
 namespace Kulinna.Toolkit.Host;
 
@@ -26,6 +27,7 @@ internal static class WindowSessionLayout
         public int workX { get; set; }
         public int workY { get; set; }
         public bool maximized { get; set; }
+        public double zoom { get; set; } = 1.0;
         public long updated { get; set; }
     }
 
@@ -106,8 +108,10 @@ internal static class WindowSessionLayout
         return new Rectangle(left, top, width, height);
     }
 
-    internal static void Track(Window window, string slot, Func<WindowState> state)
+    internal static void Track(Window window, string slot, Func<WindowState> state, WebView2 view, double zoom)
     {
+        if (zoom >= 0.25 && zoom <= 5.0 && Math.Abs(view.ZoomFactor - zoom) > 0.0001)
+            view.ZoomFactor = zoom;
         if (!observeSessionEnd && System.Windows.Application.Current is { } app)
         {
             app.SessionEnding += (_, _) => endingWindowsSession = true;
@@ -117,17 +121,24 @@ internal static class WindowSessionLayout
         {
             Interval = TimeSpan.FromMilliseconds(350)
         };
+        // During native moves, update a deadline without removing and re-adding
+        // a dispatcher operation for every pixel. Closing still saves immediately.
+        int lastChange = 0;
         void Schedule()
         {
-            timer.Stop();
-            timer.Start();
+            lastChange = Environment.TickCount;
+            if (!timer.IsEnabled) timer.Start();
         }
         void Save()
         {
             timer.Stop();
-            Remember(window, slot, state());
+            Remember(window, slot, state(), view.ZoomFactor);
         }
-        timer.Tick += (_, _) => Save();
+        timer.Tick += (_, _) =>
+        {
+            if (unchecked((uint)(Environment.TickCount - lastChange)) >= 350) Save();
+        };
+        view.ZoomFactorChanged += (_, _) => Schedule();
         window.LocationChanged += (_, _) => Schedule();
         window.SizeChanged += (_, _) => Schedule();
         window.StateChanged += (_, _) => Schedule();
@@ -136,7 +147,7 @@ internal static class WindowSessionLayout
         Schedule();
     }
 
-    private static void Remember(Window window, string slot, WindowState state)
+    private static void Remember(Window window, string slot, WindowState state, double zoom)
     {
         IntPtr handle = new WindowInteropHelper(window).Handle;
         if (handle == IntPtr.Zero) return;
@@ -170,10 +181,12 @@ internal static class WindowSessionLayout
             monitor = screen.DeviceName, x = fitted.Left - work.Left, y = fitted.Top - work.Top,
             width = fitted.Width, height = fitted.Height, workX = work.Left, workY = work.Top,
             maximized = state == WindowState.Maximized, updated = DateTime.UtcNow.Ticks,
+            zoom = zoom >= 0.25 && zoom <= 5.0 ? zoom : 1.0,
         };
         if (Layout.TryGetValue(slot, out var former) && former != null && former.monitor == value.monitor &&
             former.x == value.x && former.y == value.y && former.width == value.width && former.height == value.height &&
-            former.workX == value.workX && former.workY == value.workY && former.maximized == value.maximized) return;
+            former.workX == value.workX && former.workY == value.workY && former.maximized == value.maximized &&
+            Math.Abs(former.zoom - value.zoom) < 0.0001) return;
         Layout[slot] = value;
         if (Layout.Count > 128)
             foreach (var old in Layout.OrderByDescending(row => row.Value?.updated ?? 0L).Skip(128).Select(row => row.Key).ToArray())

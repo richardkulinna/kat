@@ -8,6 +8,7 @@ const inputs = {
   css: ['portal.css', 'utf8'],
   motion: ['portal-motion.mjs', 'utf8'],
   preview: ['portal-preview.mjs', 'utf8'],
+  previewBridge: ['portal-preview-bridge.js', 'utf8'],
   previewStyles: ['portal-preview.css', 'utf8'],
   originalPreviewStyles: ['portal-original-preview.css', 'utf8'],
   previewIndexedDB: ['site-media/vendor/fake-indexeddb.js', 'utf8'],
@@ -19,11 +20,18 @@ const assets = Object.fromEntries(await Promise.all(Object.entries(inputs).map(a
 ])));
 const capture = JSON.parse(await readFile(new URL('site-media/apps/manifest.json', import.meta.url), 'utf8'));
 if (!/^\d+\.\d+\.\d+$/.test(capture.version)) throw new Error('Ungültige Version der Bildschirmaufnahmen.');
+if (process.env.KULINNA_VERIFY_CAPTURE) {
+  const source = await readFile(process.env.KULINNA_VERIFY_CAPTURE);
+  if (createHash('sha256').update(source).digest('hex') !== capture.sourceSha256 ||
+      !source.includes(`<meta name="kulinna-version" content="${capture.version}">`)) {
+    throw new Error('Das Toolkit wurde geändert. Erzeuge die Bilder mit web/capture-toolkit-apps.mjs erneut.');
+  }
+}
 assets.captureVersion = capture.version;
 assets.showcase = Object.fromEntries(await Promise.all(portalApps.map(async ({asset}) => {
   const [screenshot, icon] = await Promise.all([
     readFile(new URL(`site-media/apps/${asset}.webp`, import.meta.url), 'base64'),
-    readFile(new URL(`../toolkit/app-icons/original/${asset}.svg`, import.meta.url), 'utf8'),
+    readFile(new URL(`../toolkit/app-icons/glass/${asset}.svg`, import.meta.url), 'utf8'),
   ]);
   const hash = createHash('sha256').update(screenshot, 'base64').digest('hex');
   if (capture.images[asset]?.sha256 !== hash) throw new Error(`Bildschirmaufnahme für ${asset} passt nicht zum Manifest.`);

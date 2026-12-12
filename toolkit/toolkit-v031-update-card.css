@@ -54,3 +54,25 @@
 #toolkit-startup-consent p { margin: .2rem 0 0; }
 #toolkit-startup-consent [role=status]:empty { display: none; }
 #toolkit-startup-setting [role=status] { color: var(--studio-muted); }
+html:root body #at-rail #kt-update[hidden], #desktop-update-banner[popover]:not(:popover-open),
+#desktop-update-banner[popover] [hidden] {display:none!important}
+html:root body #at-rail #kt-update:not([hidden]) {
+  margin-block:auto 8px; flex:none; color:var(--studio-ink)!important;
+  background:color-mix(in srgb,#fb0c7f 18%,transparent)!important;
+}
+html:root body #at-rail #kt-update:not([hidden])+footer {margin-top:0!important}
+html:root body #kt-update svg {color:#fb0c7f;flex:none}
+html:root body #kt-update.kt-update-error svg {color:#ec6c2a}
+html:root body #desktop-update-banner[popover]:popover-open {
+  display:grid!important;grid-template-columns:1fr auto;gap:12px;
+  position:fixed;inset:auto auto 16px min(78px,10vw);margin:0;
+  box-sizing:border-box;width:min(380px,calc(90vw - 12px));max-height:calc(100dvh - 32px);
+  padding:20px;border:1px solid var(--studio-rule);border-radius:18px;
+  background:var(--studio-sheet);color:var(--studio-ink);box-shadow:0 12px 50px #0003;
+}
+#desktop-update-banner[popover] .toolkit-update-message {grid-area:1/1}
+#desktop-update-banner[popover] #desktop-update-later {grid-area:1/2}
+#desktop-update-banner[popover] h2 {margin:0 0 5px;font-size:1.13rem}
+#desktop-update-banner[popover] p {font-size:.875rem;line-height:1.45;margin:0}
+#desktop-update-banner[popover] :is([data-update-install],#kt-update-setup) {grid-column:1/-1;min-height:40px;height:auto!important;white-space:normal!important}
+html:root body #desktop-update-banner[popover] [data-update-install] {background:#ca0064!important;color:white!important;font-weight:650!important}

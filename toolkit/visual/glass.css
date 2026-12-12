@@ -88,7 +88,7 @@
       .toolkit-advanced-drawer-heading, .toolkit-advanced-surface, .toolkit-advanced-group) {
     background: transparent !important;
   }
-  html:root[data-theme] body.no-compact #at-rail:is(:hover, :has(:focus-visible), .kt-expanded),
+  html:root[data-theme] body.no-compact #at-rail.kt-expanded,
   html:root[data-theme] body.at-show #at-rail {
     background: color-mix(in srgb, #161925 var(--kt-glass-alpha), transparent);
     backdrop-filter: var(--kt-glass-blur);

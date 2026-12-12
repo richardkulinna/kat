@@ -29,7 +29,8 @@ function toolkitInstallAutosaveButton() {
     if (button.getAttribute("aria-checked") !== state) button.setAttribute("aria-checked",state);
     const title = "Automatisch speichern für „" + target.title + "“ " + (active ? "ausschalten" : "einschalten");
     if (button.title !== title) button.title = title;
-    if (button.parentElement !== rail) rail.append(button);
+    // A sibling keeps the switch out of the horizontally scrolling tab list.
+    if (rail.nextElementSibling !== button) rail.after(button);
   }
   function queue() {
     if (!queued) { queued = true; queueMicrotask(refresh); }

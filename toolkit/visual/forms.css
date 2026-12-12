@@ -1,0 +1,21 @@
+html:root[data-theme] body label.kt-inset {
+  position:relative!important;display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+  align-items:stretch!important;gap:0!important;min-inline-size:0;
+}
+html:root[data-theme] body label.kt-inset > :is(input,textarea) {
+  box-sizing:border-box!important;inline-size:100%!important;min-inline-size:0!important;
+  min-block-size:3.3rem!important;padding:1.28rem .7rem .34rem!important;
+  line-height:1.35!important;grid-area:1/1!important;
+}
+html:root[data-theme] body label.kt-inset > span {
+  position:absolute!important;inset:.97rem .7rem auto!important;pointer-events:none;
+  font:500 .92rem/1.25 var(--at-font, sans-serif)!important;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;z-index:1;
+  color:var(--studio-muted)!important;transform-origin:left center;
+  transition:transform .14s ease, color .14s ease;
+}
+html:root[data-theme] body label.kt-inset:is(:focus-within,:has(> :not(span):not(:placeholder-shown))) > span {
+  transform:translateY(-.64rem) scale(.8);
+}
+html:root[data-theme] body label.kt-inset:focus-within > span {color:var(--studio-ink)!important}
+@media (prefers-reduced-motion:reduce) {html:root[data-theme] body label.kt-inset > span {transition:none}}

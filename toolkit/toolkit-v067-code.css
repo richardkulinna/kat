@@ -1,0 +1,21 @@
+#editor .kt-code-tools-toggle {margin-inline-start:auto;display:inline-grid;place-items:center;min-width:28px;min-height:26px;padding:3px}
+#editor .kt-code-tools-toggle svg {width:17px;height:17px}
+#text-workspace #editor-panel #editor.kt-code-split {display:grid;grid-template-columns:minmax(0,1fr) minmax(170px,42%);column-gap:0}
+#editor.kt-code-split .code-source-heading {grid-column:1/-1}
+#editor.kt-code-split .cm-editor {min-width:0;grid-column:1;grid-row:2}
+#kt-code-tools {grid-column:2;grid-row:2;overflow:auto;min-width:0;border-inline-start:1px solid var(--studio-rule);background:var(--studio-desk);color:var(--studio-ink);padding:10px;font:13px/1.45 Inter,sans-serif}
+#kt-code-tools :is(input,textarea,button,select,small) {display:block;width:100%;margin-bottom:8px;max-width:100%;text-align:left;overflow-wrap:anywhere;white-space:normal;height:auto;padding:6px;box-sizing:border-box}
+#kt-code-tools :is(pre,textarea) {font:12px/1.6 monospace;user-select:text;white-space:pre;overflow:auto}
+#kt-code-tools pre :is(del,ins,span) {display:block;min-height:1.6em;text-decoration:none}
+#kt-code-tools del {background:#ed4b4926}
+#kt-code-tools ins {background:#26b17929}
+#kt-code-tools canvas {width:100%;height:min(50vh,460px);cursor:crosshair}
+@media (max-width:720px) {
+#text-workspace #editor-panel #editor.kt-code-split {grid-template-columns:minmax(0,1fr);grid-template-rows:32px minmax(0,1fr) minmax(105px,40%)}
+#kt-code-tools {grid-column:1;grid-row:3}
+}
+#kt-code-tools .kt-code-floating {position:relative;display:block}
+#kt-code-tools .kt-code-floating :is(input,textarea) {padding:19px 8px 5px;min-height:44px}
+#kt-code-tools .kt-code-floating > span {position:absolute;inset:12px 8px auto;pointer-events:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:transform .15s ease;transform-origin:left top}
+#kt-code-tools .kt-code-floating :is(:focus,:not(:placeholder-shown)):is(input,textarea) + span {transform:translateY(-9px) scale(.8)}
+@media(prefers-reduced-motion:reduce){#kt-code-tools .kt-code-floating > span{transition:none}}

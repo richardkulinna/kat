@@ -19,6 +19,7 @@ try {
   page.on("pageerror",error=>errors.push(error.message));
   await page.route("**/*",route=>route.request().url() === site
     ? route.fulfill({body:html, contentType:"text/html; charset=utf-8"}) : route.abort());
+  await page.context().addInitScript(()=>window===window.top&&localStorage.setItem("kulinna-tour-v1","done"));
   await page.goto(site);
   await page.waitForFunction(()=>window.positionChromiumTestMenu&&!document.documentElement.hasAttribute("data-toolkit-booting"));
   const tab = selector => page.locator('#at-rail [data-at="'+selector+'"]');

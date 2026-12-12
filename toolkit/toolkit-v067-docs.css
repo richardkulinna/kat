@@ -1,0 +1,160 @@
+html:root body #home-workspace:has(#docs-template) {
+  #at-actions button[data-go=home-create-toggle]:first-child {color:white!important;background:#d6076b!important}
+  &:not([data-docs-explorer]) #at-actions button#home-publish-zip {display:none!important}
+  #at-bar .home-list-filter #home-delivery-status {
+    display:inline-flex!important;align-items:center!important;gap:6px!important;
+    inline-size:auto!important;max-inline-size:none!important;block-size:35px!important;white-space:nowrap!important;
+    padding:0 9px!important;border:1px solid var(--at-line)!important;border-radius:8px!important;
+    font:530 13px var(--at-font)!important;background:none!important;color:var(--at-ink)!important;
+  }
+  #at-bar .home-list-filter #home-delivery-status svg {display:block!important;width:17px!important;height:17px!important}
+  #at-bar .home-list-filter #home-delivery-status:hover {background:color-mix(in srgb,var(--at-ink) 10%,transparent)!important}
+  #at-samples .toolkit-file-badge {height:24px;width:24px;flex:none}
+  #at-covers .docs-cover {position:relative}
+  #at-covers .docs-cover svg+svg {position:absolute;inset:0;opacity:0;transform:translateY(6%);transition:opacity .22s ease, transform .32s cubic-bezier(.16,.84,.32,1.08)}
+  #at-covers button:is(:hover,:focus-visible) .docs-cover svg+svg {opacity:1;transform:none}
+  .docs-project-summary {display:flex;flex-wrap:wrap;gap:12px 32px;padding:14px 0;border-block:1px solid var(--at-line)}
+  .docs-project-summary div {display:grid;gap:3px}
+  .docs-project-summary span {font:12px var(--at-font);color:var(--at-muted)}
+  .docs-project-summary strong {font:600 19px var(--at-font)}
+  #home-documents-view-cycle {display:none!important}
+  #home-documents-explorer-actions .docs-view {width:125px!important}
+  #home-documents-explorer-actions {align-items:center}
+  #home-documents-explorer-actions button[aria-label="Ablageoptionen"] {padding-left:0!important}
+  .docs-shortcuts button[aria-haspopup=dialog] svg {color:#ebad3e}
+}
+html:root[data-motion=reduce] body #home-workspace #at-covers .docs-cover svg+svg {transition:none!important;transform:none}
+@media (prefers-reduced-motion:reduce) {
+  html:root body #home-workspace #at-covers .docs-cover svg+svg {transition:none!important;transform:none}
+}
+html:root body #home-workspace[data-docs-explorer] .home-library {
+  #home-archive-pane:not([hidden]), #home-open-pane:not([hidden]) {
+    display:grid!important;grid-template-columns:repeat(auto-fill,minmax(min(136px,100%),1fr))!important;
+    align-content:start!important;align-items:start!important;gap:12px 8px!important;overflow:visible!important;
+    padding:0!important;margin:0!important;min-inline-size:0!important;
+  }
+  #home-archive-pane .docs-quick,#home-folder-controls,.docs-stack,.home-list-empty {grid-column:1/-1!important}
+  #home-archive-pane .docs-quick {margin-bottom:0}
+  #home-archive-pane[data-has-folders] .home-list-empty {display:none!important}
+  #home-folder-controls {margin-block:0 4px!important;min-width:0!important;background:transparent!important}
+  #home-archive-pane:not([hidden]) .toolkit-documents-row-head,#home-open-pane .toolkit-documents-row-head {display:none!important}
+  #home-archived-documents,#home-active-documents,#home-archive-pane .toolkit-documents-folder-list:not([hidden]) {
+    display:contents!important;list-style:none!important
+  }
+  #home-archive-pane .toolkit-documents-folder-list[hidden] {display:none!important}
+  :is(#home-archived-documents,#home-active-documents) .toolkit-home-file-row:not([hidden]),
+  #home-archive-pane .toolkit-documents-folder-list li {
+    position:relative!important;display:block!important;list-style:none!important;
+    padding:0!important;margin:0!important;border:none!important;min-width:0!important;width:100%!important;
+    height:154px!important;min-height:0!important;max-height:none!important;
+    background:transparent!important;border-radius:10px!important;
+  }
+  :is(#home-archived-documents,#home-active-documents) .toolkit-home-file-row .home-document-open,
+  #home-archive-pane .toolkit-documents-folder-list li button {
+    display:flex!important;flex-direction:column!important;gap:8px!important;align-items:center!important;
+    justify-content:flex-start!important;width:100%!important;max-width:none!important;height:100%!important;
+    padding:8px 5px!important;border:1px solid transparent!important;box-shadow:none!important;border-radius:10px!important;
+    font:500 13px/1.26 var(--at-font)!important;background:transparent!important;color:var(--at-ink)!important;text-align:center!important
+  }
+  :is(#home-archived-documents,#home-active-documents) .home-document-open:is(:hover,:focus-visible),
+  #home-archive-pane .toolkit-documents-folder-list li button:is(:hover,:focus-visible) {
+    background:color-mix(in srgb,var(--at-ink) 8%,transparent)!important
+  }
+  :is(#home-archived-documents,#home-active-documents) .home-document-open[aria-pressed=true] {
+    background:color-mix(in srgb,var(--app-tint) 20%,transparent)!important;border-color:var(--app-tint)!important
+  }
+  :is(#home-archived-documents,#home-active-documents) :is(.toolkit-home-path,.toolkit-home-file-status,.toolkit-file-extension,.toolkit-file-app-icon),
+  #home-archive-pane .toolkit-documents-folder-list li button>svg {display:none!important}
+  :is(#home-archived-documents,#home-active-documents) .toolkit-documents-file-menu {
+    position:absolute!important;inset:2px 2px auto auto!important;opacity:0;z-index:2;
+  }
+  :is(#home-archived-documents,#home-active-documents) li:is(:hover,:focus-within) .toolkit-documents-file-menu {opacity:1}
+  :is(#home-archived-documents,#home-active-documents) .toolkit-home-filename,
+  #home-archive-pane .toolkit-documents-control-label {
+    display:block!important;width:100%!important;max-width:100%!important;overflow:hidden!important;
+    white-space:nowrap!important;text-overflow:ellipsis!important;text-align:center!important;line-height:18px!important
+  }
+  :is(#home-active-documents,#home-archived-documents) .docs-thumbnail,
+  #home-archive-pane .toolkit-documents-folder-list .docs-folder-art {
+    flex:none!important;position:relative;display:grid!important;place-items:center;width:108px!important;height:102px!important;
+    color:var(--at-ink);pointer-events:none;
+  }
+  .docs-thumbnail>.toolkit-file-badge,.docs-thumbnail>svg {width:78px!important;height:86px!important}
+  .docs-thumbnail[data-rendered]>.toolkit-file-badge,.docs-thumbnail[data-rendered]>svg {
+    position:absolute;bottom:0;right:5px;width:31px!important;height:31px!important;filter:drop-shadow(0 2px 4px #0003)
+  }
+  .docs-thumbnail .docs-paper {
+    display:block!important;position:absolute;left:17px;top:2px;box-sizing:border-box!important;
+    width:296px!important;height:384px!important;max-block-size:384px!important;
+    transform:scale(.25);transform-origin:top left;overflow:hidden;
+    padding:20px!important;background:white!important;color:#191927!important;text-align:left!important;
+    font:14px/1.35 Arial,sans-serif!important;border-radius:5px;box-shadow:0 8px 24px #0004;
+  }
+  .docs-thumbnail .docs-paper :is(h1,h2,h3,h4,pre,p,span,div) {color:#191927!important;white-space:normal}
+  .docs-thumbnail .docs-paper pre {white-space:pre-wrap!important}
+  .docs-thumbnail:is([data-rendered=slides],[data-rendered=motion],[data-rendered=data]) .docs-paper {
+    left:1px;top:16px;width:424px!important;height:260px!important;padding:4px!important
+  }
+  #home-archive-pane .toolkit-documents-folder-list .docs-folder-art::before,
+  #home-archive-pane .toolkit-documents-folder-list .docs-folder-art::after {
+    content:"";position:absolute;inset:18px 7px 15px;border-radius:7px;
+    background:linear-gradient(130deg,#ffdf81,#d58b23);
+    clip-path:polygon(0 0,38% 0,46% 12%,100% 12%,100% 100%,0 100%)
+  }
+  #home-archive-pane .toolkit-documents-folder-list .docs-folder-art::after {
+    inset:34px 5px 14px;clip-path:none;background:linear-gradient(165deg,#ffe28b,#ffb83c);
+    box-shadow:inset 0 1px #fff9,0 -4px 0 -1px #fff9de,0 -8px 0 -3px #eee0be,0 5px 10px #0002;
+    transform:perspective(180px) rotateX(-9deg)
+  }
+  #home-archive-pane .toolkit-documents-folder-list [data-project] .docs-folder-art::after {background:linear-gradient(155deg,#d9ceff,#8e83f0)}
+  #home-archive-pane .toolkit-documents-folder-list [data-special-folder] .docs-folder-art::after {background:linear-gradient(155deg,#b8e4ff,#6ab7eb)}
+  #home-archive-pane .toolkit-documents-folder-list .docs-folder-art svg {position:relative;top:10px;z-index:1;width:25px!important;height:25px!important;color:#34213b!important}
+  #home-archive-pane .toolkit-documents-folder-list li:not([data-project],[data-special-folder]) .docs-folder-art svg {display:none}
+}
+@media (hover:none) {
+  html:root body #home-workspace[data-docs-explorer] .home-library :is(#home-active-documents,#home-archived-documents) li .toolkit-documents-file-menu {opacity:1}
+}
+@media (max-width:600px) {
+  html:root body #home-workspace:has(#docs-template) #at-bar .home-list-filter #home-delivery-status {padding-inline:6px!important}
+  html:root body #home-workspace[data-docs-explorer] .home-library #home-archive-pane:not([hidden]),
+  html:root body #home-workspace[data-docs-explorer] .home-library #home-open-pane:not([hidden]) {
+    grid-template-columns:repeat(auto-fill,minmax(min(114px,100%),1fr))!important
+  }
+}
+#home-projects-pane {
+  .docs-project-board {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr));gap:14px}
+  .docs-project-board section {min-width:0}
+  .docs-project-board h4 {margin:0 0 8px;font-size:14px}
+  .docs-project-board form,.docs-project-board li,.docs-project-board li label {display:flex;align-items:center;gap:6px;min-width:0}
+  .docs-project-board form input {flex:1;min-width:0;height:34px;padding-inline:9px}
+  .docs-project-board ul {list-style:none;padding:0;margin:6px 0}
+  .docs-project-board li {justify-content:space-between;font-size:13px;overflow-wrap:anywhere}
+  .docs-project-board li a {color:var(--app-tint)}
+  .docs-project-board li input:checked+span {text-decoration:line-through;color:var(--at-muted)}
+  .docs-project-board small {grid-column:1/-1;color:var(--at-muted)}
+  .docs-project-board button,.docs-reset-order,.docs-reorder button {display:inline-flex;align-items:center;gap:5px;min-height:30px;flex-shrink:0}
+  .docs-project-board svg,.docs-reset-order svg,.docs-reorder svg {width:16px;height:16px}
+  ul.docs-project-cards {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(172px,100%),1fr));gap:8px}
+  .docs-project-cards li.toolkit-project-file {grid-template-columns:minmax(0,1fr) auto;gap:5px;cursor:grab;padding:8px;border:1px solid var(--at-line);border-radius:8px}
+  .docs-project-cards li[data-drop-target] {border-color:var(--app-tint)}
+  .docs-project-cards li .toolkit-project-name {display:flex;flex-direction:column;align-items:start;gap:5px;min-width:0}
+  .docs-project-cards li .toolkit-project-name span {max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .docs-project-cards li .toolkit-file-badge {height:36px;width:36px}
+  .docs-reorder {display:flex;gap:6px;grid-column:1/-1}
+  .docs-project-cards .toolkit-project-empty {grid-column:1/-1}
+}
+#home-projects-pane .docs-project-board .docs-floating {
+  position:relative;display:block;flex:1;min-inline-size:0;
+  input {display:block;width:100%;height:44px!important;box-sizing:border-box;padding:15px 10px 0!important}
+  input::placeholder {color:transparent!important}
+  span {position:absolute;inset:50% auto auto 10px;transform:translateY(-50%);color:var(--at-muted);font:13px var(--at-font);pointer-events:none}
+  input:is(:focus,:not(:placeholder-shown))+span {top:11px;font-size:10px}
+}
+@media (prefers-reduced-motion:no-preference) {
+  html:not([data-motion=reduce]) #home-projects-pane .docs-floating span {transition:top .15s ease,font-size .15s ease}
+}
+html:root body #home-workspace[data-docs-explorer]:has(#docs-template) .home-columns[data-compact-documents] .toolkit-documents-explorer-pane[data-compact-explorer-closed] {
+  #home-documents-explorer-actions,.docs-shortcuts {display:none!important}
+  #home-tools-title {display:block!important;font:550 14px var(--at-font)!important}
+}
+#at-samples [data-example] bdi {min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

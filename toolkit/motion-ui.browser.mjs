@@ -25,10 +25,11 @@ try {
         const heading = event.target.closest("h1, #at-rail [data-at]");
         if (heading) titleMotion.push({
           name: heading.getAttribute("aria-label") || heading.textContent.trim(),
-          text: event.target.classList.contains("toolkit-depth-type"),
+          part: heading.matches("[data-at]") ? "rail" : event.target.classList.contains("toolkit-depth-type") ? "text" : "icon",
         });
       });
     });
+    await page.context().addInitScript(() => { if (window === window.top) localStorage.setItem("kulinna-tour-v1", "done"); });
     await page.goto(site);
     await page.locator("#home-title .toolkit-depth-face").waitFor();
     assert.equal(await page.locator("#home-title").innerText(), "Meine Dokumente");
@@ -61,8 +62,8 @@ try {
     assert.equal(await face.evaluate(node => getComputedStyle(node).textShadow), "none");
     assert.match(await face.evaluate(node => getComputedStyle(node).backgroundImage), /linear-gradient/);
     if (reducedMotion === "no-preference") {
-      await page.waitForFunction(() => titleMotion.filter(item => item.name === "Write").length === 2);
-      assert.deepEqual((await page.evaluate(() => titleMotion.filter(item => item.name === "Write").map(item => item.text))).sort(), [false, true]);
+      await page.waitForFunction(() => titleMotion.filter(item => item.name === "Write").length === 3);
+      assert.deepEqual((await page.evaluate(() => titleMotion.filter(item => item.name === "Write").map(item => item.part))).sort(), ["icon", "rail", "text"]);
       await title.locator("xpath=self::*[not(@data-toolkit-depth-enter)]").waitFor();
     } else assert.deepEqual(await page.evaluate(() => titleMotion), []);
     await page.locator("#overview-new").click();

@@ -93,7 +93,8 @@ async function capture(browser, html, stage, {area, asset}) {
   try {
     await context.addInitScript(() => {
       if (window !== window.top) return;
-      localStorage.setItem('kulinna-toolkit-preferences-v1', JSON.stringify({uiZoom:'110', appIconStyle:'original'}));
+      localStorage.setItem('kulinna-tour-v1', 'done');
+      localStorage.setItem('kulinna-toolkit-preferences-v1', JSON.stringify({uiZoom:'110', appIconStyle:'glass'}));
     });
     await context.route('**/*', route => route.request().url() === appUrl
       ? route.fulfill({body: html, contentType: 'text/html; charset=utf-8'}) : route.abort());

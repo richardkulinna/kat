@@ -11,14 +11,30 @@ async function run() {
   const {portalApps} = await import('./portal-apps.mjs');
   const showcase = Object.fromEntries(await Promise.all(portalApps.map(async ({asset}) => [asset, {
     screenshot: await assetFile(`site-media/apps/${asset}.webp`, 'base64'),
-    icon: await assetFile(`../toolkit/app-icons/original/${asset}.svg`, 'utf8'),
+    icon: await assetFile(`../toolkit/app-icons/glass/${asset}.svg`, 'utf8'),
   }])));
   const assets = {
     css: await assetFile('portal.css', 'utf8'), motion: await assetFile('portal-motion.mjs', 'utf8'),
     logo: await assetFile('site-media/toolkit-logo.svg', 'utf8'), previewBase64: await assetFile('site-media/apps/write.webp', 'base64'),
     showcase,
   };
-  const worker = withToolsSite({fetch: () => Response.json({version:'0.52.0'})}, assets);
+  const bundle = process.env.KULINNA_PREVIEW_HTML && await readFile(process.env.KULINNA_PREVIEW_HTML, 'utf8');
+  const version = bundle ? /<meta name="kulinna-version" content="([0-9.]+)">/.exec(bundle)[1] : '0.67.0';
+  const worker = withToolsSite({fetch: request => request.url.endsWith('kulinna-toolkit.html')
+    ? new Response(null, {headers:{'content-type':'text/html'}}) : Response.json({version})}, assets);
+  async function preview(route) {
+    if (!bundle) return route.fulfill({contentType:'text/html', body:'<!doctype html><body>Vorschau</body>'});
+    // Mirror the production HTMLRewriter in Node and retain the actual CSP and iframe sandbox.
+    const headers = await worker.fetch(new Request(route.request().url(), {method:'HEAD'}));
+    const db = await assetFile('site-media/vendor/fake-indexeddb.js','utf8');
+    const bridge = await assetFile('portal-preview-bridge.js','utf8');
+    const styles = await assetFile('portal-original-preview.css','utf8');
+    const body = bundle.replace('<html ', '<html data-toolkit-website-preview data-portal-visuals ')
+      .replace(/<meta http-equiv="Content-Security-Policy"[^>]+>/gi,'')
+      .replace('<head>', () => `<head><script>${db}</script><script>${bridge}</script>`)
+      .replace('</head>', () => `<style>${styles}</style></head>`);
+    return route.fulfill({headers:Object.fromEntries(headers.headers),body});
+  }
   const browser = await chromium.launch({executablePath:process.env.CHROME_BIN});
   const errors = [];
   try {
@@ -26,6 +42,9 @@ async function run() {
       const context = await browser.newContext(preferences);
       await context.route('**/*', async route => {
         if (!route.request().url().startsWith(origin)) return route.abort();
+        if (route.request().url().includes('/toolkit/vorschau/')) {
+          return preview(route);
+        }
         const result = await worker.fetch(new Request(route.request().url()));
         await route.fulfill({status:result.status,headers:Object.fromEntries(result.headers),body:Buffer.from(await result.arrayBuffer())});
       });
@@ -33,21 +52,48 @@ async function run() {
       page.setDefaultTimeout(12000);
       page.on('pageerror', error => errors.push(error.message));
       await page.goto(origin);
-      const section = page.locator('.portal-apps');
-      const track = section.getByRole('list', {name:'App-Vorschauen'});
-      const current = name => section.locator('[data-app-current]').getByRole('link', {name:`${name} im Browser öffnen`, exact:true}).waitFor();
-      const previous = section.getByRole('button', {name:'Vorherige App'});
-      const next = section.getByRole('button', {name:'Nächste App'});
-      return {context,page,section,track,previous,next,current};
+      return {context,page};
+    }
+
+    if (bundle) {
+      const {page,context} = await open({viewport:{width:1366,height:768},reducedMotion:'reduce'});
+      await page.locator('[data-portal-demo-nav]').click();
+      const frame = page.frameLocator('.portal-preview-screen iframe');
+      await frame.locator('#at-rail [data-at="writer"]').waitFor({timeout:30000});
+      await frame.locator('#writer-workspace .ProseMirror:visible').first().waitFor();
+      assert.equal(await frame.locator('#at-search').isVisible(),false);
+      for (const [area,selector] of [['slides','#slides-stage .slide-object'],['references','#refs-form'],['data','#data-workspace .data-grid-cell']]) {
+        await page.locator('[data-example='+area+']').click();
+        await frame.locator('body[data-active-workspace='+area+'] '+selector+':visible').first().waitFor();
+        await page.locator('[data-example='+area+'][aria-pressed=true]').waitFor();
+      }
+      await context.close();
+      console.log('Checked isolated release preview and all three samples in Toolkit '+version);
     }
 
     const finderPage = await open({viewport:{width:1366,height:768},reducedMotion:'reduce'});
     const finder = finderPage.page.locator('.portal-finder');
     const query = finder.getByRole('searchbox');
-    const results = finder.getByRole('link');
+    const results = finder.locator('li:visible a');
     const screenshot = process.env.KULINNA_FINDER_SCREENSHOT;
     if (screenshot) await finderPage.page.screenshot({path:screenshot});
     assert.equal(await results.count(),10);
+    const picture = finder.locator('figure img');
+    for (const [index, app] of portalApps.entries()) {
+      await results.nth(index).hover();
+      assert.ok((await picture.getAttribute('src')).includes('/apps/'+app.asset+'.webp'));
+      await picture.evaluate(img => img.decode());
+    }
+    await picture.click();
+    await finder.getByRole('dialog').waitFor();
+    await finderPage.page.keyboard.press('Escape');
+    await finder.getByRole('dialog').waitFor({state:'hidden'});
+    await query.focus();
+    assert.equal(await query.evaluate(input => getComputedStyle(input).outlineStyle),'none');
+    for (const term of ['writing','schreiben','schrieben']) {
+      await query.fill(term);
+      assert.deepEqual(await results.locator('strong').allTextContents(),['Write','Code','Rechnungen']);
+    }
     await query.fill('präsentation');
     assert.equal(await results.count(),1);
     await query.press('ArrowDown');
@@ -64,89 +110,21 @@ async function run() {
     await finderPage.page.waitForURL('**/studio/#app=writer&editor=1');
     await finderPage.context.close();
 
-    const desktop = await open({viewport:{width:1440,height:940},reducedMotion:'no-preference'});
-    const {page,track,previous,next,current,section} = desktop;
-    await current('Docs');
-    assert.equal(await section.getByRole('button').count(),2);
-    assert.equal(await section.locator('output').count(),0);
-    assert.equal(await track.locator(':scope > [inert][aria-hidden=true]').count(),2);
-    await section.scrollIntoViewIfNeeded();
-    await section.evaluate(element => {
-      if (element.getAnimations().length) element.getAnimations()[0].finish();
-    });
-    const arrows = [await previous.boundingBox(),await next.boundingBox()];
-    assert(Math.abs(arrows[0].y-arrows[1].y)<1 && arrows[1].x-arrows[0].x>1000);
-    await next.hover();
-    const peak = await next.evaluate(button => {
-      getComputedStyle(button).scale;
-      const animation = button.getAnimations().find(animation => animation.transitionProperty === 'scale');
-      const duration = animation.effect.getComputedTiming().duration;
-      animation.pause();
-      animation.currentTime = duration * .75;
-      const scaleAtPeak = Number(getComputedStyle(button).scale);
-      animation.finish();
-      return {duration,scaleAtPeak,settled:Number(getComputedStyle(button).scale)};
-    });
-    assert.equal(peak.duration,300);
-    assert(peak.scaleAtPeak > peak.settled && peak.settled > 1);
-    await page.mouse.move(0,0);
-    assert.equal(await next.evaluate(button => getComputedStyle(button).getPropertyValue('--portal-state-duration').trim()),'200ms');
-    await page.evaluate(() => {
-      const track = document.getElementById('portal-app-track');
-      window.appScroll = [];
-      track.addEventListener('scroll', () => appScroll.push(track.scrollLeft / track.clientWidth));
-    });
-    await previous.click();
-    await current('Rechnungen');
-    const backward = await page.evaluate(() => appScroll.splice(0));
-    assert(backward.some(value => value > .12 && value < .88), 'Previous moves one viewport to the left before wrapping');
-    assert(backward.every(value => value < 1.03 || value > 9.95), 'Previous skips the intervening apps');
-    await next.click();
-    await current('Docs');
-    const forward = await page.evaluate(() => appScroll.splice(0));
-    assert(forward.some(value => value > 10.12 && value < 10.88), 'Next moves one viewport to the right before wrapping');
-    assert(forward.every(value => value > 9.95 || value < 1.03), 'Next skips the intervening apps');
-
-    await track.focus();
-    await track.press('ArrowRight');
-    await current('Write');
-    await page.keyboard.press('Tab');
-    assert.equal(await page.evaluate(() => document.activeElement.getAttribute('href')),'/toolkit/studio/#app=writer');
-    await track.press('End');
-    await current('Rechnungen');
-    await page.mouse.move(0,0);
-    await track.press('Space');
-    await page.waitForTimeout(7200);
-    await current('Rechnungen');
-    await track.evaluate(element => element.blur());
-    await current('Docs');
-    if (process.env.KULINNA_CAROUSEL_SCREENSHOT) await page.screenshot({path:process.env.KULINNA_CAROUSEL_SCREENSHOT});
-    await desktop.context.close();
-
-    const mobile = await open({viewport:{width:390,height:844},colorScheme:'dark',hasTouch:true,reducedMotion:'reduce'});
+    const mobile = await open({viewport:{width:390,height:844},hasTouch:true,colorScheme:'dark',reducedMotion:'reduce'});
     if (screenshot) await mobile.page.screenshot({path:screenshot+'.mobile.png'});
-    await mobile.current('Docs');
-    await mobile.section.scrollIntoViewIfNeeded();
-    assert.equal(await mobile.next.evaluate(button => getComputedStyle(button).transitionDuration),'0s');
-    const visibleShot = mobile.track.locator('[data-app-current] .portal-app-screen');
-    await visibleShot.waitFor();
-    const box = await visibleShot.boundingBox();
-    const y = box.y + box.height * .6;
-    const cdp = await mobile.context.newCDPSession(mobile.page);
-    await cdp.send('Input.dispatchTouchEvent', {type:'touchStart',touchPoints:[{x:48,y}]});
-    for (const x of [85,130,180,230,282,339]) await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y}]});
-    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-    await mobile.current('Rechnungen');
-    await mobile.next.tap();
-    await mobile.current('Docs');
+    await mobile.page.getByRole('button',{name:'Bildschirmaufnahme von Write anzeigen'}).tap();
+    const modal = mobile.page.getByRole('dialog');
+    await modal.waitFor();
+    assert.match(await modal.locator('img').getAttribute('src'),/write.webp/);
+    await modal.getByRole('button').tap();
     assert(await mobile.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await mobile.context.close();
 
     const staticPage = await open({javaScriptEnabled:false,viewport:{width:320,height:844}});
-    assert.equal(await staticPage.track.getByRole('link').count(),10);
+    assert.equal(await staticPage.page.locator('#finder-results a').count(),10);
     await staticPage.context.close();
     assert.deepEqual(errors,[]);
-    console.log('Infinite wrap in both directions, auto wrap, focus pause, keyboard link, touch wrap, reduced motion and script-free links.');
+    console.log('Checked ten hover images, keyboard and touch, writing tags and static links.');
   } finally {
     await browser.close();
   }

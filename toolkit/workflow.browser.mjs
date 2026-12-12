@@ -14,6 +14,7 @@ try {
   await page.route("**/*",route=>route.request().url()===url ?
     route.fulfill({body,contentType:"text/html; charset=utf-8"}) : route.abort());
   await page.addInitScript(()=>{window.showSaveFilePicker=async()=>{throw new DOMException("blocked","SecurityError")}});
+  await page.context().addInitScript(()=>window===window.top&&localStorage.setItem("kulinna-tour-v1","done"));
   await page.goto(url);
   const search = page.locator("#home-filter");
   await page.selectOption("#home-format","references");

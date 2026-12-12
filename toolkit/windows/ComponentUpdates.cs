@@ -17,6 +17,7 @@ internal sealed partial class UpdateService
     // Increment whenever newer HTML requires an incompatible change in the Windows bridge.
     private const int ComponentBridge = 4;
     private const int MaxHtml = 80 * 1024 * 1024;
+    internal Version Running => running;
     private string? runningHtml;
     private IProgress<ClosedUpdateProgress>? closedUpdateProgress;
 

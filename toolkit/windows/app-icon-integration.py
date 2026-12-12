@@ -3,7 +3,7 @@
 from pathlib import Path
 
 
-ROOT = Path(__file__).parent
+ROOT = Path(__file__).resolve().parent
 AREAS = ('code', 'data', 'design', 'documents', 'kulinna-toolkit', 'motion', 'pdf',
          'present', 'rechnungen', 'references', 'write')
 
@@ -13,7 +13,8 @@ def assets():
     result = {}
     for variant in ('glass', 'symbols', 'symbols-dark'):
         for area in AREAS:
-            path = root / variant / f'{area}.ico'
+            folder = ROOT / 'taskbar-icons' if variant == 'glass' else root / variant
+            path = folder / f'{area}.ico'
             data = path.read_bytes()
             if data[:4] != b'\x00\x00\x01\x00':
                 raise ValueError(f'{path} is not a Windows icon.')

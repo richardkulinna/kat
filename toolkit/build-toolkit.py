@@ -15,7 +15,7 @@ else:
 if hashlib.sha256(original_bytes).hexdigest() != expected_hash:
     raise ValueError("The Toolkit 0.21.1 baseline does not match its published SHA-256.")
 original = original_bytes.decode("utf-8")
-version = "0.66.1"
+version = "0.67.0"
 start = original.index("<script>") + len("<script>")
 end = original.index("</script>", start)
 header = original[:start]
@@ -428,6 +428,9 @@ if "KULINNA_BUILD_PATCHES" not in os.environ:
     for module_name in ("navigation", "docs", "design", "save", "performance"):
         module_file = root / f"patch-v066-{module_name}.py"
         header, bundle = runpy.run_path(str(module_file))["apply"](header, bundle)
+    for module_name in ("docs", "tour", "speed"):
+        module_file = root / f"patch-v067-{module_name}.py"
+        header, bundle = runpy.run_path(str(module_file))["apply"](header,bundle)
 menu_surfaces = (root / "toolkit-v045-menu-surfaces.css").read_text(encoding="utf-8")
 header = replace(header, '</head>', '<style>\n' + menu_surfaces + '</style>\n</head>')
 home_visual_anchor = "toolkitHomePopulateFile(G,Y,U,{archive:ne,actions,status:z});"

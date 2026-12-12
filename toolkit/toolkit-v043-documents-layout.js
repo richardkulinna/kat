@@ -4,7 +4,7 @@ function toolkitInstallDocumentsLayout(sidebar) {
   const explorerHeading = explorerPane.querySelector("h2");
   const documentsColumns = explorerPane.closest(".home-columns");
   const documentsWorkspace = explorerPane.closest("#home-workspace");
-  const narrowWindow = matchMedia("(max-width: 760px)");
+  const narrowWindow = matchMedia("(max-width: 960px)");
   let compactExplorerOpen = false;
   let workspaceWidth = Infinity;
   let workspaceHeight = Infinity;

@@ -2,7 +2,7 @@
 
 python benchmark-versions.py kulinna-toolkit.html --rounds 3 > results.jsonl
 The two reference HTML files can also be supplied offline as 0.63.0.html and
-0.65.0.html in --references DIR. Requires Playwright and Chromium.
+0.66.1.html in --references DIR. Requires Playwright and Chromium.
 """
 
 import argparse
@@ -24,7 +24,7 @@ from playwright.sync_api import sync_playwright
 
 REFERENCE = {
     "0.63.0": "40f0817f2eaffdf90787b167bb2fada54d9cf0f6ed9cf6385efc84bff8736dff",
-    "0.65.0": "e023f8a111c0844cbdde7bbe495a4ab1c24e713b47771c0f3dd915bcb2c9a65c",
+    "0.66.1": "851ce88c3e31d03e13a273390eb012b893d83e26a39ef1214997b3a0fafeafae",
 }
 measure = runpy.run_path(str(Path(__file__).with_name("benchmark-startup.py")))["measure"]
 
@@ -90,6 +90,7 @@ def sample(pw, profile, url):
             profile, executable_path=os.getenv("CHROMIUM", "/usr/bin/chromium"),
             viewport={"width": 1440, "height": 940})
         try:
+            context.add_init_script("location.protocol==='http:'&&window===window.top&&localStorage.setItem('kulinna-tour-v1','done')")
             page = context.pages[0]
             page.on("pageerror", lambda error: errors.append(str(error)))
             page.goto(url)

@@ -10,8 +10,8 @@
   const samples = document.getElementById("at-samples");
   const appId = value => value === "invoice-template" ? "invoice" : value;
   const chooser = document.createElement("div");
+  const trigger = document.createElement("button");
   if (!isolated) {
-    const trigger = document.createElement("button");
     trigger.type = "button";
     trigger.setAttribute("aria-label", "Alle Apps");
     trigger.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span>Alle Apps</span>';
@@ -34,6 +34,8 @@
         button.dataset.area = id;
         button.append(buttons.get(id).querySelector("img").cloneNode(), buttons.get(id).getAttribute("aria-label"));
         if (active === id) button.setAttribute("aria-current", "true");
+        button.toggleAttribute("data-kt-open", buttons.get(id).hasAttribute("data-kt-open"));
+        button.style.setProperty("--item", buttons.get(id).style.getPropertyValue("--item"));
         button.onclick = () => { chooser.hidePopover(); buttons.get(id).click(); };
         return button;
       }));
@@ -111,6 +113,7 @@
     arrangeMenus(source.toolkitMenuLayout());
     if (isolated) return;
     const visible = new Set(["home", ...layout]);
+    trigger.hidden = ids.every(id => visible.has(id));
     const ordered = [buttons.get("home")];
     function divider() {
       const line = document.createElement("span");
@@ -132,6 +135,19 @@
     rail.replaceChildren(...ordered);
     if (rail.contains(focused)) (focused.hidden ? buttons.get("home") : focused).focus({preventScroll: true});
   }
+  // Tabs already include remote documents. Observe membership only, not edits.
+  const tabs = document.getElementById("global-document-tabs");
+  function markOpenApps() {
+    const open = new Set([...tabs.children].map(tab => tab.dataset.appAppearance));
+    for (const [id, button] of buttons) {
+      button.toggleAttribute("data-kt-open", open.has(id));
+      if (open.has(id)) button.setAttribute("aria-description", "Dokument geöffnet");
+      else button.removeAttribute("aria-description");
+    }
+    for (const item of chooser.querySelectorAll("[data-area]")) item.toggleAttribute("data-kt-open", open.has(item.dataset.area));
+  }
+  new MutationObserver(markOpenApps).observe(tabs, {childList:true});
+  markOpenApps();
   source.addEventListener("kulinna:app-layout", sync);
   sync();
 })();

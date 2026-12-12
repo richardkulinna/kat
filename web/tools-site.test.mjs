@@ -76,17 +76,18 @@ test('CSS and images load publicly and HEAD returns metadata only', async () => 
   assert.equal(missing.status, 404);
 });
 
-test('real app screenshots and full-browser app links come before the interactive preview', async () => {
+test('task list combines direct editor links and versioned images without a carousel', async () => {
   const {portal} = worker({browser: '0.57.0', windows: '0.57.0'});
   const home = await (await portal.fetch(request('/'))).text();
-  const track = home.slice(home.indexOf('<ol class="portal-app-track"'), home.indexOf('<section class="portal-product"'));
-  const entries = [...track.matchAll(/href="\/toolkit\/studio\/#app=([a-z]+)"/g)].map(([, name]) => name);
+  const track = home.slice(home.indexOf('<ul id="finder-results"'), home.indexOf('<section class="portal-product"'));
+  const entries = [...track.matchAll(/href="\/toolkit\/studio\/#app=([a-z]+)(?:&amp;editor=1)?"/g)].map(([, name]) => name);
   assert.deepEqual(entries, ['home', 'writer', 'slides', 'data', 'design', 'motion', 'pdf', 'text', 'references', 'invoice']);
-  assert.equal((track.match(/class="portal-app-screen"/g) || []).length, entries.length);
+  assert.equal((track.match(/data-image=/g) || []).length, entries.length);
   assert.match(track, /apps\/documents\.webp\?v=new-assets" width="1920" height="1080"/);
-  assert.match(home, /data-app-previous aria-label="Vorherige App"/);
-  assert.match(home, /data-app-next aria-label="Nächste App"/);
-  assert.doesNotMatch(home, /data-app-position|aria-label="Position"/);
+  assert.doesNotMatch(home, /data-app-previous|data-app-next|portal-app-track/);
+  assert.match(home, /data-example="slides"/);
+  assert.match(home, /data-example="references"/);
+  assert.match(home, /data-example="data"/);
   assert.match(home, /href="#vorschau" data-portal-demo-nav/);
   const image = await portal.fetch(request('/assets/tools-portal/apps/documents.webp?v=new-assets'));
   assert.equal(image.headers.get('content-type'), 'image/webp');
@@ -128,7 +129,7 @@ test("home frames an independent sample editor with a fixed 1080p viewport", asy
   assert.match(html, /portal\.css\?v=new-assets/);
   assert.match(html, /motion\.mjs\?v=new-assets/);
   assert.match(html, /href="\/toolkit\/studio\/"[^>]*data-portal-continue/);
-  assert.match(html, />Jetzt weiterschreiben<\/span>/);
+  assert.match(html, />Im Toolkit weiterarbeiten<\/span>/);
   assert.match(html, /href="\/konto\/"[^>]*>/);
   assert.doesNotMatch(html, /Toolkit-Downloads<\/a>|name="password"|portal-preview-note|portal-hero-copy/);
   const demo = await portal.fetch(request("/toolkit/vorschau/v0.53.0/"));
@@ -185,7 +186,7 @@ test('0.65 notes name only the platforms offering that version', async () => {
 test('0.66 links task results directly to editors and labels the actual preview release', async () => {
   const {portal} = worker({browser:'0.66.0', windows:'0.65.0'});
   const home = await (await portal.fetch(request('/'))).text();
-  const finder = home.slice(home.indexOf('id="finder-results"'), home.indexOf('class="portal-apps"'));
+  const finder = home.slice(home.indexOf('id="finder-results"'), home.indexOf('class="portal-shot"'));
   assert.equal((finder.match(/&amp;editor=1/g) ?? []).length, 9);
   assert.match(finder, /href="\/toolkit\/studio\/#app=home"/);
   assert.match(home, /Bildschirmaufnahmen · 0\.66\.0/);
@@ -207,5 +208,15 @@ test('0.66.1 explains the one-time Windows exception and links to the current in
     assert.equal((updates.match(/id="neu"/g) ?? []).length, 1);
     assert.equal(updates.includes('Windows zeigt nur den Setup-Download?'), windows==='0.66.1');
     assert.ok(updates.includes('Kulinna-Toolkit-'+windows+'-Setup-win-x64.exe'));
+  }
+});
+
+test('0.67 distinguishes Windows installation from browser features across staggered releases', async () => {
+  for (const [browser, windows] of [['0.67.0','0.66.1'], ['0.66.0','0.67.0'], ['0.67.0','0.67.0']]) {
+    const {portal} = worker({browser, windows});
+    const updates = await (await portal.fetch(request('/toolkit/updates/'))).text();
+    assert.equal((updates.match(/id="neu"/g) ?? []).length, 1);
+    assert.equal(updates.includes('Windows-Taskleiste'), windows === '0.67.0');
+    assert.match(updates,/Neu in Toolkit 0\.67\.0/);
   }
 });

@@ -63,7 +63,13 @@ html:root body #at-samples>:is(button:not([hidden]),div){display:grid!important;
 #at-samples i svg{width:18px;height:18px}
 html:root body #app-overview :is(.overview-grid,.overview-library,#overview-features){background:none!important;box-shadow:none!important;border:none!important;padding:0!important;margin-bottom:24px!important}
 html:root body #app-overview #overview-title{font:bold clamp(32px,3.2vw,56px) var(--at-font)!important;letter-spacing:-.055em}
-html:root body #app-overview #overview-title svg{display:none!important}
+html:root body #app-overview #overview-title {align-items:center;gap:.4em;min-width:0}
+html:root body #app-overview #overview-title > svg.module-mark {
+  display:block!important;
+  flex:none;
+  inline-size:clamp(44px, 1.55em, 72px)!important;
+  block-size:clamp(44px, 1.55em, 72px)!important;
+}
 html:root body #app-overview :is(h2,.overview-empty,.overview-tabs button,.toolkit-overview-feature-copy,.toolkit-overview-work-header input){color:var(--at-ink)!important}
 html:root body #app-overview :is(.overview-tabs button,.toolkit-overview-feature,.toolkit-overview-work-header input){background:var(--at-white)!important;border:1px solid var(--at-line)!important;box-shadow:none!important}
 html:root body .toolkit-home-work-area{margin:0!important}

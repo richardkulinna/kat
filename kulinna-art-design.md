@@ -68,3 +68,9 @@ Der vollständige Designstandard und das Formatmodul werden in Notion gepflegt. 
 - Nenne auf der Downloadseite Änderungen pro tatsächlich verfügbarer Plattform. Verlinke sie von der Website direkt und erläutere die Folgen für Originaldateien und lokale Kopien.
 - Verwende als Grundordnung Documents, dann Write, Present, Data, Design und Motion, dann PDF, Code und References und zuletzt Rechnungen. Trenne die Gruppen sichtbar. Design, Motion und Rechnungen sind anfangs über „Alle Apps“ erreichbar und nicht angeheftet.
 - Verwende die App-Symbole in Beispielen und Filtern. Richte auf der Documents-Startseite „Vorlage“ neben dem pinken „Neu erstellen“ aus und „Standards“ neben „Alle Apps“. Medien und ZIP-Auswahl gehören in den Explorer.
+
+### Beschriftungen in Eingabefeldern
+
+Zeige die gesuchte Angabe direkt im leeren Feld, etwa „Adresse“. Beim Fokussieren wandert die Beschriftung verkleinert an den oberen Innenrand. Eingaben beginnen darunter. Bei einem ausgefüllten Feld bleibt sie auch nach dem Verlassen sichtbar. Nur bei einem leeren Feld ohne Fokus kehrt sie in die Ausgangslage zurück.
+
+Verknüpfe die Beschriftung als echtes Label mit dem Feld. Ein Beispielwert wie „Musterstraße 1“ ersetzt sie nicht. Prüfe lange Beschriftungen, automatische Vervollständigung, Tastaturfokus und reduzierte Bewegung. Fehlermeldungen bleiben dem Eingabefeld zugeordnet.

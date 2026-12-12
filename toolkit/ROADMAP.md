@@ -1,6 +1,6 @@
 # Kulinna Toolkit bis 0.75
 
-Stand 12. Dezember 2026 · 0.66.0 ist veröffentlicht. Als Nächstes folgt 0.67 mit Arbeitsumgebungen, Projekt-Dashboard und Anwendungsbeispielen.
+Stand 12. Dezember 2026 · 0.67.0 ist veröffentlicht. Als Nächstes folgt 0.68 mit Designwerkzeugen, Markenbibliotheken und interaktiver Markenvorschau.
 
 Jede neue Verbesserungsrunde kombiniert Richards Wünsche mit dem nächsten Versionspaket. Gemeinsame Funktionen gelten für Desktop und Browser, soweit die Plattformen sie unterstützen. Jede Runde umfasst auch tools.kulinna.art, drei Verbesserungen, eine neue Funktion, Fehlerprüfung, Veröffentlichung und Nachkontrolle beider Updater. Nur geprüfte Ergebnisse abhaken. Offene Aufgaben bleiben sichtbar und wandern in die nächste Runde. Nach zehn weiteren Runden ist 0.75 das Ziel.
 
@@ -23,9 +23,15 @@ Jede neue Verbesserungsrunde kombiniert Richards Wünsche mit dem nächsten Vers
 - [ ] Start und Neuladen nach dem Rückschritt gegenüber 0.65 weiter optimieren. Messreihe unter verification/BENCHMARK-066.md.
 
 ## 0.67 · Arbeitsumgebungen
-- [ ] Windows und gemeinsame Funktionen – Fensterlayouts mit Position, Monitor, offenen Dokumenten und Zoom speichern. Geteilte Code-Ansicht und Git-Vergleich.
-- [ ] Browser-App und gemeinsame Funktionen – Projekt-Dashboard mit Aufgaben, Quellen und frei angeordneten Dokumentkarten. Code mit Mehrfachcursor, Minimap, Explorer, projektweiter Suche und Snippets.
-- [ ] tools.kulinna.art – Anwendungsbeispiele für Schule, Studium und Büro mit öffnenden Projektvorlagen und Vorschau. Betriebssystemabhängige Funktionen kennzeichnen.
+
+- [x] Browser und Windows – Ersteinrichtung mit neun Übungen, letztem Einstellungstab, überarbeiteter Seitenleiste und Update-Auswahl. Erst nach Bestätigung öffnet sich die eigene Übung als Dokument.
+- [x] Documents – große Ordner, Medien und Vorlagen, Miniaturen und Projekt-Dashboard. Aufgaben, Quellen und die Reihenfolge der Karten bleiben lokal.
+- [x] Code – zweite Leseansicht, Minimap, Mehrfachcursor, Snippets, Suche in geladenen Projektdateien und Anzeige lokaler Git-Patches.
+- [x] Windows – Glas-Icons, Fensterposition, Monitor, Wiederherstellung und Zoom im Setup. Bridge 4 für direkte Oberflächenupdates und Schutz vor Versionsrückschritten im neuen Host.
+- [x] tools.kulinna.art – zehn neue Bildschirmaufnahmen bei Hover oder Fokus, Touch-Ansicht und Suche nach deutschen und englischen Begriffen. Drei interaktive Beispiele für Schule, Studium und Büro mit Hinweisen zum Windows-Setup.
+- [ ] Noch prüfen – Windows-Installation, Taskleisten-Pins, Monitorwechsel, Zoom, Downgrade-Warnung, Update mit echten Dokumenten und Kaltstart nach Shutdown.
+- [ ] Weiterführen – Übungen in den vollständigen Editoren, Projektpaket mit Aufgaben und Quellen, freie zweidimensionale Kartenpositionen und Git-Vergleich direkt aus einem Repository.
+- [ ] Start weiter optimieren. Im Chromium-Test mit drei Durchläufen dauerte der Erstaufruf im Median 1.935 ms, die Wiederherstellung zweier bearbeiteter Dokumente nach Browser-Neustart 1.997 ms. Ziel 100 ms offen.
 
 ## 0.68 · Design und Marken
 - [ ] Windows und gemeinsame Funktionen – Auto Layout, Varianten, Constraints, Bézier-Werkzeuge, Pfadoperationen, Masken und nichtdestruktive Effekte.

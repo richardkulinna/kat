@@ -212,6 +212,11 @@ def main():
         runpy.run_path(str(HERE / "caption-integration.py"))["apply"](host_source)
         runpy.run_path(str(HERE / "paired-account-integration.py"))["apply"](host_source)
         icon_integration["apply"](host_source)
+        runpy.run_path(str(HERE / "release-integration.py"))["apply"](host_source, setup_source)
+        for folder in (host_source, setup_source):
+            shutil.copyfile(HERE / "VersionGuard.cs", folder / "VersionGuard.cs")
+            shutil.copyfile(HERE / "taskbar-icons" / "kulinna-toolkit.ico", folder / "app.ico")
+        shutil.copyfile(HERE / "taskbar-icons" / "kulinna-toolkit.ico", setup_source / "Kulinna.ico")
         for source in ("AppIconPreference.cs", "TaskbarDocuments.cs", "LinkedFileMoves.cs", "ClipboardFiles.cs",
                        "ComponentUpdates.cs", "ClosedUpdateRunner.cs", "StartupPreference.cs", "WindowSessionLayout.cs", "PairedAccountVault.cs"):
             shutil.copyfile(HERE / source, host_source / source)

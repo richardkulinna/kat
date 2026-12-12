@@ -27,7 +27,7 @@ internal static class AppIconPreference
             if (settings?.GetValue(ChoiceName) is string saved && Valid(saved)) return saved;
         }
         catch (Exception error) when (error is IOException || error is UnauthorizedAccessException || error is SecurityException) { }
-        return "original";
+        return "glass";
     }
 
     internal static bool Set(string style)
@@ -74,7 +74,7 @@ internal static class AppIconPreference
         string original = Path.Combine(root, TaskbarIdentity.IconStem(area) + ".ico");
         if (variant == "original") return original;
         // The invoice ICO has its historical name in the original Windows palette.
-        string stem = area == "invoice" ? "rechnungen.ico" : Path.GetFileName(original);
+        string stem = area switch { "invoice" => "rechnungen.ico", "dokumente" => "documents.ico", _ => Path.GetFileName(original) };
         string candidate = Path.Combine(root, "AppStyles", variant, stem);
         return File.Exists(candidate) ? candidate : original;
     }

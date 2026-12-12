@@ -122,6 +122,7 @@ const html = source.replace(anchor, `
     page.on("pageerror", e => errors.push(e.message));
     await page.route("**/*",route=>route.request().url()==="https://office.test/" ?
       route.fulfill({body:html,contentType:"text/html; charset=utf-8"}) : route.abort());
+    await page.context().addInitScript(()=>window===window.top&&localStorage.setItem("kulinna-tour-v1","done"));
     await page.goto("https://office.test/");
     await page.waitForFunction(()=>window.officeTest&&!document.documentElement.hasAttribute("data-toolkit-booting"));
     const data = [...fs.readFileSync(path.join(root,"hours.xlsx"))];

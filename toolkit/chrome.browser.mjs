@@ -29,8 +29,9 @@ try {
       return {width:rail.width, height:home.height, right:rail.right, viewport:innerWidth,
         controls:document.querySelectorAll("#at-rail nav [data-at]:not([hidden])").length};
     });
-    assert.ok(row.width>0 && row.width<row.viewport && row.height>=24 && row.controls===10, JSON.stringify(row));
+    assert.ok(row.width>0 && row.width<row.viewport && row.height>=24 && row.controls===7, JSON.stringify(row));
     assert.ok(row.right<=row.viewport, JSON.stringify(row));
+    assert.deepEqual(await page.locator("#at-rail nav [data-at]:not([hidden])").evaluateAll(nodes=>nodes.map(el=>el.dataset.at)),["home","writer","slides","data","pdf","text","references"]);
   }
   await checkHeader();
   await page.setViewportSize({width:390,height:760});

@@ -24,33 +24,44 @@ const toolkitDocumentAutosave = (() => {
     if (enabled(workspace, id)) return true;
     if (!supports(workspace, id)) return false;
     try {
-      const current = toolkitDocumentVersionLive(workspace, id);
-      const title = current.title || current.csl?.title || "Dokument";
       const local = workspace === "invoice" || workspace === "references";
       const location = local ? null : await toolkitDocumentVersions.location(workspace, id);
-      if (location?.external) {
-        e4("Speichere zuerst mit „Speichern unter“ eine lokale Kopie. Die externe Datei bleibt unverändert.");
-        return false;
-      }
-      const destination = workspace === "invoice" ? "als lokalen Rechnungsentwurf" :
-        workspace === "references" ? "in der Quellenbibliothek" :
-        location.archive ? "in „Lokal“ unter „" + location.archive.filename + "“" : "als neues Dokument in „Lokal“";
-      if (!await Kt("Automatisch speichern?", [{message:
-        "Bis zum Schließen speichert das Toolkit Änderungen an „" + title + "“ " + destination +
-        ". Das gilt auch für bereits offene Änderungen."}], "Aktivieren")) return false;
-      if (!supports(workspace, id)) return false;
       const record = toolkitDocumentVersionLive(workspace, id);
       const snapshot = await toolkitDocumentVersionCapture(workspace, id);
       if (!snapshot?.data || !supports(workspace, id)) {
         e4("Ergänze zuerst einen Titel und versuche es erneut.");
         return false;
       }
-      targets.set(key(workspace, id), {workspace, id, archiveId: location?.archive?.id ?? location?.binding});
-      toolkitDocumentVersions.observe(workspace, record, snapshot);
+      let archiveId = location?.archive?.id ?? location?.binding;
+      const filename = location?.archive?.filename;
+      const file = !local && (location.external || filename) ? await toolkitDocumentVersionFile(snapshot) : null;
+      if (location?.external || filename && whe(filename) !== whe(file?.name ?? "")) {
+        if (!file) throw new Error("Dieses Format kann nicht lokal gespeichert werden.");
+        const choice = await Kt("Lokale Kopie speichern", [
+          {message:"Die Originaldatei bleibt unverändert. Weitere Änderungen und Strg+S gelten für die lokale Kopie."},
+          {name:"name", label:"Dateiname", value:toolkitDocumentNameParts(file.name).name, required:true, maxLength:180},
+        ], "Lokal speichern");
+        if (!choice || !supports(workspace, id)) return false;
+        archiveId = $e();
+        const name = toolkitSuggestedSaveFilename(choice.name, whe(file.name));
+        const entry = {id:archiveId, workspace, documentId:id, title:toolkitDocumentNameParts(name).name,
+          filename:name, blob:file, folder:"", modified:snapshot.updated, destination:"library"};
+        const binding = toolkitSavedFileLocation({...entry, archiveId, editorTitle:record.title});
+        await dr([{table:"documents", key:archiveId, value:entry},
+          {table:"fileLocations", key:location.binding, value:binding}]);
+        yhe.set(location.binding, binding);
+        document.dispatchEvent(new Event("kulinna:archive-changed"));
+      }
+      targets.set(key(workspace, id), {workspace, id, archiveId});
+      // Resolve only after the actual local write, even on a pristine first save.
+      if (!await toolkitDocumentVersions.flush(workspace, id, {initial:true})) {
+        throw new Error("Prüfe den aktuellen Dokumentstand und versuche es erneut.");
+      }
       changed(workspace, id);
       return true;
     } catch (error) {
       forget(workspace, id);
+      await toolkitDocumentVersions.stop(workspace, id);
       e4("Automatisches Speichern konnte nicht aktiviert werden. " + error.message);
       return false;
     }

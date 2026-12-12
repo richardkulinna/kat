@@ -55,7 +55,7 @@ Der vollständige Designstandard und das Formatmodul werden in Notion gepflegt. 
 ### Anpassbare Arbeitsbereiche im Kulinna Toolkit
 
 - Beziehe Reihenfolge, Sichtbarkeit und Abschnittstrenner aus einer gemeinsamen Einstellung. Zeige die aktuelle Liste und die verfügbaren Apps nebeneinander. Halte Documents als festen Einstieg erreichbar. Biete zum Ziehen auch Pfeile und Tastaturbedienung an.
-- Richte in Code die Nummern rechtsbündig an der Stellenzahl der letzten Zeile aus. Lasse links und rechts je eine Zeichenbreite für Lesezeichen und Faltpfeile. Prüfe auch das Löschen über eine Stellenzahlgrenze hinweg.
+- Richte in Code die Nummern rechtsbündig an der Stellenzahl der letzten Zeile aus. Lasse links 1,65 Zeichenbreiten, zum Text und am rechten Rand jeweils 2,5 Zeichenbreiten. Lesezeichen und Faltpfeile bleiben bedienbar. Prüfe auch das Löschen über eine Stellenzahlgrenze hinweg.
 - Animiere bei Projektkarten die innere Vorschau. Die Schaltfläche behält Position und Größe. Nutze für räumliche Titel die echte Überschrift und erhalte ihren Fokus. Der Werkzeugwechsel beginnt beim Auslösen.
 - Wenn der Browser die Dateiauswahl blockiert, erhalte Dateinamen und Format. Biete die lokale Ablage und einen Download zur Wahl an. Warte vor dem Speichern auf die Entscheidung.
 - Miss den Start nach dem Herunterfahren, den Start eines neuen Prozesses und die Sitzungswiederherstellung getrennt. Prüfe Inhalte, Reihenfolge und Fokus aller Fenster. Ein Tab mit dem richtigen Namen allein belegt noch kein geladenes Dokument.
@@ -63,6 +63,8 @@ Der vollständige Designstandard und das Formatmodul werden in Notion gepflegt. 
 ### Fenster und Dokumente im Toolkit
 
 - Halte in Windows mindestens 48 Pixel zwischen der Tabgruppe und den Fensterknöpfen zum Ziehen frei. Freie Flächen in Titel- und Seitenleiste verschieben das Fenster. Bedienelemente, Tabwechsel und Sortieren behalten ihre Funktion.
-- Zeige „Automatisch speichern“ am rechten Rand der Registerleiste pro geöffnetem Dokument. Nenne Speicherort und Gültigkeit vor der Aktivierung. Behandle reine Ansicht, Wiederherstellung bearbeiteter Entwürfe und dauerhaftes Speichern getrennt.
+- Zeige „Automatisch speichern“ am rechten Rand der Registerleiste pro geöffnetem Dokument. Speichere beim Aktivieren sofort lokal und öffne bei externen Dateien oder Formatwechsel das Menü für eine lokale Kopie. Behandle reine Ansicht, Wiederherstellung bearbeiteter Entwürfe und dauerhaftes Speichern getrennt.
 - Halte die App-Auswahl ohne horizontales Scrollen bedienbar. Nutze in Code 85 Prozent Deckkraft für Glasflächen, in den übrigen überlagerten Flächen 70 Prozent. Bei reduziertem Transparenzeffekt und erzwungenen Farben verwende deckende Flächen.
 - Nenne auf der Downloadseite Änderungen pro tatsächlich verfügbarer Plattform. Verlinke sie von der Website direkt und erläutere die Folgen für Originaldateien und lokale Kopien.
+- Verwende als Grundordnung Documents, dann Write, Present, Data, Design und Motion, dann PDF, Code und References und zuletzt Rechnungen. Trenne die Gruppen sichtbar. Design, Motion und Rechnungen sind anfangs über „Alle Apps“ erreichbar und nicht angeheftet.
+- Verwende die App-Symbole in Beispielen und Filtern. Richte auf der Documents-Startseite „Vorlage“ neben dem pinken „Neu erstellen“ aus und „Standards“ neben „Alle Apps“. Medien und ZIP-Auswahl gehören in den Explorer.

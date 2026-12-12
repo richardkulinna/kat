@@ -86,7 +86,7 @@
    Keep the two interactive gutters in the spaces on either side. */
 #text-workspace #editor :is(.cm-code-bookmarks, .cm-foldGutter) {
   min-inline-size: 0;
-  inline-size: 1ch;
+  inline-size: 1.65ch;
   flex: none;
   text-align: center;
 }
@@ -101,7 +101,10 @@
   box-shadow: inset -1px 0 var(--studio-rule);
 }
 #text-workspace #editor .cm-line {
-  padding-inline-start: 0;
+  padding-inline: .85ch 2.5ch;
+}
+#text-workspace #editor .cm-content {
+  padding-block: .6em;
 }
 
 /* Data's screen-only colors retain real cell fills, colors, and typography. */

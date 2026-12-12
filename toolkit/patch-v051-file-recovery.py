@@ -39,7 +39,7 @@ def apply(header, bundle):
     patch('const saved=eh ? await xhe(file,file.name,"library") : null;',
           'const saved=eh ? await xhe(file,file.name,"library") : null, handle=toolkitCatalogueImportHandles.get(file);')
     patch('...(saved&&{nativeFileId:saved.id,path:saved.path,destination:"library"})};',
-          '...(saved&&{nativeFileId:saved.id,path:saved.path,destination:"library"}),'
+          'destination:"library",...(saved&&{nativeFileId:saved.id,path:saved.path}),'
           '...(handle&&{browserFileHandle:handle,browserArchivePreferred:false,destination:"browser-file"})};')
     patch('''      if (workspace === "home") {
         if (document.body.dataset.activeWorkspace !== "home") us("home", {focus:false});''',

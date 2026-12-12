@@ -4,7 +4,7 @@ import { withToolsSite } from './tools-site.mjs';
 
 const origin = 'https://tools.kulinna.art';
 const views = {
-  css: ':root{}', motion: '/* test */', previewBase64: 'V0VCUA==', revision: 'new-assets',
+  css: ':root{}', motion: '/* test */', previewBase64: 'V0VCUA==', revision: 'new-assets', captureVersion:'0.66.0',
   preview: '/* standalone preview */', previewStyles: '.demo-app{}',
   previewIndexedDB: '/* temporary IndexedDB */', originalPreviewStyles: '.original{}',
   previewModels: '{"text":{"document":"<h1>Editierbarer Inhalt</h1>"}}',
@@ -81,7 +81,7 @@ test('real app screenshots and full-browser app links come before the interactiv
   const home = await (await portal.fetch(request('/'))).text();
   const track = home.slice(home.indexOf('<ol class="portal-app-track"'), home.indexOf('<section class="portal-product"'));
   const entries = [...track.matchAll(/href="\/toolkit\/studio\/#app=([a-z]+)"/g)].map(([, name]) => name);
-  assert.deepEqual(entries, ['home', 'writer', 'slides', 'data', 'pdf', 'text', 'references', 'design', 'motion', 'invoice']);
+  assert.deepEqual(entries, ['home', 'writer', 'slides', 'data', 'design', 'motion', 'pdf', 'text', 'references', 'invoice']);
   assert.equal((track.match(/class="portal-app-screen"/g) || []).length, entries.length);
   assert.match(track, /apps\/documents\.webp\?v=new-assets" width="1920" height="1080"/);
   assert.match(home, /data-app-previous aria-label="Vorherige App"/);
@@ -180,4 +180,22 @@ test('0.65 notes name only the platforms offering that version', async () => {
       assert.ok(downloads.includes('HTML-Datei ' + browser));
     }
   }
+});
+
+test('0.66 links task results directly to editors and labels the actual preview release', async () => {
+  const {portal} = worker({browser:'0.66.0', windows:'0.65.0'});
+  const home = await (await portal.fetch(request('/'))).text();
+  const finder = home.slice(home.indexOf('id="finder-results"'), home.indexOf('class="portal-apps"'));
+  assert.equal((finder.match(/&amp;editor=1/g) ?? []).length, 9);
+  assert.match(finder, /href="\/toolkit\/studio\/#app=home"/);
+  assert.match(home, /Bildschirmaufnahmen · 0\.66\.0/);
+  assert.match(home, /Browser · 0\.66\.0/);
+  assert.match(home, /vorschau\/v0\.66\.0\//);
+  assert.match(home, /Was ist neu in Toolkit 0\.66\.0/);
+  const updates = await (await portal.fetch(request('/toolkit/updates/'))).text();
+  assert.match(updates, /0\.66\.0 für Browser<\/h2>/);
+  assert.match(updates, /0\.65\.0 für Windows<\/h2>/);
+  assert.equal((updates.match(/id="neu"/g) ?? []).length, 1);
+  const rollback = await (await worker().portal.fetch(request('/'))).text();
+  assert.match(rollback, /apps\/write.webp\?v=new-assets" width="1920"/);
 });

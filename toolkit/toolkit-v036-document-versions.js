@@ -431,23 +431,23 @@ const toolkitDocumentVersions = (() => {
     return result;
   }
 
-  async function persist(entry, pending, {force, restore = false} = {}) {
+  async function persist(entry, pending, {force, restore = false, initial = false} = {}) {
     if (!pending || entry.suppressed || !restore && !active(entry)) return false;
     const {workspace, id} = entry;
     if (!restore && !supports(workspace, id)) return false;
     const snapshot = pending.snapshot ?? await toolkitDocumentVersionCapture(workspace, id);
-    if (!snapshot?.data || !restore && !snapshot.dirty) return false;
+    if (!snapshot?.data || !initial && !restore && !snapshot.dirty) return false;
     const record = {updated: snapshot.updated, snapshot, ...await toolkitDocumentVersionFingerprint(snapshot)};
     if (entry.suppressed || !restore && !active(entry)) return false;
     if (!restore && workspace !== "references") {
       const current = toolkitDocumentVersionLive(workspace, id);
-      if (!current?.dirty || !same(current, pending.record)) return false;
+      if (!initial && !current?.dirty || !same(current, pending.record)) return false;
     }
     let archive;
     let savedInApp = false;
-    if (snapshot.dirty || restore) {
+    if (snapshot.dirty || restore || initial) {
       if (workspace === "invoice") {
-        if (toolkitDocumentVersionLive(workspace, id)?.dirty) await Ls.invoice.saveLocal(id);
+        if (initial || toolkitDocumentVersionLive(workspace, id)?.dirty) await Ls.invoice.saveLocal(id);
         savedInApp = true;
       } else if (workspace === "references") {
         await toolkitDocumentVersionSaveReference(snapshot, restore);
@@ -510,7 +510,7 @@ const toolkitDocumentVersions = (() => {
     return pending ? enqueue(entry, () => persist(entry, pending)) : entry.chain;
   }
 
-  async function flush(workspace, id) {
+  async function flush(workspace, id, {initial = false} = {}) {
     if (!workspace) {
       return Promise.all([...entries.values()].map(entry => drain(entry)));
     }
@@ -521,9 +521,9 @@ const toolkitDocumentVersions = (() => {
     entry.firstPending = 0;
     return enqueue(entry, async () => {
       const live = toolkitDocumentVersionLive(workspace, id);
-      if (!live || (!live.dirty && workspace !== "references")) return false;
-      if (isSaved(workspace, id, live) && await canAutoClose(workspace, id)) return true;
-      return persist(entry, {snapshot: await toolkitDocumentVersionCapture(workspace, id), record: live});
+      if (!live || (!initial && !live.dirty && workspace !== "references")) return false;
+      if (!initial && isSaved(workspace, id, live) && await canAutoClose(workspace, id)) return true;
+      return persist(entry, {snapshot: await toolkitDocumentVersionCapture(workspace, id), record: live}, {initial});
     });
   }
 

@@ -6,6 +6,8 @@ const assetRoot = '/assets/tools-portal/';
 const previewRoot = '/toolkit/vorschau/';
 const releaseVersion = /^(\d{1,5}\.\d{1,5}\.\d{1,5})$/;
 const productIcon = {
+  search: '<circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/>',
+  clear: '<path d="m6 6 12 12M6 18 18 6"/>',
   browser: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18m-14-2h.01"/>',
   download: '<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',
   account: '<circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/>',
@@ -111,7 +113,7 @@ function supportsOriginalPreview(version) {
   return major > 0 || minor >= 55;
 }
 
-function appShowcase(revision) {
+function appShowcase(revision, captureVersion) {
   const query = revision ? '?v=' + revision : '';
   const slides = portalApps.map(({area, asset, name, description, screenshot}, index) => `<li>
     <figure class="portal-app-slide">
@@ -126,6 +128,7 @@ function appShowcase(revision) {
     </figure>
   </li>`).join('');
   return `<section class="portal-apps" aria-labelledby="portal-apps-title" aria-roledescription="Karussell">
+    ${captureVersion ? `<p class="portal-kicker">Bildschirmaufnahmen · ${captureVersion}</p>` : ''}
     <h2 id="portal-apps-title">Die Apps im Toolkit</h2>
     <div class="portal-app-stage">
       <div class="portal-app-controls" hidden>
@@ -139,12 +142,31 @@ function appShowcase(revision) {
   </section>`;
 }
 
-function productPreview(version) {
+function toolFinder(revision) {
+  const links = portalApps.map(({area, asset, name, task, keywords, description}) => `<li data-keywords="${keywords} ${description}">
+    <a data-cursor-link href="/toolkit/studio/#app=${area}${area === 'home' ? '' : '&amp;editor=1'}">
+      <img src="${assetRoot}apps/${asset}.svg?v=${revision}" width="34" height="34" alt="">
+      <span><strong>${task}</strong><small>${name}</small></span>${icon('arrow')}
+    </a>
+  </li>`).join('');
+  return `<section class="portal-finder" id="werkzeuge" aria-labelledby="finder-title">
+    <h2 id="finder-title">Was möchtest du tun?</h2>
+    <div role="search" hidden>
+      ${icon('search')}<input type="search" aria-label="Aufgabe oder App suchen" placeholder="Aufgabe oder App suchen" autocomplete="off" aria-controls="finder-results">
+      <button type="button" aria-label="Suche zurücksetzen" title="Suche zurücksetzen" hidden>${icon('clear')}</button>
+    </div>
+    <p role="status" aria-atomic="true"></p>
+    <ul id="finder-results">${links}</ul>
+  </section>`;
+}
+
+function productPreview(version, revision) {
   const available = supportsToolkitPreview(version);
   const screen = available ? `<iframe title="Kulinna Toolkit · Editierbare Vorschau" src="${previewRoot}v${version}/"
     width="1920" height="1080" sandbox="allow-scripts${supportsOriginalPreview(version) ? ' allow-forms' : ''}" referrerpolicy="no-referrer" loading="lazy"></iframe>` :
-    `<img src="${assetRoot}write.webp" width="1152" height="648" alt="Write im Kulinna Toolkit">`;
+    `<img src="${assetRoot}apps/write.webp?v=${revision}" width="1920" height="1080" alt="Write im Kulinna Toolkit">`;
   return `<section class="portal-product" id="vorschau" aria-labelledby="portal-preview-title">
+    ${available ? `<p class="portal-kicker">Browser · ${version}</p>` : ''}
     <h2 id="portal-preview-title">Vorschau</h2>
     <div class="portal-preview-layout">
       ${available ? `<button class="portal-preview-fullscreen" type="button" aria-label="Vorschau im Vollbild öffnen" title="Vorschau im Vollbild öffnen" aria-controls="portal-preview-frame" hidden>
@@ -161,11 +183,12 @@ function productPreview(version) {
   </section>`;
 }
 
-function releasePlatforms(browser, windows) {
-  return [browser === '0.65.0' && 'Browser', windows === '0.65.0' && 'Windows'].filter(Boolean).join(' und ');
+function releasePlatforms(browser, windows, version) {
+  return [browser === version && 'Browser', windows === version && 'Windows'].filter(Boolean).join(' und ');
 }
 
-function portalHome(request, { browser, windows }, assetRevision) {
+function portalHome(request, { browser, windows }, assetRevision, captureVersion) {
+  const current = ['0.66.0', '0.65.0'].find(version => releasePlatforms(browser, windows, version));
   const tools = [
     ['/colors/', 'Colors', 'Farbharmonien entwickeln und Kontraste prüfen.', 'colors'],
     ['/studio/type.html', 'Typostudio', 'Schriftgrößen und Zeilenabstände im Satzbild vergleichen.', 'type'],
@@ -173,19 +196,22 @@ function portalHome(request, { browser, windows }, assetRevision) {
   ];
   return page(request, 'home', `
   <section class="portal-hero" aria-labelledby="toolkit-title">
+    <div class="portal-intro">
     <div class="portal-hero-heading">
-      <img class="portal-toolkit-logo" src="${assetRoot}toolkit-logo.svg" width="144" height="144" alt="">
       <h1 id="toolkit-title">Kulinna <em>Toolkit</em></h1>
     </div>
+    <p>Vom ersten Entwurf bis zur Rechnung. Wähle eine Aufgabe und starte direkt im Browser.</p>
     <div class="portal-actions">
       ${launchLink(true)}
       ${windows ? windowsLink(windows) : link(updateRoot, 'Downloads', 'download')}
     </div>
+    </div>
+    ${toolFinder(assetRevision)}
   </section>
-  ${appShowcase(assetRevision)}
-  ${productPreview(browser)}
+  ${appShowcase(assetRevision, captureVersion)}
+  ${productPreview(browser, assetRevision)}
   <div class="portal-product-directory">
-  ${releasePlatforms(browser, windows) ? `<p>${link(updateRoot + '#neu', 'Was ist neu in Toolkit 0.65.0?', 'arrow')}</p>` : ''}
+  ${current ? `<p>${link(updateRoot + '#neu', 'Was ist neu in Toolkit ' + current + '?', 'arrow')}</p>` : ''}
   <section class="portal-tools" aria-labelledby="artistic-title">
     <h2 id="artistic-title">Kulinna Artistic Tools</h2>
     <ul class="portal-tool-list">
@@ -199,7 +225,8 @@ function portalHome(request, { browser, windows }, assetRevision) {
 }
 
 function portalUpdates(request, { browser, windows }, assetRevision) {
-  const platforms = releasePlatforms(browser, windows);
+  const platforms = releasePlatforms(browser, windows, '0.65.0');
+  const latest = releasePlatforms(browser, windows, '0.66.0');
   const entries = [
     windows && `<li><div><h2>Windows</h2><p>Setup für Windows mit x64-Prozessor</p></div>${windowsLink(windows, 'primary')}</li>`,
     browser && `<li><div><h2>Browser</h2><p>Direkt starten oder die HTML-Datei zum lokalen Öffnen speichern.</p></div>
@@ -208,8 +235,17 @@ function portalUpdates(request, { browser, windows }, assetRevision) {
   return page(request, 'updates', `<section class="portal-downloads">
     <h1>Kulinna Toolkit</h1>
     ${entries.length ? `<ul class="portal-release-list">${entries.join('')}</ul>` : '<p role="status">Die Downloads sind gerade nicht erreichbar.</p>'}
-    ${platforms ? `<section aria-labelledby="neu">
-      <h2 id="neu">Neu in Toolkit 0.65.0 für ${platforms}</h2>
+    ${latest ? `<section aria-labelledby="neu">
+      <h2 id="neu">Neu in Toolkit 0.66.0 für ${latest}</h2>
+      <p>In Docs findest du Write, Present, Data und References zusammen. Von dort erreichst du den Explorer, deine Standards und Vorlagen.</p>
+      <p>Die Apps folgen einer gemeinsamen Reihenfolge. In Code hast du mehr Platz für den Quelltext.</p>
+      ${windows === "0.66.0" ? `<p>Für die sichtbare Fensterbewegung beim Ziehen an der Seitenleiste installiere einmal das neue Windows-Setup.</p>` : ""}
+      <h3>Wann speichert das Toolkit?</h3>
+      <p>Wenn du „Automatisch speichern“ aktivierst, sichert das Toolkit auch deine bisherigen Änderungen sofort. Die Einstellung gilt für das geöffnete Dokument, bis du es schließt.</p>
+      <p>Bei einer externen Datei legst du zuerst über „Speichern unter“ eine Kopie in „Lokal“ an. Automatisch gespeichert wird diese Kopie. Die Originaldatei bleibt unverändert.</p>
+    </section>` : ''}
+    ${platforms ? `<section aria-labelledby="${latest ? 'neu-065' : 'neu'}">
+      <h2 id="${latest ? 'neu-065' : 'neu'}">Neu in Toolkit 0.65.0 für ${platforms}</h2>
       <p>Mit dem Schalter „Automatisch speichern“ entscheidest du für jedes offene Dokument einzeln, ob das Toolkit Änderungen lokal sichert. Die Einstellung gilt, bis du das Dokument schließt.</p>
       <p>Über die Befehlssuche öffnest du die „Speicherübersicht“. Dort siehst du, welche Dokumente im aktuellen Fenster noch ungesicherte Änderungen haben.</p>
       <h3>Eine externe Datei bearbeiten</h3>
@@ -225,7 +261,7 @@ function portalAsset(request, path, assets) {
   if (path === assetRoot + 'motion.mjs') return result(request, assets.motion, 'text/javascript; charset=utf-8');
   if (path === assetRoot + 'toolkit-logo.svg') return result(request, assets.logo, 'image/svg+xml; charset=utf-8');
   if (path === assetRoot + 'write.webp') {
-    const bytes = Uint8Array.from(atob(assets.previewBase64), char => char.charCodeAt(0));
+    const bytes = Uint8Array.from(atob(assets.showcase?.write?.screenshot ?? assets.previewBase64), char => char.charCodeAt(0));
     return result(request, bytes, 'image/webp');
   }
   if (path.startsWith(assetRoot + 'apps/')) {
@@ -258,7 +294,7 @@ async function serveToolkitPreview(request, env, version, loadRelease, assets) {
   if (supportsOriginalPreview(version)) return serveOriginalPreview(request, env, version, loadRelease, assets);
   const headers = {
     'content-type': 'text/html; charset=utf-8',
-    'cache-control': 'public, max-age=300',
+    'cache-control': 'no-cache',
     'content-security-policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; frame-src about:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'; sandbox allow-scripts",
     'referrer-policy': 'no-referrer',
     'x-content-type-options': 'nosniff',
@@ -278,7 +314,7 @@ async function serveToolkitPreview(request, env, version, loadRelease, assets) {
 async function serveOriginalPreview(request, env, version, loadRelease, assets) {
   const headers = {
     'content-type': 'text/html; charset=utf-8',
-    'cache-control': 'public, max-age=300',
+    'cache-control': 'no-cache',
     'content-security-policy': "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'unsafe-inline'; connect-src blob: data:; font-src blob: data:; img-src blob: data:; media-src blob: data:; worker-src blob:; frame-src blob: about:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'; sandbox allow-scripts allow-forms",
     'referrer-policy': 'no-referrer',
     'x-content-type-options': 'nosniff',
@@ -346,6 +382,6 @@ export function withToolsSite(base, assets, {
       currentVersion(loadRelease, env, 'browser'),
       currentVersion(loadRelease, env, 'windows'),
     ]);
-    return home ? portalHome(request, { browser, windows }, assets.revision) : portalUpdates(request, { browser, windows }, assets.revision);
+    return home ? portalHome(request, { browser, windows }, assets.revision, assets.captureVersion) : portalUpdates(request, { browser, windows }, assets.revision);
   } };
 }

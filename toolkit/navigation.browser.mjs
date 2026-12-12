@@ -20,6 +20,21 @@ try {
     items.map(item => item.dataset.at || "|"));
   const defaults = ["home", "|", ...toolkitSyncedDefaults.appLayout.map(id => id.startsWith("separator:") ? "|" : id)];
   assert.deepEqual(await rail(), defaults);
+  const menu = () => page.locator("#home-format option").evaluateAll(options => options.map(o => o.value).filter(id => id && id !== "external"));
+  const appOrder = ["writer", "slides", "data", "design", "motion", "pdf", "text", "references", "invoice"];
+  assert.deepEqual(await menu(), appOrder);
+  assert.equal(await page.locator("#home-format option img").count(), 9);
+  assert.equal(await page.locator("#at-samples [data-example] img").count(), 8);
+  assert.equal(await page.locator("#home-format hr").count(), 2);
+  const all = page.locator('#at-rail [aria-label="Alle Apps"]');
+  await all.click();
+  const chooser = page.locator("#kt-all-apps");
+  await chooser.waitFor();
+  assert.deepEqual(await chooser.locator("button").evaluateAll(items => items.map(b => b.dataset.area)), ["home", ...appOrder]);
+  assert.equal(await chooser.locator("hr").count(), 3);
+  await page.keyboard.press("Escape");
+  await chooser.waitFor({state:"hidden"});
+  await page.locator("#home-format").selectOption("text");
   const settings = page.locator("#at-rail [data-go=toolkit-options]");
   await settings.click();
   const bar = page.locator(".toolkit-drawer-bar");
@@ -33,7 +48,14 @@ try {
   assert.deepEqual(await rail(), defaults, "Uncommitted edits must stay in the draft");
   await page.locator("#toolkit-preferences [type=submit]").click();
   await page.locator("#toolkit-preferences").waitFor({state: "hidden"});
-  const changed = ["home", "|", "slides", "writer", "design", "motion", "|", "pdf", "text", "references", "|", "invoice"];
+  const changed = ["home", "|", "slides", "writer", "|", "pdf", "text", "|", "references"];
+  assert.equal(await page.locator("#home-format").inputValue(), "text");
+  const expected = await menu();
+  assert.equal(expected.indexOf("slides") < expected.indexOf("writer"), true);
+  assert.deepEqual(await page.locator("#home-create-grid [data-home-create]").evaluateAll(cards => cards.map(c => c.dataset.homeCreate)), expected);
+  for (const selector of ["#template-area", "#toolkit-text-pair-settings-scope", "[data-table-app-picker]"]) {
+    assert.deepEqual(await page.locator(selector).evaluate(node => [...node.options].map(o => o.value.replace("invoice-template","invoice")).filter(id => id && !["home","all"].includes(id))), expected);
+  }
   assert.deepEqual(await rail(), changed);
   await page.reload();
   await page.locator("#at-rail .kt-rail-divider").first().waitFor();
@@ -42,7 +64,7 @@ try {
   await drawer.locator("[data-app-entry=data]").click();
   await page.locator("#toolkit-preferences [type=submit]").click();
   await page.locator("#toolkit-preferences").waitFor({state: "hidden"});
-  assert.deepEqual(await rail(), [...changed, "data"]);
+  assert.deepEqual(await rail(), ["home", "|", "slides", "data", "writer", "|", "pdf", "text", "|", "references"]);
   // Account sync applies changed preferences using a StorageEvent in this tab.
   const sync = layout => page.evaluate(layout => {
     const key = "kulinna-toolkit-preferences-v1";

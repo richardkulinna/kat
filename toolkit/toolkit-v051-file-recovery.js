@@ -176,6 +176,9 @@ function toolkitReviewCatalogue() {
       const binding = toolkitCatalogueFileBinding(record,bindings);
       const native = binding.nativeFileId && toolkitTrackedNativeFiles.get(binding.nativeFileId)?.value;
       const physicallyBound = binding.nativeFileId || binding.browserFileHandle || binding.path;
+      // A local library copy needs no external file to be reachable after closing.
+      if (!physicallyBound && record.blob instanceof Blob &&
+          (record.saveDestination === "library" || record.destination === "library" || binding.destination === "library")) continue;
       if (!physicallyBound && record.blob instanceof Blob &&
           toolkitDocumentsFolderPath(folders, record.folder).some(folder => folder.project)) continue;
       const unresolved = native?.locationState === "missing" || native?.locationState === "removed" ||

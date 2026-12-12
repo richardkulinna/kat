@@ -44,13 +44,16 @@ try {
     await page.keyboard.press("Control+a");
     await page.keyboard.insertText(Array(lines).fill("a").join("\n"));
     await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
-    const [left,width,right] = await page.evaluate(()=>{
+    const [left,width,right,inset,end] = await page.evaluate(()=>{
       const box = selector=>document.querySelector("#editor "+selector).getBoundingClientRect();
       const digits=box(".cm-lineNumbers");
-      return [digits.left-box(".cm-scroller").left,digits.width,box(".cm-line").left-digits.right];
+      const style=getComputedStyle(document.querySelector("#editor .cm-line"));
+      return [digits.left-box(".cm-scroller").left,digits.width,box(".cm-line").left-digits.right,parseFloat(style.paddingLeft),parseFloat(style.paddingRight)];
     });
     console.log(lines,left,width,right);
-    assert.ok(left>0 && Math.abs(left-right)<.2 && Math.abs(width-left*String(lines).length)<.3);
+    const ch=width/String(lines).length;
+    assert.ok(Math.abs(left-1.65*ch)<.3 && Math.abs(left-right)<.2);
+    assert.ok(Math.abs(right+inset-2.5*ch)<.3 && Math.abs(end-2.5*ch)<.3);
   }
   assert.deepEqual(errors,[]);
 } finally { await browser.close(); }

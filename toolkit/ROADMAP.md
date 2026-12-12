@@ -1,6 +1,6 @@
 # Kulinna Toolkit bis 0.75
 
-Stand 12. Dezember 2026 · 0.65.0 ist veröffentlicht. Als Nächstes folgt 0.66 mit Quick Look, Befehlssuche und Werkzeugfinder.
+Stand 12. Dezember 2026 · 0.66.0 ist veröffentlicht. Als Nächstes folgt 0.67 mit Arbeitsumgebungen, Projekt-Dashboard und Anwendungsbeispielen.
 
 Jede neue Verbesserungsrunde kombiniert Richards Wünsche mit dem nächsten Versionspaket. Gemeinsame Funktionen gelten für Desktop und Browser, soweit die Plattformen sie unterstützen. Jede Runde umfasst auch tools.kulinna.art, drei Verbesserungen, eine neue Funktion, Fehlerprüfung, Veröffentlichung und Nachkontrolle beider Updater. Nur geprüfte Ergebnisse abhaken. Offene Aufgaben bleiben sichtbar und wandern in die nächste Runde. Nach zehn weiteren Runden ist 0.75 das Ziel.
 
@@ -12,9 +12,15 @@ Jede neue Verbesserungsrunde kombiniert Richards Wünsche mit dem nächsten Vers
 - [ ] 100 ms, Windows-Kaltstart, mehrere Fenster und mögliche doppelte Tabs bei Browserwiederherstellung weiterprüfen.
 
 ## 0.66 · Finden und Öffnen
-- [ ] Windows und gemeinsame Funktionen – Quick Look mit Leertaste, erweiterte Befehlssuche und Zwischenablage mit Verlauf und Favoriten.
-- [ ] Browser-App und gemeinsame Funktionen – Intelligente Ordner, Dokumentstapel, Dateivorschau und Wiederherstellung am Ursprungsort. Zwischenablage nur mit Browserfreigabe.
-- [ ] tools.kulinna.art – Werkzeugfinder mit Aufgabensuche, Tastaturbedienung und Direktlinks zum passenden Editor. Leere Suche mit Reset.
+- [x] Windows und gemeinsame Funktionen – Quick Look mit Leertaste, erweiterte Befehlssuche und Zwischenablage mit Verlauf und Favoriten.
+- [x] Browser-App und gemeinsame Funktionen – Intelligente Ordner, Dokumentstapel, Dateivorschau und Wiederherstellung am Ursprungsort. Zwischenablage nur mit Browserfreigabe.
+- [x] tools.kulinna.art – Werkzeugfinder mit Aufgabensuche, Tastaturbedienung und Direktlinks zum passenden Editor. Leere Suche mit Reset.
+- [x] Documents mit Write, Present, Data und References, App-Symbolen, pinkem „Neu erstellen“, Vorlage, Standards und direkt benannten Aktionen. Explorer mit Medien und ZIP-Export als Unterseite.
+- [x] App-Reihenfolge und Trennlinien vereinheitlichen. Design, Motion und Rechnungen bleiben anfangs ungepinnt. Code mit größeren Abständen, beim Aktivieren von Autosave direkt speichern oder Speichermenü öffnen.
+- [x] Designprofile und Vorlagen samt Tabellen und Überschriftenabständen prüfen. Live-Bewegung der Seitenleiste in Windows eingebaut.
+- [x] Website farbig überarbeiten und alle zehn Screenshots samt interaktiver Vorschau auf den aktuellen Build bringen.
+- [ ] Native Fensterbewegung unter Windows prüfen. Tabellenformatierung über weitere Dateiformate und die Inhalte der restlichen 31 Vorlagen einzeln nachprüfen.
+- [ ] Start und Neuladen nach dem Rückschritt gegenüber 0.65 weiter optimieren. Messreihe unter verification/BENCHMARK-066.md.
 
 ## 0.67 · Arbeitsumgebungen
 - [ ] Windows und gemeinsame Funktionen – Fensterlayouts mit Position, Monitor, offenen Dokumenten und Zoom speichern. Geteilte Code-Ansicht und Git-Vergleich.
@@ -57,6 +63,7 @@ Jede neue Verbesserungsrunde kombiniert Richards Wünsche mit dem nächsten Vers
 - [ ] tools.kulinna.art – Kontobereich mit Gerätestatus, Speicherorten, Synchronisierungsstatus, Freigaben und nachvollziehbarem Widerruf.
 
 ## 0.75 · Gesamtprüfung
+- [ ] 0.75 direkt mit dem archivierten Build 0.63 unter gleichen Bedingungen vergleichen und in Millisekunden und Prozent je Messpunkt berichten.
 - [ ] Windows und gemeinsame Funktionen – Kaltstart und Wiederherstellung auf Windows messen. Fensterpositionen, Absturzschutz, große Dateien und Updates testen.
 - [ ] Browser-App und gemeinsame Funktionen – Vollständige Nutzerwege für alle drei Zielgruppen prüfen. Öffnen und Schließen, Drag-and-drop, Auswahl, Rückgängig, Größenangaben, Speicherfeedback, Fehler, Menüs und reduzierte Bewegung verfeinern.
 - [ ] tools.kulinna.art – Alle Produktseiten, Direktlinks, Downloads, Versionsanzeigen, Bildschirmfotos und Hilfetexte abgleichen. Mobile Nutzung, Tastatur, Kontrast, Ladezeiten und Barrierefreiheit prüfen.

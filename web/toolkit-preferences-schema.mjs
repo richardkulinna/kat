@@ -4,7 +4,7 @@ const toolkitSyncedDefaults = Object.freeze({
   ambientMotion: true, workspaceLight: true, smoothScroll: false, spellEnabled: true, spellLanguage: "document",
   spellDuplicates: true, autosave: true, interval: 60, retention: 7,
   capitalize: false, arrows: true,
-  appLayout: Object.freeze(["writer", "slides", "data", "design", "motion", "separator:default", "pdf", "text", "references", "invoice"]),
+  appLayout: Object.freeze(["writer", "slides", "data", "separator:default", "pdf", "text", "references"]),
 });
 
 const toolkitSyncedChoices = {

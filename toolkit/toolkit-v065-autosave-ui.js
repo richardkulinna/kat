@@ -43,7 +43,7 @@ function toolkitInstallAutosaveButton() {
       const {workspace,id} = target;
       const previous = toolkitDocumentAutosave.enabled(workspace,id);
       const next = await toolkitDocumentAutosave.set(workspace,id,!previous);
-      if (previous !== next) e4(next ? "Änderungen werden lokal gespeichert." : "Automatisches Speichern ist aus.");
+      if (previous !== next) e4(next ? "Lokal gespeichert. Weitere Änderungen werden automatisch gespeichert." : "Automatisches Speichern ist aus.");
     } catch (error) {
       e4("Die Speichereinstellung konnte nicht geändert werden. " + error.message);
     } finally {

@@ -6,7 +6,7 @@ param(
     [Parameter(Mandatory = $true, ParameterSetName = 'Published')][string]$TargetHtml,
     [Parameter(ParameterSetName = 'Published')][switch]$ExpectIncompatible,
     [Parameter(Mandatory = $true)][Version]$Version,
-    [ValidateSet(1,2,3,4)][int]$Bridge = 4
+    [ValidateSet(1,2,3,4,5)][int]$Bridge = 5
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Net.Http

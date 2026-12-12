@@ -1,12 +1,115 @@
 ;(() => {
   const source = document.querySelector(".workspace-switch");
   const rail = document.querySelector("#at-rail nav");
-  if (document.documentElement.hasAttribute("data-toolkit-isolated")) return;
+  const isolated = document.documentElement.hasAttribute("data-toolkit-isolated");
   const buttons = new Map([...rail.querySelectorAll("[data-at]")].map(b => [b.dataset.at, b]));
   rail.setAttribute("aria-label", "Apps");
+  // Icons retain their asset index even when users move the corresponding app.
+  const ids = [...buttons.keys()];
+  const filter = document.getElementById("home-format");
+  const samples = document.getElementById("at-samples");
+  const appId = value => value === "invoice-template" ? "invoice" : value;
+  const chooser = document.createElement("div");
+  if (!isolated) {
+    const trigger = document.createElement("button");
+    trigger.type = "button";
+    trigger.setAttribute("aria-label", "Alle Apps");
+    trigger.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span>Alle Apps</span>';
+    chooser.id = "kt-all-apps";
+    chooser.popover = "auto";
+    chooser.setAttribute("role", "group");
+    chooser.setAttribute("aria-label", "Alle Apps");
+    trigger.popoverTargetElement = chooser;
+    document.getElementById("at-search").before(trigger);
+    document.body.append(chooser);
+    chooser.addEventListener("beforetoggle", event => {
+      const open = event.newState === "open";
+      trigger.setAttribute("aria-expanded", String(open));
+      if (!open) return;
+      const active = document.body.dataset.activeWorkspace;
+      chooser.replaceChildren(...source.toolkitMenuLayout().map(id => {
+        if (id.startsWith("separator:")) return document.createElement("hr");
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.area = id;
+        button.append(buttons.get(id).querySelector("img").cloneNode(), buttons.get(id).getAttribute("aria-label"));
+        if (active === id) button.setAttribute("aria-current", "true");
+        button.onclick = () => { chooser.hidePopover(); buttons.get(id).click(); };
+        return button;
+      }));
+    });
+    chooser.addEventListener("toggle", () => {
+      if (chooser.matches(":popover-open")) (chooser.querySelector('[aria-current=true]') || chooser.querySelector('button'))?.focus();
+    });
+    chooser.onkeydown = event => {
+      const options = [...chooser.querySelectorAll("button")];
+      const index = options.indexOf(document.activeElement);
+      const next = {ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: options.length - 1}[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      options[(next + options.length) % options.length].focus();
+    };
+  }
+  function refreshIcons() {
+    const assets = window.ktVisualIcons[document.body.dataset.appIconStyle] || window.ktVisualIcons.glass;
+    for (const option of filter.options) {
+      const index = ids.indexOf(option.value);
+      if (index < 0) continue;
+      const image = option.querySelector("img") || new Image(20, 20);
+      image.alt = "";
+      image.src = assets[index];
+      if (!image.parentNode) option.prepend(image);
+    }
+    for (const button of samples.querySelectorAll("[data-example]")) {
+      const image = new Image(20, 20);
+      image.alt = "";
+      image.src = assets[Number(button.dataset.example)];
+      button.querySelector("span:nth-child(2) i")?.replaceChildren(image);
+    }
+  }
+  refreshIcons();
+  new MutationObserver(refreshIcons).observe(document.body, {attributeFilter: ["data-app-icon-style"]});
+
+  function arrangeMenus(layout) {
+    for (const select of document.querySelectorAll("#home-format, #template-area, #toolkit-text-pair-settings-scope, [data-table-app-picker]")) {
+      const value = select.value;
+      const options = new Map([...select.options].map(option => [appId(option.value), option]));
+      const items = [options.get(""), options.get("all")].filter(Boolean);
+      let divider = false;
+      for (const id of layout) {
+        if (id.startsWith("separator:")) {
+          divider = true;
+        } else if (options.has(id)) {
+          if (divider && items.some(item => ids.includes(appId(item.value)))) items.push(document.createElement("hr"));
+          items.push(options.get(id));
+          divider = false;
+        }
+      }
+      for (const option of select.options) if (!items.includes(option)) items.push(option);
+      select.replaceChildren(...items);
+      select.value = value;
+    }
+    const grid = document.getElementById("home-create-grid");
+    const cards = new Map([...grid.querySelectorAll("[data-home-create]")].map(node => [node.dataset.homeCreate, node]));
+    const examples = new Map([...samples.querySelectorAll("[data-example]")].map(node => [ids[node.dataset.example], node]));
+    let divider = false;
+    for (const id of layout) {
+      if (id.startsWith("separator:")) { divider = true; continue; }
+      if (cards.has(id)) {
+        const card = cards.get(id);
+        card.toggleAttribute("data-kt-group-start", divider);
+        grid.append(card);
+        divider = false;
+      }
+      if (examples.has(id)) samples.insertBefore(examples.get(id), samples.querySelector("[role=status]"));
+    }
+  }
   function sync() {
     const layout = source.toolkitAppLayout?.();
     if (!layout) return;
+    if (chooser.matches(":popover-open")) chooser.hidePopover();
+    arrangeMenus(source.toolkitMenuLayout());
+    if (isolated) return;
     const visible = new Set(["home", ...layout]);
     const ordered = [buttons.get("home")];
     function divider() {

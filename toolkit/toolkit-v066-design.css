@@ -1,0 +1,36 @@
+#team-standards .standards-tabs {
+  display:flex;
+  flex-wrap:wrap;
+  gap:.35rem;
+  padding-block:.4rem;
+  height:auto;
+}
+#team-standards .standards-tabs button[aria-selected=true],
+#team-standards .standards-format-choice[aria-pressed=true] {
+  box-shadow:inset 0 -2px var(--app-tint,#7d67fc);
+}
+#team-standards .standards-library {
+  padding-block-end:.8rem;
+  border-block-end:1px solid var(--studio-rule);
+  margin-block-end:.8rem;
+}
+#team-standards .standards-extra-gaps {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(9rem,100%),1fr));
+  gap:.6rem;
+  margin-block:.65rem;
+}
+#team-standards .standards-extra-gaps input {max-inline-size:100%;min-inline-size:0}
+#team-standards .standards-preview [hidden] {display:none!important}
+#team-standards #standard-live-sample {
+  padding:clamp(.65rem,2vw,1.35rem);
+  border-radius:.4rem;
+  overflow-wrap:anywhere;
+  font-size:14px;
+}
+#standard-live-sample table {width:100%;border-collapse:collapse;table-layout:fixed;color:inherit}
+#standard-live-sample :is(caption,th,td) {padding:.45em;text-align:left;color:inherit}
+#standard-live-sample caption {font-weight:700}
+:is(.toolkit-writer-template-paper,.saved-preview-content,.toolkit-document-peek) :is(td,th)[data-toolkit-table-fill] p {color:inherit}
+.toolkit-writer-template-paper [data-heading-level] {font-kerning:normal}
+.toolkit-writer-template-paper [data-heading-level="1"] {font-weight:800;font-variant-ligatures:none}

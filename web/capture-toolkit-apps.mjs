@@ -14,7 +14,7 @@ const appUrl = 'https://tools.kulinna.art/toolkit/studio/';
 const viewport = {width: 1920, height: 1080};
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const waits = {
-  home: '#home-open-pane .home-document-open', writer: '#writer-workspace .writer-document.ProseMirror',
+  home: '#home-workspace #docs-template', writer: '#writer-workspace .writer-document.ProseMirror',
   slides: '#slides-stage .slide-object', data: '#data-workspace .data-grid-cell:not(.data-current-cell)',
   pdf: '#pdf-viewer canvas', text: '#text-workspace .cm-content', references: '#refs-form',
   design: '#design-viewport', motion: '#motion-viewport', invoice: '#invoice-editor .invoice-editorial-paper text',
@@ -31,9 +31,7 @@ window.toolkitPortalCapture = async (area) => {
     if (!toolkitWebsiteOpenedSamples.has(module)) throw new Error('Das Beispiel konnte nicht geöffnet werden.');
   };
   if (area === 'home') {
-    for (const module of ['writer', 'slides', 'data', 'design']) await open(module);
     us('home', {focus:false});
-    document.getElementById('home-tab-open').click();
   } else if (area === 'invoice') {
     const form = toolkitInvoiceTemplateForm('service');
     Object.assign(form, {
@@ -81,7 +79,12 @@ async function prepare(page, area) {
     if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
   }
   if (area === 'pdf') await page.waitForFunction(() => document.querySelector('#pdf-viewer canvas')?.width > 100);
-  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await Promise.all([...document.images].filter(image => image.offsetWidth && image.currentSrc)
+      .map(image => image.decode().catch(() => {})));
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  });
   await page.mouse.move(viewport.width - 1, viewport.height - 1);
 }
 
@@ -116,6 +119,8 @@ async function capture(browser, html, stage, {area, asset}) {
   }
 }
 
+assert.deepEqual(portalApps.map(app => app.area).sort(), Object.keys(waits).sort(), 'Jede App braucht eine Aufnahme.');
+assert.equal(new Set(portalApps.map(app => app.asset)).size, portalApps.length);
 const output = resolve(directory);
 const source = await readFile(htmlPath);
 const html = source.toString('utf8');

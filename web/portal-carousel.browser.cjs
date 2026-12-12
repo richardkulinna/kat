@@ -15,7 +15,7 @@ async function run() {
   }])));
   const assets = {
     css: await assetFile('portal.css', 'utf8'), motion: await assetFile('portal-motion.mjs', 'utf8'),
-    logo: await assetFile('site-media/toolkit-logo.svg', 'utf8'), previewBase64: await assetFile('site-media/write.webp', 'base64'),
+    logo: await assetFile('site-media/toolkit-logo.svg', 'utf8'), previewBase64: await assetFile('site-media/apps/write.webp', 'base64'),
     showcase,
   };
   const worker = withToolsSite({fetch: () => Response.json({version:'0.52.0'})}, assets);
@@ -41,9 +41,32 @@ async function run() {
       return {context,page,section,track,previous,next,current};
     }
 
+    const finderPage = await open({viewport:{width:1366,height:768},reducedMotion:'reduce'});
+    const finder = finderPage.page.locator('.portal-finder');
+    const query = finder.getByRole('searchbox');
+    const results = finder.getByRole('link');
+    const screenshot = process.env.KULINNA_FINDER_SCREENSHOT;
+    if (screenshot) await finderPage.page.screenshot({path:screenshot});
+    assert.equal(await results.count(),10);
+    await query.fill('präsentation');
+    assert.equal(await results.count(),1);
+    await query.press('ArrowDown');
+    assert.equal(await finderPage.page.evaluate(() => document.activeElement.hash),'#app=slides&editor=1');
+    await finderPage.page.keyboard.press('Escape');
+    assert.equal(await query.inputValue(),'');
+    await query.fill('zzzz');
+    assert.match(await finder.getByRole('status').innerText(),/Kein Treffer/);
+    await finder.getByRole('button').click();
+    assert.equal(await results.count(),10);
+    await query.fill('Brief schreiben');
+    assert.equal(await results.count(),1);
+    await query.press('Enter');
+    await finderPage.page.waitForURL('**/studio/#app=writer&editor=1');
+    await finderPage.context.close();
+
     const desktop = await open({viewport:{width:1440,height:940},reducedMotion:'no-preference'});
     const {page,track,previous,next,current,section} = desktop;
-    await current('Documents');
+    await current('Docs');
     assert.equal(await section.getByRole('button').count(),2);
     assert.equal(await section.locator('output').count(),0);
     assert.equal(await track.locator(':scope > [inert][aria-hidden=true]').count(),2);
@@ -79,7 +102,7 @@ async function run() {
     assert(backward.some(value => value > .12 && value < .88), 'Previous moves one viewport to the left before wrapping');
     assert(backward.every(value => value < 1.03 || value > 9.95), 'Previous skips the intervening apps');
     await next.click();
-    await current('Documents');
+    await current('Docs');
     const forward = await page.evaluate(() => appScroll.splice(0));
     assert(forward.some(value => value > 10.12 && value < 10.88), 'Next moves one viewport to the right before wrapping');
     assert(forward.every(value => value > 9.95 || value < 1.03), 'Next skips the intervening apps');
@@ -96,12 +119,13 @@ async function run() {
     await page.waitForTimeout(7200);
     await current('Rechnungen');
     await track.evaluate(element => element.blur());
-    await current('Documents');
+    await current('Docs');
     if (process.env.KULINNA_CAROUSEL_SCREENSHOT) await page.screenshot({path:process.env.KULINNA_CAROUSEL_SCREENSHOT});
     await desktop.context.close();
 
-    const mobile = await open({viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'});
-    await mobile.current('Documents');
+    const mobile = await open({viewport:{width:390,height:844},colorScheme:'dark',hasTouch:true,reducedMotion:'reduce'});
+    if (screenshot) await mobile.page.screenshot({path:screenshot+'.mobile.png'});
+    await mobile.current('Docs');
     await mobile.section.scrollIntoViewIfNeeded();
     assert.equal(await mobile.next.evaluate(button => getComputedStyle(button).transitionDuration),'0s');
     const visibleShot = mobile.track.locator('[data-app-current] .portal-app-screen');
@@ -114,7 +138,7 @@ async function run() {
     await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
     await mobile.current('Rechnungen');
     await mobile.next.tap();
-    await mobile.current('Documents');
+    await mobile.current('Docs');
     assert(await mobile.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await mobile.context.close();
 

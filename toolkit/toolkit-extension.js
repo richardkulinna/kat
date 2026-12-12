@@ -1,10 +1,11 @@
 function installToolkitNavigation(apps, goTo, current) {
   const nav = document.querySelector(".workspace-switch");
   const buttons = new Map([...nav.querySelectorAll("[data-workspace]")].map(button => [button.dataset.workspace, button]));
-  const appIds = [...buttons.keys()].filter(id => id !== "home");
+  const catalog = ["writer", "slides", "data", "design", "motion", "separator:default", "pdf", "text", "references", "separator:billing", "invoice"];
+  const appIds = catalog.filter(id => buttons.has(id));
   const names = new Map([...buttons].map(([id, button]) => [id, button.textContent.trim()]));
   const storageKey = "kulinna.toolkit.app-bar";
-  const defaultLayout = ["writer", "slides", "data", "design", "motion", "separator:default", "pdf", "text", "references", "invoice"];
+  const defaultLayout = ["writer", "slides", "data", "separator:default", "pdf", "text", "references"];
   const separatorPattern = /^separator:[a-z0-9-]+$/i;
   const separatorNodes = new Map();
   let settings = document.getElementById("toolkit-app-rows");
@@ -22,6 +23,26 @@ function installToolkitNavigation(apps, goTo, current) {
   let preferences = read();
   // Keep the visual rail independent of temporary tabs for unpinned documents.
   nav.toolkitAppLayout = () => [...preferences];
+  // Pinned items keep the saved order. Complete menus also include unpinned apps
+  // next to their usual neighbours, without writing over an existing profile.
+  function menuLayout(layout) {
+    if (!layout.length) return ["home", "separator:documents", ...catalog];
+    const result = [...layout];
+    for (const [index, id] of catalog.entries()) {
+      if (result.includes(id) || separatorPattern.test(id)) continue;
+      const previous = catalog.slice(0, index).reverse().find(item => result.includes(item));
+      const next = catalog.slice(index + 1).find(item => result.includes(item));
+      const position = previous ? result.indexOf(previous) + 1 : next ? result.indexOf(next) : result.length;
+      result.splice(position, 0, id);
+    }
+    // Old profiles used a single group without a dedicated billing separator.
+    const billing = result.indexOf("invoice");
+    if (billing > 0 && !layout.includes("invoice") && !layout.includes("separator:billing") && !separatorPattern.test(result[billing - 1])) {
+      result.splice(billing, 0, "separator:billing");
+    }
+    return ["home", "separator:documents", ...result];
+  }
+  nav.toolkitMenuLayout = () => menuLayout(preferences);
   function refreshLayout() {
     const next = read();
     if (preferences.length === next.length && preferences.every((id, i) => id === next[i])) return;
@@ -105,9 +126,9 @@ function installToolkitNavigation(apps, goTo, current) {
   const drawer = Po("div", "", "toolkit-drawer-apps");
   drawer.setAttribute("role", "group");
   drawer.setAttribute("aria-label", "Verfügbare Apps und Trenner");
-  const drawerTitle = Po("h3", "Hinzufügen");
+  const drawerTitle = Po("h3", "Anheften");
   const barTitle = Po("h3", "In der Seitenleiste");
-  const hint = Po("p", "Wähle eine App oder einen Trenner. Verschiebe die Auswahl mit den Pfeilen oder ziehe sie an die gewünschte Stelle.");
+  const hint = Po("p", "Verschiebe Apps und Trenner mit den Pfeilen oder durch Ziehen. Die Reihenfolge gilt auch für App-Menüs. Nicht angeheftete Apps bleiben dort verfügbar.");
   const left = action("chevron-up", "Nach oben verschieben", () => move(-1));
   const right = action("chevron-down", "Nach unten verschieben", () => move(1));
   const remove = action("x", "Aus der App-Leiste entfernen", () => removeEntry(selected));
@@ -191,6 +212,7 @@ function installToolkitNavigation(apps, goTo, current) {
     const index = pending.indexOf(id);
     if (index < 0) return;
     pending.splice(index, 1);
+    if (id === "invoice" && pending[index - 1] === "separator:billing") pending.splice(index - 1, 1);
     pending = placeLeadingSeparators(pending);
     selected = pending[Math.min(index, pending.length - 1)];
     renderSettings();
@@ -203,7 +225,14 @@ function installToolkitNavigation(apps, goTo, current) {
     pending = pending.filter(item => item !== entry);
     const index = anchor === "home" ? 0 : pending.indexOf(anchor);
     const destination = anchor === "home" ? 0 : index < 0 ? pending.length : index + Number(!before);
-    pending.splice(destination, 0, entry);
+    if (anchor === undefined && appIds.includes(entry)) {
+      // A click restores the app to its menu position. A drop uses its exact target.
+      const full = menuLayout(pending).slice(2);
+      pending = full.filter(item => pending.includes(item) || item === entry ||
+        (entry === "invoice" && item === "separator:billing" && pending.length && pending.length < 30));
+    } else {
+      pending.splice(destination, 0, entry);
+    }
     pending = placeLeadingSeparators(pending);
     selected = entry;
     renderSettings();
@@ -231,7 +260,7 @@ function installToolkitNavigation(apps, goTo, current) {
       });
       return button;
     }));
-    const available = [...appIds.filter(id => !pending.includes(id)), "new-separator"];
+    const available = [...menuLayout(pending).filter(id => appIds.includes(id) && !pending.includes(id)), "new-separator"];
     drawer.replaceChildren(...available.map(id => {
       const button = buttonFor(id, labelFor(id) + " hinzufügen");
       button.append(Po("span", labelFor(id)));

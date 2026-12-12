@@ -68,6 +68,10 @@ function toolkitOpenPortalAppLink() {
   if (!(area === "home" || area === "invoice" || Object.hasOwn(toolkitWebsiteSamples,area)) ||
       route.has("vorschau-weiter")) return;
   if (area === "home") us("home", {focus:false});
+  else if (route.get("editor") === "1") {
+    if (Ls[area]?.documents().length || area === "references") us(area);
+    else void AL(area);
+  }
   else toolkitOpenWorkspaceOverview(area);
 }
 

@@ -1,5 +1,5 @@
 :root[data-toolkit-website-preview] body :is(
-  .document-strip, .studio-utilities, .toolkit-advanced-trigger,
+  .kt-autosave, .document-strip, .studio-utilities, .toolkit-advanced-trigger,
   #app-overview, #command-palette, #account-dialog, #home-workspace,
   .workspace-switch [data-workspace="home"], .workspace-switch [data-workspace="invoice"],
   #workspace-title, [id$="-tab-file"], #writer-menu-file, #refs-ribbon-file,

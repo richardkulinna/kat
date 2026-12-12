@@ -169,3 +169,68 @@
   #toolkit-app-rows .toolkit-drawer-selection { flex-basis: 100%; }
   #toolkit-app-rows .toolkit-drawer-selection:empty { display: none; }
 }
+
+/* The native select keeps its existing API, keyboard operation and text fallback. */
+@supports (appearance: base-select) {
+  #home-workspace #home-format, #home-format::picker(select) {
+    appearance: base-select !important;
+  }
+  html:root body #home-workspace #at-bar #home-format {
+    align-items: center;
+    padding-inline: .65rem !important;
+  }
+  #home-format::picker(select) {
+    min-inline-size: 13rem;
+    color: var(--studio-ink);
+    background-color: var(--studio-sheet);
+    border: 1px solid var(--studio-rule);
+    border-radius: .6rem;
+    padding: .3rem;
+    box-shadow: 0 .4rem 1rem #0003;
+  }
+  #home-format option {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    min-block-size: 2.25rem;
+    border-radius: .35rem;
+    padding: .35rem .6rem;
+  }
+  #home-format option:is(:hover, :focus-visible, :checked) { background: var(--studio-selected); }
+  #home-format hr { border: 0; border-top: 1px solid var(--studio-rule); margin: .25rem .4rem; }
+}
+body[data-app-icon-style=symbols] :is(#home-format, #at-samples) img { filter: brightness(0) invert(1); }
+#at-samples [data-example] i img { display: block; flex: none; }
+#kt-all-apps {
+  position: fixed;
+  inset: auto auto .75rem calc(var(--rail, 64px) + .5rem);
+  margin: 0;
+  padding: .4rem;
+  inline-size: min(14rem, var(--toolkit-interface-width, 100vw) - var(--rail, 64px) - 1rem);
+  max-block-size: calc(var(--toolkit-interface-height, 100dvh) - 1.5rem);
+  overflow: auto;
+  border: 1px solid var(--studio-rule);
+  border-radius: .75rem;
+  background: var(--toolkit-overlay-system-background, var(--toolkit-overlay-glass, var(--studio-sheet)));
+  backdrop-filter: var(--kt-glass-blur);
+  box-shadow: var(--kt-glass-shadow);
+  color: var(--studio-ink);
+}
+#kt-all-apps button {
+  display: flex;
+  align-items: center;
+  inline-size: 100%;
+  gap: .75rem;
+  padding: .45rem .65rem;
+  border: 0;
+  border-radius: .4rem;
+  color: inherit;
+  background: transparent;
+}
+#kt-all-apps button:is(:hover, :focus-visible, [aria-current]) { background: var(--studio-selected); }
+#kt-all-apps hr { margin: .25rem .4rem; border: 0; border-top: 1px solid var(--studio-rule); }
+body[data-app-icon-style=symbols] #kt-all-apps img { filter: brightness(0) invert(1); }
+html:root body #home-create-grid .home-create-card + .home-create-card[data-kt-group-start] {
+  margin-block-start: .35rem;
+  border-block-start: 1px solid var(--studio-rule) !important;
+}

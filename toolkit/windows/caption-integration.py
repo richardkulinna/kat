@@ -18,6 +18,9 @@ def apply(source: Path):
 			case "minimize":
 				SystemCommands.MinimizeWindow(this);''')
 
+    edit("SuiteWindow.cs", "suiteWindow.taskbarDocuments = new TaskbarDocuments(",
+         "source.AddHook(WindowFrame.TrackLiveMove);\n\t\t\t\t\tsuiteWindow.taskbarDocuments = new TaskbarDocuments(")
+
     edit("WindowFrame.cs", "\tinternal static void Focus(Window window)", '''	[StructLayout(LayoutKind.Sequential)]
 	private struct CursorPosition
 	{
@@ -39,6 +42,21 @@ def apply(source: Path):
 
 	[DllImport("user32.dll", EntryPoint = "PostMessageW")]
 	private static extern bool PostCaptionMessage(IntPtr window, uint message, IntPtr hit, IntPtr position);
+
+	// Keep native capture, snapping, maximized restore and monitor DPI handling.
+	// In outline mode WM_MOVING supplies the proposed outer bounds in screen pixels.
+	internal static IntPtr TrackLiveMove(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
+	{
+		const int Moving = 0x0216;
+		const uint NoSize = 1, NoZOrder = 4, NoActivate = 16;
+		if (message == Moving && lParam != IntPtr.Zero && !SystemParameters.DragFullWindows)
+		{
+			int left = Marshal.ReadInt32(lParam);
+			int top = Marshal.ReadInt32(lParam, sizeof(int));
+			SetWindowPos(hwnd, IntPtr.Zero, left, top, 0, 0, NoSize | NoZOrder | NoActivate);
+		}
+		return IntPtr.Zero;
+	}
 
 	internal static void BeginCaptionDrag(Window window)
 	{

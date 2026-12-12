@@ -299,3 +299,51 @@ for (const access of document.querySelectorAll('.account-access')) {
     product.addEventListener('change', refreshCount);
   }
 }
+
+const finder = document.querySelector('.portal-finder');
+if (finder) {
+  const input = finder.querySelector('input');
+  const clear = finder.querySelector('button');
+  const status = finder.querySelector('[role=status]');
+  const normalize = value => value.toLocaleLowerCase('de-DE').normalize('NFD')
+    .replace(/\p{M}/gu, '').replaceAll('ß', 'ss').replace(/([aou])e/g, '$1');
+  const items = [...finder.querySelectorAll('li')].map(item => ({
+    item, link: item.querySelector('a'), search: normalize(item.textContent + ' ' + item.dataset.keywords),
+  }));
+  let matches = items;
+  function filter() {
+    const words = normalize(input.value).trim().split(/\s+/);
+    matches = items.filter(({item, search}) => {
+      item.hidden = !words.every(word => search.includes(word));
+      return !item.hidden;
+    });
+    clear.hidden = !input.value;
+    status.textContent = !input.value.trim() ? '' : matches.length === 0 ?
+      'Kein Treffer. Versuche „Brief“, „Tabelle“ oder „PDF“.' :
+      matches.length === 1 ? '1 Treffer' : matches.length + ' Treffer';
+  }
+  function restore() {
+    input.value = '';
+    filter();
+    input.focus();
+  }
+  input.addEventListener('input', filter);
+  clear.addEventListener('click', restore);
+  finder.addEventListener('keydown', event => {
+    if (event.isComposing || event.altKey || event.metaKey || event.ctrlKey) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      restore();
+    } else if (event.key === 'Enter' && event.target === input && matches.length) {
+      event.preventDefault();
+      matches[0].link.click();
+    } else if (['ArrowDown', 'ArrowUp'].includes(event.key) && matches.length) {
+      event.preventDefault();
+      const index = matches.findIndex(({link}) => link === event.target);
+      const next = event.key === 'ArrowDown' ? index + 1 : index < 0 ? matches.length - 1 : index - 1;
+      (matches[next]?.link ?? input).focus();
+    }
+  });
+  finder.querySelector('[role=search]').hidden = false;
+  filter();
+}

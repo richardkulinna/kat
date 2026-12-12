@@ -13,16 +13,20 @@ const inputs = {
   previewIndexedDB: ['site-media/vendor/fake-indexeddb.js', 'utf8'],
   previewModels: ['portal-preview-models.json', 'utf8'],
   logo: ['site-media/toolkit-logo.svg', 'utf8'],
-  previewBase64: ['site-media/write.webp', 'base64'],
 };
 const assets = Object.fromEntries(await Promise.all(Object.entries(inputs).map(async ([key, [path, encoding]]) => [
   key, await readFile(new URL(path, import.meta.url), encoding),
 ])));
+const capture = JSON.parse(await readFile(new URL('site-media/apps/manifest.json', import.meta.url), 'utf8'));
+if (!/^\d+\.\d+\.\d+$/.test(capture.version)) throw new Error('Ungültige Version der Bildschirmaufnahmen.');
+assets.captureVersion = capture.version;
 assets.showcase = Object.fromEntries(await Promise.all(portalApps.map(async ({asset}) => {
   const [screenshot, icon] = await Promise.all([
     readFile(new URL(`site-media/apps/${asset}.webp`, import.meta.url), 'base64'),
     readFile(new URL(`../toolkit/app-icons/original/${asset}.svg`, import.meta.url), 'utf8'),
   ]);
+  const hash = createHash('sha256').update(screenshot, 'base64').digest('hex');
+  if (capture.images[asset]?.sha256 !== hash) throw new Error(`Bildschirmaufnahme für ${asset} passt nicht zum Manifest.`);
   return [asset, {screenshot, icon}];
 })));
 assets.revision = createHash('sha256').update(JSON.stringify(assets)).digest('hex').slice(0, 12);

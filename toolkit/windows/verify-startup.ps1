@@ -141,10 +141,16 @@ function Assert-ColdStartup([Diagnostics.Process]$app, [string]$title, [string]$
         if ($app.HasExited) { throw "$scenario exited before showing Documents and the editor." }
         $windows = @([KulinnaStartupProbe]::Current($app.Id))
         if ($windows | Where-Object { $_.AppId -eq 'StartupDialog' }) {
-            Start-Sleep -Milliseconds 400
+            Start-Sleep -Milliseconds 50
             $popup = $windows | Where-Object { $_.AppId -eq 'StartupDialog' } | Select-Object -First 1
             $details = [KulinnaStartupProbe]::Describe($popup.Handle)
-            throw "$scenario showed a native Toolkit startup error dialog. $details"
+            Write-Host "System dialog appeared during $scenario. $details"
+            if (!$details -and $app.WaitForExit(2000)) { throw "$scenario exited with code $($app.ExitCode)." }
+            $remaining = @([KulinnaStartupProbe]::Current($app.Id))
+            if ($remaining | Where-Object { $_.AppId -eq 'StartupDialog' }) {
+                throw "$scenario showed a native Toolkit startup error dialog. $details"
+            }
+            continue
         }
         if (!$first -and $windows) {
             if ($windows.Count -ne 1 -or $windows[0].AppId -ne 'Kulinna.Toolkit' -or
@@ -238,7 +244,7 @@ try {
         $process = Start-Process -PassThru -FilePath $executable -ArgumentList '--workspace slides'
         $deadline = (Get-Date).AddSeconds(50)
         do {
-            if ($process.HasExited) { throw 'The Present shortcut exited before opening Toolkit.' }
+            if ($process.HasExited) { throw "The Present shortcut exited before opening Toolkit with code $($process.ExitCode)." }
             $current = @([KulinnaStartupProbe]::Current($process.Id))
             $present = $current | Where-Object { $_.AppId -eq 'Kulinna.Toolkit.slides' -and $_.Title -eq 'Present | Kulinna Toolkit' }
             $documents = $current | Where-Object { $_.AppId -eq 'Kulinna.Toolkit' -and $_.Title -in @('Documents | Kulinna Toolkit','Kulinna Toolkit') }

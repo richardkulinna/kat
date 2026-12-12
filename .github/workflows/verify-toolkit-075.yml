@@ -27,4 +27,10 @@ jobs:
           $output = [IO.File]::Create((Join-Path $PWD 'release.zip'))
           try { $payload.CopyTo($output) } finally { $output.Dispose(); $payload.Dispose() }
           Expand-Archive -LiteralPath release.zip -DestinationPath D:/kt
-          ./toolkit/windows/verify-startup.ps1 -HostExe D:/kt/Kulinna.Toolkit.exe -${{ matrix.scenario }}
+          try {
+            ./toolkit/windows/verify-startup.ps1 -HostExe D:/kt/Kulinna.Toolkit.exe -${{ matrix.scenario }}
+
+          } finally {
+            Start-Sleep -Seconds 2
+            Get-WinEvent -FilterHashtable @{LogName='Application';StartTime=(Get-Date).AddMinutes(-2);Level=2} -ErrorAction SilentlyContinue | Where-Object { $_.Message -match 'Kulinna' } | Select-Object -ExpandProperty Message
+          }

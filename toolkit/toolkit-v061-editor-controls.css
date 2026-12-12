@@ -1,0 +1,88 @@
+/* A balanced inset centers the selected app's outline, including the row rule. */
+:root body .workspace-header {
+  padding-block: 3px;
+  border-block-start: 1px solid transparent;
+}
+:root body .workspace-header > :is(.kit-brand, .workspace-switch, .studio-utilities) {
+  align-self: center;
+  margin-block: 0;
+}
+:root body .workspace-header :is(.workspace-switch > [data-workspace], .studio-utilities button, .kit-brand) {
+  box-sizing: border-box;
+  margin-block: 0;
+  padding-block: 0;
+}
+
+:root[data-desktop-caption] body .workspace-header [data-caption-action="close"] {
+  position: relative;
+}
+:root[data-desktop-caption] body .workspace-header [data-caption-action="close"]::after {
+  content: "";
+  position: absolute;
+  inset: -4px 0 0;
+}
+
+:root[data-theme] body :is(select:not([multiple]), select option,
+  .toolkit-context-menu [role^="menuitem"], .workspace-menu [role^="menuitem"],
+  [role="listbox"] [role="option"], .toolkit-menu-trigger-caption > [data-toolkit-caption-exchange]) {
+  text-align: start;
+  text-align-last: start;
+}
+
+@supports (appearance: base-select) and selector(::picker(select)) {
+  :root[data-theme] body select:not([multiple], [size]:not([size="1"])) {
+    field-sizing: fixed;
+  }
+  :root[data-theme] body select:not([multiple], [size]:not([size="1"]))::picker(select) {
+    inline-size: max-content;
+    min-inline-size: anchor-size(width);
+    max-inline-size: calc(100vw - 16px);
+  }
+}
+
+:root[data-theme] body .toolkit-footer-zoom {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+  margin-inline-start: auto;
+  padding: 0;
+  border: 0;
+  white-space: nowrap;
+}
+:root[data-theme] body .toolkit-footer-zoom button[data-toolkit-control],
+:root[data-theme] body .toolkit-footer-zoom > button {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 27px;
+  min-block-size: 24px;
+  block-size: 24px;
+  margin: 0;
+  padding: 1px 5px;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--studio-ink);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+}
+:root[data-theme] body .toolkit-footer-zoom > button:nth-child(2) { min-inline-size: 61px; }
+:root[data-theme] body .toolkit-footer-zoom > button:enabled:is(:hover, :focus-visible) {
+  background: var(--studio-hover, var(--hover));
+}
+:root[data-theme] body .toolkit-footer-zoom > button:disabled { opacity: .48; }
+:root[data-theme] body .toolkit-footer-zoom output {
+  min-inline-size: 0;
+  padding: 0;
+  color: inherit;
+}
+.toolkit-direct-zoom-presets { display: flex; flex-wrap: wrap; gap: .35rem; }
+
+:root[data-toolkit-smooth-scroll]:not([data-motion="reduce"]) :is(
+  #writer-scroll, #slides-viewport, #design-viewport, #motion-viewport, #pdf-viewer, #refs-body,
+  #references-workspace .refs-records, #text-workspace .cm-scroller, #data-scroll,
+  #invoice-workspace .invoice-editorial-paper-scroll, #home-workspace .home-content,
+  #app-overview .overview-content) {
+  scroll-behavior: smooth;
+}

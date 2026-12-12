@@ -8,7 +8,6 @@ const toolkitWriterWrapChoices = [
 ];
 let toolkitWriterInlinePreview;
 let toolkitWriterZoomAnchor;
-let toolkitWriterZoomAnimation;
 let toolkitCloseWriterWrap;
 
 function toolkitWriterSourceIdent(id) {
@@ -481,12 +480,11 @@ function toolkitWriterKeepZoomAnchor(anchor) {
 
 function toolkitWriterZoomAt(target, point) {
   if (!De || kh === target) return;
-  toolkitWriterZoomAnimation?.cancel();
   toolkitWriterCancelCaretMove();
   const paper = De.paper.getBoundingClientRect();
   const currentPoint = toolkitWriterFocusPoint(point);
   toolkitWriterZoomAnchor = paper.width && {current:De, point:currentPoint, u:(currentPoint.x - paper.left) / paper.width,
-    v:(currentPoint.y - paper.top) / paper.width, direction:target > kh ? 1 : -1};
+    v:(currentPoint.y - paper.top) / paper.width};
   kh = target;
   TZ();
   if (toolkitWriterZoomAnchor) toolkitWriterKeepZoomAnchor(toolkitWriterZoomAnchor);
@@ -497,14 +495,6 @@ function toolkitWriterFinishZoom(current) {
   if (!anchor || anchor.current !== current) return;
   toolkitWriterZoomAnchor = undefined;
   toolkitWriterKeepZoomAnchor(anchor);
-  if (!toolkitWriterMotionAllowed() || !current.paper.animate) return;
-  const x = `${anchor.u * 100}%`;
-  const y = `${Math.max(0, anchor.point.y - current.paper.getBoundingClientRect().top)}px`;
-  toolkitWriterZoomAnimation = current.paper.animate(
-    [{transform:`scale(${1 - anchor.direction * .012})`,transformOrigin:`${x} ${y}`},
-      {transform:"none",transformOrigin:`${x} ${y}`}],
-    {duration:125,easing:"cubic-bezier(.16,1,.3,1)"},
-  );
 }
 
 function toolkitWriterMotionAllowed() {

@@ -79,6 +79,22 @@ function toolkitWriterEditPagePart(part, clicked) {
 }
 
 function toolkitInstallWriterPageParts() {
+  fC.addEventListener("dblclick", event => {
+    if (!De?.editor.view.editable || !(event.target instanceof Element) ||
+        event.target.closest("textarea, button, input, a, .writer-positioned")) return;
+    if (event.target.closest(toolkitWriterPagePartTargets)) return;
+    const page = toolkitWriterSheetAt(De, event.clientY);
+    if (!page || event.clientX < page.rect.left || event.clientX > page.rect.right) return;
+    const scale = page.rect.height / page.sheet.offsetHeight || 1;
+    const paper = getComputedStyle(De.paper);
+    const top = page.rect.top + (parseFloat(paper.paddingTop) || 0) * scale;
+    const bottom = page.rect.bottom - (parseFloat(paper.paddingBottom) || 0) * scale;
+    const part = event.clientY < top ? "header" : event.clientY > bottom ? "footer" : null;
+    if (!part) return;
+    event.preventDefault();
+    event.stopPropagation();
+    toolkitWriterEditPagePart(part, page.sheet.querySelector(".writer-page-" + part));
+  }, {capture:true});
   const tools = aa.querySelector(".writer-tools");
   const alignmentButton = event => {
     const command = event.target.closest("button[data-cmd]")?.dataset.cmd;

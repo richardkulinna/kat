@@ -1,0 +1,24 @@
+from pathlib import Path
+import base64, json
+root = Path(__file__).parent
+def read(n):
+    return (root / n).read_text(encoding="utf-8")
+def icon(style,name):
+    return 'data:image/svg+xml;base64,'+base64.b64encode((root.parent/'app-icons'/style/(name+'.svg')).read_bytes()).decode()
+def apply(header,bundle,tail):
+    if 'data-toolkit-website-preview' not in bundle or bundle.count('const toolkitWebsiteSamples = {')!=1:
+        raise ValueError('Visual Update requires the complete editor bundle')
+    bundle=bundle.replace('documents:"open",motion:"system",appIconStyle:null','documents:"open",motion:"full",appIconStyle:null')
+    bundle=bundle.replace('const toolkitWebsiteSamples = {',read('launch.js')+'\n'+read('examples.js')+'\nconst toolkitWebsiteSamples = {')
+    names='documents write present data design motion pdf code references rechnungen'.split()
+    variants={style:[icon(style,n) for n in names] for style in ('glass','original','symbols')}
+    assets='window.ktVisualIcons='+json.dumps(variants)+';window.ktLogo='+json.dumps(icon('original','kulinna-toolkit'))+';'
+    css='\n'.join(read(n+'.css') for n in 'editors at nocturne ribbon scenes writer visual'.split())
+    js='\n;'.join(read(n+'.js') for n in 'covers scenes at nocturne ribbon writer visual'.split())
+    i=tail.rindex('</body>')
+    tail=tail[:i]+'''<style media="print">#at-rail,#at-covers,#at-samples,#at-actions,#at-bar,#at-tools,#kt-peek{display:none!important}</style>
+<style id="kt-screen" media="not all">'''+css+'''</style><script>
+if(!document.documentElement.hasAttribute('data-toolkit-website-preview')) {
+document.getElementById("kt-screen").media="screen";
+'''+assets+js+'\n}</script>'+tail[i:]
+    return header,bundle,tail

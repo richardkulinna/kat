@@ -69,7 +69,31 @@ function toolkitOpenDirectZoom() {
     </div>
   </form>`;
   const field = dialog.querySelector("input");
-  field.value = toolkitWorkspaceZoomLevels.get(area) ?? 100;
+  const levels = {
+    writer:[35,200], text:[50,250], slides:[gfe,wfe], data:[60,180],
+    design:[2,300], motion:[30,250], pdf:[50,300], references:[70,160], invoice:[70,160],
+  };
+  const [minimum, maximum] = levels[area];
+  field.min = minimum;
+  field.max = maximum;
+  const indicator = document.querySelector(`#${area}-workspace .toolkit-footer-zoom > button:nth-child(2)`);
+  const visible = Number.parseInt(indicator?.textContent, 10);
+  field.value = visible || toolkitWorkspaceZoomLevels.get(area) || 100;
+  const presets = document.createElement("div");
+  presets.className = "toolkit-direct-zoom-presets";
+  presets.setAttribute("role", "group");
+  presets.setAttribute("aria-label", "Zoomstufen");
+  for (const percent of [75, 100, 125, 150]) {
+    const shortcut = document.createElement("button");
+    shortcut.type = "button";
+    shortcut.textContent = percent + " %";
+    shortcut.addEventListener("click", () => {
+      field.value = percent;
+      dialog.close("apply");
+    });
+    presets.append(shortcut);
+  }
+  field.closest("label").after(presets);
   const returnFocus = document.activeElement;
   dialog.addEventListener("close", () => {
     const apply = dialog.returnValue === "apply";
@@ -85,6 +109,7 @@ function toolkitOpenDirectZoom() {
 }
 
 function toolkitInstallWorkspaceGround() {
+  toolkitInstallCodePreviewSplit();
   const targets = {
     writer:"#writer-scroll", slides:"#slides-viewport",
     design:"#design-viewport", motion:"#motion-viewport",
@@ -151,4 +176,84 @@ function toolkitInstallWorkspaceGround() {
     attributes:true, attributeFilter:["data-invoice-editor","data-invoice-section","hidden"],
   });
   schedule();
+}
+
+
+function toolkitInstallCodePreviewSplit() {
+  const panel = document.getElementById("editor-panel");
+  const preview = document.getElementById("code-preview");
+  if (!panel || preview?.parentElement !== panel || document.getElementById("code-preview-divider")) return;
+  const separator = document.createElement("div");
+  separator.id = "code-preview-divider";
+  separator.tabIndex = 0;
+  separator.title = "Vorschaugröße ändern · Doppelklick zum Zurücksetzen";
+  separator.setAttribute("role", "separator");
+  separator.setAttribute("aria-label", "Breite des Quelltexts");
+  separator.setAttribute("aria-controls", "editor");
+  separator.setAttribute("aria-orientation", "vertical");
+  separator.setAttribute("aria-valuemin", "30");
+  separator.setAttribute("aria-valuemax", "70");
+  panel.insertBefore(separator, preview);
+
+  const preference = "code.preview-source-width";
+  const initialWidth = 52;
+  const minimum = 30;
+  const maximum = 70;
+  let width = initialWidth;
+  let gesture;
+  function setWidth(value, save = false) {
+    width = Math.min(maximum, Math.max(minimum, Math.round(value)));
+    panel.style.setProperty("--toolkit-code-source-width", width + "%");
+    separator.setAttribute("aria-valuenow", String(width));
+    separator.setAttribute("aria-valuetext", width + " Prozent für Quelltext");
+    if (save) Cr(preference, width);
+  }
+  const saved = vr(preference, initialWidth);
+  setWidth(Number.isFinite(saved) ? saved : initialWidth);
+  separator.addEventListener("keydown", event => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === "Escape" && gesture) {
+      event.preventDefault();
+      event.stopPropagation();
+      separator.releasePointerCapture(gesture.pointer);
+      return;
+    }
+    const step = event.shiftKey ? 10 : 2;
+    const value = {ArrowLeft: width - step, ArrowRight: width + step, Home: minimum, End: maximum, Enter: initialWidth}[event.key];
+    if (value === undefined) return;
+    event.preventDefault();
+    setWidth(value, true);
+  });
+  separator.addEventListener("dblclick", () => setWidth(initialWidth, true));
+  separator.addEventListener("pointerdown", event => {
+    if (event.button !== 0 || !event.isPrimary || gesture) return;
+    event.preventDefault();
+    const {left, width: panelWidth} = panel.getBoundingClientRect();
+    if (!panelWidth) return;
+    gesture = {pointer: event.pointerId, start: width, offset: event.clientX - left - panelWidth * width / 100, left, panelWidth};
+    separator.setPointerCapture(event.pointerId);
+    separator.focus({preventScroll:true});
+    separator.setAttribute("data-dragging", "");
+  });
+  function pointerWidth(event, active) {
+    return (event.clientX - active.left - active.offset) * 100 / active.panelWidth;
+  }
+  separator.addEventListener("pointermove", event => {
+    const active = gesture;
+    if (!active || active.pointer !== event.pointerId) return;
+    active.next = pointerWidth(event, active);
+    active.frame ??= requestAnimationFrame(() => {
+      active.frame = undefined;
+      if (gesture === active) setWidth(active.next);
+    });
+  });
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) separator.addEventListener(type, event => {
+    const active = gesture;
+    if (!active || active.pointer !== event.pointerId) return;
+    gesture = undefined;
+    if (active.frame) cancelAnimationFrame(active.frame);
+    separator.removeAttribute("data-dragging");
+    if (type === "pointerup") setWidth(pointerWidth(event, active), true);
+    else setWidth(active.start);
+  });
 }

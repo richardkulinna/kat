@@ -485,6 +485,7 @@ async function toolkitReferenceFind(source, clues, signal, stage) {
       settings: "Für die zentrale KI-Suche ist noch kein Schlüssel eingerichtet.",
       preview: "Die Vorschau verwendet die lokalen Quellenprüfungen.",
       rate: "Die zentrale Suche ist gerade ausgelastet. Warte kurz und suche erneut.",
+      budget: "Die KI-Suche wurde beendet, weil die Kostenobergrenze von 0,10 US-Dollar für diese Suche sonst nicht abgesichert wäre.",
       context: "Ergänze deine Quellenangaben oder weitere Hinweise.",
       provider: "Die zentrale KI-Suche ist vorübergehend nicht erreichbar.",
     };

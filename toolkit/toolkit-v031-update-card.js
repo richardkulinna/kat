@@ -53,13 +53,13 @@ function gct() {
   if (go) toolkitInstallStartupPreference();
 
   const cachedRelease = savedResult();
-  const verifyCachedSetup = go && navigator.onLine &&
-    ["manual-available", "host"].includes(cachedRelease?.state);
-  let release = verifyCachedSetup ? null : cachedRelease;
+  const verifyCachedRelease = go && navigator.onLine &&
+    ["available", "manual-available", "host"].includes(cachedRelease?.state);
+  let release = verifyCachedRelease ? null : cachedRelease;
   let busy = false;
   let saving = false;
   let canRestart = false;
-  let canCloseForUpdate = false;
+  let canCloseForUpdate = null;
   let noticeText = "";
   let downloadError = "";
   let attemptedAt = 0;
@@ -68,7 +68,8 @@ function gct() {
   const dismissalKey = () => release?.version + ":" + release?.state;
   function render() {
     const state = release?.state;
-    const offer = newer(release?.version) && Object.hasOwn(notices, state) ? notices[state] : null;
+    const waitingForWindows = go && state === "available" && canCloseForUpdate === null;
+    const offer = !waitingForWindows && newer(release?.version) && Object.hasOwn(notices, state) ? notices[state] : null;
     const needsNewUpdater = state === "available" && go && !canCloseForUpdate;
     if (offer) {
       const title = state === "staged" ? "Update vorbereitet" : "Update verfügbar";
@@ -91,6 +92,7 @@ function gct() {
     for (const [index, button] of actions.entries()) {
       button.hidden = !offer?.[0] || index === 1 && requiresSetup;
       button.disabled = busy;
+      button.setAttribute("aria-busy", String(saving));
       if (offer?.[0]) button.lastChild.textContent = needsNewUpdater ? "Windows-Setup herunterladen" :
         state === "staged" && !canRestart ? "Alles speichern und Toolkit schließen" : offer[0];
     }
@@ -271,8 +273,9 @@ function gct() {
   document.addEventListener("visibilitychange", () => { if (!document.hidden) automatic(); });
   render();
   queueMicrotask(async () => {
-    await automatic(verifyCachedSetup ? Date.now() - 15000 : 0);
-    if (!release && verifyCachedSetup) { release = savedResult(); render(); }
+    if (verifyCachedRelease && cachedRelease.state === "available") await request("check", false);
+    else await automatic(verifyCachedRelease ? Date.now() - 15000 : 0);
+    if (!release && verifyCachedRelease) { release = savedResult(); render(); }
   });
 }
 

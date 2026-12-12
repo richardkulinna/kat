@@ -846,7 +846,10 @@ function toolkitInvoiceArtworkBounds(operations, transform) {
   const edges = operations.map(operation => {
     const {x, y, width, kind} = operation;
     if (kind === "text") return [x, y - operation.size, x + width, y + operation.size * .26];
-    if (kind === "rule") return [x, y - operation.thickness / 2, x + width, y + operation.thickness / 2];
+    if (kind === "rule") {
+      const bleed = operation.thickness / 2;
+      return [x - bleed, y - bleed, x + width + bleed, y + (operation.deltaY ?? 0) + bleed];
+    }
     return [x, y, x + width, y + operation.height];
   });
   const x = Math.min(...edges.map(([left]) => left));
@@ -875,7 +878,7 @@ function toolkitInvoiceRenderPlan(title, sections, layout, faces, logoSize, wate
     const size = options.size ?? box.fontSize;
     const bold = box.weight ? box.weight === "bold" : options.bold ?? false;
     const face = faces[family][bold ? "bold" : "normal"];
-    const color = box.color ? toolkitInvoiceReadableAccent(box.color) : (options.accent ? accent : paperInk);
+    const color = options.color ?? (box.color ? toolkitInvoiceReadableAccent(box.color) : options.accent ? accent : paperInk);
     return {family, face, size, bold, color, spacing: size * box.lineHeight};
   }
 
@@ -939,46 +942,60 @@ function toolkitInvoiceRenderPlan(title, sections, layout, faces, logoSize, wate
   function renderTable(box, start) {
     const area = inner(box);
     const widths = columns.length === 6 ? [.08, .33, .13, .17, .10, .19] : [.08, .37, .16, .19, .20];
-    const lineColor = "#b8bec7";
     const label = toolkitInvoiceEditorialBlocks.services;
+    const tableStyle = toolkitTableDefaultStyle("invoice-template", layout.standard);
+    const paperBorder = (border, x, y, width, deltaY) => border && border.style !== "none" ? [{
+      kind:"rule", x, y, width, deltaY, color:border.color, thickness:border.width * .75,
+      ...(border.style === "dotted" && {dash:[.2,border.width * 1.3]}),
+      ...(border.style === "dashed" && {dash:[border.width * 2.6,border.width * 1.7]}),
+    }] : [];
     const operations = [];
     let y = area.y;
-    const line = (y, color = lineColor) => ({kind: "rule", x: area.x, y, width: area.width, thickness: .55, color});
     if (box.showHeading) {
       const heading = text(area, label, {bold: true, accent: true, label});
       operations.push(...heading.operations);
       y += heading.height + 3;
     }
-    function makeRow(values, header) {
+    function makeRow(values, row) {
+      const header = row === 0;
+      const formattedCell = toolkitResolveTableCell(tableStyle, "invoice-template", row, true);
       let x = area.x;
       let height = 0;
-      const lines = [];
+      const cells = [];
       for (const [index, value] of values.entries()) {
         const colWidth = area.width * widths[index];
         const align = index < 2 ? "left" : "right";
         const formatted = text({...area, x: x + 3, y: y + 3, width: colWidth - 6}, value,
-          {bold: header, align, accent: header, label, size: header ? box.fontSize * .86 : box.fontSize});
+          {bold: header, align, color:formattedCell.text, label, size: header ? box.fontSize * .86 : box.fontSize});
         height = Math.max(height, formatted.height + 6);
-        lines.push(...formatted.operations);
+        cells.push({x, width:colWidth, lines:formatted.operations});
         x += colWidth;
       }
-      return {height, lines};
+      const {top,right,bottom,left} = formattedCell.borders;
+      return {height, layers:cells.flatMap(cell => [
+        ...formattedCell.fill ? [{kind:"cell-fill", x:cell.x, y, width:cell.width, height, color:formattedCell.fill}] : [],
+        ...cell.lines,
+        ...paperBorder(top,cell.x,y,cell.width,0),
+        ...paperBorder(right,cell.x + cell.width,y,0,height),
+        ...paperBorder(bottom,cell.x,y + height,cell.width,0),
+        ...paperBorder(left,cell.x,y,0,height),
+      ])};
     }
-    const header = makeRow(columns.map(column => column.label), true);
+    const header = makeRow(columns.map(column => column.label), 0);
     if (y + header.height + box.padding > box.y + box.height) {
       return {operations: [], height: y - box.y + header.height + box.padding, end: start};
     }
     y += header.height;
-    operations.push(...header.lines, line(y, accent));
+    operations.push(...header.layers);
     let end = start;
     for (; end < rows.length; end++) {
       const result = makeRow(columns.map(({key}) => {
         const row = rows[end];
         return key === "quantity" ? toolkitInvoiceQuantity(row) : row[key];
-      }), false);
+      }), end + 1);
       if (y + result.height + box.padding > box.y + box.height) break;
       y += result.height;
-      operations.push(...result.lines, line(y));
+      operations.push(...result.layers);
     }
     return {operations, height: y - box.y + box.padding, end};
   }
@@ -1096,9 +1113,13 @@ function toolkitInvoicePaintPlan(pdf, plan, faces, companyLogo, watermark, rgb, 
         page.drawText(operation.text, {x: left, y: pageHeight - top, size: operation.size, rotate,
           font: faces[operation.font][operation.bold ? "bold" : "normal"], color: toolkitInvoicePdfColor(rgb, operation.color)});
       } else if (operation.kind === "rule") {
-        const [right, endY] = toolkitInvoicePoint(x + width, y, transform);
+        const [right, endY] = toolkitInvoicePoint(x + width, y + (operation.deltaY ?? 0), transform);
         page.drawLine({start: {x: left, y: pageHeight - top}, end: {x: right, y: pageHeight - endY},
-          thickness: operation.thickness, color: toolkitInvoicePdfColor(rgb, operation.color)});
+          thickness: operation.thickness, color: toolkitInvoicePdfColor(rgb, operation.color),
+          ...(operation.dash && {dashArray:operation.dash})});
+      } else if (operation.kind === "cell-fill") {
+        const [boxX,boxY] = toolkitInvoicePoint(x,y + height,transform);
+        page.drawRectangle({x:boxX,y:pageHeight - boxY,width,height,rotate,color:toolkitInvoicePdfColor(rgb,operation.color)});
       } else {
         const image = operation.kind === "watermark" ? watermark : companyLogo;
         const [imageX, imageY] = toolkitInvoicePoint(x, y + height, transform);
@@ -2016,8 +2037,9 @@ function createToolkitInvoiceApp() {
             "font-family": cssFont(operation.font),
             "font-weight": operation.bold ? 700 : 400, ...(operation.width > 0 && {textLength: operation.width, lengthAdjust: "spacingAndGlyphs"})});
         }
-        if (operation.kind === "rule") return yr("line", {x1: x, y1: y, x2: x + width, y2: y, ...rotation,
-          stroke: operation.color, "stroke-width": operation.thickness});
+        if (operation.kind === "rule") return yr("line", {x1:x,y1:y,x2:x + width,y2:y + (operation.deltaY ?? 0),...rotation,
+          stroke:operation.color,"stroke-width":operation.thickness,...operation.dash && {"stroke-dasharray":operation.dash.join(" ")}});
+        if (operation.kind === "cell-fill") return yr("rect", {x,y,width,height,...rotation,fill:operation.color});
         return yr("image", {x, y, width, height, ...rotation, href: operation.kind === "watermark" ? IOe("invoice") : logo});
       }));
     }

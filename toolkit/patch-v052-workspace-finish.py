@@ -16,7 +16,7 @@ def apply(header, bundle):
     header = header[:end] + '''
       <label class="kit-setting-inline">
         <input role="switch" class="toolkit-setting-switch" name="workspaceLight" type="checkbox">
-        Lichtverlauf im Editor anzeigen
+        Lichtverlauf außerhalb von Code anzeigen
       </label>''' + header[end:]
     anchors = {
         'ambientMotion:true,': 'ambientMotion:true,workspaceLight:true,',

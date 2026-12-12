@@ -1,0 +1,75 @@
+;(()=>{
+const $=q=>document.querySelector(q),id=n=>document.getElementById(n),body=document.body,root=document.documentElement;
+const apps=['home','writer','slides','data','design','motion','pdf','text','references','invoice'];
+const names=['Documents','Write','Present','Data','Design','Motion','PDF','Code','References','Rechnungen'];
+const hues=['#bd7500','#2359ec','#e1382a','#16814b','#d32c83','#763de1','#d41c2d','#2465da','#007c8d','#bb6500'];
+const paths=['M2 7V5Q2 3 4 3H9L12 6H20Q22 6 22 8V19Q22 21 20 21H4Q2 21 2 19ZM2 9H22','M3 21L4 16L17 3Q19 1 21 4Q22 5 21 7L8 20ZM14 6L18 10','M2 4H22V17H2ZM12 17L7 22M12 17L17 22','M3 21V16M9 21V11M15 21V6M21 21V2','M12 3L22 20H2Z','M5 3V21L21 12Z','M14 2H5V22H19V7ZM14 2V7H19M7 17Q12 14 12 9Q11 16 17 15Q10 14 7 17','M7 6L1 12L7 18M17 6L23 12L17 18M14 3L10 21','M12 6Q8 3 2 4V20Q8 19 12 22Q16 19 22 20V4Q16 3 12 6V22','M4 2H16L20 6V22H4ZM8 9H16M8 13H16M8 17H12','M3 5H21M3 12H21M3 19H21','M10 3A7 7 0 1 0 10.01 3M15 15L21 21','M12 2A10 10 0 1 0 12.01 2M12 2V22','M3 6H21M7 3V9M3 17H21M16 14V20','M3 7H21M3 12H21M3 17H21','M4 2H14L20 8V22H4ZM14 2V8H20M8 12H16M8 16H13','M4 12H20M12 4V20','M5 7L10 12L5 17M12 18H20'];
+const svg=(i,sz=21)=>'<svg width="'+sz+'" height="'+sz+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(i===3?2.5:1.75)+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[i]+'"/></svg>';
+const icon=i=>'<i style="--hue:'+hues[i]+'">'+svg(i)+'</i>';
+const rail=document.createElement('aside');rail.id='at-rail';rail.className='atelier';
+rail.innerHTML='<button class="at-logo" aria-label="Toolkit – zur Startseite"><svg width="32" height="32" viewBox="0 0 32 32" fill="currentColor"><path d="M1 1H8V11L18 1H32L16 17L31 31H1Z"/></svg><span>Toolkit</span></button><nav>'+apps.map((a,i)=>'<button data-at="'+a+'" title="'+names[i]+'">'+icon(i)+'<span>'+names[i]+'</span></button>').join('')+'</nav><footer><button title="Einstellungen" data-go="toolkit-options">'+svg(13)+'<span>Einstellungen</span></button><button id="at-theme" title="Darstellung wechseln">'+svg(12)+'<span>Darstellung</span></button></footer>';
+body.append(rail);
+const commands=document.createElement('button');
+commands.id='at-search';commands.dataset.go='toolkit-commands';commands.title='Befehle · Strg+T';
+commands.innerHTML=svg(11,20)+'<span>Befehle</span>';
+const settingsButton=rail.querySelector('[data-go="toolkit-options"]');
+settingsButton.before(commands);
+settingsButton.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2h4l.7 2.5 2 .9 2.4-1.1 2.1 3.6-2 1.8v4.6l2 1.8-2.1 3.6-2.4-1.1-2 .9L14 22h-4l-.7-2.5-2-.9-2.4 1.1-2.1-3.6 2-1.8V9.7l-2-1.8 2.1-3.6 2.4 1.1 2-.9Z"/><circle cx="12" cy="12" r="3.3"/></svg><span>Einstellungen</span>';
+const go=a=>window.ktSwap(()=>{const b=$('.workspace-switch [data-workspace="'+a+'"]');if(b)b.click();body.classList.remove('at-show')});
+$('.at-logo').onclick=()=>go('home');
+rail.querySelectorAll('[data-at]').forEach(btn=>{btn.onclick=()=>go(btn.dataset.at);btn.oncontextmenu=e=>{e.preventDefault();$('.workspace-switch [data-workspace="'+btn.dataset.at+'"]').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,clientX:e.clientX,clientY:e.clientY}))}});
+function update(){const a=body.dataset.activeWorkspace||'home';rail.querySelectorAll('[data-at]').forEach(el=>el.setAttribute('aria-current',String(el.dataset.at===a)));}
+new MutationObserver(update).observe(body,{attributes:true,attributeFilter:['data-active-workspace']});update();
+function theme(t){window.atTheme=t;root.dataset.theme=t;document.dispatchEvent(new Event('kulinna:theme'));try{localStorage.setItem('atelier-mode',t)}catch{}}
+theme('dark');
+const h=$('.home-heading');h.insertAdjacentHTML('beforeend','<div class="atelier" id="at-actions"><button data-go="home-create-toggle">'+svg(16)+'Neu erstellen</button><button data-go="home-import">Öffnen</button></div>');
+const cards=document.createElement('div');cards.id='at-covers';cards.className='atelier';
+cards.innerHTML=atCovers.map((s,i)=>'<button><div>'+s+'</div><span>'+icon(i+1)+['Bericht','Präsentation','Finanzplan','Plakat'][i]+'</span></button>').join('');
+h.after(cards);
+cards.querySelectorAll('button').forEach((b,i)=>b.onclick=async()=>{b.disabled=true;try{await window.atLaunch(i)}finally{b.disabled=false}});
+const lib=$('.home-library'),tabs=id('home-library-tabs');
+const samples=document.createElement('div');samples.id='at-samples';samples.className='atelier';
+const files=[[1,'Projektbrief.kwrite'],[2,'Portfolio.kpresent'],[3,'Projektbudget.kdata'],[4,'Jazzplakat.kdesign'],[5,'Opener.kmotion'],[6,'Abnahme.pdf'],[7,'Website.html'],[8,'Webstandards.kref']];
+samples.innerHTML='<div><span>Name</span><span>Anwendung</span><span>Typ</span></div>'+files.map(([i,f])=>'<button data-example="'+i+'"><span><i style="--hue:'+hues[i]+'">'+svg(15,18)+'</i>'+f+'</span><span>'+icon(i)+names[i]+'</span><span>'+f.split('.').pop()+'</span></button>').join('');
+lib.append(samples);
+samples.querySelectorAll('button').forEach(b=>window.ktSamplePeek(b,apps[b.dataset.example]));
+samples.querySelectorAll('button').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await window.atExample(apps[b.dataset.example]);id('home-tab-open').click()}finally{b.disabled=false}});
+const extras=document.createElement('div');extras.className='atelier';extras.id='at-tools';extras.innerHTML='<button id="at-demo">Beispiele</button><button id="at-explorer">Explorer</button><button data-go="home-template-gallery">Vorlagen</button><button data-go="team-standards-open">Standards</button><button data-go="home-media">Medien</button>';
+tabs.before(extras);
+const examples=v=>{lib.classList.toggle('at-demo',v);id('at-demo').setAttribute('aria-pressed',String(v))};
+id('at-demo').onclick=()=>examples(true);
+id('at-explorer').onclick=e=>e.currentTarget.setAttribute('aria-pressed',String($('.home-columns').classList.toggle('at-folder')));
+tabs.addEventListener('click',e=>{if(e.target.closest('button'))examples(false)},true);
+examples(true);
+const filter=id('home-filter');filter.addEventListener('input',()=>{for(const r of samples.querySelectorAll('button'))r.hidden=!r.textContent.toLowerCase().includes(filter.value.toLowerCase())});
+id('home-format').addEventListener('change',e=>{for(const r of samples.querySelectorAll('button'))r.hidden=!!e.target.value&&apps[r.dataset.example]!==e.target.value});
+document.querySelectorAll('[data-go]').forEach(el=>el.onclick=()=>{id(el.dataset.go).click();body.classList.remove('at-show')});
+
+})();
+;(()=>{
+const $=q=>document.querySelector(q),tools=$('#at-tools'),tabs=$('#home-library-tabs'),lib=$('.home-library');
+const bar=document.createElement('div');bar.id='at-bar';lib.prepend(bar);
+const dots=document.createElement('button');dots.id='at-more';dots.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="4" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="20" cy="12" r="1.8"/></svg>';dots.title='Weitere Werkzeuge';dots.setAttribute('aria-label',dots.title);
+bar.append($('#at-demo'),tabs,$('.home-list-filter'),dots);
+tools.append($('.home-section-heading'));tools.hidden=true;
+const menu=v=>{tools.hidden=!v;dots.setAttribute('aria-expanded',String(v))};
+dots.onclick=()=>menu(tools.hidden);
+document.addEventListener('click',e=>{if(!dots.contains(e.target))menu(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)});
+const s=$('#home-filter'),f=$('#home-format'),apps=['home','writer','slides','data','design','motion','pdf','text','references'];
+const filter=()=>{for(const r of document.querySelectorAll('#at-samples button'))r.hidden=!!(f.value&&apps[r.dataset.example]!==f.value)||!r.textContent.toLowerCase().includes(s.value.trim().toLowerCase())};
+f.addEventListener('change',filter);s.addEventListener('input',filter);
+s.placeholder='Dateien suchen …';
+const settings=$('#toolkit-preferences');
+new MutationObserver(()=>{$('#at-rail [data-go=toolkit-options]').setAttribute('aria-pressed',String(!settings.hidden))}).observe(settings,{attributes:true,attributeFilter:['hidden']});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#at-rail,#at-expand'))document.body.classList.remove('at-show')});
+})();
+;(()=>{
+const brand=document.querySelector('#at-rail .at-logo');
+brand.title='Kulinna Toolkit';
+const home=document.querySelector('.home-heading>div:first-child');
+home.setAttribute('role','heading');home.setAttribute('aria-level','1');home.setAttribute('aria-label','Meine Dokumente');
+document.querySelectorAll('#at-covers button').forEach(button=>button.setAttribute('aria-label',button.querySelector('span').textContent+' aus Vorlage erstellen'));
+const select=document.querySelector('#home-format');
+select.addEventListener('change',()=>select.title=select.selectedOptions[0]?.textContent||'Alle Apps');
+})();

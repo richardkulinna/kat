@@ -22,6 +22,7 @@ function toolkitWriterStandardFormats(saved) {
     const row = saved?.[key];
     return [key, {
       colorId: pOe(row?.colorId) ? row.colorId : "",
+      before: toolkitWriterHeadingSpacing(row?.before),
       after: toolkitWriterHeadingSpacing(row?.after),
       ...(Number(key) && {keepNext: row?.keepNext !== false, pageStart: row?.pageStart === true,
         next: row?.next === "same" ? "same" : "p"}),
@@ -41,6 +42,7 @@ function toolkitWriterRefreshStandardColors(fields, swatches) {
 function toolkitWriterReadStandardFormats(fields) {
   return Object.fromEntries(toolkitWriterFormatKeys.map(key => [key, {
     colorId: fields["writer-color-" + key].value,
+    before: fields["writer-before-" + key].value,
     after: fields["writer-after-" + key].value,
     ...(Number(key) && {keepNext: fields["writer-keep-" + key].checked,
       pageStart: fields["writer-start-" + key].checked, next: fields["writer-next-" + key].value}),
@@ -52,6 +54,7 @@ function toolkitWriterWriteStandardFormats(fields, profile) {
   for (const [key, row] of Object.entries(profile.writerFormats)) {
     const color = fields["writer-color-" + key];
     color.value = profile.swatches.some(swatch => swatch.id === row.colorId) ? row.colorId : "";
+    fields["writer-before-" + key].value = row.before ?? "";
     fields["writer-after-" + key].value = row.after ?? "";
     if (!Number(key)) continue;
     fields["writer-keep-" + key].checked = row.keepNext;
@@ -81,6 +84,7 @@ function toolkitWriterFormatVariables(settings) {
     const after = toolkitWriterFormatAfter(settings, key);
     const rule = toolkitWriterFormatRule(settings, key);
     variables["--writer-format-" + key + "-color"] = color || "initial";
+    variables["--writer-format-" + key + "-before"] = rule?.before == null ? "initial" : rule.before + "pt";
     variables["--writer-format-" + key + "-after"] = after === null ? "initial" : after + "pt";
     if (Number(key)) {
       variables["--writer-format-" + key + "-keep"] = rule?.keepNext ? "avoid-page" : "auto";
@@ -125,13 +129,24 @@ function toolkitWriterHeadingDialog() {
 
 function toolkitWriterWordSpacing(node, settings, quote) {
   const spacing = {};
-  if (node.attrs?.lineSpacing) spacing.line = Math.round(node.attrs.lineSpacing * 240);
-  const key = node.type === "heading" ? String(node.attrs?.level ?? 1) : quote ? "quote" : "p";
-  const after = toolkitWriterFormatAfter(settings, key);
-  if (after !== null) spacing.after = Math.round(after * 20);
+  const level = node.type === "heading" ? node.attrs?.level ?? 1 : 0;
+  const key = level ? String(level) : quote ? "quote" : "p";
   const rule = toolkitWriterFormatRule(settings, key);
-  return {...Object.keys(spacing).length && {spacing},
-    ...Number(key) && rule && {keepNext:rule.keepNext},
+  const ownStyle = settings.paragraphStyles.find(style => style.id === node.attrs?.paragraphStyle);
+  const typography = ig(settings);
+  const fontSize = typography.size * ([1, typography.headingScale ?? 2.1, typography.subtitleScale ?? 1.6, 1.25, 1.1, 1, .9][level] || 1);
+  // Match the page's spacing fallbacks. Word applies the larger adjacent spacing value.
+  const before = ownStyle?.before ?? rule?.before ?? (level ? fontSize : quote ? fontSize * .75 : 0);
+  const after = ownStyle?.after ?? toolkitWriterFormatAfter(settings, key) ?? fontSize * (level ? .3 : quote ? 1 : typography.gap);
+  spacing.before = Math.round(before * 20);
+  spacing.after = Math.round(after * 20);
+  const line = node.attrs?.lineSpacing ?? ownStyle?.line;
+  if (line) {
+    spacing.line = Math.round(line * 240);
+    spacing.lineRule = "auto";
+  }
+  return {spacing,
+    ...level && rule && {keepNext:rule.keepNext},
     ...rule?.pageStart && {pageBreakBefore:true}};
 }
 

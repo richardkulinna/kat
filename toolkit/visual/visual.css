@@ -1,0 +1,57 @@
+html:root[data-theme] body[data-active-workspace]{grid-template-rows:0 auto minmax(0,1fr) auto!important}
+html:root[data-theme] body .workspace-header{display:none!important}
+html:root[data-theme][data-desktop-caption] body .workspace-header{display:flex!important;position:fixed!important;z-index:60!important;left:auto!important;right:0!important;top:0!important;width:144px!important;padding:0!important;height:36px!important;border:none!important;background:var(--at-panel)!important}
+html:root[data-theme][data-desktop-caption] .workspace-header .studio-utilities{display:flex!important}
+html:root[data-theme][data-desktop-caption] .desktop-caption-buttons{display:flex!important;margin:0!important}
+html:root[data-theme][data-desktop-caption] .desktop-caption-buttons button{width:48px!important;height:36px!important}
+html:root[data-theme] body .document-strip{grid-row:2!important}
+html:root[data-theme][data-desktop-caption] body .document-strip{padding-right:154px!important}
+html:root[data-theme] body>section[id$="-workspace"]:not([hidden]),html:root[data-theme] body>#app-overview:not([hidden]){grid-row:3!important}
+html:root[data-theme] body #at-rail{--rail-wide:216px;z-index:55;overflow:hidden;transition:width .2s cubic-bezier(.22,.75,.19,1),box-shadow .18s;background:linear-gradient(175deg,#1d202a,#14161a 45%)}
+html:root[data-theme] body.no-compact #at-rail button{justify-content:flex-start!important;gap:14px!important;padding-left:9px!important;white-space:nowrap!important;width:100%!important;overflow:hidden!important}
+html:root[data-theme] body.no-compact #at-rail button span{display:block!important;opacity:0;transform:translateX(-5px);transition:opacity .13s,transform .18s}
+html:root[data-theme] body.no-compact #at-rail button :is(img,svg,i){flex:none!important}
+html:root[data-theme] body.no-compact #at-rail .at-logo{padding-left:6px!important;font-size:17px!important}
+html:root[data-theme] body.no-compact #at-rail footer button{padding-left:12px!important;gap:16px!important}
+html:root[data-theme] body.no-compact #at-rail:is(:hover,:has(:focus-visible),.kt-expanded){width:var(--rail-wide)!important;box-shadow:6px 0 24px #0004}
+html:root[data-theme] body.no-compact #at-rail:is(:hover,:has(:focus-visible),.kt-expanded) button span{opacity:1;transform:none;transition-delay:45ms}
+html:root[data-theme] body #at-rail .at-logo img{border-radius:8px}
+html:root[data-theme] body.no-compact #at-rail:not(:hover):not(:has(:focus-visible)):not(.kt-expanded) button span{visibility:hidden}
+html:root[data-theme] body #at-rail #at-search{margin:0!important}
+html:root[data-theme] body #at-rail nav{overflow-x:hidden}
+html:root[data-theme] body #at-rail footer{flex:none}
+html:root[data-theme] body #at-rail button[aria-current=true]:before{pointer-events:none}
+html:root[data-theme] body #at-rail [data-at] img{pointer-events:none}
+html:root[data-theme] body #at-rail footer button svg{width:20px!important;height:20px!important}
+html:root[data-theme] body #at-rail #at-search span{font-size:13px!important}
+html:root[data-theme] body #at-rail button:hover{background:#ffffff0d!important}
+html:root[data-theme] body #at-rail nav button[aria-current=true]{background:color-mix(in srgb,var(--item) 17%,#151720)!important}
+html:root[data-theme] body #at-rail nav button[aria-current=true]:hover{background:color-mix(in srgb,var(--item) 24%,#151720)!important}
+html:root[data-theme] body #at-rail .at-logo{margin-bottom:5px!important}
+html:root[data-theme] body .home-heading{margin-top:0!important}
+html:root[data-theme][data-desktop-caption] body:has(#global-document-tabs:empty) #home-workspace .home-content{padding-top:48px!important}
+html:root[data-theme] body.no-focus #at-rail{display:none!important}
+html:root[data-motion=reduce] #at-rail,html:root[data-motion=reduce] #at-rail *{transition:none!important;animation:none!important}
+#kt-peek:not([hidden]){display:block;position:fixed;z-index:75;width:320px;pointer-events:none;background:#171922;color:#fafbff;overflow:hidden;border-radius:16px;box-shadow:0 12px 40px #0006;animation:kt-arrive .2s cubic-bezier(.18,.85,.25,1.08)}
+#kt-peek strong{display:block;padding:13px 18px;font:600 15px system-ui}
+#kt-peek>div{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 12px 12px}
+#kt-peek svg{display:block;width:100%;height:auto}
+#kt-peek>div svg{border-radius:8px}
+html.kt-moving{view-transition-name:none}
+html.kt-moving body>section[id$="-workspace"]:not([hidden]):not(:has(~ #app-overview:not([hidden]))),html.kt-moving body>#app-overview:not([hidden]){view-transition-name:kt-stage}
+::view-transition{pointer-events:none}
+::view-transition-old(kt-stage){animation:kt-depart .18s ease-in both}
+::view-transition-new(kt-stage){animation:kt-arrive .21s cubic-bezier(.23,.82,.22,1) both}
+@keyframes kt-arrive{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:none}}
+@keyframes kt-depart{to{opacity:0;transform:translateX(-7px)}}
+html[data-motion=reduce] #kt-peek{animation:none}
+@media(prefers-reduced-motion:reduce){#kt-peek,#at-rail,#at-rail *{animation:none!important;transition:none!important}}
+html:root[data-theme] body #home-workspace .home-library,
+html:root[data-theme] body #home-workspace .home-library .toolkit-home-file-row{--documents-file-type:6.25rem!important}
+html:root[data-theme] body #home-workspace .home-library .toolkit-file-extension{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html:root[data-theme] body #toolkit-document-rail{container-type:inline-size}
+@container(max-width:965px){
+ html:root[data-theme] body #toolkit-document-rail #global-document-tabs .global-document-tab:not([data-collapsed]){flex-basis:clamp(58px,calc(10cqw - 7px),88px)!important}
+}
+html[data-toolkit-isolated] body #at-rail nav button:not([aria-current=true]){display:none!important}
+html[data-toolkit-isolated] body #at-rail .at-logo{pointer-events:none}

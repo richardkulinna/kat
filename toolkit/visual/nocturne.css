@@ -1,0 +1,50 @@
+:root[data-theme=dark]{--at-bg:#191b20;--at-panel:#14161a;--at-white:#24272d;--at-ink:#f3f4f6;--at-muted:#acb1bc;--at-line:#34373f;--at-font:"Segoe UI Variable Text","Segoe UI",Inter,Arial,sans-serif}
+html:root[data-theme] body{--rail:clamp(196px,15.3vw,242px);--at-pad:clamp(26px,3vw,54px);grid-template-rows:48px auto minmax(0,1fr) auto!important}
+html:root[data-theme] body.no-compact{--rail:64px}
+html:root[data-theme] body.no-focus{--rail:0px}
+html:root[data-theme] body.no-focus #at-rail{display:none!important}
+html:root[data-theme] body #at-rail{background:linear-gradient(170deg,#1d1f29,#14161a 33%);padding:0 10px 12px;border-right:1px solid #ffffff0c}
+html:root[data-theme] body #at-rail nav{gap:4px;padding-block:2px}
+html:root[data-theme] body #at-rail button{height:clamp(36px,5.4vh,46px)!important;font-size:14px!important;padding:0 12px!important;gap:12px!important;position:relative;border-radius:8px!important;color:#c5c8d2!important;letter-spacing:0}
+html:root[data-theme] body #at-rail .at-logo{font-size:20px!important;color:white!important;height:65px!important;margin-bottom:9px;letter-spacing:-.7px;gap:10px!important}
+#at-rail .at-logo small{display:block;color:#b9b0ff;font-size:12px;letter-spacing:.02em;font-weight:500;line-height:1.14}
+html:root[data-theme] body #at-rail .at-logo svg{width:32px!important;height:32px!important}
+html:root[data-theme] body.no-compact #at-rail button{padding:0!important;justify-content:center!important}
+html:root[data-theme] body.no-compact #at-rail button span{display:none!important}
+html:root[data-theme] body:not(.no-compact) #at-rail button span{display:block!important}
+html:root[data-theme] body #at-rail button[aria-current=true],html:root[data-theme] body #at-rail [aria-pressed=true]{color:white!important;background:color-mix(in srgb,var(--item,#afa6ff) 12%,#1d2027)!important}
+#at-rail [aria-current=true]:before{content:"";position:absolute;left:0;top:24%;bottom:24%;width:3px;border-radius:5px;background:var(--item)}
+#at-rail i img{transition:transform .19s ease}#at-rail button:hover i img{transform:translateY(-1px) scale(1.07)}
+body[data-app-icon-style=symbols] #at-rail i img{filter:brightness(0) invert(1)}
+html:root[data-theme] body #at-rail footer button{font-size:13px!important;height:38px!important}
+html:root[data-theme] body .workspace-header{height:48px!important;padding-inline:22px!important;gap:0!important;background:#181a1f!important}
+html:root body #home-workspace .home-content{padding-top:clamp(24px,4.2vh,48px)!important}
+html:root body #home-workspace .home-heading>div:first-child,html:root body #app-overview #overview-title{font:650 clamp(30px,2.7vw,46px)/1.16 var(--at-font)!important;letter-spacing:-.05em}
+html:root body #home-workspace #at-actions button,html:root body #app-overview .overview-actions>button{height:37px!important;font-size:14px!important;border-radius:8px!important;padding:0 15px!important;gap:9px!important}
+html:root body #home-workspace #at-actions button:first-child,html:root body #app-overview #overview-new{background:var(--app-tint)!important;color:#161420!important}
+html:root body #at-covers button div{border-radius:10px!important;box-shadow:0 6px 15px #0001}
+html:root body #at-covers button span{font-size:14px!important;font-weight:540}
+html:root body #at-covers button:hover div{transform:translateY(-3px);box-shadow:0 10px 24px #0004}
+html:root body #home-workspace #at-covers{margin-bottom:clamp(24px,4vh,42px)}
+html:root body #home-workspace #at-bar :is(#home-library-tabs button,#at-demo,#at-more){font:500 13px var(--at-font)!important;color:var(--at-muted)!important;height:33px!important}
+html:root body #home-workspace .home-library.at-demo #at-bar #at-demo,html:root body #home-workspace .home-library:not(.at-demo) #at-bar #home-library-tabs button[aria-selected=true]{color:var(--at-ink)!important;background:#31323f!important}
+html:root body #home-workspace #at-bar #home-filter,html:root body #home-workspace #at-bar #home-format{background:#202329!important;color:var(--at-ink)!important;font-size:13px!important}
+html:root body #at-samples>:is(button:not([hidden]),div){height:43px!important;border-color:#ffffff12!important;font-size:13px!important;letter-spacing:0}
+html:root body #at-samples button span:not(:first-child){color:var(--at-muted)}
+html:root body #at-samples button span:first-child{font-weight:550}
+html:root body #at-samples>div{height:35px!important;font-size:12px!important}
+html:root body .document-strip{background:#14161b!important;padding:3px 10px 0!important;height:37px!important}
+html:root body .document-strip .global-document-tab{background:transparent!important;box-shadow:none!important;border:0!important;border-radius:7px 7px 0 0!important}
+html:root body .document-strip .global-document-tab:hover{background:#202329!important}
+html:root body .document-strip .global-document-tab:is([aria-selected=true],[data-active=true],:has([aria-selected=true]),:has([aria-pressed=true])){background:#292c35!important;box-shadow:inset 0 2px var(--app-tint)!important}
+html:root body .document-strip .global-document-close{opacity:.55}
+html:root body .document-strip .global-document-close:hover{opacity:1;background:#ffffff16!important}
+html:root body #home-create-grid:not([hidden]),html:root body #home-workspace #at-tools:not([hidden]){background:#252830f5!important;backdrop-filter:blur(24px);box-shadow:0 14px 44px #0006!important;border:1px solid #ffffff14!important;border-radius:12px!important}
+html:root body #at-rail button:focus-visible,html:root body .atelier button:focus-visible{outline:2px solid var(--app-tint)!important;outline-offset:-2px!important}
+@media(max-height:700px){html:root body #at-rail .at-logo{height:49px!important;margin-bottom:0}html:root body #at-rail nav{gap:2px}}
+html:root body #writer-outline button:not(:hover){border-color:transparent!important}
+@media(max-width:740px){
+html:root[data-theme] body:not(.no-focus){padding-left:var(--rail)!important}
+html:root[data-theme] body:not(.no-focus) #at-rail{display:flex!important}
+html:root[data-theme] body .home-heading{gap:0!important}
+}

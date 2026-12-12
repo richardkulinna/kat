@@ -1,0 +1,46 @@
+#standards-tables-pane {
+  display: grid;
+  gap: .75rem;
+}
+#standards-tables-pane[hidden],
+.standards-table-app[hidden],
+.standards-slide-margins[hidden],
+[data-slide-margin-fields][hidden] {
+  display: none;
+}
+.standards-table-app {
+  display: grid;
+  gap: .55rem;
+}
+.standards-table-app h4 {
+  margin: .65rem 0 0;
+}
+.standards-table-header {
+  display: grid;
+  grid-template-columns: minmax(0,1.2fr) minmax(0,1fr);
+  gap: .6rem;
+}
+.standards-table-color,
+.standards-table-border {
+  display: grid;
+  gap: .5rem;
+  align-items: center;
+}
+.standards-table-color {
+  grid-template-columns: minmax(0,1fr) 2.8rem;
+}
+.standards-table-color label {
+  grid-template-columns: auto minmax(0,1fr);
+  align-items: center;
+}
+.standards-table-border {
+  grid-template-columns: minmax(3rem,.75fr) minmax(5.5rem,1.6fr) minmax(3.2rem,.68fr) 2.8rem;
+}
+.standards-table-border-labels {
+  font-size: .75em;
+  color: var(--secondary);
+}
+#standards-tables-pane input[type=color] {
+  min-width: 0;
+  padding-inline: 3px;
+}

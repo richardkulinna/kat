@@ -15,7 +15,7 @@ else:
 if hashlib.sha256(original_bytes).hexdigest() != expected_hash:
     raise ValueError("The Toolkit 0.21.1 baseline does not match its published SHA-256.")
 original = original_bytes.decode("utf-8")
-version = "0.59.0"
+version = "0.63.0"
 start = original.index("<script>") + len("<script>")
 end = original.index("</script>", start)
 header = original[:start]
@@ -400,6 +400,20 @@ patch_generations.update(dict.fromkeys(release_059_patches, "059"))
 if "KULINNA_BUILD_PATCHES" not in os.environ:
     patches.extend(release_059_patches)
 
+patch_generations["selection-transitions"] = "060"
+if "KULINNA_BUILD_PATCHES" not in os.environ:
+    patches.append("selection-transitions")
+
+release_061_patches = ("editor-controls", "editor-appearance", "table-styles")
+patch_generations.update(dict.fromkeys(release_061_patches, "061"))
+if "KULINNA_BUILD_PATCHES" not in os.environ:
+    patches.extend(release_061_patches)
+
+release_062_patches = ("startup-layout", "startup-restore", "startup-assets")
+patch_generations.update(dict.fromkeys(release_062_patches, "062"))
+if "KULINNA_BUILD_PATCHES" not in os.environ:
+    patches.extend(release_062_patches)
+
 for module_name in patches:
     generation = patch_generations.get(module_name, "026")
     module_file = root / f"patch-v{generation}-{module_name}.py"
@@ -410,6 +424,8 @@ header = replace(header, '</head>', '<style>\n' + menu_surfaces + '</style>\n</h
 home_visual_anchor = "toolkitHomePopulateFile(G,Y,U,{archive:ne,actions,status:z});"
 if "home" in patches:
     patch(home_visual_anchor, home_visual_anchor + "toolkitHomeDocumentVisual(Y,U,ne);")
+if "KULINNA_BUILD_PATCHES" not in os.environ:
+    header, bundle, tail = runpy.run_path(str(root / "visual" / "integrate.py"))["apply"](header,bundle,tail)
 (root / "kulinna-toolkit.html").write_text(header + bundle + tail, encoding="utf-8", newline="\n")
 if os.environ.get("KULINNA_BUILD_CHECK"):
     (root / "updated-bundle.js").write_text(bundle, encoding="utf-8", newline="\n")

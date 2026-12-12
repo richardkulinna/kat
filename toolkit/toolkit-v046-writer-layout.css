@@ -1,41 +1,48 @@
 :is(.writer-document, .writer-print-content) h1 {
   color: var(--writer-format-1-color, var(--heading-color, #0f1728));
+  margin-block-start: var(--writer-format-1-before, 1em);
   margin-block-end: var(--writer-format-1-after, var(--writer-heading-after, .3em));
   break-after: var(--writer-format-1-keep, auto);
   break-before: var(--writer-format-1-start, auto);
 }
 :is(.writer-document, .writer-print-content) h2 {
   color: var(--writer-format-2-color, var(--subtitle-color, var(--heading-color, #0f1728)));
+  margin-block-start: var(--writer-format-2-before, 1em);
   margin-block-end: var(--writer-format-2-after, var(--writer-heading-after, .3em));
   break-after: var(--writer-format-2-keep, auto);
   break-before: var(--writer-format-2-start, auto);
 }
 :is(.writer-document, .writer-print-content) h3 {
   color: var(--writer-format-3-color, var(--heading-color, #0f1728));
+  margin-block-start: var(--writer-format-3-before, 1em);
   margin-block-end: var(--writer-format-3-after, var(--writer-heading-after, .3em));
   break-after: var(--writer-format-3-keep, auto);
   break-before: var(--writer-format-3-start, auto);
 }
 :is(.writer-document, .writer-print-content) h4 {
   color: var(--writer-format-4-color, var(--heading-color, #0f1728));
+  margin-block-start: var(--writer-format-4-before, 1em);
   margin-block-end: var(--writer-format-4-after, var(--writer-heading-after, .3em));
   break-after: var(--writer-format-4-keep, auto);
   break-before: var(--writer-format-4-start, auto);
 }
 :is(.writer-document, .writer-print-content) h5 {
   color: var(--writer-format-5-color, var(--heading-color, #0f1728));
+  margin-block-start: var(--writer-format-5-before, 1em);
   margin-block-end: var(--writer-format-5-after, var(--writer-heading-after, .3em));
   break-after: var(--writer-format-5-keep, auto);
   break-before: var(--writer-format-5-start, auto);
 }
 :is(.writer-document, .writer-print-content) h6 {
   color: var(--writer-format-6-color, var(--heading-color, #0f1728));
+  margin-block-start: var(--writer-format-6-before, 1em);
   margin-block-end: var(--writer-format-6-after, var(--writer-heading-after, .3em));
   break-after: var(--writer-format-6-keep, auto);
   break-before: var(--writer-format-6-start, auto);
 }
 :is(.writer-document, .writer-print-content) :where(p) {
   color: var(--writer-format-p-color, inherit);
+  margin-block-start: var(--writer-format-p-before, 0);
   margin-block-end: var(--writer-format-p-after, var(--paragraph-gap, .7em));
 }
 :is(.writer-document, .writer-print-content) blockquote {
@@ -43,6 +50,8 @@
   margin-block-end: var(--writer-format-quote-after, 1em);
 }
 :is(.writer-document, .writer-print-content) blockquote > p { color: inherit; }
+/* Adjacent paragraph margins collapse in the page flow, as in Word. */
+:is(.writer-document, .writer-print-content) > :is(p, h1, h2, h3, h4, h5, h6, blockquote):first-child { margin-block-start: 0; }
 :is(.writer-document, .writer-print-content) .writer-toc[data-title-style="heading-1"] .writer-toc-title {
   color: var(--writer-format-1-color, var(--heading-color, currentColor));
 }
@@ -59,7 +68,7 @@
 :is(.writer-document, .writer-print-content) :is(blockquote, [data-toolkit-writer-quote-preview]:not(blockquote *)) {
   position: relative;
   padding: .65em 2.45em;
-  margin: .75em 0 var(--writer-format-quote-after, 1em);
+  margin: var(--writer-format-quote-before, .75em) 0 var(--writer-format-quote-after, 1em);
   border: 0;
   border-radius: 0;
   text-align: center;

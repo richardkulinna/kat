@@ -1,0 +1,48 @@
+[data-toolkit-caption-exchange] {
+  position: relative;
+  display: block;
+  min-inline-size: 0;
+  overflow: clip;
+}
+.toolkit-caption-enter, .toolkit-caption-exit {
+  display: block;
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+  pointer-events: none;
+}
+.toolkit-caption-exit { position: absolute; inset: 0; }
+.toolkit-caption-exit::before { content: attr(data-caption); }
+.toolkit-menu-trigger-caption > [data-toolkit-caption-exchange] { justify-self: stretch; text-align: center; }
+#toolkit-writer-format > [data-toolkit-caption-exchange] { flex: 1 1 auto; }
+
+@supports (appearance: base-select) {
+  :root[data-theme] body select > button[data-toolkit-selection-view] { display: contents; }
+  :root[data-theme] body select .toolkit-native-selection-caption { min-inline-size: 0; flex: 1 1 auto; text-align: inherit; }
+}
+
+#writer-workspace [data-toolkit-writer-alignment] { position: relative; isolation: isolate; }
+#writer-workspace .toolkit-writer-alignment-marker {
+  position: absolute;
+  z-index: -1;
+  inset: 0 auto auto 0;
+  box-sizing: border-box;
+  background: var(--studio-selected);
+  border: 1px solid var(--action-line, var(--studio-action));
+  border-radius: var(--toolkit-control-radius);
+  pointer-events: none;
+}
+:root[data-theme] body #writer-workspace #writer-home [data-toolkit-alignment-painted] > button[aria-pressed="true"] {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  :root:not([data-motion="reduce"]) #writer-workspace .toolkit-writer-alignment-marker[data-toolkit-alignment-moving] {
+    transition: transform 280ms var(--toolkit-motion-arrive, ease-out), inline-size 280ms ease-out, block-size 280ms ease-out;
+  }
+}
+@media (forced-colors: active) {
+  #writer-workspace .toolkit-writer-alignment-marker { background: Canvas; border-color: Highlight; }
+}

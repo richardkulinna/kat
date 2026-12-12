@@ -39,7 +39,7 @@ def apply(header, bundle):
         if (theme === 'light' || theme === 'system' && !matchMedia('(prefers-color-scheme: dark)').matches) shell.dataset.theme = 'light';''',
                      '''const settings = JSON.parse(localStorage.getItem('kulinna-toolkit-preferences-v1'));
         const style = settings?.appIconStyle;
-        shell.dataset.toolkitTheme = ['original', 'glass', 'symbols'].includes(style) ? style : settings?.monochrome === true ? 'symbols' : 'original';''')
+        shell.dataset.toolkitTheme = ['original', 'glass', 'symbols'].includes(style) ? style : settings?.monochrome === true ? 'symbols' : settings?.monochrome === false ? 'original' : 'glass';''')
     header = replace(header, '</head>', '<style>\n' + (ROOT / 'toolkit-v055-app-icons.css').read_text(encoding='utf-8') + '</style>\n</head>')
 
     assets = {name: {variant: base64.b64encode((ROOT / 'app-icons' / variant / f'{name}.svg').read_bytes()).decode('ascii')

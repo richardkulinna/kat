@@ -30,9 +30,10 @@ function toolkitPreferenceSnapshot() {
 const toolkitSamePreference = (left, right) => JSON.stringify(left) === JSON.stringify(right);
 
 function toolkitObservePreferenceChanges(state, next, username) {
-  state.pending ??= {};
-  state.guest ??= {};
-  state.guestBase ??= {};
+  state.pending = toolkitPreferencePayload(state.pending);
+  for (const key of ["guest", "guestBase"]) {
+    state[key] = Object.fromEntries(Object.entries(state[key] ?? {}).filter(([name, value]) => toolkitIsSyncedPreference(name, value)));
+  }
   for (const [name, value] of Object.entries(next)) {
     const previous = (state.observed ?? toolkitSyncedDefaults)[name];
     if (toolkitSamePreference(value, previous)) continue;
@@ -67,21 +68,34 @@ function toolkitApplyPreferenceChanges(changes) {
   return events;
 }
 
+// Rebuild the wire payload from the allowlist. Persisted queues may originate
+// from older clients and must never carry arbitrary local data to the server.
+function toolkitPreferencePayload(changes) {
+  const safe = {};
+  for (const name of Object.keys(toolkitSyncedDefaults)) {
+    const entry = changes?.[name];
+    if (toolkitIsSyncedChange(name, entry)) safe[name] = {base: entry.base, value: entry.value};
+  }
+  return safe;
+}
+
 async function toolkitSendPreferenceChanges(account, changes, signal) {
   const hosted = location.origin === toolkitLicenseSite;
   const headers = hosted ? {} : await toolkitManagedAccountHeaders();
-  if (!hosted && !headers.Authorization) throw new Error();
+  if ((!hosted && !headers.Authorization) || signal.aborted || toolkitCurrentAccountPolicy()?.username !== account) throw new Error();
   const response = await fetch(toolkitLicenseSite + "/api/toolkit/account/preferences", {
     method: "POST", cache: "no-store", credentials: hosted ? "same-origin" : "omit",
     redirect: "error", signal: AbortSignal.any([signal, AbortSignal.timeout(8_000)]),
-    headers, body: new URLSearchParams({account, changes: JSON.stringify(changes)}),
+    headers, body: new URLSearchParams({account, changes: JSON.stringify(toolkitPreferencePayload(changes))}),
   });
   if (!response.ok) throw new Error();
   const result = await response.json();
-  if (result?.protocol !== 1 || result.account !== account || !result.values || Array.isArray(result.values)) throw new Error();
+  if (result?.protocol !== 1 || result.account !== account || !result.values || typeof result.values !== "object" || Array.isArray(result.values)) throw new Error();
   const values = {};
   for (const [name, entry] of Object.entries(result.values)) {
-    if (toolkitIsSyncedPreference(name, entry?.value) && Number.isSafeInteger(entry.revision) && entry.revision > 0) values[name] = entry;
+    if (!Object.hasOwn(toolkitSyncedDefaults, name)) continue;
+    if (!toolkitIsSyncedPreference(name, entry?.value) || !Number.isSafeInteger(entry.revision) || entry.revision <= 0) throw new Error();
+    values[name] = {value: entry.value, revision: entry.revision};
   }
   return values;
 }
@@ -95,10 +109,10 @@ function toolkitInstallPreferenceSync() {
   const dialog = document.getElementById("toolkit-sync-import");
   const enabledKey = toolkitPreferenceSyncStore + ".enabled";
   const username = () => toolkitCurrentAccountPolicy()?.username;
-  let running, queued, wake, deferred;
+  let running, queued, wake, deferred, activeAccount;
   const enabled = () => {
     try { return localStorage.getItem(enabledKey) !== "off"; }
-    catch { return true; }
+    catch { return false; }
   };
   function write(state) { localStorage.setItem(toolkitPreferenceSyncStore, JSON.stringify(state)); }
   function capture() {
@@ -127,6 +141,7 @@ function toolkitInstallPreferenceSync() {
   }
   async function sync(account, signal) {
     const active = () => !signal.aborted && enabled() && username() === account;
+    if (!active()) return;
     let state = capture();
     let values;
     const first = state.account !== account || Object.keys(state.guest).length > 0;
@@ -134,12 +149,12 @@ function toolkitInstallPreferenceSync() {
       values = await toolkitSendPreferenceChanges(account, {}, signal);
       if (!active()) return;
       state = capture();
-      const needsChoice = Object.keys(state.guest).length > 0 && Object.keys(values).length > 0;
+      const needsChoice = Object.keys(state.guest).length > 0;
       if (needsChoice) {
         if (deferred === account) return;
         const choice = await choose(signal);
         if (!active()) return;
-        if (choice === "postponed") {
+        if (choice !== "local" && choice !== "account") {
           if (document.hasFocus()) deferred = account;
           display("Wähle beim nächsten manuellen Abgleich, welche Einstellungen du behalten möchtest.");
           return;
@@ -157,9 +172,10 @@ function toolkitInstallPreferenceSync() {
       state.guestBase = {};
       write(state);
     }
-    const sent = {...state.pending};
+    const sent = toolkitPreferencePayload(state.pending);
     values = first && !Object.keys(sent).length ? values : await toolkitSendPreferenceChanges(account, sent, signal);
     if (!active()) return;
+    if (toolkitPreferenceJson(toolkitPreferenceSyncStore).account !== account) return;
     state = capture();
     const changes = {};
     for (const [name, fallback] of Object.entries(toolkitSyncedDefaults)) {
@@ -186,6 +202,7 @@ function toolkitInstallPreferenceSync() {
     if (!account || !enabled() || deferred === account || navigator.onLine === false || document.hidden) { display(); return; }
     const controller = new AbortController();
     running = controller;
+    activeAccount = account;
     const execute = () => sync(account, controller.signal);
     try {
       if (navigator.locks) await navigator.locks.request(toolkitPreferenceSyncStore, execute);
@@ -193,6 +210,7 @@ function toolkitInstallPreferenceSync() {
     } catch { if (!controller.signal.aborted) display("Abgleich gerade nicht möglich. Die Einstellungen bleiben auf diesem Gerät."); }
     finally {
       running = undefined;
+      activeAccount = undefined;
       runButton.disabled = !enabled() || !username();
       if (queued) { queued = false; schedule(); }
     }
@@ -202,7 +220,8 @@ function toolkitInstallPreferenceSync() {
     schedule();
   }
   function accountChanged() {
-    if (!username()) { running?.abort(); deferred = undefined; }
+    if (username() !== activeAccount) running?.abort();
+    if (username() !== deferred) deferred = undefined;
     display();
     schedule();
   }

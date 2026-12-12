@@ -9,7 +9,7 @@ function toolkitIconLayers(workspace) {
 
 function toolkitIconPreferences(settings) {
   if (!["original", "symbols", "glass"].includes(settings.appIconStyle)) {
-    settings.appIconStyle = settings.monochrome === true ? "symbols" : "original";
+    settings.appIconStyle = settings.monochrome === true ? "symbols" : settings.monochrome === false ? "original" : "glass";
   }
   delete settings.monochrome;
   delete settings.theme;

@@ -8,7 +8,6 @@ const toolkitWriterHeadingNames = /^(?:abstract|aufbau|ausblick|bibliografie|dis
 let toolkitWriterViewport;
 let toolkitCodeViewport;
 let toolkitWriterCaretFrame;
-let toolkitWriterCaretMotion;
 let toolkitWriterDrag;
 let toolkitCloseWriterFormats;
 
@@ -28,8 +27,7 @@ function toolkitCodeRememberViewport(current) {
 
 function toolkitWriterCancelCaretMove() {
   if (toolkitWriterCaretFrame) cancelAnimationFrame(toolkitWriterCaretFrame);
-  if (toolkitWriterCaretMotion) cancelAnimationFrame(toolkitWriterCaretMotion.frame);
-  toolkitWriterCaretFrame = toolkitWriterCaretMotion = undefined;
+  toolkitWriterCaretFrame = undefined;
 }
 
 function toolkitWriterQueueViewport(current) {
@@ -81,28 +79,16 @@ function toolkitWriterFollowCaret(current) {
     const top = viewport.top + fC.clientTop * scale;
     const height = fC.clientHeight * scale;
     const bottom = top + height;
-    const margin = Math.min(7 * scale, height / 8);
-    if (point.top >= top + margin && point.bottom <= bottom - margin) return;
-    const target = point.top < top + margin ? top + height / 3 : bottom - height / 3;
+    const topMargin = Math.min(7 * scale, height / 12);
+    const lowerBoundary = bottom - height / 12;
+    if (point.top >= top + topMargin && point.bottom <= lowerBoundary) return;
+    const target = point.top < top + topMargin ? top + height / 3 : bottom - height / 3;
     const start = fC.scrollTop;
     const final = Math.min(fC.scrollHeight - fC.clientHeight, Math.max(0, start + (point.top - target) / scale));
     if (Math.abs(final - start) < 1) return;
-    if (toolkitWriterCaretMotion) cancelAnimationFrame(toolkitWriterCaretMotion.frame);
-    const motion = document.documentElement.dataset.motion;
-    if (motion === "reduce" || motion !== "full" && matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      fC.scrollTop = final;
-      toolkitWriterCaretMotion = undefined;
-      return;
-    }
-    const timestamp = performance.now();
-    const frame = now => {
-      if (current !== De || aa.hidden || toolkitWriterDrag) { toolkitWriterCaretMotion = undefined; return; }
-      const progress = Math.min(1, (now - timestamp) / 200);
-      const eased = progress ** 2 * (3 - 2 * progress);
-      fC.scrollTop = start + (final - start) * eased;
-      toolkitWriterCaretMotion = progress < 1 ? {frame: requestAnimationFrame(frame)} : undefined;
-    };
-    toolkitWriterCaretMotion = {frame: requestAnimationFrame(frame)};
+    // Keep an off-screen caret reachable immediately, even during long keyboard repeats.
+    const behavior = point.top < top || point.bottom > bottom ? "instant" : toolkitSmoothScrollBehavior();
+    fC.scrollTo({top: final, behavior});
   }
   return true;
 }
@@ -401,33 +387,54 @@ function toolkitWriterEditorPoint(view, left, top) {
   return resolved.parent.inlineContent ? resolved.pos : tn.near(resolved, -1).head;
 }
 
+function toolkitWriterSheetAt(current, y) {
+  const sheets = current.sheets.children;
+  if (!sheets.length) return null;
+  const first = sheets[0].getBoundingClientRect();
+  const step = sheets.length > 1 ? sheets[1].getBoundingClientRect().top - first.top : first.height;
+  const index = Math.max(0, Math.min(sheets.length - 1, Math.floor((y - first.top) / (step || 1))));
+  const rect = sheets[index].getBoundingClientRect();
+  return y >= rect.top && y <= rect.bottom ? {sheet:sheets[index], rect} : null;
+}
+
 function toolkitWriterBlankPoint(view, event) {
   const {doc} = view.state;
   const {clientX, clientY} = event;
-  const start = () => tn.findFrom(doc.resolve(0), 1, true)?.head ?? tn.atStart(doc).head;
+  const page = toolkitWriterSheetAt(De, clientY);
+  if (!page) return null;
   const head = toolkitWriterEditorPoint(view, clientX, clientY);
   const hit = doc.resolve(head);
-  const lines = [view.coordsAtPos(head, 1), view.coordsAtPos(head, -1)];
-  if (hit.parent.inlineContent && lines.some(line => line.top <= clientY && line.bottom >= clientY)) return head;
+  const onPage = line => line.top < page.rect.bottom && line.bottom > page.rect.top;
+  const positions = [view.coordsAtPos(head, 1), view.coordsAtPos(head, -1)];
+  if (hit.parent.inlineContent && positions.some(line => onPage(line) && line.top <= clientY && line.bottom >= clientY)) return head;
 
-  let text = hit;
-  if (!hit.parent.inlineContent) text = tn.findFrom(hit, -1, true)?.$head;
-  else if (view.coordsAtPos(hit.start(), 1).top > clientY) {
-    text = tn.findFrom(doc.resolve(hit.before()), -1, true)?.$head;
+  let preceding = null;
+  let following = null;
+  const scale = view.dom.getBoundingClientRect().width / view.dom.offsetWidth || 1;
+  // Only measure rendered text blocks intersecting the clicked page. The blank
+  // area at the top of a page must never resolve to the previous sheet.
+  for (const element of view.dom.querySelectorAll(toolkitWriterTextTarget)) {
+    if (element.closest('[contenteditable="false"]')) continue;
+    const bounds = element.getBoundingClientRect();
+    if (bounds.top >= page.rect.bottom || bounds.bottom <= page.rect.top) continue;
+    if (element.matches("li, td, th") && element.querySelector(toolkitWriterTextTarget)) continue;
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const maxLineHeight = 2 * (parseFloat(getComputedStyle(element).lineHeight) || 24) * scale;
+    const lines = [...range.getClientRects()].filter(line => line.height && line.height <= maxLineHeight && onPage(line));
+    if (!lines.length && !element.textContent.trim()) lines.push(bounds);
+    for (const line of lines) {
+      const center = (line.top + line.bottom) / 2;
+      if (line.top <= clientY && (!preceding || center > preceding.center)) preceding = {line, center};
+      if (line.top > clientY && (!following || center < following.center)) following = {line, center};
+    }
   }
-  if (!text) return start();
-
-  // The hit can be at the beginning of a wrapped line or next to a page spacer.
-  // Find the last rendered caret on or above the click within that text block.
-  let low = text.start();
-  let high = text.end();
-  if (view.coordsAtPos(high, -1).top <= clientY) return high;
-  while (low < high) {
-    const middle = Math.ceil((low + high) / 2);
-    if (view.coordsAtPos(middle, -1).top <= clientY) low = middle;
-    else high = middle - 1;
-  }
-  return low;
+  const next = preceding ?? following;
+  if (!next) return null;
+  const {line, center} = next;
+  const x = preceding && clientY > line.bottom ? line.right - 1 : Math.max(line.left + 1, Math.min(line.right - 1, clientX));
+  const destination = toolkitWriterEditorPoint(view, x, center);
+  return [view.coordsAtPos(destination, 1), view.coordsAtPos(destination, -1)].some(onPage) ? destination : null;
 }
 
 function toolkitEndWriterDrag() {
@@ -490,6 +497,7 @@ function installToolkitWriterInput() {
     const textBlock = event.target.closest(toolkitWriterTextTarget);
     const blank = !textBlock || !view.dom.contains(textBlock);
     const position = blank ? toolkitWriterBlankPoint(view, event) : toolkitWriterEditorPoint(view, event.clientX, event.clientY);
+    if (position === null) return;
     const anchor = event.shiftKey ? view.state.selection.anchor : position;
     toolkitWriterDrag = {current: De, view, anchor, doc: view.state.doc, x: event.clientX, y: event.clientY, id: event.pointerId,
       startX: event.clientX, startY: event.clientY, cell: event.target.closest("td, th"), custom: blank};
@@ -544,6 +552,7 @@ function installToolkitWriterInput() {
     if (!view.editable || view.composing) return;
     toolkitWriterCancelCaretMove();
     const head = toolkitWriterBlankPoint(view, event);
+    if (head === null) return;
     view.dispatch(view.state.tr.setSelection(jt.create(view.state.doc, head)).setMeta("pointer", true));
     view.focus();
   });

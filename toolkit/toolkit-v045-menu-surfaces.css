@@ -160,8 +160,8 @@ dialog .toolkit-context-menu[popover="manual"] {
   }
   :root[data-theme] body :is(#code-language, #template-area) {
     position: relative;
-    justify-content: center;
-    padding-inline: 1.65rem;
+    justify-content: flex-start;
+    padding-inline: .55rem 1.65rem;
   }
   :root[data-theme] body :is(#code-language, #template-area)::picker-icon {
     position: absolute;
@@ -176,7 +176,7 @@ dialog .toolkit-context-menu[popover="manual"] {
   }
 }
 
-:root[data-theme] body :is(#code-language, #template-area) { text-align: center; text-align-last: center; }
+:root[data-theme] body :is(#code-language, #template-area) { text-align: start; text-align-last: start; }
 :root[data-theme] body .frame-split-arrow::before {
   inline-size: .9rem;
   block-size: .9rem;

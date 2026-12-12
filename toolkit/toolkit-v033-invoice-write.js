@@ -104,14 +104,14 @@ function toolkitInvoiceWriteStyle(block, layout, standardFont = layout.standard?
     fontSize, color, align, lineHeight, ...(weight && {bold: weight === "bold"})};
 }
 
-function toolkitInvoiceWriteTable(rows, widths, hasHeader = false) {
+function toolkitInvoiceWriteTable(rows, widths, hasHeader = false, style = null) {
   return {
     type: "table",
     content: rows.map((row, rowIndex) => ({
       type: "tableRow",
       content: row.map((content, column) => ({
         type: hasHeader && rowIndex === 0 ? "tableHeader" : "tableCell",
-        attrs: {colwidth: [widths[column]]},
+        attrs: {colwidth: [widths[column]], ...style && {kulinnaCell:toolkitResolveTableCell(style,"invoice-template",rowIndex,hasHeader)}},
         content,
       })),
     })),
@@ -137,19 +137,21 @@ function toolkitInvoiceWriteContent(sections, form, total) {
 function toolkitInvoiceWriteServices(content, layout, width) {
   const {columns, rows} = content;
   const style = toolkitInvoiceWriteStyle(layout.editorial?.blocks?.services, layout);
+  const tableStyle = toolkitTableDefaultStyle("invoice-template",layout.standard);
   const weight = {position: 7, description: 34, quantity: 13, price: 17, rate: 10, net: 17};
   const sum = columns.reduce((result, column) => result + (weight[column.key] ?? 12), 0);
   const widths = columns.map(column => Math.round(width * (weight[column.key] ?? 12) / sum));
   widths[widths.length - 1] += width - widths.reduce((totalWidth, cell) => totalWidth + cell, 0);
-  const cell = (value, key, bold = false) => [toolkitInvoiceWriteBlock("paragraph", value, {
-    ...style, bold, align: ["price", "rate", "net"].includes(key) ? "right" : "left",
+  const cell = (value, key, row) => [toolkitInvoiceWriteBlock("paragraph", value, {
+    ...style, color:toolkitResolveTableCell(tableStyle,"invoice-template",row,true).text ?? style.color,
+    bold:row === 0, align:["price","rate","net"].includes(key) ? "right" : "left",
   })];
-  const header = columns.map(column => cell(column.label, column.key, true));
-  const data = rows.map(row => columns.map(({key}) => {
+  const header = columns.map(column => cell(column.label,column.key,0));
+  const data = rows.map((row,index) => columns.map(({key}) => {
     const value = key === "quantity" ? toolkitInvoiceQuantity(row) : row[key];
-    return cell(value, key);
+    return cell(value,key,index + 1);
   }));
-  return toolkitInvoiceWriteTable([header, ...data], widths, true);
+  return toolkitInvoiceWriteTable([header,...data],widths,true,tableStyle);
 }
 
 async function toolkitInvoiceWriteLogo(layout, issuer) {

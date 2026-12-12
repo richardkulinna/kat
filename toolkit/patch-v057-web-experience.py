@@ -19,7 +19,7 @@ def apply(header,bundle):
     code = (ROOT / 'toolkit-v057-web-experience.js').read_text(encoding='utf-8')
     bundle = replace(bundle,marker,marker+'\n'+code+'\n')
     bundle = replace(bundle,'workspaceLight:true,','workspaceLight:true,windowsTip:true,')
-    setting = 'Lichtverlauf im Editor anzeigen\n      </label>'
+    setting = 'Lichtverlauf außerhalb von Code anzeigen\n      </label>'
     header = replace(header,setting,setting+'''
       <label class="kit-setting-inline">
         <input role="switch" class="toolkit-setting-switch" name="windowsTip" type="checkbox">

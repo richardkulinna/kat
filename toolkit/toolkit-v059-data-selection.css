@@ -1,15 +1,18 @@
+:root[data-theme] body #data-workspace {
+  --data-selection-accent: #04dea6;
+  --data-selection-overlay: color-mix(in srgb, var(--data-selection-accent) 25%, transparent);
+}
 :root[data-theme] body #data-workspace #data-scroll :is([role="gridcell"][aria-selected="true"], .data-grid-index.data-axis-selection) {
-  background: #04dea6 !important;
-  color: #101827 !important;
+  background-image: linear-gradient(var(--data-selection-overlay), var(--data-selection-overlay));
 }
 
 :root[data-theme] body #data-workspace #data-scroll .data-current-cell[aria-selected="true"] {
-  outline-color: #101827;
+  outline-color: var(--data-selection-outline, #007456);
 }
 
 :root[data-theme] body #data-workspace :is(#data-editor, #data-expression)::selection {
-  background: #04dea6;
-  color: #101827;
+  background: var(--data-selection-overlay);
+  color: inherit;
 }
 
 @media (forced-colors: active) {

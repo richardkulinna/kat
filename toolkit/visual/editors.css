@@ -1,0 +1,159 @@
+@media screen {
+  :root {
+    --at-hover: color-mix(in srgb,var(--at-ink) 6%,transparent);
+    --at-active: color-mix(in srgb,var(--at-ink) 10%,var(--at-bg));
+    --at-pop-shadow: 0 15px 48px #291b121c, 0 3px 8px #291b1209;
+  }
+  /* The visual system stops at the boundaries of authored content. */
+  html:root[data-theme] body :is(#writer-workspace,#slides-workspace,#design-workspace,#data-workspace,#motion-workspace,#references-workspace,#pdf-workspace,#text-workspace,#invoice-workspace) {
+    --at-mark:var(--at-ink);
+    --studio-action:var(--at-ink);
+    --studio-selected:var(--at-active);
+    --studio-border:var(--at-line);
+    --studio-muted:var(--at-muted);
+  }
+  html:root[data-theme] body :is(#writer-workspace,#slides-workspace,#motion-workspace,#design-workspace,#data-workspace,#references-workspace,#pdf-workspace,#text-workspace,#invoice-workspace,#toolkit-preferences)
+    :is(.app-ribbon-tabs,.slides-ribbon-heading,.slides-ribbon-tabs,.writer-sections,.invoice-workspace-tabs,#toolkit-pref-tabs) {
+    background:var(--at-bg)!important;
+    color:var(--at-ink)!important;
+    border-color:var(--at-line)!important;
+    box-shadow:none!important;
+    gap:2px!important;
+  }
+  html:root[data-theme] body :is(#writer-workspace,#slides-workspace,#motion-workspace,#design-workspace,#data-workspace,#references-workspace,#pdf-workspace,#text-workspace,#invoice-workspace,#toolkit-preferences)
+    :is(.app-ribbon-tabs,.slides-ribbon-tabs,.writer-sections,.invoice-workspace-tabs,#toolkit-pref-tabs) > button {
+    background:transparent!important;
+    color:var(--at-muted)!important;
+    border-color:transparent!important;
+    box-shadow:none!important;
+    border-radius:6px!important;
+    font-weight:500!important;
+    letter-spacing:-.012em;
+    transition:background-color .15s,color .15s!important;
+  }
+  html:root[data-theme] body :is(#writer-workspace,#slides-workspace,#motion-workspace,#design-workspace,#data-workspace,#references-workspace,#pdf-workspace,#text-workspace,#invoice-workspace,#toolkit-preferences)
+    :is(.app-ribbon-tabs,.slides-ribbon-tabs,.writer-sections,.invoice-workspace-tabs,#toolkit-pref-tabs) > button:is(:hover,[aria-selected=true],[aria-pressed=true],.active) {
+    background:var(--at-active)!important;
+    color:var(--at-ink)!important;
+  }
+  html:root[data-theme] body :is(#writer-workspace,#slides-workspace,#motion-workspace,#design-workspace,#data-workspace,#references-workspace,#pdf-workspace,#text-workspace,#invoice-workspace,#toolkit-preferences)
+    :is(.app-ribbon-tabs,.slides-ribbon-tabs,.writer-sections,.invoice-workspace-tabs,#toolkit-pref-tabs) > button[aria-selected=true]::after {
+    background:transparent!important;
+    box-shadow:none!important;
+  }
+  html:root[data-theme] body :is(#writer-workspace,#slides-workspace,#motion-workspace,#design-workspace,#data-workspace,#references-workspace,#pdf-workspace,#text-workspace) :is(.writer-tools,.writer-tool-row,.slides-ribbon-panels,.slides-ribbon,.app-ribbon-actions,.suite-toolbar,.data-ribbon,.data-formula-bar,.design-ribbon-panels,.motion-ribbon-panels,.pdf-tools,.refs-ribbon-panels,.text-ribbon-tools,.writer-find,.workspace-document-title,.writer-tex-toolbar) {
+    background:var(--at-bg)!important;
+    color:var(--at-ink)!important;
+    border-color:var(--at-line)!important;
+    box-shadow:none!important;
+  }
+  html:root[data-theme] body :is(#writer-workspace,#slides-workspace,#motion-workspace,#design-workspace,#data-workspace,#references-workspace,#pdf-workspace,#text-workspace) :is(.writer-tools,.slides-ribbon-panels,.data-ribbon,.design-ribbon-panels,.motion-ribbon-panels,.pdf-tools,.app-ribbon-actions,.text-ribbon-tools,.writer-find,.writer-tex-toolbar,.data-formula-bar)
+    :is(button:not([style*="background"],[role=option],[class*=color],[class*=swatch],[class*=palette],[class*=sample],[class*=preview],.primary),select,input[type=text],input[type=number]) {
+    background-color:transparent!important;
+    color:var(--at-ink)!important;
+    border-color:transparent!important;
+    box-shadow:none!important;
+    border-radius:6px!important;
+  }
+  html:root[data-theme] body :is(#writer-workspace,#slides-workspace,#motion-workspace,#design-workspace,#data-workspace,#references-workspace,#pdf-workspace,#text-workspace)
+    :is(.writer-tools,.slides-ribbon-panels,.data-ribbon,.design-ribbon-panels,.motion-ribbon-panels,.pdf-tools,.app-ribbon-actions,.text-ribbon-tools,.writer-find,.writer-tex-toolbar,.data-formula-bar)
+    :is(select,input[type=text],input[type=number],button[aria-haspopup]:not([class*=color])) {
+    background-color:var(--at-white)!important;
+    border-color:var(--at-line)!important;
+  }
+  html:root[data-theme] body :is(#writer-workspace,#slides-workspace,#motion-workspace,#design-workspace,#data-workspace,#references-workspace,#pdf-workspace,#text-workspace) :is(.writer-tools,.slides-ribbon-panels,.data-ribbon,.design-ribbon-panels,.motion-ribbon-panels,.pdf-tools,.app-ribbon-actions,.text-ribbon-tools,.writer-find,.writer-tex-toolbar,.data-formula-bar)
+    button:not([style*="background"],[class*=color],[class*=swatch],[class*=palette],.primary):is(:enabled:hover,[aria-expanded=true],[aria-pressed=true],.active) {
+    background-color:var(--at-active)!important;
+    border-color:transparent!important;
+  }
+  html:root[data-theme] body :is(.writer-workbench,.slides-body,.design-workbench,.motion-editor,.refs-body,.pdf-body,#pdf-viewer,.writer-page-area,.writer-scroll,.slides-canvas-area,.slides-stage-wrap) {
+    background:var(--at-panel)!important;
+    border-color:var(--at-line)!important;
+  }
+  html:root[data-theme] body :is(#writer-outline,#slides-thumbnails,#design-layers-panel,#design-properties-panel,#motion-inspector,#motion-timeline,#pdf-pages,#pdf-inspector,#refs-navigation,.refs-inspector,.refs-list-heading,#data-chart-panel,#toolkit-advanced-drawer,.toolkit-advanced-drawer-body,.toolkit-advanced-drawer-heading,.toolkit-advanced-surface,.toolkit-advanced-group,.toolkit-invoice-content) {
+    background:var(--at-bg)!important;
+    color:var(--at-ink)!important;
+    border-color:var(--at-line)!important;
+    box-shadow:none!important;
+  }
+  html:root[data-theme] body :is(#writer-workspace,#slides-workspace,#motion-workspace,#design-workspace,#data-workspace,#references-workspace,#pdf-workspace,#text-workspace) :is(.toolkit-custom-status,.suite-status,.status-bar,.writer-status) {
+    background:var(--at-bg)!important;
+    color:var(--at-muted)!important;
+    border-color:var(--at-line)!important;
+    box-shadow:none!important;
+    font-size:12px!important;
+    font-variant-numeric:tabular-nums;
+  }
+  html:root[data-theme] body :is(.toolkit-custom-status,.suite-status,.writer-status,.status-bar) button {
+    color:var(--at-ink)!important;
+    background:transparent!important;
+    border-color:transparent!important;
+    box-shadow:none!important;
+  }
+  html:root[data-theme] body :is(.toolkit-custom-status,.suite-status,.writer-status,.status-bar) button:enabled:hover {
+    background:var(--at-hover)!important;
+    border-radius:6px!important;
+  }
+  html:root[data-theme] body :is(dialog[open],#team-standards[open],#template-library[open],#save-dialog[open]) {
+    border:1px solid var(--at-line)!important;
+    border-radius:17px!important;
+    color:var(--at-ink)!important;
+    background:var(--at-bg)!important;
+    box-shadow:0 24px 80px #2317052b,0 6px 12px #2317050c!important;
+  }
+  html:root[data-theme] body dialog[open]::backdrop {
+    background:rgba(35,29,25,.23)!important;
+    backdrop-filter:blur(4px)!important;
+  }
+  html:root[data-theme] body :is(#toolkit-preferences,#toolkit-preferences-form,.toolkit-settings-header,#toolkit-preferences-form > [role=tabpanel],#toolkit-preferences-form > .dialog-actions) {
+    background:var(--at-bg)!important;
+    color:var(--at-ink)!important;
+    box-shadow:none!important;
+    border-color:var(--at-line)!important;
+  }
+  html:root[data-theme] body #toolkit-preferences #toolkit-preferences-form :is(fieldset,.toolkit-settings-group-rows,.toolkit-settings-section-title) {
+    color:var(--at-ink)!important;
+    border-color:var(--at-line)!important;
+    box-shadow:none!important;
+    background:transparent!important;
+  }
+  html:root[data-theme] body #toolkit-preferences #toolkit-preferences-form :is(legend,h1,h2,h3) {
+    color:var(--at-ink)!important;
+    background:none!important;
+    -webkit-text-fill-color:currentColor!important;
+    letter-spacing:-.035em!important;
+    font-weight:650!important;
+  }
+  html:root[data-theme] body :is(#toolkit-preferences-form,#toolkit-advanced-drawer,dialog[open])
+    :is(input[type=text],input[type=password],input[type=number],input[type=search],input[type=email],select,textarea):not([class*=preview]) {
+    border-color:var(--at-line)!important;
+    border-radius:8px!important;
+    background-color:var(--at-white)!important;
+    color:var(--at-ink)!important;
+    box-shadow:none!important;
+  }
+  html:root[data-theme] body :is(#toolkit-preferences-form,#toolkit-advanced-drawer,dialog[open]) :is(button.primary,.dialog-actions button[type=submit].primary) {
+    background:var(--at-ink)!important;
+    color:var(--at-bg)!important;
+    box-shadow:none!important;
+    border-color:transparent!important;
+    border-radius:8px!important;
+  }
+  html:root[data-theme] body :is(.toolkit-context-menu,.toolkit-documents-file-menu,.toolkit-editor-overflow-menu,.workspace-menu,.present-ribbon-popup,[role=menu],.toolkit-advanced-panel,[popover]:popover-open,#overview-template-menu,#slides-layout-menu,#toolkit-writer-wrap-menu,#writer-tex-slash-menu) {
+    background:var(--at-white)!important;
+    border-color:var(--at-line)!important;
+    box-shadow:var(--at-pop-shadow)!important;
+    color:var(--at-ink)!important;
+    border-radius:12px!important;
+  }
+  html:root[data-theme] body :is(.toolkit-context-menu,.toolkit-documents-file-menu,.toolkit-editor-overflow-menu,.workspace-menu,[role=menu]) > button:not([class*=color],[style*='background'],.danger,.primary) {
+    background:transparent!important;
+    color:var(--at-ink)!important;
+    border-radius:7px!important;
+    border-color:transparent!important;
+    box-shadow:none!important;
+  }
+  html:root[data-theme] body :is(.toolkit-context-menu,.toolkit-documents-file-menu,.toolkit-editor-overflow-menu,.workspace-menu,[role=menu]) > button:not([class*=color],[style*='background'],.danger,.primary):enabled:hover {
+    background:var(--at-hover)!important;
+  }
+}

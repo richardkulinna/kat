@@ -290,8 +290,12 @@ function installToolkitOverviewScenes() {
     } else if (!frame && !idle) frame = requestAnimationFrame(draw);
   }
 
+  let viewportFrame;
   function followViewport() {
-    scene.style.translate = `0 ${scene.parentElement?.scrollTop ?? 0}px`;
+    viewportFrame ??= requestAnimationFrame(() => {
+      viewportFrame = undefined;
+      if (scene.parentElement) scene.style.translate = `0 ${scene.parentElement.scrollTop}px`;
+    });
   }
 
   function update() {

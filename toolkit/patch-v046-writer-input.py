@@ -33,7 +33,7 @@ def apply(header, bundle):
         'let M=rendered&&rendered.matches("p,h1,h2,h3,h4,h5,h6,pre")&&O.isTextblock?rendered:o.nodeDOM(T);')
     bundle = replace(bundle, 'onUpdate:()=>{av?.changed(a),_B(a),a===De&&Kot()},onSelectionUpdate:()=>{a===De&&(pC(),Zot())}',
         'onUpdate:({transaction})=>{av?.changed(a),_B(a),a===De&&toolkitWriterQueueDetails(a,transaction)},'
-        'onSelectionUpdate:()=>{a===De&&(toolkitWriterQueueToolbar(a),toolkitWriterSelectionChanged(a))}')
+        'onSelectionUpdate:({transaction})=>{if(a===De){if(!transaction.docChanged)toolkitWriterQueueToolbar(a);toolkitWriterSelectionChanged(a)}}')
     bundle = replace(bundle, 'function Kot(){aA(),De.words=', 'function Kot(){toolkitWriterCancelDetailWork();toolkitWriterCancelToolbar();aA(),De.words=')
     bundle = replace(bundle, 'let m=new Set,g=new Set;De.editor.state.doc.nodesBetween(i.from,i.to,(w,b)=>{if(!w.isText||m.size>1&&g.size>1)return;let v=l(b+1);m.add(v.fontFamily),g.add(v.fontSize)}),m.size>1&&(n.value="",n.placeholder="Gemischt"),g.size>1&&(r.value="",r.placeholder="Gemischt")',
         'const mixed=toolkitWriterFontDifferences(De.editor,i.from,i.to);mixed.family&&(n.value="",n.placeholder="Gemischt"),mixed.size&&(r.value="",r.placeholder="Gemischt")')

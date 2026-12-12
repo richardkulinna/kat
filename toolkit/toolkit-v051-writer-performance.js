@@ -119,25 +119,27 @@ function toolkitWriterCancelDetailWork() {
   toolkitWriterDetailWork = undefined;
 }
 
-function toolkitWriterQueueDetails(current, transactions) {
+function toolkitWriterQueueDetails(current, transaction) {
   if (current !== De || aa.hidden || current.editor.isDestroyed) return;
   const {doc} = current.editor.state;
-  const large = doc.content.size > 24000 || doc.childCount > 300;
-  if (!large || transactions?.getMeta("toolkit-writer-page-break")) {
+  if (transaction?.getMeta("toolkit-writer-page-break")) {
     toolkitWriterCancelDetailWork();
     Kot();
     return;
   }
   const clock = performance.now();
+  const large = doc.content.size > 24000 || doc.childCount > 300;
+  const delay = large ? 115 : 60;
   const initial = toolkitWriterDetailWork?.current === current ? toolkitWriterDetailWork.started : clock;
   toolkitWriterDetailWork = {current, started:initial};
   clearTimeout(toolkitWriterDetailTimer);
-  // Typing and selection paint first. While typing continuously, still refresh document metadata.
+  // Paint native input immediately and update document-wide statistics, notes and
+  // structure after the keystroke. Continuous input still gets periodic refreshes.
   toolkitWriterDetailTimer = setTimeout(() => {
     toolkitWriterCancelDetailWork();
     if (current === De && !aa.hidden && !current.editor.isDestroyed) Kot();
-  }, Math.max(0, Math.min(115, 480 - (clock - initial))));
-  toolkitWriterQueueToolbar(current);
+  }, Math.max(0, Math.min(delay, 450 - (clock - initial))));
+  if (!large) aA();
 }
 
 function toolkitWriterFontDifferences(editor, from, to) {

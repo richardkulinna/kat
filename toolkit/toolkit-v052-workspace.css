@@ -59,13 +59,29 @@
 
 /* Put the material behind the actual editor surfaces, while retaining the
    document canvas, cell styles, selections and input controls. */
-:root[data-theme] #editor .cm-editor[data-toolkit-ground-active],
-:root[data-theme] #editor .cm-editor[data-toolkit-ground-active] .cm-scroller {
-  background-color:var(--studio-surface);
+:root[data-theme] #text-workspace #editor .cm-editor {
+  --toolkit-code-glow: var(--toolkit-workspace-ground-ink, #0c7ffb);
+  --toolkit-code-glow-strength: 18%;
+  background-color: var(--studio-surface);
+  background-image:
+    radial-gradient(ellipse at 40% -8%, color-mix(in srgb, var(--toolkit-code-glow) var(--toolkit-code-glow-strength), transparent), transparent 78%),
+    linear-gradient(147deg, color-mix(in srgb, var(--toolkit-code-glow) 8%, transparent), transparent 75%);
 }
-:root[data-theme] #editor .cm-editor[data-toolkit-ground-active] .cm-scroller { background-color:transparent; }
-:root[data-theme] #editor .cm-editor[data-toolkit-ground-active] .cm-gutters {
-  background-color:color-mix(in srgb,var(--studio-desk) 64%,transparent);
+:root[data-theme="light"] #text-workspace #editor .cm-editor {
+  --toolkit-code-glow-strength: 12%;
+}
+:root[data-toolkit-theme="symbols"] #text-workspace #editor .cm-editor {
+  --toolkit-code-glow: var(--studio-muted);
+}
+:root[data-theme] #text-workspace #editor .cm-scroller { background-color: transparent; }
+:root[data-theme] #text-workspace #editor .cm-editor > .toolkit-editor-ambient::before { display: block; opacity: .10; }
+:root[data-toolkit-theme="symbols"] #text-workspace #editor .cm-editor > .toolkit-editor-ambient::before { opacity: .07; }
+:root[data-theme] #text-workspace #editor .cm-editor > .toolkit-editor-ambient::after { background-color: transparent; }
+:root[data-theme] #text-workspace #editor .cm-gutters {
+  background-color: color-mix(in srgb, var(--studio-desk) 70%, transparent);
+}
+@media print, (forced-colors: active) {
+  :root[data-theme] #text-workspace #editor .cm-editor { background-image: none; }
 }
 :root[data-theme] #references-workspace #refs-body[data-toolkit-ground-active] {
   background-color:var(--studio-surface);
@@ -98,4 +114,36 @@
 }
 :root[data-theme] #invoice-workspace[data-toolkit-ground-active] .invoice-inline-layout-controls {
   background-color:var(--studio-sheet);
+}
+
+#code-preview-divider { display: none; }
+
+@media (min-width: 721px) {
+  :root[data-theme]:not([data-toolkit-website-preview]) #text-workspace #editor-panel[data-preview="true"] {
+    grid-template-columns: minmax(0, calc(var(--toolkit-code-source-width, 52%) - 6px)) 12px minmax(0, 1fr);
+  }
+  :root:not([data-toolkit-website-preview]) #editor-panel[data-preview="true"] > #code-preview-divider {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-block-size: 0;
+    cursor: col-resize;
+    touch-action: none;
+    user-select: none;
+    background: var(--studio-desk);
+  }
+  #code-preview-divider::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto;
+    inline-size: 1px;
+    background: var(--studio-rule);
+  }
+  #code-preview-divider:is(:hover, :focus-visible, [data-dragging])::before {
+    inline-size: 2px;
+    background: var(--studio-action);
+  }
+  #code-preview-divider:focus-visible { outline: 2px solid var(--studio-action); outline-offset: -2px; }
+  #editor-panel:has(> #code-preview-divider[data-dragging]) #code-preview-frame { pointer-events: none; }
+  :root:not([data-toolkit-website-preview]) #editor-panel[data-preview="true"] #code-preview { border-inline-start: 0; }
 }

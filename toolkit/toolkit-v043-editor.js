@@ -61,10 +61,8 @@ function toolkitEditorActivateOverflow(rail, control) {
   }
 }
 
-function toolkitEditorMountRibbon(rail, tabs) {
-  const workspace = rail.closest('[id$="-workspace"]');
+function toolkitEditorMountRibbon(rail, tabs, workspace) {
   const host = rail.parentElement;
-  if (getComputedStyle(host).position === "static") host.dataset.toolkitEditorRailHost = "";
   rail.dataset.toolkitEditorRail = tabs ? "tabs" : "tools";
   const overflow = Po("button", "", "toolkit-editor-overflow toolkit-icon-only");
   overflow.type = "button";
@@ -146,8 +144,8 @@ function toolkitEditorMountRibbon(rail, tabs) {
 }
 
 function toolkitInstallEditorRibbons() {
+  const pending = new Map();
   const records = [];
-  const mounted = new Set();
   let frame;
   function schedule() {
     frame ??= requestAnimationFrame(() => {
@@ -157,28 +155,38 @@ function toolkitInstallEditorRibbons() {
   }
   const size = new ResizeObserver(schedule);
   const content = new MutationObserver(schedule);
-  function mount(rail, tabs) {
-    if (mounted.has(rail)) return;
-    mounted.add(rail);
-    const record = toolkitEditorMountRibbon(rail, tabs);
-    records.push(record);
-    size.observe(rail);
-    content.observe(rail, {childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "inert", "class"]});
-  }
   for (const tabs of document.querySelectorAll(toolkitEditorRibbonTabs)) {
     const workspace = tabs.closest('[id$="-workspace"]');
     if (!workspace || workspace.id === "home-workspace") continue;
-    mount(tabs, true);
+    if (!pending.has(workspace)) pending.set(workspace, new Map());
+    const rails = pending.get(workspace);
+    rails.set(tabs, true);
     for (const tab of tabs.querySelectorAll(':scope > [role="tab"][aria-controls]')) {
       const panel = document.getElementById(tab.getAttribute("aria-controls"));
-      if (workspace.contains(panel) && panel.matches(".writer-tool-row, .suite-toolbar, .app-ribbon-actions")) mount(panel, false);
+      if (workspace.contains(panel) && panel.matches(".writer-tool-row, .suite-toolbar, .app-ribbon-actions") &&
+          !rails.has(panel)) rails.set(panel, false);
     }
   }
-  document.addEventListener("kulinna:workspace-changed", schedule);
+  function mountVisible() {
+    for (const [workspace, rails] of pending) {
+      if (workspace.hidden) continue;
+      pending.delete(workspace);
+      const hosts = new Set([...rails.keys()].map(rail => rail.parentElement));
+      const staticHosts = [...hosts].filter(host => getComputedStyle(host).position === "static");
+      for (const host of staticHosts) host.dataset.toolkitEditorRailHost = "";
+      for (const [rail, tabs] of rails) {
+        records.push(toolkitEditorMountRibbon(rail, tabs, workspace));
+        size.observe(rail);
+        content.observe(rail, {childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "inert", "class"]});
+      }
+    }
+    schedule();
+  }
+  document.addEventListener("kulinna:workspace-changed", mountVisible);
   document.addEventListener("kulinna:theme", schedule);
   window.addEventListener("resize", schedule, {passive: true});
   document.fonts?.ready.then(schedule);
-  schedule();
+  mountVisible();
 }
 
 queueMicrotask(toolkitInstallEditorRibbons);

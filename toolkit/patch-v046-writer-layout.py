@@ -34,6 +34,7 @@ def apply(header, bundle):
             <h4>{label}</h4>
             <div class="standards-format-appearance">
               <label>Textfarbe <select name="writer-color-{key}" aria-label="Textfarbe für {label}"></select></label>
+              <label>Abstand davor in pt <input type="number" name="writer-before-{key}" aria-label="Abstand vor {label} in pt" min="0" max="72" step="0.5" placeholder="Automatisch"></label>
               <label>Abstand danach in pt <input type="number" name="writer-after-{key}" aria-label="Abstand nach {label} in pt" min="0" max="72" step="0.5" placeholder="Automatisch"></label>
             </div>
             {behavior}

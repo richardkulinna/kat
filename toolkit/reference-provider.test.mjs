@@ -19,7 +19,7 @@ const output = (...items) => Response.json({status: "completed", output: items})
 
 function provider(fetch, options = {}) {
   return vm.runInNewContext(source + "\n;toolkitReferenceWebSearch;", {
-    AbortController, DOMException, TextDecoder, URL, fetch, setTimeout, clearTimeout, ...options,
+    AbortController, DOMException, TextDecoder, TextEncoder, URL, fetch, setTimeout, clearTimeout, ...options,
   });
 }
 
@@ -33,10 +33,14 @@ test("uses a pinned private request and sends bounded bibliographic context", as
     assert.equal(request.referrerPolicy, "no-referrer");
     assert.equal(request.headers.Authorization, "Bearer " + args.apiKey);
     const body = JSON.parse(request.body);
-    assert.ok(["gpt-6-luna", "gpt-6.1-terra"].includes(body.model));
+    assert.equal(body.model, "gpt-6-luna");
     assert.equal(body.store, false);
     assert.equal(body.tool_choice, "required");
-    assert.equal(body.max_tool_calls, 4);
+    assert.equal(body.max_tool_calls, 1);
+    assert.equal(body.max_output_tokens, 2500);
+    assert.equal(body.service_tier, "default");
+    assert.equal(body.truncation, "disabled");
+    assert.deepEqual(body.prompt_cache_options, {mode:"explicit"});
     assert.deepEqual(body.include, ["web_search_call.action.sources"]);
     assert.deepEqual(body.tools, [{type: "web_search", search_context_size: "low"}]);
     assert.equal(body.text.format.strict, true);
@@ -67,28 +71,64 @@ test("uses a pinned private request and sends bounded bibliographic context", as
   assert.deepEqual(json(await searchWeb({...args, context})), {candidates: [], evidence: []});
 });
 
-test("Luna runs first with Terra fallback for missing evidence or unavailable models", async () => {
+test("Luna searches first and Terra may rank only evidence under the combined budget", async () => {
   const url = "https://journal.example.org/paper";
-  for (const first of [
-    () => output(search([]), message([])),
-    () => Response.json({error: {code: "model_not_found"}}, {status:404}),
-  ]) {
-    const models = [];
-    const searchWeb = provider((_url, request) => {
-      models.push(JSON.parse(request.body).model);
-      return models.length === 1 ? first() : output(search([url]), message([candidate(url)]));
-    });
-    assert.equal((await searchWeb(args)).candidates[0].url,url);
-    assert.deepEqual(models,["gpt-6-luna","gpt-6.1-terra"]);
-  }
-  const models = [];
+  const requests = [];
   const searchWeb = provider((_url, request) => {
-    models.push(JSON.parse(request.body).model);
-    return output(search([url]), message([candidate(url)]));
+    const body = JSON.parse(request.body);
+    requests.push(body);
+    if (body.model === "gpt-6-luna") return output(search([url]), message([]));
+    assert.deepEqual(body.tools, []);
+    assert.equal(body.service_tier, "default");
+    assert.equal(body.max_output_tokens, 650);
+    assert.ok(new TextEncoder().encode(request.body).byteLength <= 7000);
+    assert.equal(JSON.parse(body.input).options[0].url, url);
+    return output(message(JSON.stringify({matches:[{index:999, reason:"Erfunden"},{index:0, reason:"Passend"}]})));
   });
-  await searchWeb(args);
-  await searchWeb({...args,model:"gpt-6.1-terra"});
-  assert.deepEqual(models,["gpt-6-luna","gpt-6.1-terra"]);
+  const results = await searchWeb(args);
+  assert.deepEqual(json(results.candidates),[{url, title:"journal.example.org", reason:"Passend"}]);
+  assert.deepEqual(requests.map(body => body.model),["gpt-6-luna","gpt-6.1-terra"]);
+  const total = vm.runInNewContext(source + "\n;toolkitReferenceLunaReservation + toolkitReferenceTerraReservation;");
+  assert.equal(total, 99_765_600);
+  assert.ok(total <= 100_000_000);
+});
+
+test("does not dispatch another paid request for empty evidence, failures or unsafe model overrides", async () => {
+  let requests = 0;
+  const empty = provider(() => { requests++; return output(search([]), message([])); });
+  assert.deepEqual(json(await empty(args)), {candidates: [], evidence: []});
+  assert.equal(requests, 1);
+  await assert.rejects(() => empty({...args,model:"gpt-6.1-terra"}), {code:"budget"});
+  await assert.rejects(() => empty({...args,model:"unpriced-model"}), {code:"budget"});
+  assert.equal(requests, 1);
+  const error = provider(() => { requests++; return Response.json({error:{code:"model_not_found"}},{status:404}); });
+  await assert.rejects(() => error(args), {code:"model"});
+  assert.equal(requests, 2);
+});
+
+test("rejects oversized search context before making a paid request", async () => {
+  const neverSend = provider(() => assert.fail("request exceeded the input budget"));
+  const value = "📚".repeat(900);
+  await assert.rejects(() => neverSend({apiKey:args.apiKey, context:{
+    csl:{title:value, abstract:value}, attachmentExcerpt:value, description:value,
+  }}), {code:"budget"});
+});
+
+test("refuses a second request before dispatch if its worst cost exceeds the remaining budget", async () => {
+  const searchURL = "https://journal.example.org/paper";
+  let requests = 0;
+  const searchWeb = vm.runInNewContext(source.replace(
+    "const toolkitReferenceSearchBudget = 100_000_000;",
+    "const toolkitReferenceSearchBudget = 95_000_000;",
+  ) + "\n;toolkitReferenceWebSearch;", {
+    AbortController, DOMException, TextDecoder, TextEncoder, URL, setTimeout, clearTimeout,
+    fetch() {
+      requests++;
+      return output(search([searchURL]), message([]));
+    },
+  });
+  await assert.rejects(() => searchWeb(args), {code:"budget"});
+  assert.equal(requests, 1);
 });
 
 test("sends a bounded reduced image as optional vision input without local file metadata", async () => {
@@ -184,7 +224,7 @@ test("mocked Responses API evidence reaches the review flow without a direct web
   let requests = 0;
   const {searchWeb, verify} = vm.runInNewContext(source + "\n" + verifier +
     "\n;({searchWeb: toolkitReferenceWebSearch, verify: toolkitVerifyReferenceCandidates});", {
-    AbortController, DOMException, TextDecoder, URL, URLSearchParams, setTimeout, clearTimeout,
+    AbortController, DOMException, TextDecoder, TextEncoder, URL, URLSearchParams, setTimeout, clearTimeout,
     fetch(target) {
       requests++;
       assert.equal(target, endpoint);
@@ -222,7 +262,7 @@ test("maps authentication, billing, rate limit and unsupported models without ec
   }
   const noFetch = provider(() => assert.fail("Invalid or empty input must not call the API"));
   await assert.rejects(() => noFetch({...args, apiKey: "injected\nheader"}), {code: "authentication"});
-  await assert.rejects(() => noFetch({...args, model: "arbitrary endpoint"}), {code: "model"});
+  await assert.rejects(() => noFetch({...args, model: "arbitrary endpoint"}), {code: "budget"});
   await assert.rejects(() => noFetch({...args, context: {csl: {type: "document"}, notes: "private"}}), {code: "context"});
 });
 

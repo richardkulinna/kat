@@ -6,10 +6,28 @@ function toolkitIsNativeStandaloneStartup() {
   return go && Boolean(toolkitIsolationArea()) && new URLSearchParams(location.hash.slice(1)).has("standalone-start");
 }
 
+// Session records are independent reads from one database. Enqueue them in the
+// same transaction to avoid reopening a transaction and waiting between tabs.
+async function toolkitReadStartupDecks(keys, includeLists = false) {
+  const values = new Map();
+  if (!keys.length && !includeLists) return {values, lists: []};
+  const store = (await Kv()).transaction("decks").objectStore("decks");
+  const read = request => new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  const lists = includeLists
+    ? read(store.getAll(IDBKeyRange.bound(Ef + "list:", Ef + "list:\uFFFF")))
+    : [];
+  const requests = [...new Set(keys)].map(key => read(store.get(key)).then(value => values.set(key, value)));
+  const [results] = await Promise.all([lists, ...requests]);
+  return {values, lists: results};
+}
+
 async function toolkitPrepareStandaloneWindows() {
   const workspace = toolkitIsolationArea();
   const prefix = toolkitIsolationPrefix() + "-";
-  const [lists, locks] = await Promise.all([xwe(Ef + "list:"), navigator.locks?.query()]);
+  const [{lists}, locks] = await Promise.all([toolkitReadStartupDecks([], true), navigator.locks?.query()]);
   const held = new Set(locks?.held.map(lock => lock.name));
   return lists.flatMap(list => {
     if (typeof list.slot !== "string" || !list.slot.startsWith(prefix) || !Array.isArray(list.rows) ||
@@ -53,10 +71,9 @@ async function toolkitCollectStartupDrafts(main) {
   return {main: {slot: "main", workspace: main?.workspace ?? "home", rows: [...rows.values()]}, live};
 }
 
-async function toolkitPrepareStartupWindows(main) {
-  const drafts = await toolkitCollectStartupDrafts(main);
-  const held = new Set(navigator.locks ? (await navigator.locks.query()).held.map(lock => lock.name) : []);
-  const [lists, previous] = await Promise.all([xwe(Ef + "list:"), Br("decks", toolkitNativeSessionKey)]);
+async function toolkitPrepareStartupWindows(main, lists, previous) {
+  const [drafts, locks] = await Promise.all([toolkitCollectStartupDrafts(main), navigator.locks?.query()]);
+  const held = new Set(locks?.held.map(lock => lock.name));
   const resumeSlots = Array.isArray(previous) ? previous : previous?.slots;
   const resume = Array.isArray(resumeSlots) ? new Set(resumeSlots) : null;
   const sources = [drafts.main, ...lists.filter(list =>
@@ -75,6 +92,7 @@ async function toolkitPrepareStartupWindows(main) {
   const windows = [];
   const moved = new Set();
   const movedTabs = new Map();
+  let retainedMain = main;
   const write = (key, value) => updates.push({table: "decks", key, value});
 
   function plan(workspace, instance, rows, source) {
@@ -111,11 +129,15 @@ async function toolkitPrepareStartupWindows(main) {
     for (const [workspace, rows] of groups) {
       const instance = crypto.randomUUID();
       const target = [];
+      const keys = rows.filter(row => !moved.has(row.id)).flatMap(row => {
+        const cleanKey = Ef + "clean:" + row.id;
+        return drafts.live.has(row.id) ? [cleanKey] : [row.id, cleanKey];
+      });
+      const {values: snapshots} = await toolkitReadStartupDecks(keys);
       for (const row of rows) {
         if (moved.has(row.id)) continue;
-        const live = drafts.live.get(row.id);
-        const [stored, clean] = await Promise.all([Br("decks", row.id), Br("decks", Ef + "clean:" + row.id)]);
-        const snapshot = live?.snapshot ?? stored;
+        const clean = snapshots.get(Ef + "clean:" + row.id);
+        const snapshot = drafts.live.get(row.id)?.snapshot ?? snapshots.get(row.id);
         if (!snapshot && !clean) {
           remaining.push(row);
           continue;
@@ -140,7 +162,10 @@ async function toolkitPrepareStartupWindows(main) {
 
     if (source.slot === "main") {
       const retained = remaining.filter(row => row.workspace === "home");
-      write(bwe("main"), {...source, workspace: "home", rows: retained});
+      retainedMain = {...source, workspace: "home", rows: retained};
+      if (main?.slot !== "main" || main.workspace !== "home" || main.rows?.length !== retained.length) {
+        write(bwe("main"), retainedMain);
+      }
       // Keep references to unresolved data visible in local recovery without claiming an editor window.
       if (retained.length !== remaining.length) {
         const slot = crypto.randomUUID();
@@ -151,7 +176,7 @@ async function toolkitPrepareStartupWindows(main) {
     }
   }
 
-  await dr(updates);
+  if (updates.length) await dr(updates);
   if (Array.isArray(previous?.tabOrder) || movedTabs.size) {
     const savedOrder = Array.isArray(previous?.tabOrder) ? previous.tabOrder : toolkitStoredTabOrder();
     toolkitSaveTabOrder(savedOrder.map(key => movedTabs.get(key) ?? key));
@@ -159,6 +184,6 @@ async function toolkitPrepareStartupWindows(main) {
   for (const [id, draft] of drafts.live) {
     if (moved.has(id)) await draft.app.closeDocument(draft.documentId, {transferred: true});
   }
-  return windows.sort((a, b) => Number(a.wasMain) - Number(b.wasMain) || a.latest - b.latest)
-    .map(({workspace, instance}) => ({workspace, instance}));
+  windows.sort((a, b) => Number(a.wasMain) - Number(b.wasMain) || a.latest - b.latest);
+  return {main: retainedMain, windows: windows.map(({workspace, instance}) => ({workspace, instance}))};
 }

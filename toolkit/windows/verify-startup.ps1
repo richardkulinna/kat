@@ -214,6 +214,9 @@ function Copy-StartupFixture([string]$script) {
     $htmlPath = Join-Path $testApp 'index.html'
     $html = [IO.File]::ReadAllText($htmlPath)
     $injection = [IO.File]::ReadAllText((Join-Path $PSScriptRoot $script))
+    if ($script -eq 'session-close.fixture.js') {
+        $injection = 'window.toolkitSaveStartupSamples = true;' + $injection
+    }
     $bodyEnd = $html.LastIndexOf('</body>', [StringComparison]::Ordinal)
     if ($bodyEnd -lt 0) { throw 'The packaged Toolkit has no document body.' }
     [IO.File]::WriteAllText($htmlPath, $html.Insert($bodyEnd, '<script>' + $injection + '</script>'), [Text.UTF8Encoding]::new($false))
@@ -221,7 +224,7 @@ function Copy-StartupFixture([string]$script) {
 }
 
 function Assert-SuiteClose([Diagnostics.Process]$app, [IntPtr]$owner, [int]$windows) {
-    Start-Sleep -Milliseconds 1600
+    Start-Sleep -Milliseconds 4500
     [void][KulinnaStartupProbe]::PostMessage($owner, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
     Start-Sleep -Milliseconds 1500
     if ($app.HasExited -or @([KulinnaStartupProbe]::Current($app.Id)).Count -ne $windows) {

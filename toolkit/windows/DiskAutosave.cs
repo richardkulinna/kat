@@ -9,7 +9,9 @@ namespace Kulinna.Toolkit.Host;
 
 internal sealed partial class DocumentFiles
 {
-    private static readonly string AutosaveFolderFile = Path.Combine(Root, "autosave-folder.json");
+    // Root is initialized by another part of DocumentFiles. Partial types have no
+    // guaranteed cross-file field order, so resolve this only at the point of use.
+    private static string AutosaveFolderFile => Path.Combine(Root, "autosave-folder.json");
 
     private void DiskAutosave(string requestId, string action, string filename)
     {

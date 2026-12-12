@@ -1,6 +1,6 @@
 # Kulinna Toolkit bis 0.75
 
-Stand 12. Dezember 2026 · 0.74.0 ist veröffentlicht. Als Nächstes folgt 0.75.
+Stand 12. Dezember 2026 · 0.75.1 ist veröffentlicht. Offene Abnahmepunkte stehen bei den jeweiligen Etappen.
 
 Jede neue Verbesserungsrunde kombiniert Richards Wünsche mit dem nächsten Versionspaket. Gemeinsame Funktionen gelten für Desktop und Browser, soweit die Plattformen sie unterstützen. Jede Runde umfasst auch tools.kulinna.art, drei Verbesserungen, eine neue Funktion, Fehlerprüfung, Veröffentlichung und Nachkontrolle beider Updater. Nur geprüfte Ergebnisse abhaken. Offene Aufgaben bleiben sichtbar und wandern in die nächste Runde. Nach zehn weiteren Runden ist 0.75 das Ziel.
 
@@ -82,8 +82,9 @@ Jede neue Verbesserungsrunde kombiniert Richards Wünsche mit dem nächsten Vers
 - [x] Manueller Abgleich von Teamprojekten mit getrennten Schlüsseln, Rollen, Widerruf, Verlauf und Konfliktprüfung. Die Synchronisierung ganzer Arbeitsumgebungen im Hintergrund bleibt offen. Der Gerätestatus auf der Website gilt nur für das aktuelle Browserprofil.
 
 ## 0.75 · Gesamtprüfung
-- [ ] 0.75 direkt mit dem archivierten Build 0.63 unter gleichen Bedingungen vergleichen und in Millisekunden und Prozent je Messpunkt berichten.
+- [x] 0.75 direkt mit dem archivierten Build 0.63 unter gleichen Bedingungen vergleichen und in Millisekunden und Prozent je Messpunkt berichten.
 - [ ] Windows und gemeinsame Funktionen – Kaltstart und Wiederherstellung auf Windows messen. Fensterpositionen, Absturzschutz, große Dateien und Updates testen.
-- [ ] Browser-App und gemeinsame Funktionen – Vollständige Nutzerwege für alle drei Zielgruppen prüfen. Öffnen und Schließen, Drag-and-drop, Auswahl, Rückgängig, Größenangaben, Speicherfeedback, Fehler, Menüs und reduzierte Bewegung verfeinern.
-- [ ] tools.kulinna.art – Alle Produktseiten, Direktlinks, Downloads, Versionsanzeigen, Bildschirmfotos und Hilfetexte abgleichen. Mobile Nutzung, Tastatur, Kontrast, Ladezeiten und Barrierefreiheit prüfen.
+- [x] Browser-App und gemeinsame Funktionen – Vollständige Nutzerwege für alle drei Zielgruppen prüfen. Öffnen und Schließen, Drag-and-drop, Auswahl, Rückgängig, Größenangaben, Speicherfeedback, Fehler, Menüs und reduzierte Bewegung verfeinern.
+- [x] tools.kulinna.art – Alle Produktseiten, Direktlinks, Downloads, Versionsanzeigen, Bildschirmfotos und Hilfetexte abgleichen. Mobile Nutzung, Tastatur, Kontrast, Ladezeiten und Barrierefreiheit prüfen.
 - [ ] Abnahme – Alle offenen Ideen und Abnahmepunkte durchgehen. Erst nach vollständiger Umsetzung und Prüfung diese temporäre Seite entfernen.
+- [x] 0.75.1 behebt den Windows-Startfehler beim Zugriff auf den Autosave-Ordner. Betroffene Programme aus 0.68.0 bis 0.75.0 einmal durch das Windows-Setup ersetzen. Beide Updatekanäle, 14 Direktlinks und zehn Vorschaubilder sind öffentlich geprüft. 159 automatisierte Tests bestanden. Vergleich mit 0.63 durchgeführt. Chromium-Erstaufruf 1.649 auf 1.538 ms, Wiederherstellung zweier Dokumente 1.910 auf 2.105 ms, Windows-Prozess bis zum Hauptfenstertitel 2.938 auf 2.646 ms. Alle fünf Windows-Szenarien mit gespeicherten Testdateien bestanden. Offen bleiben 100 ms Startzeit, Kaltstart nach dem Herunterfahren, Tests auf mehreren physischen Monitoren, die langsamere Wiederherstellung im Browser und die offenen Punkte früherer Etappen. Als Nächstes Dokumentstart und Wiederherstellung gezielt optimieren.

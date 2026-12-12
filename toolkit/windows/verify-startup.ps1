@@ -214,6 +214,9 @@ function Copy-StartupFixture([string]$script) {
     $htmlPath = Join-Path $testApp 'index.html'
     $html = [IO.File]::ReadAllText($htmlPath)
     $injection = [IO.File]::ReadAllText((Join-Path $PSScriptRoot $script))
+    if ($script -eq 'session-close.fixture.js') {
+        $injection = 'window.toolkitSaveStartupSamples = true;' + $injection
+    }
     $bodyEnd = $html.LastIndexOf('</body>', [StringComparison]::Ordinal)
     if ($bodyEnd -lt 0) { throw 'The packaged Toolkit has no document body.' }
     [IO.File]::WriteAllText($htmlPath, $html.Insert($bodyEnd, '<script>' + $injection + '</script>'), [Text.UTF8Encoding]::new($false))
@@ -221,8 +224,9 @@ function Copy-StartupFixture([string]$script) {
 }
 
 function Assert-SuiteClose([Diagnostics.Process]$app, [IntPtr]$owner, [int]$windows) {
+    Start-Sleep -Milliseconds 6000
     [void][KulinnaStartupProbe]::PostMessage($owner, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
-    Start-Sleep -Milliseconds 500
+    Start-Sleep -Milliseconds 1500
     if ($app.HasExited -or @([KulinnaStartupProbe]::Current($app.Id)).Count -ne $windows) {
         throw 'Cancelling suite exit changed the open windows or closed the app.'
     }
@@ -274,7 +278,7 @@ try {
         $standalone = Start-Process -PassThru -FilePath $suiteExecutable -ArgumentList ('--isolated text --open "' + $isolatedFile + '"')
         $isolatedHandle = $null
 
-        $sawBorrowedOverview = $false
+        $sawWriteOverview = $false
         $sawWriteWindow = $false
         $deadline = (Get-Date).AddSeconds(40)
         while (!$process.HasExited -and (Get-Date) -lt $deadline) {
@@ -285,8 +289,8 @@ try {
                 } | Select-Object -First 1
                 if ($isolatedWindow) { $isolatedHandle = $isolatedWindow.Handle }
             }
-            if ($current.Count -eq 2 -and ($current | Where-Object { $_.Handle -eq $windows[0] -and $_.Title -eq 'Write | Kulinna Toolkit' -and $_.AppId -eq 'Kulinna.Toolkit.text' })) {
-                $sawBorrowedOverview = $true
+            if ($current.Count -eq 3 -and ($current | Where-Object { $_.Handle -ne $windows[0] -and $_.Title -eq 'Write | Kulinna Toolkit' -and $_.AppId -eq 'Kulinna.Toolkit.writer' })) {
+                $sawWriteOverview = $true
             }
             if (($current | Where-Object { $_.Handle -eq $windows[0] -and $_.Title.StartsWith($name) }) -and
                 ($current | Where-Object { $_.Handle -ne $windows[0] -and $_.AppId -eq 'Kulinna.Toolkit.writer' -and $_.Title.EndsWith('Write | Kulinna Toolkit') -and $_.Title -ne 'Write | Kulinna Toolkit' })) {
@@ -294,14 +298,14 @@ try {
             }
             Start-Sleep -Milliseconds 50
         }
-        if (!$sawBorrowedOverview -or !$sawWriteWindow) {
-            throw "Expected Write overview in the original Code HWND, then a Write document in its own HWND. Overview=$sawBorrowedOverview Editor=$sawWriteWindow. Last windows: $($current.Title -join ', ')."
+        if (!$sawWriteOverview -or !$sawWriteWindow) {
+            throw "Expected a separate Write overview followed by a Write document. Overview=$sawWriteOverview Editor=$sawWriteWindow. Last windows: $($current.Title -join ', ')."
         }
         if (!$isolatedHandle) { throw 'Standalone Code did not show its document while the integrated app was running.' }
         if (!$process.HasExited -or $process.ExitCode -ne 0) { throw 'The integrated process did not close normally after Ctrl+Shift+Q.' }
         $afterQuit = Assert-Standalone $standalone $isolatedName $name 'Standalone after integrated quit'
         if ($afterQuit -ne $isolatedHandle) { throw 'Integrated quit changed the standalone window.' }
-        Write-Host 'The existing Code HWND hosted the Write overview and then kept Code when Write opened in a distinct native window.'
+        Write-Host 'Code remained open while Write opened its overview and a document in a separate window.'
         Write-Host 'Ctrl+Shift+Q quit the integrated Windows process while standalone Code kept its own document.'
         return
     }
@@ -317,8 +321,11 @@ try {
             content = @{ type = 'doc'; content = @(@{ type = 'paragraph'; content = @(@{ type = 'text'; text = 'Cold restoration in Write' }) }) }
         }
         [IO.File]::WriteAllText($writeFile, ($writeDocument | ConvertTo-Json -Depth 10 -Compress))
+        $elapsed = [Diagnostics.Stopwatch]::StartNew()
         $process = Start-Process -PassThru -FilePath $executable -ArgumentList ('--open "' + $writeFile + '" "' + $file + '"')
         $windows = Assert-ColdStartup $process $name 'Cold Write and Code file launch' $writeTitle
+        $elapsed.Stop()
+        Write-Host "Cold Write and Code file launch took $($elapsed.ElapsedMilliseconds) ms to all expected window titles."
         Add-Type -AssemblyName System.Windows.Forms
         $screen = @([Windows.Forms.Screen]::AllScreens | Sort-Object Primary)[0]
         $work = $screen.WorkingArea
@@ -327,8 +334,11 @@ try {
         $writeFrame = [KulinnaStartupProbe]::ReadFrame($windows[2])
         Assert-SuiteClose $process $windows[1] 3
 
+        $elapsed = [Diagnostics.Stopwatch]::StartNew()
         $process = Start-Process -PassThru -FilePath $executable
         $windows = Assert-ColdStartup $process $name 'Cold Write and Code session restore' $writeTitle
+        $elapsed.Stop()
+        Write-Host "Cold Write and Code session restore took $($elapsed.ElapsedMilliseconds) ms to all expected window titles."
         if (![KulinnaStartupProbe]::IsZoomed($windows[0]) -or ![KulinnaStartupProbe]::IsZoomed($windows[1])) {
             throw 'The previously maximized Code or Documents window was not restored maximized.'
         }
@@ -370,7 +380,7 @@ try {
         Start-Sleep -Milliseconds 600
         $current = @([KulinnaStartupProbe]::Current($process.Id))
         if ($current.Count -ne 2 -or !($current | Where-Object { $_.Handle -eq $windows[0] -and $_.Title.StartsWith($name) }) -or
-            ($current | Where-Object { $_.Title.Contains($aliasName) })) { throw 'The hard-link alias produced another editable document or target.' }
+            ($current | Where-Object { $_.Title.Contains($aliasName) })) { throw "The hard-link alias produced another editable document or target. Found $($current.Title -join ', ')." }
         Write-Host 'Reopening the hard-link alias restored the exact editor HWND and kept the original document active.'
     }
     if ($Isolation) {

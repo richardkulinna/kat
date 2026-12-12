@@ -51,6 +51,10 @@ try {
     }
     if ($NativeV8) {
         $hostAssembly = [Reflection.Assembly]::LoadFrom($exe)
+        # A WPF title can appear before the first file message. Check the real
+        # type initializer too, including fields spread across partial classes.
+        $fileBridge = $hostAssembly.GetType('Kulinna.Toolkit.Host.DocumentFiles', $true)
+        [Runtime.CompilerServices.RuntimeHelpers]::RunClassConstructor($fileBridge.TypeHandle)
         $nativeKinds = $hostAssembly.GetType('Kulinna.Toolkit.Explorer.FileKinds', $true)
         $flags = [Reflection.BindingFlags]'Static, Public, NonPublic'
         $invoice = $nativeKinds.GetMethod('Find', $flags).Invoke($null, @('Test.krech'))

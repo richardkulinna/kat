@@ -413,3 +413,17 @@ test('0.75 release and local storage help match the current channels',async()=>{
     assert.match(page,/Speicher prüfen/);
   }
 });
+
+test('0.75.1 shows the setup repair at both downloads, gated on the Windows feed',async()=>{
+  for (const windows of ['0.75.0','0.75.1']) {
+    const {portal}=worker({browser:'0.75.1',windows});
+    for (const path of ['/','/toolkit/updates/']) {
+      const page=await (await portal.fetch(request(path))).text();
+      assert.equal(page.includes('Toolkit schließt sich beim Start'), windows==='0.75.1');
+      if(windows==='0.75.1'){
+        assert.doesNotMatch(page,/nutze zuerst den Updatehinweis/);
+        assert.match(page,/Kulinna-Toolkit-0\.75\.1-Setup-win-x64\.exe/);
+      }
+    }
+  }
+});

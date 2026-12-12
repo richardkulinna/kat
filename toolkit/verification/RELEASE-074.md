@@ -24,7 +24,7 @@ Median in Millisekunden. Ein Durchlauf je Version. Frisches Profil mit überspru
 
 ## Veröffentlichung
 
-Vor dem Windows-Build prüften zwei Agenten die Browser-App unabhängig voneinander. Der zweite übernahm die Gemini-Prüfung wegen des fehlenden Anschlusses. Die Nutzerperspektiven sind simuliert. Das unsignierte Windows-x64-Setup wurde unter Linux gebaut. Die Prüfung umfasst eingebettetes Archiv, Programmformat, Oberfläche und die Rekonstruktion aus dem Update von 0.73.0. Installation, Fensterverhalten und Kaltstart auf Windows sind offen.
+Vor dem Windows-Build prüften zwei Agenten die Browser-App unabhängig voneinander. Der zweite übernahm die Gemini-Prüfung wegen des fehlenden Anschlusses. Die Nutzerperspektiven sind simuliert. Das unsignierte Windows-x64-Setup wurde unter Linux gebaut. Die Prüfung umfasst eingebettetes Archiv, Programmformat, Oberfläche und die Rekonstruktion aus dem Update von 0.73.0. Im [späteren Windows-Test](RELEASE-075.md) erschien der Hauptfenstertitel. Bei der Dateiverarbeitung enthält der kompilierte Host einen Initialisierungsfehler. Bitte das [reparierte Setup 0.75.1](RELEASE-0751.md) verwenden.
 
 - HTML SHA-256 `db11e853bad34df1bb75f146efcf28fc650577070a6ff8d7e327afed8cf17920`
 - Setup SHA-256 `8bca11bc318b090da01923be3228a2f9736a97d1ee754c952d074979b821151f`

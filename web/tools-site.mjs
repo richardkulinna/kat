@@ -685,10 +685,13 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.75.1': (windows,browser) => `
+      ${windows==='0.75.1'?'<p><strong>Windows-Start reparieren</strong></p><p>Wenn Toolkit beim Start oder Öffnen einer Datei schließt, installiere das Windows-Setup 0.75.1. Es korrigiert den Zugriff auf den Autosave-Ordner. Ein reines Oberflächenupdate kann diese Programmdatei nicht ersetzen.</p>':''}
+      ${releaseNotes['0.75.0'](windows,browser)}`,
   '0.75.0': (windows,browser) => `
       <p>Unter Einstellungen → Dokumente kannst du mit „Speicher prüfen“ einen Testtext lokal speichern und wiederherstellen. Der Bericht enthält keine Dokumentnamen oder Inhalte. Sichere wichtige Dateien weiterhin separat.</p>
       <p>Documents zeigt die Größe der Auswahl und verschiebt mehrere markierte Dateien gemeinsam. In Boards wiederholt Strg+Y eine rückgängig gemachte Änderung.</p>
-      ${browser==='0.75.0'?'<p>Browser mit Web Locks halten die Arbeitsstände mehrerer Fenster beim Wiederherstellen getrennt.</p>':''}
+      ${['0.75.0','0.75.1'].includes(browser)?'<p>Browser mit Web Locks halten die Arbeitsstände mehrerer Fenster beim Wiederherstellen getrennt.</p>':''}
       <a href="/#starthilfe">Dateien öffnen und speichern</a>`,
   '0.74.0': (windows,browser) => `
       <p>In Team teilst du lokale Projekte mit ausgewählten Geräten. Als Eigentümer vergibst du Lese- oder Bearbeitungsrechte und verteilst Updates manuell als verschlüsselte, signierte Dateien. Ein Widerruf lässt bereits verteilte Kopien bestehen.</p>
@@ -744,6 +747,12 @@ function portalReleases(browser, windows) {
     .sort((a,b)=>b.localeCompare(a,'en',{numeric:true}));
 }
 
+function repairNotice(windows) {
+  return windows === '0.75.1'
+    ? '<p>Toolkit schließt sich beim Start oder Öffnen einer Datei? Lade das Windows-Setup 0.75.1 herunter und führe es aus. Dafür kannst du Toolkit geschlossen lassen.</p>'
+    : '';
+}
+
 function portalHome(request, { browser, windows }, assetRevision, captureVersion) {
   const [current] = portalReleases(browser, windows);
   const planning = supportsPlanning(browser);
@@ -766,6 +775,7 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
       ${windows ? windowsLink(windows) : link(updateRoot, 'Downloads', 'download')}
     </div>
   </section>
+  ${repairNotice(windows)}
   ${supportsTeam(browser) ? starterHelp() : ''}
   ${toolFinder(assetRevision, captureVersion, planning, flow)}
   <p class="portal-data-jump">
@@ -812,7 +822,7 @@ function portalReleaseNotes(version, index, browser, windows) {
 
 function portalUpdates(request, { browser, windows }, assetRevision) {
   const entries = [
-    windows && `<li><div><h2>Windows</h2><p>Setup für Windows mit x64-Prozessor. Zur Aktualisierung nutze zuerst den Updatehinweis in der Seitenleiste.</p></div>${windowsLink(windows, 'primary')}</li>`,
+    windows && `<li><div><h2>Windows</h2>${repairNotice(windows) || '<p>Setup für Windows mit x64-Prozessor. Zur Aktualisierung nutze zuerst den Updatehinweis in der Seitenleiste.</p>'}</div>${windowsLink(windows, 'primary')}</li>`,
     browser && `<li><div><h2>Browser</h2><p>Öffne das Toolkit direkt im Browser. Für eine lokale Kopie lade die HTML-Datei herunter.</p></div>
       <div class="portal-actions">${launchLink()}${link(toolkitAsset(browser, 'kulinna-toolkit.html'), 'HTML-Datei ' + browser, 'file', 'secondary', ' download')}</div></li>`,
   ].filter(Boolean);

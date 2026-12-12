@@ -21,3 +21,7 @@ Das Direktupdate akzeptiert nur eine neuere Oberfläche. Beim Start vergleicht d
 Nur ein Setup mit Versionsprüfung bietet den Wechsel zurück an. Es prüft auch den vorhandenen Update-Zeiger, verlangt geschlossene Toolkit-Fenster und warnt vor Informationsverlust. Die voreingestellte Antwort ist Nein. Nach der Zustimmung bleibt das neuere Update auf der Festplatte, der Zeiger wird als Sicherung archiviert. Eine Datenkonvertierung findet nicht statt. Vor dem Wechsel sollten alle wichtigen Dokumente als separate Kopien gesichert werden.
 
 Die EXE, Startmenü-Verknüpfungen, Fensterbewegung und der gespeicherte WebView-Zoom gehören zum nativen Paket. Die Direktaktualisierung tauscht ausschließlich die Oberfläche aus. Die Schattensymbole für Windows lassen sich mit `python toolkit/windows/taskbar-icons.py --check` gegen die Glasvorlagen prüfen. Für die Neuberechnung mit Pillow entfällt `--check`. Die geprüften ICO-Dateien gehören zu den Quellen, sodass das Erstellen des Setups keine Bildbibliothek benötigt.
+
+## Reparatur der Dateiverarbeitung in 0.75.1
+
+Die ausgelieferten Windows-Hosts von 0.68.0 bis 0.75.0 können beim Initialisieren der Dateiverarbeitung abstürzen. Verwende einmal das Setup 0.75.1. Die Nummer der installierten EXE kann von der Versionsanzeige der Oberfläche abweichen. Ein Oberflächenupdate mit Bridge 4 aktualisiert die EXE nicht. Beim nächsten Build muss die Windows-Prüfung auch den Klasseninitialisierer von DocumentFiles ausführen und den Dateistart abwarten. Der Hauptfenstertitel allein kann schon vor dem Fehler sichtbar sein.

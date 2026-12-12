@@ -161,20 +161,56 @@ async function toolkitCloseIncomingDocument(record, apps, goTo) {
   return closed;
 }
 
-async function toolkitSaveWindowForSuiteExit(checkpoint = hk) {
+async function toolkitCheckpointForUpdate(checkpoint) {
+  // A background window cannot answer a second save prompt. Preserve the
+  // editable session, including pending edits, without replacing linked files.
+  if (!Swe) throw new Error("Die Sitzung ist noch nicht bereit. Versuche es gleich erneut.");
+  if (vC()) {
+    // References uses its own recovery slot, outside the document tabs.
+    const draft = {selected:vi, draft:li, pane:hm, detailsChanged:el, notesChanged:Nu,
+      fields:Object.fromEntries(new FormData(Ne("refs-form"))), notes:Ne("refs-notes-text").value};
+    const lease = !go && toolkitBrowserUpdateLease;
+    if (lease?.instance) lease.referenceDraft = draft;
+    else await dr([{table:"decks", key:Rat, value:draft}]);
+  }
+  for (const [area, app] of Object.entries(wh)) {
+    for (const record of app.documents()) {
+      if (record.dirty || record.pending) toolkitSessionKept.add(Aet(vh, area, record.id));
+    }
+  }
+  // Serialize after any pending idle write. Rebuild dirty rows even if a
+  // pending text overlay has not yet advanced the editor revision counter.
+  await TG.catch(() => {});
+  for (const [area, app] of Object.entries(wh)) {
+    for (const record of app.documents()) {
+      if (record.dirty || record.pending) vwe.delete(Aet(vh, area, record.id));
+    }
+  }
+  await checkpoint();
+}
+
+async function toolkitSaveWindowForSuiteExit(checkpoint = hk, forUpdate = Boolean(toolkitBrowserUpdateLease)) {
   await kL;
   if (document.querySelector("dialog:modal") || !await document.getElementById("toolkit-preferences").toolkitSaveSettingsForExit()) return false;
   document.activeElement?.blur();
-  if (vC() && !await toolkitCloseReferenceDraft()) return false;
-  for (const record of ure(Ls)) {
-    const app = Ls[record.workspace];
-    if (!record.dirty || toolkitIsEmptyNewDocument(record, app)) continue;
-    if (!await toolkitConfirmSuiteChanges(record, app)) return false;
+  if (!forUpdate) {
+    if (vC() && !await toolkitCloseReferenceDraft()) return false;
+    for (const record of ure(Ls)) {
+      const app = Ls[record.workspace];
+      if (!record.dirty || toolkitIsEmptyNewDocument(record, app)) continue;
+      if (!await toolkitConfirmSuiteChanges(record, app)) return false;
+    }
   }
   toolkitSuiteInert = document.body.inert;
   document.body.inert = true;
-  await checkpoint();
-  return true;
+  try {
+    if (forUpdate) await toolkitCheckpointForUpdate(checkpoint);
+    else await checkpoint();
+    return true;
+  } catch (error) {
+    toolkitReleaseSuiteExit();
+    throw error;
+  }
 }
 
 function toolkitReleaseSuiteExit() {
@@ -216,14 +252,16 @@ function toolkitHandleAppCloseMessage(message) {
     if (go) bE(response);
     else Q8?.postMessage(response);
   };
-  if (go && mode && (suite || mode === "save-session" && toolkitIsolationArea() === workspace)) {
-    if (!["confirm", "save-session", "record-session"].includes(mode)) return true;
+  const saveSession = mode === "save-session" || mode === "save-update-session";
+  if (go && mode && (suite || saveSession && toolkitIsolationArea() === workspace)) {
+    if (!saveSession && !["confirm", "record-session"].includes(mode)) return true;
     const operation = mode === "confirm" ? async () => {
       if (document.querySelector("dialog:modal")) return false;
       return Boolean(await Kt("Toolkit beenden?", [{
         message: "Alle Fenster werden geschlossen. Über offene Änderungen entscheidest du vor dem Beenden.",
       }], "Weiter"));
-    } : mode === "save-session" ? toolkitSaveWindowForSuiteExit :
+    } : saveSession ? () => toolkitSaveWindowForSuiteExit(hk,
+      mode === "save-update-session" || typeof toolkitNativeUpdatePending === "function" && toolkitNativeUpdatePending()) :
       () => toolkitRememberNativeSession(message.slots);
     void operation().then(closed => reply("kulinna.app-close-result", {closed}), error => {
       toolkitReleaseSuiteExit();

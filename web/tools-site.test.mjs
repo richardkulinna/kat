@@ -199,3 +199,13 @@ test('0.66 links task results directly to editors and labels the actual preview 
   const rollback = await (await worker().portal.fetch(request('/'))).text();
   assert.match(rollback, /apps\/write.webp\?v=new-assets" width="1920"/);
 });
+
+test('0.66.1 explains the one-time Windows exception and links to the current installer', async () => {
+  for (const windows of ['0.66.0','0.66.1']) {
+    const {portal} = worker({browser:'0.66.1', windows});
+    const updates = await (await portal.fetch(request('/toolkit/updates/'))).text();
+    assert.equal((updates.match(/id="neu"/g) ?? []).length, 1);
+    assert.equal(updates.includes('Windows zeigt nur den Setup-Download?'), windows==='0.66.1');
+    assert.ok(updates.includes('Kulinna-Toolkit-'+windows+'-Setup-win-x64.exe'));
+  }
+});

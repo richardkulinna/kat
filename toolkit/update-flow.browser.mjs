@@ -91,7 +91,7 @@ const bannerAction = "#desktop-update-banner [data-update-install]";
     await browserTab.locator(bannerAction).waitFor();
     await peer.waitForFunction(()=>!document.documentElement.hasAttribute("data-toolkit-booting"));
     await browserTab.waitForFunction(()=>!document.documentElement.hasAttribute("data-toolkit-booting"));
-    await peer.locator('.workspace-switch [data-workspace="writer"]').click();
+    await peer.locator('#at-rail [data-at="writer"]').click();
     await peer.locator("#overview-new").click();
     const writer = peer.locator(".writer-paper:visible .writer-document");
     await writer.click();

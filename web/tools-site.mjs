@@ -188,7 +188,7 @@ function releasePlatforms(browser, windows, version) {
 }
 
 function portalHome(request, { browser, windows }, assetRevision, captureVersion) {
-  const current = ['0.66.0', '0.65.0'].find(version => releasePlatforms(browser, windows, version));
+  const current = ['0.66.1', '0.66.0', '0.65.0'].find(version => releasePlatforms(browser, windows, version));
   const tools = [
     ['/colors/', 'Colors', 'Farbharmonien entwickeln und Kontraste prüfen.', 'colors'],
     ['/studio/type.html', 'Typostudio', 'Schriftgrößen und Zeilenabstände im Satzbild vergleichen.', 'type'],
@@ -226,6 +226,7 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
 
 function portalUpdates(request, { browser, windows }, assetRevision) {
   const platforms = releasePlatforms(browser, windows, '0.65.0');
+  const hotfix = releasePlatforms(browser, windows, '0.66.1');
   const latest = releasePlatforms(browser, windows, '0.66.0');
   const entries = [
     windows && `<li><div><h2>Windows</h2><p>Setup für Windows mit x64-Prozessor</p></div>${windowsLink(windows, 'primary')}</li>`,
@@ -235,8 +236,15 @@ function portalUpdates(request, { browser, windows }, assetRevision) {
   return page(request, 'updates', `<section class="portal-downloads">
     <h1>Kulinna Toolkit</h1>
     ${entries.length ? `<ul class="portal-release-list">${entries.join('')}</ul>` : '<p role="status">Die Downloads sind gerade nicht erreichbar.</p>'}
-    ${latest ? `<section aria-labelledby="neu">
-      <h2 id="neu">Neu in Toolkit 0.66.0 für ${latest}</h2>
+    ${hotfix ? `<section aria-labelledby="neu">
+      <h2 id="neu">Toolkit 0.66.1 für ${hotfix}</h2>
+      <p>„Alles speichern und aktualisieren“ sichert Änderungen für den Neustart lokal. Schließe offene Dialoge in allen Fenstern vor dem Update.</p>
+      ${windows === "0.66.1" ? `<h3>Windows zeigt nur den Setup-Download?</h3>
+      <p>Mit Version 0.59 bis 0.65 speicherst du deine Änderungen einmal selbst und klickst in den Einstellungen auf „Nach Updates suchen“. Wähle anschließend „Alles speichern und aktualisieren“.</p>
+      <p>Wenn du das Windows-Setup 0.66.0 installiert hast oder die neue Fensterbewegung benötigst, speichere alle Dokumente, schließe das Toolkit und installiere einmal das Setup 0.66.1. Danach kannst du wieder direkt in der App aktualisieren.</p>` : ""}
+    </section>` : ''}
+    ${latest ? `<section aria-labelledby="${hotfix ? 'neu-066' : 'neu'}">
+      <h2 id="${hotfix ? 'neu-066' : 'neu'}">Neu in Toolkit 0.66.0 für ${latest}</h2>
       <p>In Docs findest du Write, Present, Data und References zusammen. Von dort erreichst du den Explorer, deine Standards und Vorlagen.</p>
       <p>Die Apps folgen einer gemeinsamen Reihenfolge. In Code hast du mehr Platz für den Quelltext.</p>
       ${windows === "0.66.0" ? `<p>Für die sichtbare Fensterbewegung beim Ziehen an der Seitenleiste installiere einmal das neue Windows-Setup.</p>` : ""}
@@ -244,8 +252,8 @@ function portalUpdates(request, { browser, windows }, assetRevision) {
       <p>Wenn du „Automatisch speichern“ aktivierst, sichert das Toolkit auch deine bisherigen Änderungen sofort. Die Einstellung gilt für das geöffnete Dokument, bis du es schließt.</p>
       <p>Bei einer externen Datei legst du zuerst über „Speichern unter“ eine Kopie in „Lokal“ an. Automatisch gespeichert wird diese Kopie. Die Originaldatei bleibt unverändert.</p>
     </section>` : ''}
-    ${platforms ? `<section aria-labelledby="${latest ? 'neu-065' : 'neu'}">
-      <h2 id="${latest ? 'neu-065' : 'neu'}">Neu in Toolkit 0.65.0 für ${platforms}</h2>
+    ${platforms ? `<section aria-labelledby="${hotfix || latest ? 'neu-065' : 'neu'}">
+      <h2 id="${hotfix || latest ? 'neu-065' : 'neu'}">Neu in Toolkit 0.65.0 für ${platforms}</h2>
       <p>Mit dem Schalter „Automatisch speichern“ entscheidest du für jedes offene Dokument einzeln, ob das Toolkit Änderungen lokal sichert. Die Einstellung gilt, bis du das Dokument schließt.</p>
       <p>Über die Befehlssuche öffnest du die „Speicherübersicht“. Dort siehst du, welche Dokumente im aktuellen Fenster noch ungesicherte Änderungen haben.</p>
       <h3>Eine externe Datei bearbeiten</h3>

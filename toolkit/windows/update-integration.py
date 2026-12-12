@@ -155,7 +155,7 @@ def apply(source: Path):
         ("var anchor = windows.FirstOrDefault(w => w.documentsAnchor);",
          "var anchor = isolated == null ? windows.FirstOrDefault(w => w.documentsAnchor) : windows.FirstOrDefault();"),
         ('window.RequestAppClose(SuiteCloseArea, "save-session")',
-         'window.RequestAppClose(isolated ?? SuiteCloseArea, "save-session")'),
+         'window.RequestAppClose(isolated ?? SuiteCloseArea, prepareRestart == null ? "save-session" : "save-update-session")'),
         ("""			var slots = windows.Select(w => w.documentsAnchor ? "main" : w.ownerId).ToArray();
 			if (!(await anchor.RequestAppClose(SuiteCloseArea, "record-session", slots)).Closed) return;
 			WindowSessionLayout.RememberStandaloneApps();

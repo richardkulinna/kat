@@ -1,3 +1,20 @@
+// Legacy hosts send the same save-session request for an update and a normal exit.
+// Share only the lifetime of the explicit update request across existing suite windows.
+function toolkitUpdateMarkerKey() {
+  return "kulinna.toolkit.pending-update." + document.querySelector('meta[name="kulinna-version"]').content +
+    "." + (toolkitIsolationArea() || "suite");
+}
+let toolkitNativeUpdateRequest;
+function toolkitNativeUpdatePending() {
+  if (!go) return false;
+  if (toolkitNativeUpdateRequest) return true;
+  try {
+    const marker = JSON.parse(localStorage.getItem(toolkitUpdateMarkerKey()));
+    const age = Date.now() - marker?.start;
+    return !!marker?.id && marker.start >= performance.timeOrigin && age >= 0 && age < 180000;
+  } catch { return false; }
+}
+
 function gct() {
   const saveAndUpdate = "Alles speichern und aktualisieren";
   const site = "https://tools.kulinna.art/toolkit/";
@@ -7,7 +24,7 @@ function gct() {
     "manual-available": ["Windows-Setup herunterladen", "Diese Version benötigt ein Windows-Setup."],
     "browser-available": hosted ? [saveAndUpdate, "Das Toolkit speichert deine Dokumente und lädt die neue Browser-Version."]
       : ["Browser-Version öffnen", "Die neue Version öffnet auf tools.kulinna.art."],
-    available: [saveAndUpdate, "Das Toolkit speichert deine Dokumente, schließt und installiert danach das Update."],
+    available: [saveAndUpdate, "Änderungen werden für den Neustart lokal gesichert. Originaldateien bleiben unverändert."],
     host: ["Windows-Setup herunterladen", "Diese Version benötigt ein Windows-Setup."],
     "setup-available": ["Windows-Setup herunterladen", "Das Windows-Setup steht zum Download bereit."],
     "setup-saved": ["Im Explorer anzeigen", "Speichere deine Arbeit, bevor du das Setup startest."],
@@ -103,10 +120,22 @@ function gct() {
     return new Promise((resolve, reject) => {
       const bridge = window.chrome.webview;
       const requestId = crypto.randomUUID();
+      const preparing = action === "save-update" || action === "activate";
+      if (preparing) {
+        toolkitNativeUpdateRequest = requestId;
+        try { localStorage.setItem(toolkitUpdateMarkerKey(), JSON.stringify({id:requestId, start:Date.now()})); } catch {}
+      }
       const timeout = setTimeout(() => finish(null, "Windows hat auf die Update-Abfrage nicht geantwortet."),
         ["activate", "save-update"].includes(action) ? 180000 : 105000);
       function finish(result, error) {
         clearTimeout(timeout);
+        if (preparing && toolkitNativeUpdateRequest === requestId) {
+          toolkitNativeUpdateRequest = undefined;
+          try {
+            const markerKey = toolkitUpdateMarkerKey();
+            if (JSON.parse(localStorage.getItem(markerKey))?.id === requestId) localStorage.removeItem(markerKey);
+          } catch {}
+        }
         bridge.removeEventListener("message", receive);
         if (error) reject(new Error(error));
         else resolve(result);
@@ -273,7 +302,7 @@ function gct() {
   document.addEventListener("visibilitychange", () => { if (!document.hidden) automatic(); });
   render();
   queueMicrotask(async () => {
-    if (verifyCachedRelease && cachedRelease.state === "available") await request("check", false);
+    if (verifyCachedRelease) await request("check", false);
     else await automatic(verifyCachedRelease ? Date.now() - 15000 : 0);
     if (!release && verifyCachedRelease) { release = savedResult(); render(); }
   });
@@ -297,6 +326,8 @@ function toolkitConsumeBrowserUpdateReload() {
 
 function toolkitNavigateToUpdatedBrowser(instance) {
   const studio = "https://tools.kulinna.art/toolkit/studio/";
+  // Only release the unload guard after every participating window committed.
+  Cwe = false;
   Swe = false;
   try { sessionStorage.setItem(toolkitBrowserUpdateReloadKey(), "1"); } catch {}
   const hash = new URLSearchParams(location.hash.slice(1));
@@ -321,6 +352,9 @@ async function toolkitSaveBrowserUpdateSlot(lease) {
   await TG.catch(() => {});
   const slot = toolkitIsolationSlot(lease.instance);
   const records = [];
+  if (lease.referenceDraft) records.push({
+    table:"decks", key:"references.pending-form:" + slot, value:lease.referenceDraft,
+  });
   const rows = [];
   for (const [workspace, app] of Object.entries(wh)) {
     for (const record of app.documents()) {

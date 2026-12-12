@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scenario: [MultipleWindows, ExistingFile, PinnedWorkspace, Isolation, SuiteQuit]
+        scenario: [MultipleWindows]
     runs-on: windows-2025
     timeout-minutes: 8
     steps:

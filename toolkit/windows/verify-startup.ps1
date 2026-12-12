@@ -321,8 +321,11 @@ try {
             content = @{ type = 'doc'; content = @(@{ type = 'paragraph'; content = @(@{ type = 'text'; text = 'Cold restoration in Write' }) }) }
         }
         [IO.File]::WriteAllText($writeFile, ($writeDocument | ConvertTo-Json -Depth 10 -Compress))
+        $elapsed = [Diagnostics.Stopwatch]::StartNew()
         $process = Start-Process -PassThru -FilePath $executable -ArgumentList ('--open "' + $writeFile + '" "' + $file + '"')
         $windows = Assert-ColdStartup $process $name 'Cold Write and Code file launch' $writeTitle
+        $elapsed.Stop()
+        Write-Host "Cold Write and Code file launch took $($elapsed.ElapsedMilliseconds) ms to all expected window titles."
         Add-Type -AssemblyName System.Windows.Forms
         $screen = @([Windows.Forms.Screen]::AllScreens | Sort-Object Primary)[0]
         $work = $screen.WorkingArea
@@ -331,8 +334,11 @@ try {
         $writeFrame = [KulinnaStartupProbe]::ReadFrame($windows[2])
         Assert-SuiteClose $process $windows[1] 3
 
+        $elapsed = [Diagnostics.Stopwatch]::StartNew()
         $process = Start-Process -PassThru -FilePath $executable
         $windows = Assert-ColdStartup $process $name 'Cold Write and Code session restore' $writeTitle
+        $elapsed.Stop()
+        Write-Host "Cold Write and Code session restore took $($elapsed.ElapsedMilliseconds) ms to all expected window titles."
         if (![KulinnaStartupProbe]::IsZoomed($windows[0]) -or ![KulinnaStartupProbe]::IsZoomed($windows[1])) {
             throw 'The previously maximized Code or Documents window was not restored maximized.'
         }

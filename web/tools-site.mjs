@@ -117,6 +117,118 @@ function supportsOriginalPreview(version) {
   return major > 0 || minor >= 55;
 }
 
+function supportsResearch(version) {
+  if (!releaseVersion.test(version ?? '')) return false;
+  const [major,minor] = version.split('.').map(Number);
+  return major > 0 || minor >= 71;
+}
+
+// Bibliographic data checked against the DOI records. Only metadata is distributed.
+const researchPapers = [
+  {
+    authors:['Roediger, Henry L., III','Karpicke, Jeffrey D.'], year:2006,
+    title:'Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention',
+    journal:'Psychological Science', volume:17, issue:3, pages:[249,255], doi:'10.1111/j.1467-9280.2006.01693.x',
+    short:'Roediger &amp; Karpicke, 2006',
+    finding:'In einem Versuch erinnerten sich Studierende nach einer Woche an mehr Textinhalte, wenn sie das Gelesene zuvor aus dem Gedächtnis abgerufen hatten, statt es erneut zu lesen',
+  },
+  {
+    authors:['Karpicke, Jeffrey D.','Blunt, Janell R.'], year:2011,
+    title:'Retrieval Practice Produces More Learning than Elaborative Studying with Concept Mapping',
+    journal:'Science', volume:331, issue:6018, pages:[772,775], doi:'10.1126/science.1199327',
+    short:'Karpicke &amp; Blunt, 2011',
+    finding:'Beim Lernen naturwissenschaftlicher Texte erzielten Studierende nach Abrufübungen bessere Testergebnisse als nach dem Erstellen von Begriffsnetzen',
+  },
+  {
+    authors:['Dunlosky, John','Rawson, Katherine A.','Marsh, Elizabeth J.','Nathan, Mitchell J.','Willingham, Daniel T.'], year:2013,
+    title:'Improving Students’ Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology',
+    journal:'Psychological Science in the Public Interest', volume:14, issue:1, pages:[4,58], doi:'10.1177/1529100612453266',
+    short:'Dunlosky et al., 2013',
+    finding:'Eine Übersichtsarbeit zu zehn Lerntechniken bewertet Übungstests und zeitlich verteiltes Lernen als besonders nützlich',
+  },
+];
+
+function researchLibrary(request) {
+  const ris = researchPapers.map(paper => [
+    'TY  - JOUR', ...paper.authors.map(author=>'AU  - '+author),
+    'TI  - '+paper.title, 'PY  - '+paper.year, 'JO  - '+paper.journal,
+    'VL  - '+paper.volume, 'IS  - '+paper.issue, 'SP  - '+paper.pages[0], 'EP  - '+paper.pages[1],
+    'DO  - '+paper.doi, 'UR  - https://doi.org/'+paper.doi, 'ER  - ', '',
+  ].join('\r\n')).join('\r\n');
+  const response = result(request, ris, 'application/x-research-info-systems; charset=utf-8');
+  response.headers.set('content-disposition','attachment; filename="Lernforschung.ris"');
+  return response;
+}
+
+function researchGuide() {
+  const references = link('/toolkit/studio/#app=references','References öffnen','external','secondary',' target="_blank" rel="noopener"');
+  const write = link('/toolkit/studio/#app=writer&amp;editor=1','Write öffnen','write','secondary',' target="_blank" rel="noopener"');
+  const download = link(assetRoot+'Lernforschung.ris','Beispielbibliothek herunterladen (.ris)','download','launch',' data-library');
+  const steps = [
+    ['Literatur auswählen', `
+      <p>Was hilft beim Lernen mehr, erneutes Lesen oder ein Selbsttest? Zwei Forschungsartikel und eine Übersichtsarbeit liefern Ansatzpunkte für deine Hausarbeit.</p>
+      <ol class="portal-papers">${researchPapers.map(paper=>`<li>
+        <a href="https://doi.org/${paper.doi}" target="_blank" rel="noopener noreferrer">${paper.title}${icon('external')}</a>
+        <small>${paper.short} · ${paper.journal}, ${paper.volume}(${paper.issue}), S. ${paper.pages.join('–')}</small>
+      </li>`).join('')}</ol>
+      ${download}
+      <p>Die RIS-Datei enthält die Angaben zu allen drei Artikeln. Die Volltexte findest du über die Titel, je nach Zugang zum Verlag.</p>`],
+    ['Quellen importieren', `
+      <p>Öffne in References die „Bibliothek“ und wähle „Importieren…“. Lade die Datei <strong>Lernforschung.ris</strong>. Vergleiche Titel, Namen, Jahr und DOI mit den Originalen.</p>
+      <p>Unter „Quellen prüfen“ findest du mögliche Dubletten und gespeicherte Rückzugshinweise. Mit „DOI an Crossref senden“ fragst du zusätzlich den DOI-Status online ab. Auch wenn kein Hinweis erscheint, prüfe die Veröffentlichung beim Verlag.</p>
+      <h4>Eigene Webseiten erfassen</h4>
+      <p>Wähle in „Quellen prüfen“ die Funktion „Browser-Erweiterung laden“. Entpacke die ZIP-Datei und wähle in den Erweiterungen deines Chromium-Browsers im Entwicklermodus „Entpackte Erweiterung laden“. Klicke auf die Erweiterung, prüfe die Angaben zur aktiven Seite und speichere sie als RIS-Datei für den Import.</p>
+      ${references}`],
+    ['Eine Aussage belegen', `
+      <p>Wähle einen Artikel für den Beispielabsatz. Die Formulierung gibt den Befund sinngemäß wieder. Prüfe sie am Original, bevor du sie in deiner Arbeit verwendest.</p>
+      <label data-paper-picker hidden>Quelle für den Absatz<select>${researchPapers.map((paper,i)=>`<option value="${i}">${paper.short}</option>`).join('')}</select></label>
+      <div aria-live="polite">${researchPapers.map((paper,i)=>`<p class="portal-paraphrase"${i?' hidden':''}>${paper.finding} <strong>(${paper.short})</strong>.</p>`).join('')}</div>
+      <p>Schreibe in Write deinen eigenen Absatz. Setze den Cursor vor den Schlusspunkt. Wähle unter „Referenzen“ den Zitierstil „APA 7“ und dann „Quelle zitieren…“. Suche nach dem Titel und füge den Beleg ein.</p>
+      ${write}`],
+    ['Verzeichnis und Abgabe', `
+      <p>Setze den Cursor ans Ende deiner Hausarbeit. Unter „Referenzen“ fügst du mit „Quellenverzeichnis“ die verwendete Literatur ein.</p>
+      <ul>
+        <li>Vergleiche jeden Kurzbeleg mit dem Eintrag im Verzeichnis. Stimmen Namen und Erscheinungsjahr?</li>
+        <li>Kontrolliere wörtliche Zitate samt Seitenzahl am Original. Teste die DOI-Links.</li>
+        <li>Speichere die bearbeitbare Fassung als .kwrite. Für eine PDF-Abgabe wähle „Datei“ und „Drucken“, dann im Druckdialog „Als PDF speichern“, sofern verfügbar.</li>
+      </ul>
+      <p>Öffne die fertige Datei erneut und prüfe Seitenumbrüche und Verzeichnis.</p>
+      ${write}`],
+  ];
+  return `<section class="portal-research" id="hausarbeit" aria-labelledby="paper-title">
+    <h2 id="paper-title">Von der Quelle zur Hausarbeit</h2>
+    <div class="portal-study">
+      <nav aria-label="Schritte zur Hausarbeit" hidden>${steps.map(([title],index)=>`<button type="button" aria-controls="paper-step-${index}">${index+1}. ${title}</button>`).join('')}</nav>
+      <div>${steps.map(([title,html],index)=>`<section id="paper-step-${index}" aria-labelledby="paper-heading-${index}">
+        <h3 id="paper-heading-${index}" tabindex="-1">${index+1}. ${title}</h3>
+        ${html}
+      </section>`).join('')}
+        <div class="portal-study-actions" hidden>
+          <button type="button" data-study-back class="portal-link portal-link--secondary">${icon('previous')}Zurück</button>
+          <button type="button" data-study-next class="portal-link portal-link--secondary">${icon('next')}Weiter</button>
+        </div>
+      </div>
+    </div>
+    <details id="ocr-datenschutz">
+      <summary>Was passiert bei der Texterkennung (OCR)?</summary>
+      <p>Öffne in der PDF-App den Scan und gehe zur gewünschten Seite. Unter „Erweitert“ öffnest du „Texterkennung (OCR)“ und wählst Deutsch oder Englisch.</p>
+      <p>Erst nach deiner Zustimmung über „Laden und Seite erkennen“ lädt der Browser Tesseract und die Sprachdaten von jsDelivr. Dabei erhält der Dienst Verbindungsdaten wie deine IP-Adresse.</p>
+      <p>Die Texterkennung läuft auf deinem Gerät. Das Dokument und der erkannte Text werden dafür nicht übertragen. Prüfe Namen, Zahlen und Zitate am Scan, denn die Erkennung kann sich irren.</p>
+    </details>
+    <details>
+      <summary>Welche Dateiformate kann ich verwenden?</summary>
+      <table><caption>Formate für die Hausarbeit</caption>
+        <thead><tr><th>App</th><th>Öffnen oder importieren</th><th>Speichern oder ausgeben</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">References</th><td>RIS, BibTeX, CSL-JSON, KREF, PDF</td><td>RIS, BibTeX, CSL-JSON, KREF mit Anhängen und Notizen</td></tr>
+          <tr><th scope="row">Write</th><td>KWRITE, DOCX, TXT, Markdown, HTML, TeX</td><td>KWRITE, DOCX, TXT, HTML, PDF über den Druckdialog</td></tr>
+          <tr><th scope="row">PDF</th><td>PDF, KPDF</td><td>KPDF als Arbeitsdatei, PDF als Ausgabe</td></tr>
+        </tbody>
+      </table>
+    </details>
+  </section>`;
+}
+
 function supportsPlanning(version) {
   if (!releaseVersion.test(version ?? '')) return false;
   const [major,minor] = version.split('.').map(Number);
@@ -338,6 +450,9 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.71.0': (windows,browser) => `
+      <p>In References kannst du Quellen prüfen und in Write für deine Hausarbeit zitieren. Die PDF-App erkennt nach Zustimmung deutschen und englischen Text auf deinem Gerät.</p>
+      ${supportsResearch(browser) ? '<a href="/#hausarbeit">Mit der Beispielbibliothek zur Hausarbeit</a>' : ''}`,
   '0.70.0': (windows,browser) => `
       <p>Mit Boards ordnest du Aufgaben auf einem Whiteboard und planst Projekte. Notes sammelt kurze Notizen und verknüpft zusammengehörige Themen.</p>
       ${supportsPlanning(browser) ? '<a href="/#mini-board">Boards und Notes ohne Konto ausprobieren</a>' : ''}`,
@@ -382,6 +497,7 @@ function portalReleases(browser, windows) {
 function portalHome(request, { browser, windows }, assetRevision, captureVersion) {
   const [current] = portalReleases(browser, windows);
   const planning = supportsPlanning(browser);
+  const research = supportsResearch(browser);
   const tools = [
     ['/colors/', 'Colors', 'Farbharmonien entwickeln und Kontraste prüfen.', 'colors'],
     ['/studio/type.html', 'Typostudio', 'Schriftgrößen und Zeilenabstände im Satzbild vergleichen.', 'type'],
@@ -399,8 +515,10 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
   </section>
   ${toolFinder(assetRevision, captureVersion, planning)}
   <p class="portal-data-jump">
+    ${research ? link('#hausarbeit', 'Hausarbeit mit Quellen verfassen', 'write', 'quiet') : ''}
     ${planning ? link('#mini-board', 'Mini-Board ausprobieren', 'boards', 'quiet') : ''}
     ${link('#diagramm', 'Verknüpftes Diagramm ausprobieren', 'grid', 'quiet', ' data-chart-jump hidden')}</p>
+  ${research ? researchGuide() : ''}
   ${planning ? miniBoard() : ''}
   ${productPreview(browser, assetRevision)}
   ${linkedChart(assetRevision)}
@@ -441,6 +559,7 @@ function portalUpdates(request, { browser, windows }, assetRevision) {
 }
 
 function portalAsset(request, path, assets) {
+  if (path === assetRoot + 'Lernforschung.ris') return researchLibrary(request);
   if (path === assetRoot + 'portal.css') return result(request, assets.css, 'text/css; charset=utf-8');
   if (path === assetRoot + 'motion.mjs') return result(request, assets.motion, 'text/javascript; charset=utf-8');
   if (path === assetRoot + 'toolkit-logo.svg') return result(request, assets.logo, 'image/svg+xml; charset=utf-8');

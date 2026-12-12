@@ -19,7 +19,8 @@ async function run() {
     showcase,
   };
   const bundle = process.env.KULINNA_PREVIEW_HTML && await readFile(process.env.KULINNA_PREVIEW_HTML, 'utf8');
-  const version = bundle ? /<meta name="kulinna-version" content="([0-9.]+)">/.exec(bundle)[1] : '0.70.0';
+  const version = bundle ? /<meta name="kulinna-version" content="([0-9.]+)">/.exec(bundle)[1] : '0.71.0';
+  const research = +version.split('.')[0] > 0 || +version.split('.')[1] >= 71;
   const planning = +version.split('.')[0] > 0 || +version.split('.')[1] >= 70;
   const worker = withToolsSite({fetch: request => request.url.endsWith('kulinna-toolkit.html')
     ? new Response(null, {headers:{'content-type':'text/html'}}) : Response.json({version})}, assets);
@@ -73,6 +74,26 @@ async function run() {
     }
 
     const finderPage = await open({viewport:{width:1366,height:768},reducedMotion:'reduce'});
+    if (research) {
+      const guide = finderPage.page.locator('.portal-research');
+      assert.equal(await guide.locator('.portal-papers li').count(),3);
+      if (process.env.KULINNA_GUIDE_SCREENSHOT) await guide.screenshot({path:process.env.KULINNA_GUIDE_SCREENSHOT});
+      const [download] = await Promise.all([finderPage.page.waitForEvent('download'),guide.locator('[data-library]').click()]);
+      assert.equal(download.suggestedFilename(),'Lernforschung.ris');
+      const ris = await readFile(await download.path(),'utf8');
+      assert.equal((ris.match(/^TY  - JOUR/gm)??[]).length,3);
+      await guide.locator('[data-study-next]').click();
+      assert(await guide.locator('#paper-step-1').isVisible());
+      await guide.locator('[data-study-next]').click();
+      await guide.getByRole('combobox').selectOption('1');
+      assert.match(await guide.locator('.portal-paraphrase:visible').innerText(),/Karpicke & Blunt, 2011/);
+      await guide.locator('[data-study-next]').click();
+      assert(await guide.locator('[data-study-next]').isDisabled());
+      await guide.locator('[data-study-back]').click();
+      assert.equal(await guide.getByRole('combobox').inputValue(),'1');
+      await guide.locator('nav button').first().click();
+      assert(await guide.locator('[data-study-back]').isDisabled());
+    }
     const chart = finderPage.page.locator('.portal-chart');
     const sold = chart.locator('[data-chart-total]');
     const state = chart.getByRole('combobox');
@@ -201,6 +222,14 @@ async function run() {
       assert(await plan.evaluate(el=>el.scrollWidth<=el.clientWidth));
       if (process.env.KULINNA_PLAN_SCREENSHOT) await plan.screenshot({path:process.env.KULINNA_PLAN_SCREENSHOT+'.mobile.png'});
     }
+    if (research) {
+      const guide = mobile.page.locator('.portal-research');
+      await guide.locator('summary').first().tap();
+      await guide.locator('summary').last().tap();
+      assert(await guide.locator('table').isVisible());
+      assert(await guide.evaluate(el=>el.scrollWidth<=el.clientWidth));
+      if (process.env.KULINNA_GUIDE_SCREENSHOT) await guide.screenshot({path:process.env.KULINNA_GUIDE_SCREENSHOT+'.mobile.png'});
+    }
     const narrowChart = mobile.page.locator('.portal-chart');
     await narrowChart.getByRole('combobox').selectOption('independent');
     assert(await narrowChart.evaluate(el=>el.scrollWidth<=el.clientWidth));
@@ -217,6 +246,7 @@ async function run() {
 
     const staticPage = await open({javaScriptEnabled:false,viewport:{width:320,height:844}});
     assert.equal(await staticPage.page.locator('#finder-results a').count(),10);
+    if (research) assert.equal(await staticPage.page.locator('.portal-study section:visible').count(),4);
     await staticPage.context.close();
     assert.deepEqual(errors,[]);
     console.log('Checked ten hover images, keyboard and touch, writing tags and static links.');

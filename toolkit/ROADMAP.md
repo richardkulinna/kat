@@ -1,6 +1,6 @@
 # Kulinna Toolkit bis 0.75
 
-Stand 12. Dezember 2026 · 0.70.0 ist veröffentlicht. Als Nächstes folgt 0.71.
+Stand 12. Dezember 2026 · 0.71.0 ist veröffentlicht. Als Nächstes folgt 0.72.
 
 Jede neue Verbesserungsrunde kombiniert Richards Wünsche mit dem nächsten Versionspaket. Gemeinsame Funktionen gelten für Desktop und Browser, soweit die Plattformen sie unterstützen. Jede Runde umfasst auch tools.kulinna.art, drei Verbesserungen, eine neue Funktion, Fehlerprüfung, Veröffentlichung und Nachkontrolle beider Updater. Nur geprüfte Ergebnisse abhaken. Offene Aufgaben bleiben sichtbar und wandern in die nächste Runde. Nach zehn weiteren Runden ist 0.75 das Ziel.
 
@@ -58,9 +58,10 @@ Jede neue Verbesserungsrunde kombiniert Richards Wünsche mit dem nächsten Vers
 - [x] Data unterscheidet belegte Felder von Zahlen. Bei gleichzeitigen Änderungen bleiben beide Board-Fassungen gespeichert. Notizübernahmen sind Kopien mit Rücklink.
 
 ## 0.71 · Recherche und Dokumente
-- [ ] Windows und gemeinsame Funktionen – Write mit Typografieprüfung, Verzeichnissen, Textbausteinen, Lesbarkeit, Serienbriefen und wissenschaftlichem Arbeiten. Kein Fokusmodus.
-- [ ] Browser-App und gemeinsame Funktionen – References mit Browser-Erweiterung, Dubletten, PDF-Notizen, Zitierstilen, Belegprüfung, Rückzugsprüfung und Quellen direkt am Text. PDF mit OCR, Vergleich, dauerhafter Schwärzung, Formularen, Seitenorganisation, Kompression, Bearbeitung und Barrierefreiheitsprüfung.
-- [ ] tools.kulinna.art – Geführter Ablauf von der Quelle zur Hausarbeit mit Beispielbibliothek, Datenschutz bei OCR und Übersicht der unterstützten Formate.
+- [x] Windows und gemeinsame Funktionen – Write mit Typografieprüfung, Verzeichnissen, Textbausteinen, Lesbarkeit, Serienbriefen und wissenschaftlichem Arbeiten. Kein Fokusmodus.
+- [x] Browser-App und gemeinsame Funktionen – References mit Browser-Erweiterung, Dubletten, PDF-Notizen, Zitierstilen, Belegprüfung, Rückzugsprüfung und Quellen direkt am Text. PDF mit OCR, Vergleich, dauerhafter Schwärzung, Formularen, Seitenorganisation, Kompression, Bearbeitung und Barrierefreiheitsprüfung.
+- [x] tools.kulinna.art – Geführter Ablauf von der Quelle zur Hausarbeit mit Beispielbibliothek, Datenschutz bei OCR und Übersicht der unterstützten Formate.
+- [ ] Die echte Erweiterungsinstallation und native Windows-Nutzung prüfen. Die OCR arbeitet pro Seite. Bildkompression entfernt die Textschicht. Die Barrierefreiheitsprüfung ist kein PDF/UA-Nachweis.
 
 ## 0.72 · Präsentation und Motion
 - [ ] Windows und gemeinsame Funktionen – Present mit Morph, räumlichem Zoom, Referentenansicht, Layoutvarianten, interaktiven Wegen, Aufnahme und Live-Diagrammen.

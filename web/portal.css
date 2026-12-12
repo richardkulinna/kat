@@ -627,3 +627,45 @@ html { scroll-padding-block-start: 4.75rem; }
 @media (prefers-reduced-motion:no-preference) {
   .portal-plan label span {transition:transform .17s ease-out;}
 }
+
+.portal-research {margin:2rem 0 4rem; border-top:1px solid var(--line); padding-top:1.75rem;}
+.portal-research h2 {font:800 clamp(1.6rem,3vw,2.4rem)/1.15 var(--heading); margin:0 0 1.65rem;}
+.portal-study {display:grid; grid-template-columns:minmax(16rem,1fr) minmax(0,2.2fr); gap:clamp(1.5rem,4vw,4rem); margin-bottom:2rem;}
+.portal-study nav {display:grid; gap:.3rem; align-self:start;}
+.portal-study button, .portal-study select {min-height:2.75rem; background:var(--canvas); color:var(--ink); cursor:pointer; padding:.6rem .8rem; border-radius:var(--radius); font:inherit;}
+.portal-study nav button {text-align:start; border:none; font-weight:600;}
+.portal-study nav button:is(:hover,[aria-current]),.portal-study-actions button:not(:disabled):hover {color:var(--focus); background:var(--wash);}
+.portal-study [aria-current=step] {text-decoration:underline; text-underline-offset:.25rem;}
+.portal-study nav[hidden] + div {grid-column:1/-1;}
+.portal-study h3 {font:800 1.35rem/1.3 var(--heading); margin:.4rem 0 1rem;}
+.portal-study h4 {margin:1rem 0 0;}
+.portal-study section {max-width:70ch; overflow-wrap:anywhere;}
+.portal-study section .portal-link {white-space:normal; text-align:center; max-width:100%;}
+.portal-study section + section {margin-top:2rem;}
+.portal-study nav:not([hidden]) + div section {margin-top:0;}
+.portal-papers {padding-left:1.4rem;}
+.portal-papers li, .portal-study section ul li {margin-bottom:.8rem;}
+.portal-papers a {text-decoration-color:var(--focus); text-underline-offset:.18rem;}
+.portal-papers svg {vertical-align:middle; width:.9rem; height:.9rem; margin-inline-start:.35rem;}
+.portal-papers small {display:block; color:var(--quiet); margin-top:.15rem;}
+.portal-study label {display:grid; gap:.4rem; font-weight:600;}
+.portal-study select {min-width:0; max-width:100%; border:1px solid var(--line); font-weight:400;}
+.portal-paraphrase {background:var(--wash); padding:1.2rem; border-inline-start:3px solid var(--focus); line-height:1.7;}
+.portal-study-actions {display:flex; gap:.55rem; margin-top:1.3rem;}
+.portal-study-actions button:disabled {opacity:.55; cursor:default;}
+.portal-research details {padding-block:.85rem; border-top:1px solid var(--line);}
+.portal-research summary {cursor:pointer; font-weight:700; text-decoration-color:var(--focus);}
+.portal-research summary:hover {text-decoration:underline; text-underline-offset:.22em;}
+.portal-research details p {max-width:76ch;}
+.portal-research table {width:100%; table-layout:fixed; border-collapse:collapse; text-align:start; overflow-wrap:anywhere;}
+.portal-research caption {text-align:start; font-weight:700; margin-block:1rem .5rem;}
+.portal-research :is(th,td) {text-align:start; vertical-align:top; border-top:1px solid var(--line); padding:.75rem .4rem;}
+.portal-research tr > :first-child {width:21%;}
+@media (max-width:52rem) {
+  .portal-study {grid-template-columns:minmax(0,1fr); gap:1rem;}
+  .portal-study nav {grid-template-columns:repeat(2,minmax(0,1fr));}
+  .portal-study nav button {font-size:.92rem; padding:.55rem; overflow-wrap:anywhere;}
+  .portal-research table {font-size:.83rem;}
+  .portal-research :is(th,td) {padding:.6rem .15rem;}
+  .portal-research tr > :first-child {width:27%;}
+}

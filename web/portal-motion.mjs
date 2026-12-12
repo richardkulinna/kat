@@ -442,3 +442,43 @@ if (plan) {
   copy.hidden=false;
   plan.querySelector('.portal-plan-tools').hidden=false;
 }
+
+const study = document.querySelector('.portal-study');
+if (study) {
+  const navigation = study.querySelector('nav');
+  const choices = [...navigation.querySelectorAll('button')];
+  const steps = choices.map(button=>document.getElementById(button.getAttribute('aria-controls')));
+  const controls = study.querySelector('.portal-study-actions');
+  const previous = controls.querySelector('[data-study-back]');
+  const next = controls.querySelector('[data-study-next]');
+  const picker = study.querySelector('[data-paper-picker]');
+  const articles = [...study.querySelectorAll('.portal-paraphrase')];
+  let step = 0;
+  function showStep(index, focus) {
+    step = index;
+    choices.forEach((choice,i)=>{
+      if (step === i) choice.setAttribute('aria-current','step');
+      else choice.removeAttribute('aria-current');
+      steps[i].hidden = i !== index;
+    });
+    previous.disabled = !index;
+    next.disabled = index === steps.length - 1;
+    if (focus) {
+      const title = steps[index].querySelector('h3');
+      title.focus({preventScroll:true});
+      title.scrollIntoView({block:'nearest'});
+    }
+  }
+  choices.forEach((choice,index)=>choice.addEventListener('click',()=>showStep(index,true)));
+  previous.addEventListener('click',()=>showStep(step-1,true));
+  next.addEventListener('click',()=>showStep(step+1,true));
+  function displayArticle() {
+    articles.forEach((article,index)=>{article.hidden = index !== picker.querySelector('select').selectedIndex;});
+  }
+  picker.addEventListener('change',displayArticle);
+  displayArticle();
+  picker.hidden = false;
+  navigation.hidden = false;
+  controls.hidden = false;
+  showStep(0,false);
+}

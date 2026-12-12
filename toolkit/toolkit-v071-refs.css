@@ -1,0 +1,20 @@
+dialog#refs-audit-dialog[open] {
+ display:grid;grid-template-rows:auto minmax(0,1fr);padding:0;
+ width:min(770px,96vw);max-width:96vw;height:min(840px,92dvh);max-height:92dvh;
+ overflow:hidden;color:var(--studio-ink);background:var(--toolkit-overlay-glass,var(--studio-sheet));
+ backdrop-filter:var(--kt-glass-blur);border:1px solid var(--studio-rule);border-radius:16px;
+}
+#refs-audit-dialog > header {display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border-bottom:1px solid var(--studio-rule)}
+#refs-audit-dialog h2 {margin:0;font:650 21px/1.2 var(--at-font)}
+#refs-audit-dialog .ra-scroll {overflow:auto;padding:0 18px 16px;min-width:0;overflow-wrap:anywhere}
+#refs-audit-dialog section {padding-block:14px;border-bottom:1px solid var(--studio-rule)}
+#refs-audit-dialog h3 {margin:7px 0;font:600 16px/1.4 var(--at-font)}
+#refs-audit-dialog :is(p,label,small,output,blockquote) {display:block;margin:7px 0;font-size:14px;line-height:1.55;user-select:text}
+#refs-audit-dialog small {font-size:13px}
+#refs-audit-dialog label {font-weight:550}
+#refs-audit-dialog :is(select,button) {max-width:100%;min-width:0;min-height:36px;font:500 14px/1.4 var(--at-font)}
+#refs-audit-dialog select {display:block;width:100%;margin-top:4px}
+#refs-audit-dialog section button {margin:4px 8px 4px 0;white-space:normal;height:auto;padding:7px 11px;text-align:left;overflow-wrap:anywhere}
+#refs-audit-dialog output:not(:empty), #refs-audit-dialog blockquote:not([hidden]) {padding:10px 12px;border-radius:8px;background:color-mix(in srgb,currentColor 7%,transparent)}
+#refs-audit-dialog blockquote[hidden]{display:none}
+#refs-audit-dialog summary {padding-block:8px;cursor:pointer}

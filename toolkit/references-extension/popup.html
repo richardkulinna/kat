@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><title>Kulinna References</title>
+<link rel="stylesheet" href="popup.css"></head><body>
+<h1>References</h1>
+<p>Nur die aktuelle Seite wird ausgelesen. Prüfe die Angaben vor dem Speichern. Es werden keine Daten gesendet.</p>
+<form>
+<label>Titel<input name="title" required maxlength="600"></label>
+<label>Autorinnen und Autoren, je eine Zeile<textarea name="authors" rows="2"></textarea></label>
+<label>Jahr<input name="year" inputmode="numeric" pattern="[0-9]{4}"></label>
+<label>DOI<input name="doi"></label>
+<label>Adresse ohne Suchparameter<input name="url" type="url" required pattern="https?://.+"></label>
+<button disabled>RIS-Datei speichern</button>
+</form>
+<p role="status">Die Datei kannst du in References über „Importieren…“ öffnen.</p>
+<script src="popup.js"></script></body></html>

@@ -272,3 +272,38 @@ test('0.70 adds planning tools only when the browser supports them, retaining al
     assert.ok(updates.includes('Neu in Toolkit 0.70.0 für '+platform+'</h2>'));
   }
 });
+
+test('0.71 explains local OCR and the guided research workflow only on supported browsers', async () => {
+  for (const [browser,windows,enabled] of [
+    ['0.71.0','0.70.0',true],['0.70.0','0.71.0',false],['0.71.0','0.71.0',true],
+    [undefined,'0.71.0',false],['0.71.0',undefined,true],
+  ]) {
+    const {portal}=worker({browser,windows});
+    const home=await (await portal.fetch(request('/'))).text();
+    const updates=await (await portal.fetch(request('/toolkit/updates/'))).text();
+    for(const text of ['id="hausarbeit"','id="ocr-datenschutz"','jsDelivr','nach deiner Zustimmung','Sprachdaten',
+      'Deutsch oder Englisch','nicht übertragen','CSL-JSON','Lernforschung.ris','Browser-Erweiterung laden','Quelle zitieren…']) {
+      assert.equal(home.includes(text),enabled,text);
+    }
+    assert.equal(updates.includes('href="/#hausarbeit"'),enabled);
+    assert.equal((updates.match(/id="neu"/g)??[]).length,1);
+    const platform=[browser==='0.71.0'&&'Browser',windows==='0.71.0'&&'Windows'].filter(Boolean).join(' und ');
+    assert.ok(updates.includes('Neu in Toolkit 0.71.0 für '+platform+'</h2>'));
+  }
+});
+
+test('sample library is a local download of three distinct, complete RIS records',async()=>{
+  const {portal,calls}=worker();
+  const url='/assets/tools-portal/Lernforschung.ris';
+  const file=await portal.fetch(request(url));
+  assert.equal(file.status,200);
+  assert.match(file.headers.get('content-disposition'),/attachment; filename="Lernforschung.ris"/);
+  const records=(await file.text()).trim().split(/\r\n\r\n/);
+  assert.equal(records.length,3);
+  assert.equal(new Set(records.map(record=>record.match(/^DO  - (.+)$/m)[1])).size,3);
+  for(const record of records) {
+    for(const field of ['TY','AU','TI','PY','JO','VL','IS','SP','EP','DO','UR','ER']) assert.ok(record.includes(field+'  -'));
+  }
+  assert.equal((await portal.fetch(request(url,{method:'HEAD'}))).body,null);
+  assert.deepEqual(calls,[]);
+});

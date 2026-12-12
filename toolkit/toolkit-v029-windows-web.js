@@ -164,18 +164,15 @@ async function toolkitCloseIncomingDocument(record, apps, goTo) {
 async function toolkitSaveWindowForSuiteExit(checkpoint = hk) {
   await kL;
   if (document.querySelector("dialog:modal") || !await document.getElementById("toolkit-preferences").toolkitSaveSettingsForExit()) return false;
-  toolkitSuiteInert = document.body.inert;
   document.activeElement?.blur();
-  document.body.inert = true;
-  if (vC() && !await toolkitSaveReferenceDraft()) return false;
+  if (vC() && !await toolkitCloseReferenceDraft()) return false;
   for (const record of ure(Ls)) {
     const app = Ls[record.workspace];
     if (!record.dirty || toolkitIsEmptyNewDocument(record, app)) continue;
-    if (app.saveLocal) await app.saveLocal(record.id);
-    else if (!await toolkitDocumentVersions.flush(record.workspace, record.id) || record.nativeFileId) {
-      await toolkitSaveClosedDocument(record, app);
-    }
+    if (!await toolkitConfirmSuiteChanges(record, app)) return false;
   }
+  toolkitSuiteInert = document.body.inert;
+  document.body.inert = true;
   await checkpoint();
   return true;
 }
@@ -224,8 +221,8 @@ function toolkitHandleAppCloseMessage(message) {
     const operation = mode === "confirm" ? async () => {
       if (document.querySelector("dialog:modal")) return false;
       return Boolean(await Kt("Toolkit beenden?", [{
-        message: "Alle geöffneten Dokumente werden gespeichert und geschlossen. Beim nächsten Start werden sie wieder geöffnet.",
-      }], "Speichern und beenden"));
+        message: "Alle Fenster werden geschlossen. Über offene Änderungen entscheidest du vor dem Beenden.",
+      }], "Weiter"));
     } : mode === "save-session" ? toolkitSaveWindowForSuiteExit :
       () => toolkitRememberNativeSession(message.slots);
     void operation().then(closed => reply("kulinna.app-close-result", {closed}), error => {
@@ -689,10 +686,6 @@ async function toolkitOpenHandedOffDocument(launch, app) {
     await toolkitBindSavedArchive(launch.workspace, active.id, archived).catch(() => {});
   } else if (active && record.nativeFileId && record.path && !toolkitOfflineArchiveFiles.has(file)) {
     await MNe(launch.workspace, active.id, {...record, id: record.nativeFileId}).catch(() => {});
-  }
-  if (active && archived && archived.workspace === launch.workspace && archived.documentId !== active.id) {
-    await dr([{table: "documents", key: archiveEntryId, value: {...archived, documentId: active.id}}]);
-    document.dispatchEvent(new Event("kulinna:archive-changed"));
   }
   const workspace = va(launch.workspace + "-workspace");
   if (launch.workspace === "slides" && record.activateSlide === 2) {

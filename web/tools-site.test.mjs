@@ -158,3 +158,26 @@ test("current release frames the original Toolkit and HEAD uses the same opaque 
   assert.doesNotMatch(preview.headers.get("content-security-policy"),/allow-same-origin|connect-src[^;]*https:/);
   assert.equal(calls.at(-1),"/toolkit/updates/v0.55.0/kulinna-toolkit.html");
 });
+
+test('0.65 notes name only the platforms offering that version', async () => {
+  for (const [browser, windows, platforms] of [
+    ['0.65.0', '0.64.0', 'Browser'],
+    ['0.64.0', '0.65.0', 'Windows'],
+    ['0.65.0', '0.65.0', 'Browser und Windows'],
+    ['0.64.0', '0.64.0', null],
+    [undefined, undefined, null],
+  ]) {
+    const { portal } = worker({ browser, windows });
+    const home = await (await portal.fetch(request('/'))).text();
+    const downloads = await (await portal.fetch(request('/toolkit/updates/'))).text();
+    assert.equal(home.includes('href="/toolkit/updates/#neu"'), Boolean(platforms));
+    assert.equal(downloads.includes('id="neu"'), Boolean(platforms));
+    if (platforms) {
+      assert.ok(downloads.includes('Neu in Toolkit 0.65.0 für ' + platforms + '</h2>'));
+      assert.match(downloads, /Speicherübersicht/);
+      assert.match(downloads, /Speichern unter/);
+      assert.ok(downloads.includes('Windows-Setup ' + windows));
+      assert.ok(downloads.includes('HTML-Datei ' + browser));
+    }
+  }
+});

@@ -7,7 +7,7 @@ const paths=['M2 7V5Q2 3 4 3H9L12 6H20Q22 6 22 8V19Q22 21 20 21H4Q2 21 2 19ZM2 9
 const svg=(i,sz=21)=>'<svg width="'+sz+'" height="'+sz+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(i===3?2.5:1.75)+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[i]+'"/></svg>';
 const icon=i=>'<i style="--hue:'+hues[i]+'">'+svg(i)+'</i>';
 const rail=document.createElement('aside');rail.id='at-rail';rail.className='atelier';
-rail.innerHTML='<button class="at-logo" aria-label="Toolkit – zur Startseite"><svg width="32" height="32" viewBox="0 0 32 32" fill="currentColor"><path d="M1 1H8V11L18 1H32L16 17L31 31H1Z"/></svg><span>Toolkit</span></button><nav>'+apps.map((a,i)=>'<button data-at="'+a+'" title="'+names[i]+'">'+icon(i)+'<span>'+names[i]+'</span></button>').join('')+'</nav><footer><button title="Einstellungen" data-go="toolkit-options">'+svg(13)+'<span>Einstellungen</span></button><button id="at-theme" title="Darstellung wechseln">'+svg(12)+'<span>Darstellung</span></button></footer>';
+rail.innerHTML='<button class="at-logo" aria-label="Toolkit – zur Startseite"><svg width="32" height="32" viewBox="0 0 32 32" fill="currentColor"><path d="M1 1H8V11L18 1H32L16 17L31 31H1Z"/></svg><span>Toolkit</span></button><nav>'+apps.map((a,i)=>'<button data-at="'+a+'" title="'+names[i]+'">'+icon(i)+'<span>'+names[i]+'</span></button>').join('')+'</nav><footer><button title="Einstellungen" data-go="toolkit-options">'+svg(13)+'<span>Einstellungen</span></button></footer>';
 body.append(rail);
 const commands=document.createElement('button');
 commands.id='at-search';commands.dataset.go='toolkit-commands';commands.title='Befehle · Strg+T';

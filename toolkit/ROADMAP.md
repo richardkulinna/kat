@@ -1,0 +1,63 @@
+# Kulinna Toolkit bis 0.75
+
+Stand 12. Dezember 2026 · 0.65.0 ist veröffentlicht. Als Nächstes folgt 0.66 mit Quick Look, Befehlssuche und Werkzeugfinder.
+
+Jede neue Verbesserungsrunde kombiniert Richards Wünsche mit dem nächsten Versionspaket. Gemeinsame Funktionen gelten für Desktop und Browser, soweit die Plattformen sie unterstützen. Jede Runde umfasst auch tools.kulinna.art, drei Verbesserungen, eine neue Funktion, Fehlerprüfung, Veröffentlichung und Nachkontrolle beider Updater. Nur geprüfte Ergebnisse abhaken. Offene Aufgaben bleiben sichtbar und wandern in die nächste Runde. Nach zehn weiteren Runden ist 0.75 das Ziel.
+
+## 0.65 · Fenster, Speichern und Start
+- [x] Windows und gemeinsame Funktionen – Fokusmodus entfernen, freie Flächen zum Verschieben und Platz vor den Fensterknöpfen sichern.
+- [x] Browser-App und gemeinsame Funktionen – Speichern pro Dokument, Strg+S, reine Ansicht ohne Bibliothekskopie, Glas und App-Auswahl korrigieren.
+- [x] tools.kulinna.art – Hinweise zu Speichern und Datenablage, Release-Neuigkeiten sowie klare Einstiege für Browser und Windows ergänzen.
+- [x] Startzeit, JS-Heap und Wiederherstellung von Write und Code in Chromium gemessen. Siehe verification/BENCHMARK-065.md.
+- [ ] 100 ms, Windows-Kaltstart, mehrere Fenster und mögliche doppelte Tabs bei Browserwiederherstellung weiterprüfen.
+
+## 0.66 · Finden und Öffnen
+- [ ] Windows und gemeinsame Funktionen – Quick Look mit Leertaste, erweiterte Befehlssuche und Zwischenablage mit Verlauf und Favoriten.
+- [ ] Browser-App und gemeinsame Funktionen – Intelligente Ordner, Dokumentstapel, Dateivorschau und Wiederherstellung am Ursprungsort. Zwischenablage nur mit Browserfreigabe.
+- [ ] tools.kulinna.art – Werkzeugfinder mit Aufgabensuche, Tastaturbedienung und Direktlinks zum passenden Editor. Leere Suche mit Reset.
+
+## 0.67 · Arbeitsumgebungen
+- [ ] Windows und gemeinsame Funktionen – Fensterlayouts mit Position, Monitor, offenen Dokumenten und Zoom speichern. Geteilte Code-Ansicht und Git-Vergleich.
+- [ ] Browser-App und gemeinsame Funktionen – Projekt-Dashboard mit Aufgaben, Quellen und frei angeordneten Dokumentkarten. Code mit Mehrfachcursor, Minimap, Explorer, projektweiter Suche und Snippets.
+- [ ] tools.kulinna.art – Anwendungsbeispiele für Schule, Studium und Büro mit öffnenden Projektvorlagen und Vorschau. Betriebssystemabhängige Funktionen kennzeichnen.
+
+## 0.68 · Design und Marken
+- [ ] Windows und gemeinsame Funktionen – Auto Layout, Varianten, Constraints, Bézier-Werkzeuge, Pfadoperationen, Masken und nichtdestruktive Effekte.
+- [ ] Browser-App und gemeinsame Funktionen – Brand Kits, Design Tokens, Komponenten, Mesh-Verläufe, variable Schriften, Zeichenflächen, CSS/SVG-Export und Druckprüfung. Photo für RAW-Entwicklung und Bildkorrekturen.
+- [ ] tools.kulinna.art – Interaktive Markenvorschau mit eigenen Farben und Schriften, Filter für Vorlagen, echte Vorher-Nachher-Vergleiche und optimierte Vorschaubilder.
+
+## 0.69 · Verknüpfungen und Daten
+- [ ] Windows und gemeinsame Funktionen – Smart Objects zwischen Data, Design, Present, Write und Motion. Live, mit Bestätigung, eingefroren und unabhängig. Eigene Gestaltung bewahren.
+- [ ] Browser-App und gemeinsame Funktionen – Pivot-Tabellen, Dashboards, Formelerklärung, Bereinigungsvorschau, Szenarien, Diagrammempfehlungen und aktualisierbare CSV/JSON-Importe. Design Tokens in Code.
+- [ ] tools.kulinna.art – Interaktive Demo mit verknüpftem Diagramm und sichtbaren Auswirkungen einer Zahlenänderung. Dokumentation der Verbindungszustände.
+
+## 0.70 · Boards und Notes
+- [ ] Windows und gemeinsame Funktionen – Boards mit Whiteboard, Mindmaps, Projektplanung und Verknüpfungen zu Toolkit-Dokumenten.
+- [ ] Browser-App und gemeinsame Funktionen – Notes mit Schnellnotizen, Wissensdatenbank, Querverweisen und Wissensgraph. Boards per Tastatur, Maus und Touch bedienen.
+- [ ] tools.kulinna.art – Boards und Notes mit echten Arbeitsbeispielen in die App-Auswahl integrieren. Mini-Board zum Ausprobieren ohne Konto.
+
+## 0.71 · Recherche und Dokumente
+- [ ] Windows und gemeinsame Funktionen – Write mit Typografieprüfung, Verzeichnissen, Textbausteinen, Lesbarkeit, Serienbriefen und wissenschaftlichem Arbeiten. Kein Fokusmodus.
+- [ ] Browser-App und gemeinsame Funktionen – References mit Browser-Erweiterung, Dubletten, PDF-Notizen, Zitierstilen, Belegprüfung, Rückzugsprüfung und Quellen direkt am Text. PDF mit OCR, Vergleich, dauerhafter Schwärzung, Formularen, Seitenorganisation, Kompression, Bearbeitung und Barrierefreiheitsprüfung.
+- [ ] tools.kulinna.art – Geführter Ablauf von der Quelle zur Hausarbeit mit Beispielbibliothek, Datenschutz bei OCR und Übersicht der unterstützten Formate.
+
+## 0.72 · Präsentation und Motion
+- [ ] Windows und gemeinsame Funktionen – Present mit Morph, räumlichem Zoom, Referentenansicht, Layoutvarianten, interaktiven Wegen, Aufnahme und Live-Diagrammen.
+- [ ] Browser-App und gemeinsame Funktionen – Motion mit Kurveneditor, Keyframes, 3D-Kamera, Tiefenschärfe, Motion Blur, Parenting, Komponenten, Beats, Typografie und MP4/WebM/GIF/Lottie-Export.
+- [ ] tools.kulinna.art – Interaktive Animationsgalerie mit Wiedergabesteuerung, reduzierter Bewegung, Standbildern und nachgeladenen Medien.
+
+## 0.73 · Flow und Automatisierung
+- [ ] Windows und gemeinsame Funktionen – Flow für wiederkehrende Abläufe, Stapelverarbeitung, Smart Export und lokal freigegebene Skripte. Code mit Terminal, Git, Language Server, Formatierung, Tastenkürzeln und Gerätevorschau.
+- [ ] Browser-App und gemeinsame Funktionen – Forms mit Umfragen und Data-Übergabe. Plugin-Schnittstelle mit Berechtigungen. Rechnungen mit Angeboten, Zeit, Kundenhistorie, Wiederholungen, Liquidität, SEPA-QR, OCR, Steuerexport und bestätigtem Mahnwesen.
+- [ ] tools.kulinna.art – Vorlagen für Abläufe mit Eingabe, Vorschau und Ergebnis. Vor Ausführung benötigte Rechte, Kosten und Datenflüsse erklären.
+
+## 0.74 · Zusammenarbeit
+- [ ] Windows und gemeinsame Funktionen – Sichere Synchronisierung von Arbeitsumgebungen, Rollen und Berechtigungen sowie kontrollierte Offline-Rückkehr.
+- [ ] Browser-App und gemeinsame Funktionen – Gemeinsame Projekte, Konfliktauflösung und visuelle Versionsgeschichte mit gezielter Wiederherstellung. Einladungen und lokale Daten klar trennen.
+- [ ] tools.kulinna.art – Kontobereich mit Gerätestatus, Speicherorten, Synchronisierungsstatus, Freigaben und nachvollziehbarem Widerruf.
+
+## 0.75 · Gesamtprüfung
+- [ ] Windows und gemeinsame Funktionen – Kaltstart und Wiederherstellung auf Windows messen. Fensterpositionen, Absturzschutz, große Dateien und Updates testen.
+- [ ] Browser-App und gemeinsame Funktionen – Vollständige Nutzerwege für alle drei Zielgruppen prüfen. Öffnen und Schließen, Drag-and-drop, Auswahl, Rückgängig, Größenangaben, Speicherfeedback, Fehler, Menüs und reduzierte Bewegung verfeinern.
+- [ ] tools.kulinna.art – Alle Produktseiten, Direktlinks, Downloads, Versionsanzeigen, Bildschirmfotos und Hilfetexte abgleichen. Mobile Nutzung, Tastatur, Kontrast, Ladezeiten und Barrierefreiheit prüfen.
+- [ ] Abnahme – Alle offenen Ideen und Abnahmepunkte durchgehen. Erst nach vollständiger Umsetzung und Prüfung diese temporäre Seite entfernen.

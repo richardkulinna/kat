@@ -93,8 +93,6 @@ function toolkitRecordedFileLocation(record) {''')
           'let r=SNe(t,e),live=toolkitTrackedNativeFiles.get(n.id)?.value,i={nativeFileId:n.id,path:live?.path??n.path,filename:live?.filename??n.filename};')
     patch('saveDestination: saved ? "existing" : archived?.saveDestination ?? "library",', '''saveDestination: saved ? "existing" : archived?.saveDestination ?? "library",
     ...(archived?.browserFileHandle ? {browserArchivePreferred:true} : {}),''')
-    patch('!oldArchive?.nativeFileId && !oldArchive?.path)', '!oldArchive?.nativeFileId && !oldArchive?.path && !oldArchive?.browserFileHandle)')
-    patch('archive?.nativeFileId || archive?.path);', 'archive?.nativeFileId || archive?.path || archive?.browserFileHandle);')
     patch('items: [{icon: "folder-open", label: "Öffnen", action: () => main.click()}, ...items,',
           'items: [{icon: "folder-open", label: "Öffnen", action: () => main.click()}, ...items.filter(item => item.label !== "Aus Bibliothek entfernen"),')
     patch('toolkitOverviewDocumentVisual(row,{workspace:d,...file});',

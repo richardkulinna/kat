@@ -161,6 +161,10 @@ function productPreview(version) {
   </section>`;
 }
 
+function releasePlatforms(browser, windows) {
+  return [browser === '0.65.0' && 'Browser', windows === '0.65.0' && 'Windows'].filter(Boolean).join(' und ');
+}
+
 function portalHome(request, { browser, windows }, assetRevision) {
   const tools = [
     ['/colors/', 'Colors', 'Farbharmonien entwickeln und Kontraste prüfen.', 'colors'],
@@ -181,6 +185,7 @@ function portalHome(request, { browser, windows }, assetRevision) {
   ${appShowcase(assetRevision)}
   ${productPreview(browser)}
   <div class="portal-product-directory">
+  ${releasePlatforms(browser, windows) ? `<p>${link(updateRoot + '#neu', 'Was ist neu in Toolkit 0.65.0?', 'arrow')}</p>` : ''}
   <section class="portal-tools" aria-labelledby="artistic-title">
     <h2 id="artistic-title">Kulinna Artistic Tools</h2>
     <ul class="portal-tool-list">
@@ -194,6 +199,7 @@ function portalHome(request, { browser, windows }, assetRevision) {
 }
 
 function portalUpdates(request, { browser, windows }, assetRevision) {
+  const platforms = releasePlatforms(browser, windows);
   const entries = [
     windows && `<li><div><h2>Windows</h2><p>Setup für Windows mit x64-Prozessor</p></div>${windowsLink(windows, 'primary')}</li>`,
     browser && `<li><div><h2>Browser</h2><p>Direkt starten oder die HTML-Datei zum lokalen Öffnen speichern.</p></div>
@@ -202,6 +208,15 @@ function portalUpdates(request, { browser, windows }, assetRevision) {
   return page(request, 'updates', `<section class="portal-downloads">
     <h1>Kulinna Toolkit</h1>
     ${entries.length ? `<ul class="portal-release-list">${entries.join('')}</ul>` : '<p role="status">Die Downloads sind gerade nicht erreichbar.</p>'}
+    ${platforms ? `<section aria-labelledby="neu">
+      <h2 id="neu">Neu in Toolkit 0.65.0 für ${platforms}</h2>
+      <p>Mit dem Schalter „Automatisch speichern“ entscheidest du für jedes offene Dokument einzeln, ob das Toolkit Änderungen lokal sichert. Die Einstellung gilt, bis du das Dokument schließt.</p>
+      <p>Über die Befehlssuche öffnest du die „Speicherübersicht“. Dort siehst du, welche Dokumente im aktuellen Fenster noch ungesicherte Änderungen haben.</p>
+      <h3>Eine externe Datei bearbeiten</h3>
+      <p>Lege mit „Speichern unter“ zuerst eine Kopie in „Lokal“ an. Schalte dann „Automatisch speichern“ ein und bestätige mit „Aktivieren“. Die Originaldatei bleibt unverändert.</p>
+      <h3>Weitere Änderungen</h3>
+      <p>Beim Schließen fragt das Toolkit bei bereits gespeicherten Dokumenten nicht erneut nach. Die PDF-Verarbeitung lädt erst, wenn du sie brauchst.</p>
+    </section>` : ''}
   </section>`, assetRevision, entries.length ? 200 : 503);
 }
 

@@ -1,8 +1,8 @@
 const toolkitPreferenceSyncStore = "kulinna.toolkit.preference-sync.v1";
 const toolkitPreferenceSyncGroups = {
   "kulinna-toolkit-preferences-v1": Object.keys(toolkitSyncedDefaults).filter(name =>
-    !["autosave", "interval", "retention", "capitalize", "arrows"].includes(name)),
-  "kulinna.toolkit.document-version-settings": ["autosave", "interval", "retention"],
+    !["interval", "retention", "capitalize", "arrows"].includes(name)),
+  "kulinna.toolkit.document-version-settings": ["interval", "retention"],
   "kulinna.toolkit.typing.v1": ["capitalize", "arrows"],
 };
 

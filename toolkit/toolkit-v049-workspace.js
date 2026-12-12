@@ -34,15 +34,15 @@ function toolkitOpenDiagnosticSummary(title = "Toolkit-Status", text) {
   try {
     preferences = JSON.parse(localStorage.getItem(toolkitDocumentVersionSettingsKey));
   } catch {}
-  const {autosave, interval, retention} = toolkitDocumentVersionSettings(preferences);
+  const {interval, retention} = toolkitDocumentVersionSettings(preferences);
   const open = va("global-document-tabs").querySelectorAll('[role="tab"]').length;
   const entries = [
     ["Version", version],
     ["Umgebung", go ? "Windows-App" : location.protocol === "file:" ? "Lokale HTML-Datei" : "Web-App"],
     ["Arbeitsbereich", document.querySelector(`.workspace-switch [data-workspace="${workspace}"]`)?.textContent.trim() || "Documents"],
     ["Offene Dokumente", open],
-    ["Automatisches Speichern", autosave ? "Ein" : "Aus"],
-    ["Sicherungsintervall", autosave && interval ? `${interval} Min.` : "Aus"],
+    ["Automatisches Speichern", "Je Dokument"],
+    ["Sicherungsintervall", interval ? `${interval} Min.` : "Aus"],
     ["Aufbewahrung", `${retention} Tage`],
     ["Verbindung", navigator.onLine ? "Online" : "Offline"],
   ];

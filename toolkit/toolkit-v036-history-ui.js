@@ -1,12 +1,10 @@
 function toolkitVersionPreferences(panel) {
-  const autosave = toolkitDiscreteSetting(va("toolkit-auto-save"));
   const interval = va("toolkit-backup-interval");
   const retention = va("toolkit-backup-retention");
-  const values = () => ({autosave: autosave.value === "on", interval: +interval.value, retention: +retention.value});
+  const values = () => ({interval: +interval.value, retention: +retention.value});
   let original;
   function read() {
     original = toolkitDocumentVersions.settings();
-    autosave.set(original.autosave ? "on" : "off");
     interval.value = original.interval;
     retention.value = original.retention;
   }

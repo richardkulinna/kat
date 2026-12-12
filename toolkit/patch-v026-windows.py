@@ -183,8 +183,11 @@ def apply(header, bundle):
         '<header class="workspace-header">\n    <div class="toolkit-caption-grip" aria-hidden="true"></div>')
     bundle = replace_one(bundle, 'i("close","close","Fenster schlie\\xDFen"),e.addEventListener("message",',
         '''i("close","close","Fenster schlie\xDFen");
-document.querySelector(".toolkit-caption-grip")?.addEventListener("pointerdown", event => {
-  if (event.isTrusted && event.pointerType === "mouse" && event.button === 0) n("move");
+// WebView2 fallback when native non-client hit testing is unavailable.
+document.addEventListener("pointerdown", event => {
+  if (!event.isTrusted || event.pointerType !== "mouse" || event.button !== 0 ||
+      !document.documentElement.hasAttribute("data-desktop-caption")) return;
+  if (event.target.matches(".toolkit-caption-grip, .document-strip, #toolkit-document-rail, #global-document-tabs, #at-rail, #at-rail > nav, #at-rail > footer, #at-rail .kt-rail-divider")) n("move");
 });
 e.addEventListener("message",''')
     styles = """

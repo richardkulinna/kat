@@ -1,11 +1,67 @@
 html:root[data-theme] body[data-active-workspace]{grid-template-rows:0 auto minmax(0,1fr) auto!important}
 html:root[data-theme] body .workspace-header{display:none!important}
-html:root[data-theme][data-desktop-caption] body .workspace-header{display:flex!important;position:fixed!important;z-index:60!important;left:auto!important;right:0!important;top:0!important;width:144px!important;padding:0!important;height:36px!important;border:none!important;background:var(--at-panel)!important}
-html:root[data-theme][data-desktop-caption] .workspace-header .studio-utilities{display:flex!important}
-html:root[data-theme][data-desktop-caption] .desktop-caption-buttons{display:flex!important;margin:0!important}
-html:root[data-theme][data-desktop-caption] .desktop-caption-buttons button{width:48px!important;height:36px!important}
+/* Keep a real title row for empty documents, settings and narrow windows.
+   In wider windows the document strip shares it with the native controls. */
+html:root[data-theme][data-desktop-caption] body[data-active-workspace] {
+  --kt-caption-width: 192px;
+  grid-template-rows: 36px auto minmax(0,1fr) auto !important;
+}
+html:root[data-theme][data-desktop-caption] body .workspace-header {
+  display: flex !important;
+  grid-area: 1 / 1 !important;
+  z-index: 51 !important;
+  gap: 0 !important;
+  padding: 0 !important;
+  min-width: 0;
+  height: 36px !important;
+  border: none !important;
+  background: var(--at-panel) !important;
+}
+html:root[data-theme][data-desktop-caption] .workspace-header .toolkit-caption-grip { flex: 1 1 auto; }
+html:root[data-theme][data-desktop-caption] .workspace-header .studio-utilities,
+html:root[data-theme][data-desktop-caption] .desktop-caption-buttons {
+  display: flex !important;
+  flex: none;
+  gap: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+html:root[data-theme][data-desktop-caption] .desktop-caption-buttons button {
+  width: 48px !important;
+  height: 36px !important;
+  translate: none !important;
+  transform: none !important;
+}
+@media (min-width: 720px) {
+  html:root[data-theme][data-desktop-caption] body[data-active-workspace]:has(#global-document-tabs:not(:empty)) {
+    grid-template-rows: 0 auto minmax(0,1fr) auto !important;
+  }
+  html:root[data-theme][data-desktop-caption] body:has(#global-document-tabs:not(:empty)) .workspace-header {
+    grid-area: 2 / 1 !important;
+    justify-self: end;
+    width: var(--kt-caption-width) !important;
+  }
+  html:root[data-theme][data-desktop-caption] body .document-strip {
+    grid-column: 1 !important;
+    margin-right: var(--kt-caption-width) !important;
+    min-width: 0;
+  }
+}
+html:root[data-theme][data-desktop-caption] body #at-rail {
+  --rail-wide: clamp(64px, var(--toolkit-interface-width, 100vw) - 144px, 216px);
+}
+@media (max-width: 440px) {
+  html:root[data-theme][data-desktop-caption] body .document-strip { padding-inline: 4px !important; }
+}
+:root[data-desktop-caption] :is(#at-rail, .document-strip) {
+  -webkit-app-region: drag;
+  app-region: drag;
+}
+:root[data-desktop-caption] :is(#at-rail, .document-strip) :is(button, .global-document-tab, [popover], [draggable=true]) {
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
 html:root[data-theme] body .document-strip{grid-row:2!important}
-html:root[data-theme][data-desktop-caption] body .document-strip{padding-right:154px!important}
 html:root[data-theme] body>section[id$="-workspace"]:not([hidden]),html:root[data-theme] body>#app-overview:not([hidden]){grid-row:3!important}
 html:root[data-theme] body #at-rail{--rail-wide:216px;z-index:55;overflow:hidden;transition:width .2s cubic-bezier(.22,.75,.19,1),box-shadow .18s;background:linear-gradient(175deg,#1d202a,#14161a 45%)}
 html:root[data-theme] body.no-compact #at-rail button{justify-content:flex-start!important;gap:14px!important;padding-left:9px!important;white-space:nowrap!important;width:100%!important;overflow:hidden!important}
@@ -29,8 +85,6 @@ html:root[data-theme] body #at-rail nav button[aria-current=true]{background:col
 html:root[data-theme] body #at-rail nav button[aria-current=true]:hover{background:color-mix(in srgb,var(--item) 24%,#151720)!important}
 html:root[data-theme] body #at-rail .at-logo{margin-bottom:5px!important}
 html:root[data-theme] body .home-heading{margin-top:0!important}
-html:root[data-theme][data-desktop-caption] body:has(#global-document-tabs:empty) #home-workspace .home-content{padding-top:48px!important}
-html:root[data-theme] body.no-focus #at-rail{display:none!important}
 html:root[data-motion=reduce] #at-rail,html:root[data-motion=reduce] #at-rail *{transition:none!important;animation:none!important}
 #kt-peek:not([hidden]){display:block;position:fixed;z-index:75;width:320px;pointer-events:none;background:#171922;color:#fafbff;overflow:hidden;border-radius:16px;box-shadow:0 12px 40px #0006}
 #kt-peek strong{display:block;padding:13px 18px;font:600 15px system-ui}

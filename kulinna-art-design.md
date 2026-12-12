@@ -59,3 +59,10 @@ Der vollständige Designstandard und das Formatmodul werden in Notion gepflegt. 
 - Animiere bei Projektkarten die innere Vorschau. Die Schaltfläche behält Position und Größe. Nutze für räumliche Titel die echte Überschrift und erhalte ihren Fokus. Der Werkzeugwechsel beginnt beim Auslösen.
 - Wenn der Browser die Dateiauswahl blockiert, erhalte Dateinamen und Format. Biete die lokale Ablage und einen Download zur Wahl an. Warte vor dem Speichern auf die Entscheidung.
 - Miss den Start nach dem Herunterfahren, den Start eines neuen Prozesses und die Sitzungswiederherstellung getrennt. Prüfe Inhalte, Reihenfolge und Fokus aller Fenster. Ein Tab mit dem richtigen Namen allein belegt noch kein geladenes Dokument.
+
+### Fenster und Dokumente im Toolkit
+
+- Halte in Windows mindestens 48 Pixel zwischen der Tabgruppe und den Fensterknöpfen zum Ziehen frei. Freie Flächen in Titel- und Seitenleiste verschieben das Fenster. Bedienelemente, Tabwechsel und Sortieren behalten ihre Funktion.
+- Zeige „Automatisch speichern“ am rechten Rand der Registerleiste pro geöffnetem Dokument. Nenne Speicherort und Gültigkeit vor der Aktivierung. Behandle reine Ansicht, Wiederherstellung bearbeiteter Entwürfe und dauerhaftes Speichern getrennt.
+- Halte die App-Auswahl ohne horizontales Scrollen bedienbar. Nutze in Code 85 Prozent Deckkraft für Glasflächen, in den übrigen überlagerten Flächen 70 Prozent. Bei reduziertem Transparenzeffekt und erzwungenen Farben verwende deckende Flächen.
+- Nenne auf der Downloadseite Änderungen pro tatsächlich verfügbarer Plattform. Verlinke sie von der Website direkt und erläutere die Folgen für Originaldateien und lokale Kopien.

@@ -20,8 +20,7 @@
 }
 .toolkit-drawer-bar {
   min-block-size: 3.5rem;
-  overflow-x: auto;
-  overscroll-behavior-inline: contain;
+  overflow-x: hidden;
 }
 .toolkit-drawer-apps {
   flex-wrap: wrap;
@@ -124,7 +123,7 @@
   flex-flow: column nowrap;
   align-items: stretch;
   max-block-size: clamp(11rem, 40vh, 23rem);
-  overflow: auto;
+  overflow: hidden auto;
   scrollbar-width: thin;
 }
 #toolkit-preferences #toolkit-app-rows .toolkit-drawer-tile {
@@ -137,7 +136,8 @@
   block-size: 2px;
   inline-size: 1.45rem;
 }
-#toolkit-app-rows .toolkit-drawer-fixed-separator { inline-size: 100%; }
+/* Let flex stretch subtract both margins before sizing the fixed divider. */
+#toolkit-app-rows .toolkit-drawer-fixed-separator { inline-size: auto; align-self: stretch; }
 #toolkit-app-rows .toolkit-drawer-tile[data-drop-edge]::after {
   inset-inline: 0;
   inset-block: -4px auto;

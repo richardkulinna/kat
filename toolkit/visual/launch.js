@@ -85,7 +85,7 @@
       await [flora,form,plan,poster][index](model);
       (model.deck||model.document||model).title=name;
       const file=new File([JSON.stringify(model)],name+"."+ext,{type:source.type});
-      if(await Ls[area].openFile(file,{recoveredDirty:true})===false) throw new Error();
+      if(await Ls[area].openFile(file,{recoveredDirty:false})===false) throw new Error();
       us(area,{focus:false});
       document.getElementById(sample.start)?.click();
       return true;

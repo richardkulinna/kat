@@ -1,0 +1,108 @@
+/* One tinted pane above the light field. Never apply opacity to document text,
+   previews, selections or controls. Keep the opaque fallback as the default. */
+@media screen {
+  :root[data-theme] body {
+    --kt-glass-alpha: 100%;
+    --kt-glass-blur: none;
+    --kt-glass-edge: none;
+    --kt-glass-shadow: none;
+  }
+
+  @supports (backdrop-filter: blur(1px)) and (color: color-mix(in srgb, white 70%, transparent)) {
+    @media (prefers-reduced-transparency: no-preference) and (forced-colors: none) {
+      :root[data-theme] body {
+        --kt-glass-alpha: 70%;
+        --kt-glass-blur: blur(22px) saturate(128%);
+        --kt-glass-edge: inset 0 1px #ffffff30, inset 1px 0 #ffffff0b,
+          inset 0 -1px #080c182b;
+        --kt-glass-shadow: var(--kt-glass-edge), 0 3px 8px #080b1417, 0 14px 36px #080b1430;
+      }
+      :root[data-theme] body:is([data-active-workspace="text"], [data-overview="text"]),
+      :root[data-theme] #text-workspace {
+        --kt-glass-alpha: 85%;
+      }
+    }
+  }
+
+  /* Keep the moving light underneath the tint. A broad highlight and a cool
+     reflected edge replace the old dot pattern and hard blue Code gradient. */
+  :root[data-theme] body .toolkit-editor-ambient { opacity: 1; }
+  :root[data-theme] body .toolkit-editor-ambient::before {
+    background:
+      radial-gradient(ellipse at 27% 28%, color-mix(in srgb, var(--toolkit-ground-color) 47%, white), transparent 56%),
+      radial-gradient(ellipse at 79% 74%, var(--toolkit-ground-color), transparent 54%),
+      linear-gradient(126deg, transparent 26%, #ffffff38 41%, transparent 58%);
+    opacity: .31;
+  }
+  /* CodeMirror rewrites the host class list on focus. Keep its negative-z
+     ambient layer above the editor background even after that rewrite. */
+  :root[data-theme] body #text-workspace #editor .cm-editor {
+    isolation: isolate;
+    --toolkit-ground-color: var(--toolkit-code-glow);
+    background-image: none;
+  }
+  :root[data-theme] body #text-workspace #editor .cm-editor > .toolkit-editor-ambient {
+    display: block;
+  }
+  :root[data-theme] body #text-workspace #editor .cm-editor > .toolkit-editor-ambient::before {
+    opacity: .24;
+  }
+  :root[data-theme] body .toolkit-editor-ground > .toolkit-editor-ambient::after,
+  :root[data-theme] body #text-workspace #editor .cm-editor > .toolkit-editor-ambient::after {
+    background: color-mix(in srgb, var(--studio-surface) var(--kt-glass-alpha), transparent);
+    box-shadow: var(--kt-glass-edge);
+  }
+  :root[data-theme] body #text-workspace #editor .cm-gutters {
+    background-color: color-mix(in srgb, var(--studio-desk) var(--kt-glass-alpha), transparent);
+  }
+  :root[data-toolkit-workspace-light="off"] body .toolkit-editor-ambient::before {
+    display: none !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root[data-theme] body .toolkit-editor-ambient::before {
+      animation: none;
+      will-change: auto;
+    }
+  }
+
+  /* Restore the shared material where the visual shell used an opaque fill.
+     Positioning wrappers, editor canvases and the presentation stay untouched. */
+  html:root[data-theme] body {
+    --toolkit-overlay-glass: color-mix(in srgb, var(--toolkit-overlay-tint) var(--kt-glass-alpha), transparent);
+    --toolkit-overlay-filter: var(--kt-glass-blur);
+    --toolkit-menu-shadow: var(--kt-glass-shadow);
+  }
+  html:root[data-theme] body :is(
+    dialog[open]:not(#slides-presentation), .toolkit-context-menu, .toolkit-documents-file-menu,
+    .toolkit-editor-overflow-menu, .workspace-menu, .studio-popover, .present-ribbon-popup,
+    [role=menu], [role=listbox]:not(select), [popover]:popover-open:not(.toolkit-spell-overlay, #overview-template-popover),
+    #overview-template-menu, #overview-template-preview, #slides-layout-menu, #toolkit-writer-wrap-menu,
+    #writer-tex-slash-menu, .cm-tooltip, #toolkit-feedback, #nocturne-command-hint, #kt-peek,
+    #home-create-grid, #home-workspace #at-tools, #toolkit-advanced-drawer, .toolkit-speech-player
+  ) {
+    background: var(--toolkit-overlay-system-background, var(--toolkit-overlay-glass, var(--at-white))) !important;
+    backdrop-filter: var(--kt-glass-blur) !important;
+    box-shadow: var(--kt-glass-shadow) !important;
+  }
+  html:root[data-theme] body #toolkit-advanced-drawer :is(.toolkit-advanced-drawer-body,
+      .toolkit-advanced-drawer-heading, .toolkit-advanced-surface, .toolkit-advanced-group) {
+    background: transparent !important;
+  }
+  html:root[data-theme] body.no-compact #at-rail:is(:hover, :has(:focus-visible), .kt-expanded),
+  html:root[data-theme] body.at-show #at-rail {
+    background: color-mix(in srgb, #161925 var(--kt-glass-alpha), transparent);
+    backdrop-filter: var(--kt-glass-blur);
+    box-shadow: var(--kt-glass-shadow);
+  }
+  @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+    html:root[data-theme] body dialog[open]::backdrop { backdrop-filter: none !important; }
+    :root[data-theme] body .toolkit-editor-ambient { display: none !important; }
+  }
+  @media (forced-colors: active) {
+    html:root[data-theme] body {
+      --toolkit-overlay-system-background: Canvas;
+      --toolkit-overlay-system-ink: CanvasText;
+    }
+    html:root[data-theme] body #text-workspace #editor .cm-gutters { background-color: Canvas; }
+  }
+}

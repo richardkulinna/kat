@@ -8,7 +8,6 @@ const toolkitDocumentVersionAreas = new Set(["writer", "slides", "data", "design
 
 function toolkitDocumentVersionSettings(value) {
   return {
-    autosave: value?.autosave !== false,
     interval: [0, 5, 15, 60, 360, 1440].includes(value?.interval) ? value.interval : 60,
     retention: [1, 7, 30].includes(value?.retention) ? value.retention : 7,
   };
@@ -138,13 +137,17 @@ async function toolkitDocumentVersionCommit(key, record, {saveLatest, backup, fo
       if (previous?.updated > record.updated) return;
       result.accepted = true;
       const through = (oldArchive, location) => {
-        if (archive && !location?.nativeFileId && !location?.path && !oldArchive?.nativeFileId && !oldArchive?.path) {
+        if (archive && !toolkitExternalSaveTarget(location) && !toolkitExternalSaveTarget(oldArchive) &&
+            (!location?.archiveId || location.archiveId === archive.id) &&
+            (!oldArchive || oldArchive.workspace === record.snapshot.workspace &&
+              (oldArchive.documentId === record.snapshot.originalId || location?.archiveId === archive.id &&
+                oldArchive.documentId === archive.priorDocumentId))) {
           if (!oldArchive || !(oldArchive.blob instanceof Blob) || (oldArchive.modified ?? 0) <= record.updated) {
             if (oldArchive?.versionFingerprint !== record.fingerprint || !(oldArchive.blob instanceof Blob)) {
               const {snapshot, fingerprint, updated} = record;
               tx.objectStore("documents").put({
                 ...oldArchive, id: archive.id, documentId: snapshot.originalId, workspace: snapshot.workspace,
-                title: snapshot.title, folder: oldArchive?.folder ?? "", filename: archive.file.name,
+                title: oldArchive?.title ?? snapshot.title, folder: oldArchive?.folder ?? "", filename: oldArchive?.filename ?? archive.file.name,
                 blob: archive.file, modified: updated, saveDestination: "library", versionFingerprint: fingerprint,
               }, archive.id);
               result.archived = true;
@@ -326,18 +329,24 @@ const toolkitDocumentVersions = (() => {
 
   async function location(workspace, id) {
     const binding = SNe(workspace, id);
-    const linked = yhe.get(binding) ?? await Br("fileLocations", binding).catch(() => null);
-    const primary = await Br("documents", binding);
-    const archive = primary?.workspace === workspace && primary.documentId === id ? primary :
-      (await Br("documents")).find(record => record.workspace === workspace && record.documentId === id);
-    const external = Boolean(linked?.nativeFileId || linked?.path || archive?.nativeFileId || archive?.path);
+    const linked = yhe.get(binding) ?? await Br("fileLocations", binding);
+    const primary = await Br("documents", linked?.archiveId ?? binding);
+    const archive = primary ?? (await Br("documents")).find(record =>
+      record.workspace === workspace && record.documentId === id);
+    const external = toolkitExternalSaveTarget(linked) || toolkitExternalSaveTarget(archive) ||
+      !!(archive && (archive.workspace !== workspace || archive.template ||
+        !linked?.archiveId && archive.documentId !== id) || linked?.archiveId && linked.archiveId !== archive?.id);
     return {external, archive, binding};
   }
 
   async function canAutoClose(workspace, id) {
-    if (!settings.autosave || !supports(workspace, id)) return false;
+    if (!toolkitDocumentAutosave.enabled(workspace, id) || !supports(workspace, id)) return false;
     if (workspace === "invoice" || workspace === "references") return true;
     try { return !(await location(workspace, id)).external; } catch { return false; }
+  }
+
+  function active(entry) {
+    return toolkitDocumentAutosave.enabled(entry.workspace, entry.id);
   }
 
   function same(record, previous) {
@@ -355,14 +364,14 @@ const toolkitDocumentVersions = (() => {
   }
 
   function failure(entry, error) {
-    if (entry.error) return;
-    entry.error = true;
+    toolkitDocumentAutosave.forget(entry.workspace, entry.id);
+    void stop(entry.workspace, entry.id);
     document.dispatchEvent(new CustomEvent("kulinna:status", {detail:
       "Der Dokumentstand konnte nicht automatisch gesichert werden. " + (error?.message || "")}));
   }
 
   function schedule(entry, snapshot, record, reference = false) {
-    if (entry.suppressed || restored.has(entry.key) || !settings.autosave) return;
+    if (entry.suppressed || restored.has(entry.key) || !active(entry)) return;
     clearTimeout(entry.timer);
     entry.pending = {snapshot, record, reference};
     entry.firstPending ||= Date.now();
@@ -371,18 +380,24 @@ const toolkitDocumentVersions = (() => {
   }
 
   function observe(workspace, record, snapshot) {
-    if (!supports(workspace, record.id) || !snapshot?.data) return;
+    if (!toolkitDocumentAutosave.enabled(workspace, record.id) || !snapshot?.data || !supports(workspace, record.id)) return;
     const entry = getEntry(workspace, record.id);
     if (entry.suppressed || restored.has(entry.key)) return;
     const previous = entry.observed;
     entry.observed = record;
-    if (!previous && !record.dirty) { entry.baseline = snapshot; return; }
+    if (!snapshot.dirty) {
+      clearTimeout(entry.timer);
+      entry.pending = null;
+      entry.firstPending = 0;
+      entry.baseline = snapshot;
+      return;
+    }
     if (same(record, previous)) return;
     schedule(entry, snapshot, record);
   }
 
   function referenceChanged(id) {
-    if (!id || !supports("references", id)) return;
+    if (!id || !toolkitDocumentAutosave.enabled("references", id) || !supports("references", id)) return;
     const entry = getEntry("references", id);
     schedule(entry, null, null, true);
   }
@@ -397,10 +412,10 @@ const toolkitDocumentVersions = (() => {
 
   function scheduleVersion(entry, record, result) {
     clearTimeout(entry.versionTimer);
-    if (!settings.autosave || !settings.interval || entry.suppressed || result.versionFingerprint === record.fingerprint || !result.lastVersionAt) return;
+    if (!active(entry) || !settings.interval || entry.suppressed || result.versionFingerprint === record.fingerprint || !result.lastVersionAt) return;
     const wait = Math.max(0, result.lastVersionAt + settings.interval * toolkitDocumentVersionMinute - Date.now());
     entry.versionTimer = setTimeout(() => enqueue(entry, async () => {
-      if (!settings.autosave || !settings.interval || entry.suppressed) return;
+      if (!active(entry) || !settings.interval || entry.suppressed) return;
       const current = entry.backupCandidate;
       if (!current) return;
       const saved = await toolkitDocumentVersionCommit(entry.key, current, {
@@ -417,13 +432,17 @@ const toolkitDocumentVersions = (() => {
   }
 
   async function persist(entry, pending, {force, restore = false} = {}) {
-    if (!pending || entry.suppressed || !restore && !settings.autosave) return false;
+    if (!pending || entry.suppressed || !restore && !active(entry)) return false;
     const {workspace, id} = entry;
     if (!restore && !supports(workspace, id)) return false;
     const snapshot = pending.snapshot ?? await toolkitDocumentVersionCapture(workspace, id);
-    if (!snapshot?.data) return false;
+    if (!snapshot?.data || !restore && !snapshot.dirty) return false;
     const record = {updated: snapshot.updated, snapshot, ...await toolkitDocumentVersionFingerprint(snapshot)};
-    if (entry.suppressed || !restore && !settings.autosave) return false;
+    if (entry.suppressed || !restore && !active(entry)) return false;
+    if (!restore && workspace !== "references") {
+      const current = toolkitDocumentVersionLive(workspace, id);
+      if (!current?.dirty || !same(current, pending.record)) return false;
+    }
     let archive;
     let savedInApp = false;
     if (snapshot.dirty || restore) {
@@ -435,32 +454,42 @@ const toolkitDocumentVersions = (() => {
         savedInApp = true;
       } else {
         const target = await location(workspace, id);
+        const archiveId = target.archive?.id ?? target.binding;
+        const optedIn = toolkitDocumentAutosave.target(workspace, id);
+        if (!restore && (target.external || optedIn?.archiveId !== archiveId)) {
+          toolkitDocumentAutosave.forget(workspace, id);
+          throw new Error("Der Speicherort hat sich geändert. Aktiviere automatisches Speichern erneut.");
+        }
         if (!target.external) {
           const file = await toolkitDocumentVersionFile(snapshot);
-          if (file) archive = {file, id: target.archive?.id ?? target.binding, binding: target.binding};
+          if (!file || target.archive?.filename && whe(target.archive.filename) !== whe(file.name)) {
+            throw new Error("Wähle mit „Speichern unter“ das Toolkit-Format für dieses Dokument.");
+          }
+          archive = {file, id: archiveId, binding: target.binding, priorDocumentId: target.archive?.documentId};
         }
       }
     }
-    if (entry.suppressed || !restore && !settings.autosave) return false;
-    if (entry.baseline && snapshot.dirty && settings.autosave && settings.interval && !force) {
+    if (entry.suppressed || !restore && !active(entry)) return false;
+    if (entry.baseline && snapshot.dirty && active(entry) && settings.interval && !force) {
       const baseline = entry.baseline;
       entry.baseline = null;
       const existing = await Br("decks", toolkitDocumentVersionLatest(entry.key));
       if (!existing?.lastVersionAt) {
         const before = {updated: baseline.updated, snapshot: baseline, ...await toolkitDocumentVersionFingerprint(baseline)};
-        if (settings.autosave && !entry.suppressed && before.fingerprint !== record.fingerprint) {
+        if (active(entry) && !entry.suppressed && before.fingerprint !== record.fingerprint) {
           await toolkitDocumentVersionCommit(entry.key, before, {
             saveLatest: false, force: "automatic", interval: settings.interval,
           });
         }
       }
     }
-    if (entry.suppressed || !restore && !settings.autosave) return false;
+    if (entry.suppressed || !restore && !active(entry)) return false;
     const result = await toolkitDocumentVersionCommit(entry.key, record, {
-      saveLatest: true, backup: settings.autosave && !force, force, interval: settings.interval, archive,
+      saveLatest: true, backup: active(entry) && !force, force, interval: settings.interval, archive,
     });
-    if (!result.accepted) return false;
-    entry.error = false;
+    if (!result.accepted || archive && !result.saved) {
+      throw new Error("Der lokale Stand hat sich geändert. Prüfe den Speicherort vor dem Speichern.");
+    }
     entry.backupCandidate = record;
     scheduleVersion(entry, record, result);
     if (result.archived) document.dispatchEvent(new Event("kulinna:archive-changed"));
@@ -485,7 +514,7 @@ const toolkitDocumentVersions = (() => {
     if (!workspace) {
       return Promise.all([...entries.values()].map(entry => drain(entry)));
     }
-    if (!settings.autosave || !supports(workspace, id)) return false;
+    if (!toolkitDocumentAutosave.enabled(workspace, id) || !supports(workspace, id)) return false;
     const entry = getEntry(workspace, id);
     clearTimeout(entry.timer);
     entry.pending = null;
@@ -527,7 +556,18 @@ const toolkitDocumentVersions = (() => {
     await entry.chain.catch(() => {});
   }
 
+  async function stop(workspace, id) {
+    const entry = entries.get(toolkitDocumentVersionKey(workspace, id));
+    if (!entry) return;
+    clearTimeout(entry.timer);
+    clearTimeout(entry.versionTimer);
+    entry.pending = entry.backupCandidate = entry.observed = null;
+    entry.firstPending = 0;
+    await entry.chain.catch(() => {});
+  }
+
   function closed(workspace, id) {
+    toolkitDocumentAutosave.forget(workspace, id);
     const key = toolkitDocumentVersionKey(workspace, id);
     const entry = entries.get(key);
     if (!entry) return;
@@ -616,15 +656,7 @@ const toolkitDocumentVersions = (() => {
     settings = next;
     for (const entry of entries.values()) {
       clearTimeout(entry.versionTimer);
-      if (!next.autosave) {
-        clearTimeout(entry.timer);
-        entry.firstPending = 0;
-        entry.pending = null;
-        entry.backupCandidate = null;
-      }
-    }
-    if (!next.autosave) return;
-    for (const entry of entries.values()) {
+      if (!active(entry)) continue;
       if (entry.backupCandidate) {
         const previous = await Br("decks", toolkitDocumentVersionLatest(entry.key));
         if (settings !== next) return;
@@ -654,5 +686,5 @@ const toolkitDocumentVersions = (() => {
   });
 
   return {ready, settings: () => ({...settings}), configure, supports, list, current, read, restore,
-    observe, referenceChanged, flush, pin, cancel, closed, resume, canAutoClose, isSaved, hasUnsaved};
+    observe, referenceChanged, flush, pin, cancel, closed, resume, canAutoClose, isSaved, hasUnsaved, location, stop};
 })();

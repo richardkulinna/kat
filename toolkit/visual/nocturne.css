@@ -1,8 +1,6 @@
 :root[data-theme=dark]{--at-bg:#191b20;--at-panel:#14161a;--at-white:#24272d;--at-ink:#f3f4f6;--at-muted:#acb1bc;--at-line:#34373f;--at-font:"Segoe UI Variable Text","Segoe UI",Inter,Arial,sans-serif}
 html:root[data-theme] body{--rail:clamp(196px,15.3vw,242px);--at-pad:clamp(26px,3vw,54px);grid-template-rows:48px auto minmax(0,1fr) auto!important}
 html:root[data-theme] body.no-compact{--rail:64px}
-html:root[data-theme] body.no-focus{--rail:0px}
-html:root[data-theme] body.no-focus #at-rail{display:none!important}
 html:root[data-theme] body #at-rail{background:linear-gradient(170deg,#1d1f29,#14161a 33%);padding:0 10px 12px;border-right:1px solid #ffffff0c}
 html:root[data-theme] body #at-rail nav{gap:4px;padding-block:2px}
 html:root[data-theme] body #at-rail button{height:clamp(36px,5.4vh,46px)!important;font-size:14px!important;padding:0 12px!important;gap:12px!important;position:relative;border-radius:8px!important;color:#c5c8d2!important;letter-spacing:0}
@@ -42,7 +40,7 @@ html:root body #at-rail button:focus-visible,html:root body .atelier button:focu
 @media(max-height:700px){html:root body #at-rail .at-logo{height:49px!important;margin-bottom:0}html:root body #at-rail nav{gap:2px}}
 html:root body #writer-outline button:not(:hover){border-color:transparent!important}
 @media(max-width:740px){
-html:root[data-theme] body:not(.no-focus){padding-left:var(--rail)!important}
-html:root[data-theme] body:not(.no-focus) #at-rail{display:flex!important}
+html:root[data-theme] body{padding-left:var(--rail)!important}
+html:root[data-theme] body #at-rail{display:flex!important}
 html:root[data-theme] body .home-heading{gap:0!important}
 }

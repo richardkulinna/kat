@@ -18,8 +18,7 @@ def apply(header, bundle):
     anchor = '<fieldset id="toolkit-native-file-types" hidden>'
     header = replace(header, anchor, '''<fieldset id="toolkit-version-preferences">
         <legend>Speichern und Versionsverlauf</legend>
-        <label>Änderungen automatisch speichern <select id="toolkit-auto-save"><option value="off">Aus</option><option value="on">Ein</option></select></label>
-        <p id="toolkit-autosave-help" class="toolkit-interface-help">Sichert den Arbeitsstand im Toolkit und erstellt Versionen im gewählten Intervall. Mit „Arbeitsstand sichern“ kannst du jederzeit selbst eine Version anlegen.</p>
+        <p id="toolkit-autosave-help" class="toolkit-interface-help">Automatisches Speichern ist beim Öffnen aus. Aktiviere es bei Bedarf rechts in der Registerleiste des Dokuments. Strg+S speichert manuell. Die folgenden Einstellungen gelten für den Versionsverlauf.</p>
         <label>Sicherungsintervall <select id="toolkit-backup-interval"><option value="5">Alle 5 Minuten</option><option value="15">Alle 15 Minuten</option><option value="60">Jede Stunde</option><option value="360">Alle 6 Stunden</option><option value="1440">Einmal täglich</option><option value="0">Nie</option></select></label>
         <label>Versionen aufbewahren <select id="toolkit-backup-retention"><option value="1">1 Tag</option><option value="7">7 Tage</option><option value="30">30 Tage</option></select></label>
       </fieldset>

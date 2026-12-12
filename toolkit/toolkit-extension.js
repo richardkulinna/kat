@@ -530,7 +530,9 @@ async function toolkitTrashClosedDocument(record, app, nativeTrashId) {
 
 async function toolkitSaveClosedDocument(record, app) {
   const blob = await toolkitClosedFile(record, app);
-  const copies = (await Br("documents")).filter(item => item.documentId === record.id && item.workspace === record.workspace);
+  const boundId = yhe.get(SNe(record.workspace, record.id))?.archiveId;
+  const copies = (await Br("documents")).filter(item =>
+    (item.documentId === record.id || item.id === boundId) && item.workspace === record.workspace);
   if (copies.length && !record.dirty) return;
   const suffix = filename => filename?.match(/\.[^.]+$/u)?.[0].toLowerCase();
   const archived = copies.find(item => suffix(item.filename) === suffix(blob.name));
@@ -610,13 +612,15 @@ async function toolkitCloseDocument(record, apps, anchor, {discard = false, grou
         document.dispatchEvent(new CustomEvent("kulinna:document-force-close", {
           detail: {workspace:record.workspace, id:record.id}
         }));
+      } else if (action === "clean") {
+        await toolkitDocumentVersions.cancel(record.workspace, record.id);
       } else if (action === "save") {
         if (app.saveLocal) await app.saveLocal(record.id);
         else await toolkitSaveClosedDocument({...record, dirty: live.dirty}, app);
       } else if (live.dirty && !empty) {
         await toolkitTrashClosedDocument(record, app);
       }
-      if (await app.closeDocument(record.id, {transferred: true, discardChanges: action !== "save"}) === false) return false;
+      if (await app.closeDocument(record.id, {transferred: true, discardChanges: action === "discard" || action === "force"}) === false) return false;
       toolkitNewDocuments.delete(key);
       toolkitEditorControls?.closed(record, afterClose);
       toolkitAfterClosing?.(record.workspace);
@@ -638,10 +642,8 @@ async function toolkitCloseDocument(record, apps, anchor, {discard = false, grou
     if (toolkitPendingClose?.key === key) toolkitPendingClose.resolve();
     return finish("force");
   }
-  if (background && live.dirty && !empty) return finish("save");
-  if (discard || !live.dirty || empty) {
-    return finish(discard || empty || app.saveLocal ? "discard" : "save");
-  }
+  if (!live.dirty || toolkitDocumentVersions.isSaved(record.workspace, record.id, live)) return finish("clean");
+  if (discard || empty) return finish("discard");
   if (typeof toolkitDocumentVersions !== "undefined" && await toolkitDocumentVersions.canAutoClose(record.workspace, record.id)) {
     return finish("save");
   }

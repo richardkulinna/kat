@@ -67,6 +67,47 @@ try {
   await page.evaluate(()=>setCaptionState(false,false));
   await grip.waitFor();
   await checkGrab(390,false);
+  // Exercise the new visual shell, including actual document tabs.
+  await page.setViewportSize({width:1200,height:840});
+  const rail = page.locator("#at-rail");
+  await rail.waitFor();
+  assert.equal(await page.locator("#at-theme").count(), 0);
+  await page.keyboard.press("F9");
+  assert.ok(await rail.isVisible());
+  assert.equal(await page.evaluate(() => document.body.classList.contains("no-focus")), false);
+  await page.evaluate(() => { captionActions.length = 0; });
+  await page.mouse.click(4, 600);
+  await page.mouse.move(450, 450);
+  assert.deepEqual(await page.evaluate(() => captionActions), ["move"]);
+  await page.locator('[data-caption-action="toggle-maximize"]').click();
+  assert.deepEqual(await page.evaluate(() => captionActions), ["move", "toggle-maximize"]);
+  await page.locator("#at-covers button").first().click();
+  await page.locator("#global-document-tabs .global-document-tab").first().waitFor();
+  for (const [width, scale] of [[1440,1], [720,1], [660,1], [390,1], [320,1], [390,1.25], [390,1.5], [720,1.5]]) {
+    await page.evaluate(scale => document.documentElement.style.setProperty("--toolkit-interface-scale", scale), scale);
+    await checkGrab(width, width === 1440);
+    const layout = await page.evaluate(() => {
+      const rect = q => document.querySelector(q).getBoundingClientRect();
+      const strip = rect(".document-strip"), grip = rect(".toolkit-caption-grip");
+      const next = rect("#toolkit-new-window"), buttons = rect(".desktop-caption-buttons");
+      return {
+        separate: strip.top >= buttons.bottom || strip.right <= grip.left,
+        visible: next.right <= innerWidth && (next.top >= buttons.bottom || next.right <= grip.left),
+        beforeButtons: grip.right <= buttons.left,
+        gripWidth: grip.width,
+      };
+    });
+    assert.ok(layout.separate && layout.visible && layout.beforeButtons && layout.gripWidth >= 48, JSON.stringify({width, layout}));
+  }
+  await page.evaluate(() => document.documentElement.style.setProperty("--toolkit-interface-scale", 1));
+  await page.setViewportSize({width:1200,height:840});
+  await page.evaluate(() => { captionActions.length = 0; });
+  await page.mouse.click(660, 16);
+  await page.locator("#global-document-tabs [role=tab]").first().click();
+  assert.deepEqual(await page.evaluate(() => captionActions), ["move"], "Only empty areas may start moving the window");
+  await page.evaluate(() => setCaptionState(false,true));
+  await page.mouse.click(4, 600);
+  assert.deepEqual(await page.evaluate(() => captionActions), ["move"], "Fullscreen cannot start a window drag");
   await page.goto(browserSite);
   await grip.waitFor({state:"hidden"});
   assert.deepEqual(errors,[]);

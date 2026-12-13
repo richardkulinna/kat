@@ -215,18 +215,20 @@ def install_session_routing(edit, host):
             if (restoreArea == null) WindowSessionLayout.RestoreStandaloneApps();
         }'''),
         ('// Overlap at most two asynchronous WebView initializations.\n\t\t\tvar pendingViews = new List<Task>(2);',
-         '''// Keep up to four times as many WebView starts in flight on capable hosts.
-            int limit = Math.Max(2, Math.Min(8, Environment.ProcessorCount));
+         '''// Grow only for a large restoration on a host with enough logical CPUs.
+            int limit = Math.Max(2, Math.Min(16, Environment.ProcessorCount));
             var pendingViews = new List<Task>(limit);'''),
         ('if (pendingViews.Count < 2) continue;\n\t\t\t\tawait Task.WhenAll(pendingViews);\n\t\t\t\tpendingViews.Clear();',
          '''if (pendingViews.Count < limit) continue;
                 Task finished = await Task.WhenAny(pendingViews);
                 pendingViews.Remove(finished);
                 await finished;'''),
+        ('existing.BringForward();\n\t\t\treturn Task.CompletedTask;',
+         'existing.BringForward(flash: !existing.IsActive, area: area);\n\t\t\treturn Task.CompletedTask;'),
         ('target.TaskbarDocumentCommand(document.Workspace, document.Id, "select");',
          '''// A visible editor already has the desired document, selection and undo state.
-            // Avoid an extra JS selection, taskbar rebuild and fullscreen overlay.
+            // Focus immediately and request the target's non-interactive brand pulse.
             if (target.visibleTaskbarDocument == document)
-                target.BringForward();
+                target.BringForward(flash: !target.IsActive, area: document.Workspace);
             else target.TaskbarDocumentCommand(document.Workspace, document.Id, "select");'''),
     ])

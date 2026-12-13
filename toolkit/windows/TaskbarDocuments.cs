@@ -25,7 +25,7 @@ internal sealed class TaskbarDocuments : IDisposable
     private const int IconicLivePreview = 0x0326;
     private const int ForceIconicRepresentation = 7;
     private const int HasIconicBitmap = 10;
-    private const int MaximumCapturedTabs = 24;
+    private const int MaximumCapturedTabs = 48;
     private static readonly uint TaskbarButtonCreated = RegisterWindowMessage("TaskbarButtonCreated");
     private static readonly Brush Background = Freeze(Color.FromRgb(15, 23, 40));
     private static readonly Brush Secondary = Freeze(Color.FromRgb(178, 191, 215));
@@ -139,10 +139,22 @@ internal sealed class TaskbarDocuments : IDisposable
         windowTitle = title;
     }
 
-    public void RefreshIcons()
+    public void RefreshIcons(bool styleChanged)
     {
         if (disposed) return;
         foreach (var tab in ordered.Concat(windowOrder).Concat(linkedPreviews).Distinct()) tab.RefreshIcon();
+        // Windows retains its grouped icon while the AppUserModelID stays the same.
+        // Re-register only after a real preference change, never on tab switches.
+        if (!styleChanged || shell == null || !window.IsVisible) return;
+        foreach (var tab in windowOrder.Concat(ordered))
+        {
+            if (tab.Registered) shell.UnregisterTab(tab.Handle);
+            tab.Registered = false;
+        }
+        shell.DeleteTab(owner.Handle);
+        shell.AddTab(owner.Handle);
+        if (RegisterTabs()) OrderTabs();
+        MarkActive();
     }
 
     public void Update(IEnumerable<Dictionary<string, object>> documents, string workspace, string visibleId)

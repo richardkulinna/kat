@@ -14,8 +14,24 @@ def apply(host_source, setup_source):
     setup = setup_source / "Kulinna.Toolkit.Setup"
     edit(setup / "StartMenu.cs", [
         ('shellLinkW.SetIconLocation(Path.Combine(application, "Icons", icon + ".ico"), 0);',
-         '''string stem = icon == "invoice" ? "rechnungen" : icon;
-            shellLinkW.SetIconLocation(Path.Combine(application, "Icons", "AppStyles", "glass", stem + ".ico"), 0);'''),
+         r'''string stem = icon == "invoice" ? "rechnungen" : icon;
+            // Do not reset installed app shortcuts to 3D when updating a 2D installation.
+            string variant = "glass";
+            try
+            {
+                using var settings = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Kulinna\Toolkit");
+                if (settings?.GetValue("AppIconStyle") is string saved && (saved == "original" || saved == "symbols"))
+                {
+                    variant = saved;
+                    if (saved == "symbols")
+                    {
+                        using var theme = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
+                        if (!(theme?.GetValue("SystemUsesLightTheme") is int light && light != 0)) variant = "symbols-dark";
+                    }
+                }
+            }
+            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException || error is System.Security.SecurityException) { }
+            shellLinkW.SetIconLocation(Path.Combine(application, "Icons", "AppStyles", variant, stem + ".ico"), 0);'''),
     ])
     edit(setup / "InstallWindow.cs", [
         ('busy = true;', r'''Version requested = new Version(Release.ToString(3));

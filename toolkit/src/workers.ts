@@ -1,7 +1,7 @@
 type Note = {title:string; text:string};
 type Search = {rows: Note[]; query:string; show:(matches:Note[])=>void};
 
-// Notes are immutable snapshots. Keep the two halves in memory only while
+// Notes are immutable snapshots. Keep the partitions in memory only while
 // searching, so subsequent keystrokes need transfer only the query.
 const source = `
 let index = [];
@@ -38,7 +38,7 @@ export function noteSearch() {
       if (!pool.length) {
         const url = URL.createObjectURL(new Blob([source], {type:"text/javascript"}));
         try {
-          for (let i=0;i<Math.min(2,navigator.hardwareConcurrency || 1);i++)
+          for (let i=0;i<Math.min(job.rows.length >= 1024 ? 4 : 2,navigator.hardwareConcurrency || 1);i++)
             pool.push(new Worker(url));
         } finally { URL.revokeObjectURL(url); }
       }

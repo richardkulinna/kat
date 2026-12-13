@@ -27,6 +27,10 @@ def apply(source):
     target = host / 'SuiteWindow.cs'
     text = target.read_text(encoding='utf-8')
     changes = [
+        ('if (needsAttention) WindowFrame.Flash(this, area switch',
+         '''if (needsAttention && ready && IsActive)
+            Send(new { type = "kulinna.focus", workspace = area });
+        else if (needsAttention) WindowFrame.Flash(this, area switch'''),
         ('''private static string IconPath(string area) => Path.Combine(AppDomain.CurrentDomain.BaseDirectory,
 \t\t"Icons", TaskbarIdentity.IconStem(area) + ".ico");''',
          '''private static string IconPath(string area) => AppIconPreference.Resolve(area);
@@ -67,7 +71,7 @@ def apply(source):
 		if (path == appliedTaskbarIcon || !File.Exists(path)) return;
 		try
 		{
-			Icon = BitmapFrame.Create(new Uri(path), BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
+			Icon = BitmapFrame.Create(new Uri(path), BitmapCreateOptions.PreservePixelFormat | BitmapCreateOptions.IgnoreImageCache, BitmapCacheOption.OnLoad);
 			appliedTaskbarIcon = path;
 		}
 		catch (Exception error) when (error is IOException || error is NotSupportedException) { }'''),
@@ -85,7 +89,7 @@ def apply(source):
         ('TaskbarIdentity.Apply(new WindowInteropHelper(this).Handle, id, area, IconPath(area),',
          'TaskbarIdentity.Apply(new WindowInteropHelper(this).Handle, id, area, appliedTaskbarIcon ?? IconPath(area),'),
         ('taskbarDocuments?.ChangeApplicationId(id);',
-         'taskbarDocuments?.ChangeApplicationId(id);\n\t\tif (iconChanged) taskbarDocuments?.RefreshIcons();'),
+         'taskbarDocuments?.ChangeApplicationId(id);\n\t\tif (iconChanged) taskbarDocuments?.RefreshIcons(refreshIcon && previousIcon != null);'),
         ('''internal static void InstallStandaloneTasks(Application application)
 	{
 		try''',

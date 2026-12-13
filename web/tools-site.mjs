@@ -698,6 +698,9 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.81.0': windows => `<p>Die Seitenleiste zeigt beim Wechsel zwischen Apps früher eine Vorschau. Ein kurzer Farbhinweis zeigt, welches Fenster du aktiviert hast.</p>
+    <p>PDF-Kommentare lassen sich in anderen PDF-Programmen lesen. Bei externen Dateien kannst du vor dem ersten Speichern zwischen Original und Kopie wählen.</p>
+    ${windows==='0.81.0'?'<p>Für die neuen Taskleistensymbole ist das Windows-Setup erforderlich. Windows kann beim unsignierten Setup einen unbekannten Herausgeber melden.</p>':''}`,
   '0.80.0': (windows) => `<p>Beim Drücken hebt die Seitenleiste die gewählte App sofort hervor. Vorlagen laden ihre Bilder beim Scrollen. In großen Notizsammlungen läuft die Suche im Hintergrund.</p>
     ${windows==='0.80.0'?'<p>Das Windows-Setup ist unsigniert. Windows kann einen unbekannten Herausgeber melden.</p>':''}`,
   '0.79.0': (windows) => `

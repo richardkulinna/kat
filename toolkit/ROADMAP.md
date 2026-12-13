@@ -1,17 +1,19 @@
-# Kulinna Toolkit · 0.77 bis 0.86
+# Kulinna Toolkit · Roadmap 0.77–0.87 · Tempo und Bedienung
 
-Ab 0.76 gilt der Notion-Plan „Kulinna Toolkit · Roadmap 0.77–0.86 · Tempo und Bedienung“. Bei jedem Änderungsauftrag die nächste offene Etappe mit umsetzen und nach der Live-Prüfung dort abhaken. Messwerte und offene Punkte festhalten. Zuerst in 0.77 Tab- und Fensterwechsel gegen 0.76 messen und beschleunigen.
+## Verbindliche Abnahme ab 0.81
+
+Vor Beginn jeder Version alle zugesagten Aufgaben und messbaren Ziele einzeln auflisten. Vor der Veröffentlichung jeden Punkt vollständig umsetzen, testen und mit Ergebnis dokumentieren. Bei offenen Aufgaben, verfehlten Zielen oder fehlenden Nachweisen bleibt die Version in Arbeit. Keine Teilfreigabe und kein Verschieben ohne Richards ausdrückliche Zustimmung. Erst nach erfolgreicher Live-Prüfung aller Kanäle abhaken und die nächste Version beginnen.
 
 ## Architektur und Bedienung · neue Reihenfolge ab 0.79
 
 - 0.79 · TypeScript mit Vite und esbuild für Seitenleiste und Seitengrößen. Nur geänderte Zustände schreiben. Code-Werkzeuge, Glas und Bewegungsreduktion prüfen.
-- 0.80 · Worker-Pool für Vorschauen und Suche mit Abbruch veralteter Aufträge. Schreiben und Markieren aus 0.79 mit großen Dokumenten messen.
-- 0.81 · Editoren als getrennte, vorladbare Module mit gemeinsamem Dokumentvertrag. Icons und Orientierung prüfen. Offline-Fallback testen.
-- 0.82 · Windows-Host auf .NET 10 mit Hintergrunddiensten umstellen. Speichern und Aktualisieren aus 0.80 inklusive Rückfall auf die alte Version testen.
-- 0.83 · SQLite unter Windows mit gesicherter, rückgängig machbarer Migration und gemeinsamem Speicherzugriff für IndexedDB im Browser. Toolkit und Documents aus 0.82 prüfen.
-- 0.84 · Vorinitialisierte Editorinstanzen wiederverwenden. Bei Speicherdruck freigeben. Fokus, Undo, Zoom und Scrollposition pro Dokument sichern.
-- 0.85 · Python-Patches schrittweise durch typisierte Module ersetzen, Werkzeugleisten aus 0.83 und Einstieg in Boards, Notes und Flow vereinfachen. Alte Pfade erst nach Funktionsvergleich entfernen.
-- 0.86 · Gesamtabnahme gegen 0.78 und 0.63 mit identischer Last. Windows-Kaltstart, Browserstart, Speicher und 95. Perzentil für 20 Wechsel getrennt ausweisen. Ziel für warme Wechsel ≤100 ms.
+- [ ] 0.81 · Worker-Pool für Vorschauen und Suche mit Abbruch veralteter Aufträge. Bereits umgesetzte Teile aus 0.80 erneut prüfen. Schreiben und Markieren in Write, Notes und Code mit großen Dokumenten messen und beschleunigen. Die Rückschritte bei App-Wechsel, Start und Sitzungswiederherstellung beheben und gegen 0.79 und 0.80 nachmessen.
+- [ ] 0.82 · Editoren als getrennte, vorladbare Module mit gemeinsamem Dokumentvertrag. Icons und Orientierung prüfen. Offline-Fallback testen.
+- [ ] 0.83 · Windows-Host auf .NET 10 mit Hintergrunddiensten umstellen. Speichern und Aktualisieren nach den archivierten Kriterien inklusive Rückfall auf die alte Version testen.
+- [ ] 0.84 · SQLite unter Windows mit gesicherter, rückgängig machbarer Migration und gemeinsamem Speicherzugriff für IndexedDB im Browser. Toolkit und Documents nach den archivierten Kriterien prüfen.
+- [ ] 0.85 · Vorinitialisierte Editorinstanzen wiederverwenden. Bei Speicherdruck freigeben. Fokus, Undo, Zoom und Scrollposition pro Dokument sichern.
+- [ ] 0.86 · Python-Patches schrittweise durch typisierte Module ersetzen, Werkzeugleisten nach den archivierten Kriterien und Einstieg in Boards, Notes und Flow vereinfachen. Alte Pfade erst nach Funktionsvergleich entfernen.
+- [ ] 0.87 · Gesamtabnahme gegen 0.78 und 0.63 mit identischer Last. Windows-Kaltstart, Browserstart, Speicher und 95. Perzentil für 20 Wechsel getrennt ausweisen. Ziel für warme Wechsel ≤100 ms.
 
 Pro Version Browser, Windows, beide Updatewege und tools.kulinna.art mit aktuellen Bildern prüfen. Offene Abnahmen bleiben erhalten. Die Architektur hat Vorrang, weil Wechsel und Eingaben blockieren können.
 
@@ -123,3 +125,16 @@ Chromium, 40 Wechsel je Version in wechselnder Reihenfolge. Median 183 → 196 m
 Für 0.81 vor den Editormodulen die Regressionen mit einzeln deaktivierten Änderungen untersuchen. Vorschau-Worker und die Eingabetests in Write und Notes bleiben offen.
 
 Code mit 3000 zusätzlichen Zeilen, je zehn Eingaben bis zum zweiten Frame. Schreiben 94,5 → 81,5 ms, Markieren 110 → 115,5 ms.
+
+## 0.81 · Abnahme vor Veröffentlichung
+
+- [ ] Vorschau- und Suchworker mit Abbruch bei Wechsel testen.
+- [ ] Write, Notes, Code mit großen Texten beim Schreiben und Markieren beschleunigen und messen.
+- [ ] App-Wechsel, Start und Sitzungsstart gegen 0.79 und 0.80 verbessern. Fokus sofort bereit.
+- [ ] Sidebar-Vorschauen, Fensterhinweis in Appfarbe mit 50 % für 500 ms und doppelte Spitzenbudgets testen.
+- [ ] Updatebuttons, Farbrollen, Liquid Glass und Bewegung ohne Leistungsverlust prüfen.
+- [ ] Taskleistensymbole nach Einstellung unter Windows testen.
+- [ ] Boards, Notes, Flow anhand von Screenshots verbessern.
+- [ ] Automatische Kopie, sicherer Umzug, Strg+S und externe Originale prüfen.
+- [ ] Markierungen in Markenfarbe, PDF-Text und portable PDF-Kommentare prüfen.
+- [ ] Formatkompatibilität, Website und beide Updatewege prüfen. Regeln in Notion sichern.

@@ -33,7 +33,9 @@ internal static class AppIconPreference
     internal static bool Set(string style)
     {
         if (!Valid(style)) return false;
-        bool changed = Read() != style;
+        // Each restored WebView announces its style on initialization. A repeated
+        // announcement must not rebuild every live taskbar thumbnail and jump list.
+        if (Read() == style) return false;
         try
         {
             using var settings = Registry.CurrentUser.CreateSubKey(SettingsKey);
@@ -42,7 +44,7 @@ internal static class AppIconPreference
             sessionChoice = settings == null ? style : null;
         }
         catch (Exception error) when (error is IOException || error is UnauthorizedAccessException || error is SecurityException) { sessionChoice = style; }
-        if (changed && sessionChoice == null && StyleChanged != 0)
+        if (sessionChoice == null && StyleChanged != 0)
             PostMessage(new IntPtr(0xffff), StyleChanged, IntPtr.Zero, IntPtr.Zero);
         return true;
     }

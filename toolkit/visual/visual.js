@@ -8,8 +8,19 @@
   peek.setAttribute("aria-hidden", "true");
   document.body.append(peek);
 
-  // The rail has one dwell timer. Every app gets its own fresh preview delay.
-  const dwell = 400, firstPreviewExtra = 200;
+  // Keep a deliberate first hover. Once open, crossing to a neighbour is fast.
+  const dwell = 300, firstPreviewExtra = 200, switchDwell = 120;
+  const scenes = new Map();
+  function previewScene(area) {
+    // Folder names and counts are live. Only the immutable SVG artwork is reusable.
+    if (area === "home") return window.ktFolderPreview77();
+    if (!scenes.has(area)) {
+      const template = document.createElement("template");
+      template.innerHTML = window.ktScene(area) || "<div>" + window.atCovers.join("") + "</div>";
+      scenes.set(area, template.content.firstElementChild);
+    }
+    return scenes.get(area);
+  }
   let expandTimer, closeTimer, previewTimer, target, selectingAcrossRail = false;
   function dismiss() {
     clearTimeout(previewTimer);
@@ -52,24 +63,19 @@
     button.setAttribute("data-kt-pointed", "");
     previewTimer = setTimeout(() => {
       if (!button.isConnected || button.hidden || !button.getClientRects().length || document.hidden) return;
-      if (button.dataset.at === "home") peek.replaceChildren(window.ktFolderPreview77());
-      else {
-      const scene = window.ktScene(button.dataset.at);
-      peek.innerHTML = scene || "<div>" + window.atCovers.join("") + "</div>";
-      }
-      const title = document.createElement("strong");
-      title.textContent = button.getAttribute("aria-label");
-      peek.prepend(title);
       const zoom = Number(getComputedStyle(root).getPropertyValue("--toolkit-interface-scale")) || 1;
       const left = rail.getBoundingClientRect().right / zoom + 10;
+      const top = button.getBoundingClientRect().top / zoom - 10;
       const available = innerWidth / zoom - left - 8;
       if (available < 100) return;
+      const title = document.createElement("strong");
+      title.textContent = button.getAttribute("aria-label");
+      peek.replaceChildren(title, previewScene(button.dataset.at));
       peek.style.width = Math.min(320, available) + "px";
       peek.style.left = left + "px";
       peek.hidden = false;
-      const top = button.getBoundingClientRect().top / zoom - 10;
       peek.style.top = Math.max(8, Math.min(innerHeight / zoom - peek.offsetHeight - 8, top)) + "px";
-    }, dwell + (rail.classList.contains("kt-expanded") ? 0 : firstPreviewExtra));
+    }, rail.classList.contains("kt-expanded") ? switchDwell : dwell + firstPreviewExtra);
   }
 
   function selecting(event) {

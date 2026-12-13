@@ -1,0 +1,82 @@
+/* The header floats above the workspace. Keep editing surfaces opaque. */
+html:root[data-theme] body dialog#kt-hub70[open]:is([data-area=notes],[data-area=boards],[data-area=flow]) {
+  --studio81:#0c7ffb;
+  --line81:color-mix(in srgb,var(--at-ink) 14%,transparent);
+  --tint81:color-mix(in srgb,var(--studio81) 13%,var(--at-bg));
+  --key81:color-mix(in srgb,var(--studio81) 75%,var(--at-ink));
+  &[data-area=notes] {--studio81:#ffbe38}
+  &[data-area=boards] {--studio81:#7d67fc}
+  & > header {
+    background-image:linear-gradient(112deg,color-mix(in srgb,var(--studio81) 14%,transparent),transparent 52%);
+    box-shadow:inset 0 1px #ffffff38;
+    border-color:var(--line81);
+  }
+  & > header h2 {display:flex;align-items:center}
+  & > .kt-hub70-body {background:var(--at-bg)}
+  & :is(button:not(.b70-card),summary) {border-radius:11px!important;min-height:36px}
+  & button:not(.b70-card):not(:disabled):hover {box-shadow:inset 0 0 0 1px var(--key81)!important}
+  & :is(.nt-tools,.b70-tools) button:disabled {opacity:.62}
+  & :is(.nt-primary,.flow-main,[data-b=add],.b70-empty button):enabled {
+    color:white!important;
+    background:color-mix(in srgb,var(--studio81) 70%,black)!important;
+    box-shadow:inset 0 1px #ffffff36,0 3px 7px #0001!important;
+    font-weight:650!important;
+    border:1px solid transparent!important;
+  }
+  & .kt-notes70 button.nt-primary:enabled {background:var(--studio81)!important;color:#20180a!important}
+  & :is(.kt-notes70,.kt-flow73) label:not(.flow-grant) {
+    background:color-mix(in srgb,var(--at-white) 60%,var(--at-bg));
+    border-color:var(--line81);color:var(--at-ink);
+    box-sizing:border-box;
+  }
+  & :is(.kt-notes70,.kt-flow73) label :is(input:not([type=checkbox]),textarea,select) {
+    background-color:transparent!important;
+    color:var(--at-ink)!important;
+    padding-inline:0!important;
+    border:none!important;
+    box-shadow:none!important;
+  }
+  & :is(.kt-notes70,.kt-flow73) label:focus-within {border-color:var(--key81)!important;box-shadow:0 0 0 2px var(--tint81)}
+  & :is(.kt-notes70,.kt-flow73) label:focus-within :is(input:not([type=checkbox]),textarea,select):focus-visible {
+    outline:none!important;
+  }
+  & .nt-tools {align-items:center}
+  & .nt-tools button {min-width:36px!important;font-size:13px!important;padding:5px 8px!important}
+  & .nt-tools button:is([data-nt=undo],[data-nt=redo]) {font:600 19px/1 system-ui!important}
+  & .nt-tools [data-nt=delete] {margin-inline-start:auto}
+  & .nt-body {padding:14px 18px}
+  & .nt-graph:not(:has(svg)), & .flow-empty {border:none;background:var(--tint81);border-radius:15px}
+  & .nt-list button[aria-current=true] {box-shadow:inset 4px 0 var(--studio81);background:var(--tint81)!important}
+  & .b70-scroll {background:radial-gradient(circle at 1px 1px,var(--line81) 1px,transparent 1.4px) 0 0/19px 19px,
+     radial-gradient(ellipse at top left,var(--tint81),transparent 62%),var(--at-bg)}
+  & .boards70 .b70-empty {
+    top:clamp(28px,10vh,92px);margin:0;
+    border:1px solid var(--line81);
+    background:linear-gradient(127deg,var(--tint81),var(--at-bg));
+    box-shadow:inset 0 1px #fff3,0 10px 24px #0001;
+  }
+  & .flow-source81 {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  & .flow-source81 label {margin:0}
+  & .kt-flow73 section:first-of-type {
+    background:linear-gradient(var(--tint81),var(--at-bg) 21%);
+  }
+  & .kt-flow73 section:first-of-type p {font-size:13px;margin:6px 0 10px}
+  & .kt-flow73 h3:not(.flow-step) {font-size:15px;margin:12px 0 4px}
+  & .kt-flow73 .flow-step {margin-block-end:12px}
+  & .kt-flow73 [name=text] {min-height:92px}
+  & .kt-flow73 .flow-grant input {accent-color:var(--studio81)}
+  & .kt-flow73 .flow-step span {background:var(--tint81);color:var(--at-ink);border:1px solid var(--line81)}
+  & .kt-flow73[data-stage=result] section:last-child .flow-step span {background:#8ee4c8;color:#123e34}
+}
+@media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
+  html:root:not([data-motion=reduce]) #kt-hub70 :is(.flow-result,.flow-empty,.b70-empty,.nt-confirm[open]) {
+    animation:arrival81 165ms ease-out;
+  }
+  @keyframes arrival81 {
+    from {translate:0 2px}
+    18% {translate:0 3px}
+    78% {translate:0 -.5px}
+    to {translate:0 0}
+  }
+}
+html:root body dialog#kt-hub70[open] .kt-flow73 .flow-source81:has(label[hidden]) {display:block}

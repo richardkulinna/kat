@@ -50,7 +50,18 @@ internal sealed partial class DocumentFiles
         // WebView2 receives a writable capability only for that particular copy.
         if (!ValidName(filename) || FileKinds.Find(filename) == null)
             throw new IOException("Dieses Format ist für die automatische Dateisicherung nicht verfügbar.");
-        if (path == fallback) Directory.CreateDirectory(path);
+        if (path == fallback)
+        {
+            // Fixed subfolders only. Never accept directory components from the web app.
+            string app = Path.GetExtension(filename).ToLowerInvariant() switch
+            {
+                ".kwrite" => "Write", ".kpresent" => "Present", ".kdata" => "Data",
+                ".kdesign" => "Design", ".kmotion" => "Motion", ".kref" => "References",
+                ".kpdf" or ".pdf" => "PDF", ".krech" => "Rechnungen", _ => "Code"
+            };
+            path = Path.Combine(path, app);
+            Directory.CreateDirectory(path);
+        }
         if (!Directory.Exists(path)) throw new IOException("Wähle einen erreichbaren Ordner für die automatische Sicherung.");
         string file = Path.Combine(path, filename);
         using (new FileStream(file, FileMode.CreateNew, FileAccess.Write, FileShare.None)) { }

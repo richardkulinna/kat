@@ -132,7 +132,7 @@
 }
 
 /* The header spans every settings tab, including the search results. */
-html:root body #toolkit-preferences #toolkit-preferences-form .toolkit-settings-header [data-update-install]:not([hidden]) {
+html:root body #toolkit-preferences #toolkit-preferences-form .toolkit-settings-header :is([data-update-install],[data-update-setup]):not([hidden]) {
   grid-column:1/-1;
   justify-self:center;
   display:flex!important;
@@ -236,5 +236,48 @@ html:root body #toolkit-preferences #toolkit-preferences-form .toolkit-settings-
   }
   html:root body #at-rail:has(button[data-launching]) button[aria-current=true]:not([data-launching]) {
     background-image: none !important;
+  }
+}
+
+@media screen and (forced-colors:none) {
+  html:root body {
+    --kt-action:#fb0c7f;
+    --kt-action-shade:#b40759;
+    --kt-action-tint:color-mix(in srgb,var(--kt-action) 14%,var(--at-bg));
+  }
+  html:root body #desktop-update-banner[popover] button[data-update-install],
+  html:root[data-theme] body #at-rail button#kt-update:not([hidden]),
+  html:root body #toolkit-preferences-form .dialog-actions button.primary {
+    background:var(--kt-action)!important;color:#0f1728!important;
+    border-color:transparent!important;
+  }
+  html:root[data-theme] body #at-rail #kt-update svg {color:inherit!important}
+  html:root body #toolkit-preferences #toolkit-preferences-form .toolkit-settings-header button[data-update-install]:not([hidden]) {
+    background:var(--kt-action-shade)!important;color:white!important;
+  }
+  html:root body #toolkit-preferences #toolkit-preferences-form .toolkit-settings-header button[data-update-setup]:not([hidden]),
+  html:root body #desktop-update-banner[popover] #kt-update-setup {
+    background:var(--kt-action-tint)!important;color:var(--at-ink)!important;
+  }
+  html:root body .toolkit-native-focus-pulse {
+    background:var(--toolkit-focus-color,#fb0c7f)!important;
+    opacity:.5;box-shadow:none;border:0;z-index:2147483647;
+  }
+  html:root body #writer-workspace, html:root body #text-workspace {--mark81:#0c7ffb}
+  html:root body #slides-workspace,html:root body #pdf-workspace {--mark81:#fc4d4d}
+  html:root body #data-workspace {--mark81:#04dea6}
+  html:root body #design-workspace,html:root body #references-workspace {--mark81:#7d67fc}
+  html:root body #motion-workspace {--mark81:#fba529}
+  html:root body #invoice-workspace {--mark81:var(--invoice-accent,#ffcf46)}
+  html:root body #kt-hub70[open] {--mark81:var(--studio81)}
+  html:root[data-theme] body [id$="-workspace"], html:root body #kt-hub70[open] {
+    --toolkit-selection-accent:var(--mark81,#fb0c7f);
+    --toolkit-selection-overlay:color-mix(in srgb,var(--toolkit-selection-accent) 25%,transparent);
+  }
+  #kt-hub70 :is(input,textarea,[contenteditable])::selection {background-color:var(--toolkit-selection-overlay)}
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+  html:root:not([data-motion=reduce]) #kt-peek:not([hidden]) {
+    animation:kt-glass-settle 125ms ease-out;
   }
 }

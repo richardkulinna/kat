@@ -1,0 +1,47 @@
+name: Verify published Toolkit 0.79
+on:
+  push:
+    branches: ['ci/verify-toolkit-079']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Fetch and verify exact published artifacts
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Get-VerifiedFile($Url,$File,$Sha) {
+            curl.exe -fsSL --retry 3 $Url -o $File
+            if ($LASTEXITCODE -ne 0 -or (Get-FileHash $File).Hash -ne $Sha) { throw "Download or checksum failure for $File" }
+          }
+          $root = "https://tools.kulinna.art/toolkit/updates"
+          Get-VerifiedFile "$root/v0.78.0/Kulinna-Toolkit-0.78.0-Setup-win-x64.exe" baseline.exe 2ec445826de0c1629812f625398dcdfa1238b38150bb074ca2561a8d1bd7fb9e
+          if ((Get-FileHash release.exe).Hash -ne 'cebe7435b9bf6a52b767cf6533e9c72e930a280e2fb815e4260206f87c651327') {throw 'Setup hash mismatch'}
+          Get-VerifiedFile "$root/v0.79.0/kulinna-toolkit.html" release.html 14e2909669361a94b17bda7eb9b990fc4b936b62c071db9f2a6b75ec42b29fcf
+      - name: Install to temporary directory and wait for real WebView2 startup
+        shell: powershell
+        run: |
+          ./toolkit/windows/verify.ps1 -Setup release.exe -AppHtml release.html -Version 0.79.0 -NativeV8 -FileIconCheck
+      - name: Exercise previous Windows host with component update
+        if: always()
+        shell: powershell
+        run: |
+          if ((Get-FileHash release.html).Hash -ne '14e2909669361a94b17bda7eb9b990fc4b936b62c071db9f2a6b75ec42b29fcf') {throw 'HTML hash mismatch'}
+          ./toolkit/windows/verify-component-update.ps1 -BaselineSetup baseline.exe -BaselineSetupSha256 2ec445826de0c1629812f625398dcdfa1238b38150bb074ca2561a8d1bd7fb9e -TargetHtml release.html -Version 0.78.0 -Bridge 4
+
+
+      - name: Verify native multi-window restore on the candidate
+        shell: powershell
+        run: |
+          $assembly = [Reflection.Assembly]::LoadFrom((Resolve-Path release.exe))
+          $stream = $assembly.GetManifestResourceStream('Kulinna.Portable.zip')
+          $zip = [IO.File]::Create("$PWD/portable.zip")
+          try { $stream.CopyTo($zip) } finally { $zip.Dispose(); $stream.Dispose() }
+          Expand-Archive portable.zip -DestinationPath fixture
+          ./toolkit/windows/verify-startup.ps1 -HostExe fixture/Kulinna.Toolkit.exe -MultipleWindows

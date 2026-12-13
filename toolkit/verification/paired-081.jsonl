@@ -1,0 +1,6 @@
+{"version": "0.81.0", "areas": ["writer", "data", "text"], "switches": [162, 150, 281, 197, 140, 299, 197, 166, 297, 198, 141, 330, 181, 138, 299, 181, 144, 299, 196, 140], "median": 188.5, "p95": 299}
+{"freshFull": 2091, "fresh": 1638, "freshHeapBytes": 18519488, "reload": 2202, "restartFull": 3950, "restart": 3507, "restartHeapBytes": 20619140}
+{"version": "0.80.0", "areas": ["writer", "data", "text"], "switches": [163, 153, 265, 196, 216, 264, 197, 141, 263, 196, 170, 281, 212, 142, 281, 197, 133, 265, 197, 138], "median": 197.0, "p95": 281}
+{"freshFull": 2044, "fresh": 1623, "freshHeapBytes": 18435860, "reload": 1844, "restartFull": 2837, "restart": 2233, "restartHeapBytes": 20612808}
+{"version": "0.79.0", "areas": ["writer", "data", "text"], "switches": [162, 191, 314, 180, 139, 248, 197, 153, 297, 165, 163, 382, 214, 133, 265, 168, 206, 298, 180, 149], "median": 185.5, "p95": 314}
+{"freshFull": 2049, "fresh": 1605, "freshHeapBytes": 18509768, "reload": 1956, "restartFull": 3498, "restart": 2960, "restartHeapBytes": 20609736}

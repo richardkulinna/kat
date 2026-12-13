@@ -1,0 +1,2 @@
+/tmp/base81.html [['Write', 706], ['Present', 424], ['Write', 428], ['Present', 423], ['Write', 422], ['Present', 425], ['Write', 425]]
+kulinna-toolkit.html [['Write', 519], ['Present', 137], ['Write', 134], ['Present', 133], ['Write', 133], ['Present', 132], ['Write', 135]]

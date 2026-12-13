@@ -128,13 +128,15 @@ Code mit 3000 zusätzlichen Zeilen, je zehn Eingaben bis zum zweiten Frame. Schr
 
 ## 0.81 · Abnahme vor Veröffentlichung
 
-- [ ] Vorschau- und Suchworker mit Abbruch bei Wechsel testen.
+- [x] Vorschau- und Suchworker mit Abbruch bei Wechsel testen.
 - [ ] Write, Notes, Code mit großen Texten beim Schreiben und Markieren beschleunigen und messen.
 - [ ] App-Wechsel, Start und Sitzungsstart gegen 0.79 und 0.80 verbessern. Fokus sofort bereit.
 - [ ] Sidebar-Vorschauen, Fensterhinweis in Appfarbe mit 50 % für 500 ms und doppelte Spitzenbudgets testen.
 - [ ] Updatebuttons, Farbrollen, Liquid Glass und Bewegung ohne Leistungsverlust prüfen.
-- [ ] Taskleistensymbole nach Einstellung unter Windows testen.
-- [ ] Boards, Notes, Flow anhand von Screenshots verbessern.
+- [x] Taskleistensymbole nach Einstellung unter Windows testen.
+- [x] Boards, Notes, Flow anhand von Screenshots verbessern.
 - [ ] Automatische Kopie, sicherer Umzug, Strg+S und externe Originale prüfen.
 - [ ] Markierungen in Markenfarbe, PDF-Text und portable PDF-Kommentare prüfen.
 - [ ] Formatkompatibilität, Website und beide Updatewege prüfen. Regeln in Notion sichern.
+
+[Prüfprotokoll 0.81](verification/081.md) · Keine Freigabe.

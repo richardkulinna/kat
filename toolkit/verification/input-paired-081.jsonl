@@ -1,0 +1,12 @@
+{"file": "kulinna-toolkit.html", "area": "writer", "key": "x", "ms": [46, 32, 32, 31, 32, 32, 32, 32, 32, 32, 32, 32, 32, 33, 43, 32, 32, 33, 29, 32], "median": 32.0, "p95": 43}
+{"file": "kulinna-toolkit.html", "area": "writer", "key": "Shift+ArrowLeft", "ms": [31, 89, 37, 39, 38, 24, 26, 27, 26, 26, 27, 44, 29, 27, 27, 26, 26, 26, 26, 27], "median": 27.0, "p95": 44}
+{"file": "kulinna-toolkit.html", "area": "text", "key": "x", "ms": [128, 97, 98, 80, 98, 96, 98, 97, 95, 99, 111, 97, 98, 96, 96, 79, 63, 76, 88, 81], "median": 96.5, "p95": 111}
+{"file": "kulinna-toolkit.html", "area": "text", "key": "Shift+ArrowLeft", "ms": [80, 70, 88, 110, 103, 94, 81, 44, 51, 31, 31, 32, 31, 48, 48, 45, 46, 47, 32, 31], "median": 47.5, "p95": 103}
+{"file": "kulinna-toolkit.html", "area": "notes", "key": "x", "ms": [92, 55, 43, 69, 61, 45, 72, 62, 67, 68, 64, 46, 105, 43, 72, 43, 72, 42, 99, 43], "median": 63.0, "p95": 99}
+{"file": "kulinna-toolkit.html", "area": "notes", "key": "Shift+ArrowLeft", "ms": [42, 27, 55, 36, 36, 44, 36, 45, 35, 46, 33, 44, 36, 43, 37, 43, 36, 48, 32, 43], "median": 39.5, "p95": 48}
+{"file": "/tmp/base81.html", "area": "writer", "key": "x", "ms": [41, 31, 32, 31, 32, 32, 32, 32, 32, 32, 33, 32, 31, 32, 30, 32, 32, 32, 32, 32], "median": 32.0, "p95": 33}
+{"file": "/tmp/base81.html", "area": "writer", "key": "Shift+ArrowLeft", "ms": [31, 58, 29, 26, 28, 35, 27, 27, 27, 26, 27, 27, 38, 26, 27, 27, 27, 28, 26, 25], "median": 27.0, "p95": 38}
+{"file": "/tmp/base81.html", "area": "text", "key": "x", "ms": [103, 62, 64, 61, 86, 80, 62, 63, 87, 61, 65, 68, 67, 64, 65, 64, 107, 89, 70, 76], "median": 66.0, "p95": 103}
+{"file": "/tmp/base81.html", "area": "text", "key": "Shift+ArrowLeft", "ms": [69, 107, 66, 64, 103, 90, 67, 77, 40, 37, 32, 31, 31, 32, 32, 31, 32, 31, 32, 32], "median": 34.5, "p95": 103}
+{"file": "/tmp/base81.html", "area": "notes", "key": "x", "ms": [73, 65, 65, 65, 115, 63, 81, 64, 65, 65, 64, 65, 65, 65, 64, 65, 65, 64, 65, 65], "median": 65.0, "p95": 81}
+{"file": "/tmp/base81.html", "area": "notes", "key": "Shift+ArrowLeft", "ms": [49, 46, 49, 56, 38, 50, 46, 51, 46, 33, 45, 35, 45, 34, 45, 35, 46, 33, 45, 52], "median": 45.5, "p95": 52}

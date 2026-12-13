@@ -7,6 +7,8 @@ permissions:
 jobs:
   verify:
     runs-on: windows-2025
+    env:
+      PYTHONUTF8: "1"
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803

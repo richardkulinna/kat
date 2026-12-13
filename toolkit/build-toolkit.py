@@ -89,7 +89,7 @@ def patch(old, new):
     bundle = replace(bundle, old, new)
 
 scripts = ["toolkit-extension.js", "toolkit-invoice.js", "toolkit-polish.js", "toolkit-invoice-icon.js", "toolkit-overview-scenes.js", "toolkit-menu-guard.js", "toolkit-v026-home.js", "toolkit-v029-document-previews.js"]
-extension = "\n" + "\n".join((root / script).read_text() for script in scripts) + "\n"
+extension = "\n" + "\n".join((root / script).read_text(encoding="utf-8") for script in scripts) + "\n"
 patch("var va=t=>document.getElementById(t),yct=", extension + "var va=t=>document.getElementById(t),yct=")
 patch('yct=[...document.querySelectorAll("[data-workspace]")],Ls={writer:', 'yct=[...document.querySelectorAll("[data-workspace]")],Ls={invoice:createToolkitInvoiceApp(),writer:')
 patch('for(let[t,e]of Object.entries(Ls))e.icon=Yv[t];', 'registerToolkitInvoiceIcon();Urn.invoice=[["#invoice-new","rechnung entwerfen"],["#invoice-backup","rechnungsarchiv sicherung"]];for(let[t,e]of Object.entries(Ls))e.icon=Yv[t];')

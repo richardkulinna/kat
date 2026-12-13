@@ -20,7 +20,7 @@ def apply(header,bundle):
     # Never defer persistence. Batch only derived UI while typing, after the next paint.
     edit('  function change(rows,id,field=""){','''  let noteFrame81, noteTimer81;
   function refreshNote81() {
-    renderList();buttons();
+    renderList();
     const node=graph.querySelector("[aria-current=true]");
     if(node){node.textContent=node.title=label(current);node.setAttribute("aria-label",node.title)}
   }
@@ -28,7 +28,7 @@ def apply(header,bundle):
     edit('if(field){renderList();buttons();const node=graph.querySelector("[aria-current=true]");if(node){node.textContent=node.title=label(current);node.setAttribute("aria-label",node.title)}}else render();',
          '''cancelAnimationFrame(noteFrame81);clearTimeout(noteTimer81);
     if(field) {
-      action("undo").disabled=!undo.length;action("redo").disabled=!redo.length;
+      buttons();
       noteFrame81=requestAnimationFrame(()=>{noteTimer81=setTimeout(()=>{if(body.isConnected)refreshNote81()},0)});
     } else render();''')
     return header,bundle

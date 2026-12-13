@@ -334,9 +334,23 @@ try {
         $writeFrame = [KulinnaStartupProbe]::ReadFrame($windows[2])
         Assert-SuiteClose $process $windows[1] 3
 
-        $elapsed = [Diagnostics.Stopwatch]::StartNew()
-        $process = Start-Process -PassThru -FilePath $executable
-        $windows = Assert-ColdStartup $process $name 'Cold Write and Code session restore' $writeTitle
+        $process = Start-Process -PassThru -FilePath $executable -ArgumentList '--workspace text'
+        $windows = Assert-ColdStartup $process $name 'Selective Code session'
+        Start-Sleep -Seconds 3
+        $open = @([KulinnaStartupProbe]::Current($process.Id))
+        if ($open.Count -ne 2 -or ($open | Where-Object { $_.Title.Contains($writeTitle) })) {throw "Unexpected windows after Code start: $($open.Title)"}
+        Write-Host "Code shortcut restored only Code and the suite anchor."
+        $launcher=Start-Process -PassThru -FilePath $executable
+        $deadline=(Get-Date).AddSeconds(50)
+        do {
+            $open = @([KulinnaStartupProbe]::Current($process.Id))
+            if ($open.Count -eq 3 -and ($open | Where-Object { $_.Title.Contains($writeTitle) })) {
+                Write-Host "Toolkit launch resumed parked Write without losing Code."
+                return
+            }
+            Start-Sleep -Milliseconds 100
+        } while ((Get-Date) -lt $deadline)
+        throw "Toolkit did not resume Write: $($open.Title)" 
         $elapsed.Stop()
         Write-Host "Cold Write and Code session restore took $($elapsed.ElapsedMilliseconds) ms to all expected window titles."
         if (![KulinnaStartupProbe]::IsZoomed($windows[0]) -or ![KulinnaStartupProbe]::IsZoomed($windows[1])) {

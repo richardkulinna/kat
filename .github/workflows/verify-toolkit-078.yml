@@ -1,7 +1,7 @@
-name: Verify published Toolkit 0.78
+name: Check Toolkit 0.78 app-only startup
 on:
   push:
-    branches: ['ci/verify-toolkit-078']
+    branches: ['ci/select-toolkit-078']
 permissions:
   contents: read
 jobs:

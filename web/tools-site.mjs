@@ -697,6 +697,7 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.77.1': () => `<p>Die horizontale Bildlaufleiste erscheint erst, wenn die Seite breiter als der Arbeitsbereich ist. Mit Umschalt und Mausrad kannst du auch bei ausgeblendeter Leiste seitlich scrollen.</p>${releaseNotes['0.77.0']()}`,
   '0.77.0': () => `
       <p>In PDF kannst du durch alle Seiten scrollen und markierte Stellen direkt kommentieren.</p>
       <ul><li>Markiere Text und wähle „Kommentar“ neben der Auswahl.</li>

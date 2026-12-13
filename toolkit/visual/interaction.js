@@ -49,7 +49,7 @@
     if(!surface)return {};
     for(let n=node;n&&surface.contains(n);n=n.parentElement){
       const style=getComputedStyle(n);
-      if(!x&&n.scrollWidth>n.clientWidth&&/auto|scroll/.test(style.overflowX))x=n;
+      if(!x&&n.scrollWidth>n.clientWidth&&(/auto|scroll/.test(style.overflowX)||n.hasAttribute("data-sheet-fits")))x=n;
       if(!y&&n.scrollHeight>n.clientHeight&&/auto|scroll/.test(style.overflowY))y=n;
       if(x&&y)break;
     }
@@ -80,6 +80,54 @@
     x.scrollBy({left:e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?x.clientWidth:1),behavior:"instant"});
   },{capture:true,passive:false});
 
+  // Only the document counts towards the width, never the surrounding pasteboard.
+  const pages = new Map([
+    ["#writer-scroll",".writer-sheet,.writer-paper"],
+    ["#pdf-viewer",".pdf-sheet-frame"],
+    ["#slides-viewport","#slides-stage"],
+    ["#design-viewport","#design-artboard"],
+    ["#motion-viewport","#motion-canvas"],
+    [".invoice-editorial-paper-scroll",".invoice-editorial-paper"],
+  ]);
+  let barFrame=0;
+  function refreshBars(){
+    if(barFrame)return;
+    barFrame=requestAnimationFrame(()=>{
+      barFrame=0;
+      for(const [selector,child] of pages){
+        const port=document.querySelector(selector);
+        if(!port?.clientWidth)continue;
+        const sheet=port.querySelector(child);
+        const width=sheet?.getBoundingClientRect().width;
+        port.toggleAttribute("data-sheet-fits",!!width && width<=port.clientWidth+.5);
+      }
+    });
+  }
+  const watched=new WeakSet();
+  const resize=new ResizeObserver(refreshBars);
+  const transforms=new MutationObserver(refreshBars);
+  function watchSheets(){
+    for(const [selector,child] of pages){
+      const port=document.querySelector(selector);
+      if(!port)continue;
+      if(!watched.has(port)){
+        watched.add(port);
+        resize.observe(port);
+        new MutationObserver(records=>{
+          if(records.some(r=>[...r.addedNodes,...r.removedNodes].some(n=>n.nodeType===1&&(n.matches(child)||n.querySelector(child)))))watchSheets();
+        }).observe(port,{subtree:true,childList:true});
+      }
+      for(let node=port.querySelector(child);node&&node!==port;node=node.parentElement){
+        if(watched.has(node))continue;
+        watched.add(node);
+        resize.observe(node);
+        transforms.observe(node,{attributeFilter:["style","class"]});
+      }
+    }
+    refreshBars();
+  }
+  watchSheets();
+  document.addEventListener("kulinna:workspace-changed",watchSheets);
   let drag;
   function endPan(){
     if(!drag)return;

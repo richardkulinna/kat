@@ -22,3 +22,5 @@ html:root body :is(button,[role=button],[role=tab],[role=menuitem]) > :is(svg,im
 html[data-kt-pan],html[data-kt-pan] * {cursor:grabbing!important;user-select:none!important}
 html:root body :is(#writer-scroll,#pdf-viewer) {overscroll-behavior:contain}
 html:root body #writer-scroll {padding-block:14px 18px!important}
+html:root body [id$="-workspace"] [data-sheet-fits],
+html:root body .invoice-editorial-paper-scroll[data-sheet-fits] {overflow-x:hidden!important}

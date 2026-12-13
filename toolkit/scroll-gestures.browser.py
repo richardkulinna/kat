@@ -37,4 +37,20 @@ with sync_playwright() as pw:
     page.mouse.up(button="middle")
     assert page.locator("#writer-scroll").evaluate("n=>[n.scrollTop,n.scrollLeft]") == [170,185]
     assert not page.locator("[data-kt-pan]").count()
+    # Wide pasteboard, narrow page. The bar disappears without disabling Shift+wheel.
+    page.add_style_tag(path=Path(__file__).parent / "visual/interaction.css")
+    page.evaluate("""() => {
+      const port=document.querySelector('#writer-scroll');
+      port.scrollTo(0,0);
+      port.firstElementChild.innerHTML='<div class="writer-sheet" style="width:360px;height:1200px"></div>';
+    }""")
+    page.wait_for_function("getComputedStyle(document.querySelector('#writer-scroll')).overflowX==='hidden'")
+    page.mouse.move(220,180)
+    page.keyboard.down("Shift")
+    page.mouse.wheel(0,110)
+    page.keyboard.up("Shift")
+    page.wait_for_function("document.querySelector('#writer-scroll').scrollLeft>0")
+    page.evaluate("document.querySelector('.writer-sheet').style.width='680px'")
+    page.wait_for_function("getComputedStyle(document.querySelector('#writer-scroll')).overflowX==='auto'")
+    print('Sheet threshold and Shift+wheel passed')
     browser.close()

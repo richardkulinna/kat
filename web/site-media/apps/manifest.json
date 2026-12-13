@@ -1,36 +1,36 @@
 {
-  "version": "0.77.1",
-  "sourceSha256": "55e2746df9f883a5fd076978f0bd07cdfad6756f4b85db5db521eece9324440f",
+  "version": "0.78.0",
+  "sourceSha256": "d6bc626ee24e057d1765e4059a80beb63ee0cb33e38ae5915110d7e0c08758b7",
   "width": 1920,
   "height": 1080,
   "images": {
     "documents": {
-      "sha256": "ba54db12c2e61dd8d4c25cf676099c628d43418cc163671cb9e676573753fd72",
-      "bytes": 151598
+      "sha256": "5acc154e15da573eb3bd51d15d072e4dbfc20d945cf436af696b706bc965dbae",
+      "bytes": 152090
     },
     "write": {
-      "sha256": "d3cf5c923e995022268cb448c1eb9d5c0f3c0e15b949bb5df7121e7dce56f3e2",
-      "bytes": 259236
+      "sha256": "a9c198a6674c47d7a1ccfd6987c2f5152d98838411965b806cf33af9fa336c51",
+      "bytes": 259248
     },
     "present": {
-      "sha256": "b624ed4f02d50810cb1ed90e2366c7d7393e4bbcafc5f7d4e6b770352305748a",
-      "bytes": 201328
+      "sha256": "04542f6ffe90570e7a3ec21e891c557a10c928dcf558adb3b7bd013167a91379",
+      "bytes": 203040
     },
     "data": {
-      "sha256": "aaa8c07bef3f4bdf908a9b4cefb5a2c391ac52580a806c1383212ab7db0030b2",
-      "bytes": 97562
+      "sha256": "4c2d09b064587c798d6b30280fcfb659b7b3f07e7b05e2b4ea35edba0c7a6521",
+      "bytes": 97522
     },
     "design": {
-      "sha256": "892e56774fdadc91dcbf67b5684af886605891a86443765e4524e27d0b1f742f",
-      "bytes": 348610
+      "sha256": "9a4bf0e6289f11c2bc3e1f891b303aa0dc71b28744315660cf2dadabb8849df2",
+      "bytes": 348616
     },
     "motion": {
-      "sha256": "4144f12a8f369c772ee9d6e693b48a99e93b39aed02014937d07a4cb5c813019",
-      "bytes": 242640
+      "sha256": "30886e344fac63e611db4824d7c5988413002ea801b106b3036c8540991f4668",
+      "bytes": 242072
     },
     "pdf": {
-      "sha256": "66f1896bd9141f5384103bdfad9e954babe8fa40f4a0d600877921e8d5eaa857",
-      "bytes": 208062
+      "sha256": "19a9f3da0f3439fef61582e0b6b7b74d1d25e665497744f3736143342ea8bfd1",
+      "bytes": 208104
     },
     "code": {
       "sha256": "f9b58c11901d37010c1eec0bd66788020fb0dc7bb90c3b791d78b38e1e9bacf0",

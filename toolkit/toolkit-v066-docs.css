@@ -72,3 +72,16 @@ html:root body dialog[data-quick-look] [data-area=writer] :is(h1,h2,h3,h4,h5,h6)
   html:root body #home-workspace:has(#docs-template) #at-bar .home-list-filter .home-search {flex-basis:100%!important}
   html:root body #home-workspace:has(#docs-template) #at-bar .home-list-filter {display:flex!important;width:100%!important}
 }
+/* Reserve the same row and button footprint in both hub views. */
+html:root body #home-workspace:has(#docs-template) {
+  #at-actions {inline-size:min(100%,790px);align-self:flex-start!important}
+  #at-actions :is(#at-explorer,#docs-back) {
+    inline-size:124px!important;justify-content:center!important;
+    color:#161420!important;background:#b4adff!important;border-color:transparent!important;
+  }
+  &:not([data-docs-explorer]) #at-actions #docs-back,
+  &[data-docs-explorer] #at-actions #at-explorer {display:none!important}
+  .home-heading {align-items:flex-start!important}
+  .home-heading>div:first-child,.docs-breadcrumb {min-inline-size:170px;min-block-size:36px}
+  .docs-breadcrumb h1 {font:650 clamp(30px,2.7vw,46px)/1.16 var(--at-font)!important}
+}

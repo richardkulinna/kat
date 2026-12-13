@@ -39,6 +39,13 @@ function gct() {
   const settingsStatus = settings.querySelector("[data-update-status]");
   const bannerStatus = banner.querySelector("[data-update-status]");
   const actions = [banner.querySelector("[data-update-install]"), settings.querySelector("[data-update-install]")];
+  // Keep the actual update action and its native handshake in one place.
+  const settingsHeader = document.querySelector("#toolkit-preferences .toolkit-settings-header");
+  const feedback = document.createElement("small");
+  feedback.id = "toolkit-update-feedback";
+  feedback.setAttribute("role", "status");
+  feedback.hidden = true;
+  settingsHeader.append(actions[1], feedback);
   const progress = [banner.querySelector("[data-update-progress]"), settings.querySelector("[data-update-progress]")];
   const installed = document.querySelector('meta[name="kulinna-version"]').content.trim();
   const checkInterval = 60 * 60 * 1000;
@@ -147,6 +154,8 @@ function gct() {
       if (offer?.[0]) button.lastChild.textContent = needsNewUpdater ? "Windows-Setup herunterladen" :
         state === "staged" && !canRestart ? "Alles speichern und Toolkit schließen" : offer[0];
     }
+    feedback.textContent = downloadError || (saving ? noticeText : "");
+    feedback.hidden = !feedback.textContent || actions[1].hidden;
     for (const bar of progress) bar.hidden = !saving;
   }
 

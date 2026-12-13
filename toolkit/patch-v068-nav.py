@@ -11,7 +11,10 @@ def apply(header, bundle):
     edit('const back = toolkitDocumentsControl("Documents","arrow-left",()=>showExplorer(false));',
          'const back = toolkitDocumentsControl("Toolkit","arrow-left",()=>toolkitOpenHub(false));')
     edit('heading.append(back,kv("chevron-right"),Po("h1","Explorer"));',
-         'heading.append(back,kv("chevron-right"),Po("h1","Documents"));')
+         '''heading.append(Po("h1","Documents"));
+  back.setAttribute("aria-label","Documents schließen und zu Toolkit zurückkehren");
+  back.setAttribute("aria-keyshortcuts","Alt+ArrowLeft");
+  explorer.after(back);''')
     edit('''  explorer.onclick=()=>showExplorer(true);''', '''  home.toolkitShowDocuments=showExplorer;
   explorer.onclick=()=>toolkitOpenHub(true);''')
     edit('''  document.addEventListener("click",event=>{

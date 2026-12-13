@@ -80,6 +80,18 @@ try {
   await page.mouse.click(4, 600);
   await page.mouse.move(450, 450);
   assert.deepEqual(await page.evaluate(() => captionActions), ["move"]);
+  await rail.hover({position:{x:4,y:300}});
+  await page.locator("#at-rail.kt-expanded").waitFor();
+  await page.waitForFunction(()=>document.querySelector("#at-rail").offsetWidth>210);
+  await rail.evaluate(node=>{
+    const free=document.createElement("span");
+    free.style.cssText="position:absolute;right:2px;top:200px;width:10px;height:80px";
+    free.id="test-empty-rail";
+    node.append(free);
+  });
+  await page.locator("#test-empty-rail").click();
+  assert.deepEqual(await page.evaluate(()=>captionActions), ["move","move"]);
+  await page.evaluate(()=>{document.querySelector("#test-empty-rail").remove();captionActions.length=1});
   await page.locator('[data-caption-action="toggle-maximize"]').click();
   assert.deepEqual(await page.evaluate(() => captionActions), ["move", "toggle-maximize"]);
   await page.locator("#at-covers button").first().click();
@@ -109,6 +121,23 @@ try {
   await page.evaluate(() => setCaptionState(false,true));
   await page.mouse.click(4, 600);
   assert.deepEqual(await page.evaluate(() => captionActions), ["move"], "Fullscreen cannot start a window drag");
+  // A modern native peer is addressed in the same click task, even when
+  // the capabilities packet is repeated after a window change.
+  assert.deepEqual(await page.evaluate(()=>{
+    const bridge=window.chrome.webview;
+    const calls=[];
+    const send=bridge.postMessage;
+    bridge.postMessage=message=>{
+      if(message.type==="kulinna.hub")calls.push(message.area);
+      else send(message);
+    };
+    const notify=data=>bridge.dispatchEvent(new MessageEvent("message",{data}));
+    notify({type:"kulinna.features",separateHubs:true});
+    notify({type:"kulinna.features",separateHubs:true});
+    notify({type:"kulinna.windows",workspaces:["data"],items:[]});
+    document.querySelector('#at-rail [data-at="data"]').dispatchEvent(new MouseEvent("click",{bubbles:true,detail:1}));
+    return calls;
+  }), ["data"]);
   await page.goto(browserSite);
   await grip.waitFor({state:"hidden"});
   assert.deepEqual(errors,[]);

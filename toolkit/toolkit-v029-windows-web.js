@@ -379,9 +379,18 @@ function toolkitOpenWorkspaceOverview(workspace, details = {}) {
   else {
     if (go && !overview && toolkitIsEditorArea(workspace) && toolkitAssignedWindowWorkspace !== workspace &&
         !toolkitBorrowedEditorOverview) toolkitBorrowedEditorOverview = {workspace, returnTo: _u};
+    // Re-selecting the current editor needs focus, not a document rebuild.
+    const sameEditor = !forceOverview && !Object.keys(details).length &&
+      document.body.dataset.activeWorkspace === workspace && !document.body.dataset.overview &&
+      va("toolkit-preferences").hidden && Ls[workspace]?.documents().length;
+    if (sameEditor) {
+      Ls[workspace].focus?.();
+      toolkitPulseWindow(workspace);
+      return;
+    }
     us(workspace, details);
     if (forceOverview && workspace === "invoice") va("invoice-home").click();
-    if (Ls[workspace]?.documents().length) toolkitPulseWindow(workspace);
+    // A newly activated editor already has its tab and icon highlighted.
   }
 }
 

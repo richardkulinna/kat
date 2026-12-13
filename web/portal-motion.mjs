@@ -38,6 +38,22 @@ document.querySelectorAll('.portal-product').forEach(section => portalEntrances.
 const screen = document.querySelector('.portal-preview-screen:has(iframe)');
 if (screen) {
   const frame = screen.querySelector('iframe');
+  // Delay the full offline editor until the preview approaches the viewport.
+  const startPreview = () => {
+    if (!frame.dataset.src) return;
+    frame.src = frame.dataset.src;
+    delete frame.dataset.src;
+  };
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      observer.disconnect();
+      startPreview();
+    }, {rootMargin:'320px'});
+    observer.observe(screen);
+  } else startPreview();
+  document.querySelector('[data-portal-demo-nav]')?.addEventListener('click', startPreview);
+  screen.addEventListener('focusin', startPreview);
   const examples = document.querySelector('.portal-examples');
   if (examples) {
     examples.hidden = false;
@@ -50,6 +66,7 @@ if (screen) {
       const button = event.target.closest('[data-example]');
       if (!button) return;
       pending = button.dataset.example;
+      startPreview();
       frame.loading = 'eager';
       show();
     });

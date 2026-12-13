@@ -142,3 +142,91 @@ def apply(host_source, setup_source):
         {
             args.Cancel = true;'''),
     ])
+    install_session_routing(edit, host)
+
+
+def install_session_routing(edit, host):
+    """Distinguish a shell shortcut from a switch between existing windows."""
+    edit(host / "Program.cs", [
+        ('await SuiteWindow.StartDocuments(area == "documents");',
+         'await SuiteWindow.StartDocuments(area);'),
+        ('await SuiteWindow.ShowRecentDocument(workspace);',
+         'await SuiteWindow.ResumeShortcut(workspace);'),
+        ('await SuiteWindow.ShowRecentDocument();',
+         'await SuiteWindow.ResumeShortcut(null);'),
+    ])
+    edit(host / "SuiteWindow.cs", [
+        ('internal static Task StartDocuments(bool documents = false) => OpenModule("home", startup: true, documentsHub: documents);',
+         '''private string? restoreArea;
+    private static readonly System.Threading.SemaphoreSlim ShortcutQueue = new(1, 1);
+
+    internal static Task StartDocuments(string? area) =>
+        OpenModule("home", startup: true, documentsHub: area == "documents",
+            filter: area == "home" ? null : area);
+
+    internal static async Task ResumeShortcut(string? area)
+    {
+        if (Program.IsolatedArea != null || area == "documents")
+        {
+            await ShowRecentDocument(area);
+            return;
+        }
+        if (area == "home") area = null;
+        await ShortcutQueue.WaitAsync();
+        try
+        {
+            if (quittingSuite) return;
+            var anchor = Windows().FirstOrDefault(w => w.documentsAnchor);
+            if (anchor != null && !anchor.closing && anchor.restoreArea != null &&
+                anchor.restoreArea != area && anchor.ready)
+            {
+                var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                anchor.startupRestore = completion;
+                anchor.startupRestoreStarted = false;
+                string previous = anchor.restoreArea;
+                anchor.restoreArea = area;
+                try
+                {
+                    string signal = area == null ? "new Event('toolkit:resume-all')" :
+                        "new CustomEvent('toolkit:resume-area',{detail:" + new JavaScriptSerializer().Serialize(area) + "})";
+                    await anchor.view.CoreWebView2.ExecuteScriptAsync("window.dispatchEvent(" + signal + ")");
+                    await Task.WhenAny(completion.Task, Task.Delay(30000));
+                }
+                catch (Exception error) when (error is InvalidOperationException || error is COMException) { }
+                finally
+                {
+                    completion.TrySetResult(false);
+                    if (!completion.Task.Result) anchor.restoreArea = previous;
+                }
+            }
+            if (!quittingSuite && Windows().Length != 0) await ShowRecentDocument(area);
+        }
+        finally { ShortcutQueue.Release(); }
+    }'''),
+        ('bool restoring = false, bool documentsHub = false)',
+         'bool restoring = false, bool documentsHub = false, string? filter = null)'),
+        ('documentsAnchor = startup,', 'documentsAnchor = startup, restoreArea = filter,'),
+        ('if (startup) entry += "#neu=home&boot=1&documents-start=1";',
+         '''if (startup) entry += "#neu=home&boot=1&documents-start=1";
+            if (startup && filter != null) entry += "&restore-area=" + Uri.EscapeDataString(filter);'''),
+        ('if (!closing && Program.IsolatedArea == null) WindowSessionLayout.RestoreStandaloneApps();',
+         '''if (!closing && Program.IsolatedArea == null)
+        {
+            if (restoreArea == null) WindowSessionLayout.RestoreStandaloneApps();
+        }'''),
+        ('// Overlap at most two asynchronous WebView initializations.\n\t\t\tvar pendingViews = new List<Task>(2);',
+         '''// Keep up to four times as many WebView starts in flight on capable hosts.
+            int limit = Math.Max(2, Math.Min(8, Environment.ProcessorCount));
+            var pendingViews = new List<Task>(limit);'''),
+        ('if (pendingViews.Count < 2) continue;\n\t\t\t\tawait Task.WhenAll(pendingViews);\n\t\t\t\tpendingViews.Clear();',
+         '''if (pendingViews.Count < limit) continue;
+                Task finished = await Task.WhenAny(pendingViews);
+                pendingViews.Remove(finished);
+                await finished;'''),
+        ('target.TaskbarDocumentCommand(document.Workspace, document.Id, "select");',
+         '''// A visible editor already has the desired document, selection and undo state.
+            // Avoid an extra JS selection, taskbar rebuild and fullscreen overlay.
+            if (target.visibleTaskbarDocument == document)
+                target.BringForward();
+            else target.TaskbarDocumentCommand(document.Workspace, document.Id, "select");'''),
+    ])

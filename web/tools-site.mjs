@@ -538,6 +538,7 @@ function miniBoard() {
 function starterHelp() {
   return `<details class="portal-help" id="starthilfe">
     <summary>Wie öffne und speichere ich eine Datei?</summary>
+    <p><strong>Weiterarbeiten</strong> · <a href="/toolkit/studio/">Toolkit</a> öffnet die letzte Sitzung. Mit einem direkten App-Link kannst du dich auf die Dokumente dieser App beschränken.</p>
     <p><strong>Vorhandene Datei</strong> · Wähle <a href="/toolkit/studio/#app=home">Toolkit</a> und dann „Öffnen“. Unter „Documents“ findest du die lokale Ablage für dieses Browserprofil.</p>
     <p><strong>Neue Datei</strong> · Starte mit <a href="/toolkit/studio/#app=writer&amp;editor=1">Write für Texte</a>, <a href="/toolkit/studio/#app=slides&amp;editor=1">Present für Folien</a> oder <a href="/toolkit/studio/#app=data&amp;editor=1">Data für Tabellen</a>. Die Einführung beim ersten Start kannst du überspringen.</p>
     <p><strong>Ein Beispiel für Write</strong> · Drücke bei einem neuen Text <kbd>Strg</kbd> + <kbd>S</kbd>. Gib einen Dateinamen ein und wähle „Word-Dokument (.docx)“ und „Browser-Downloads“. Klicke auf „Speichern“. Du findest die Datei in der Downloadliste deines Browsers.</p>
@@ -630,7 +631,7 @@ function brandPreview() {
 
 function productPreview(version, revision) {
   const available = supportsToolkitPreview(version);
-  const screen = available ? `<iframe title="Kulinna Toolkit · Editierbare Vorschau" src="${previewRoot}v${version}/"
+  const screen = available ? `<iframe title="Kulinna Toolkit · Editierbare Vorschau" data-src="${previewRoot}v${version}/"
     width="1920" height="1080" sandbox="allow-scripts${supportsOriginalPreview(version) ? ' allow-forms' : ''}" referrerpolicy="no-referrer" loading="lazy"></iframe>` :
     `<img src="${assetRoot}apps/write.webp?v=${revision}" width="1920" height="1080" alt="Write im Kulinna Toolkit">`;
   return `<section class="portal-product" id="vorschau" aria-labelledby="portal-preview-title">
@@ -697,6 +698,12 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.78.0': (windows,browser) => `
+      <p>Öffne Toolkit, um mit deiner Sitzung weiterzuarbeiten. Beim direkten Start von Write oder Code bleiben die Tabs der anderen Apps für später erhalten.</p>
+      <ul><li>Klicke erneut auf Documents, um zur Startseite zurückzukehren.</li>
+      <li>Ziehe das Fenster an einer freien Stelle der geöffneten Seitenleiste.</li>
+      <li>Wenn ein Update bereitsteht, findest du „Alles speichern und aktualisieren“ oben in den Einstellungen.</li></ul>
+      ${windows==='0.78.0'?'<p>Installiere das Windows-Setup für die neue Fenstersteuerung und den Start einzelner Apps über das Startmenü. Die Datei ist unsigniert. Windows kann einen unbekannten Herausgeber melden.</p>':''}`,
   '0.77.1': () => `<p>Die horizontale Bildlaufleiste erscheint erst, wenn die Seite breiter als der Arbeitsbereich ist. Mit Umschalt und Mausrad kannst du auch bei ausgeblendeter Leiste seitlich scrollen.</p>${releaseNotes['0.77.0']()}`,
   '0.77.0': () => `
       <p>In PDF kannst du durch alle Seiten scrollen und markierte Stellen direkt kommentieren.</p>

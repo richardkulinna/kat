@@ -27,7 +27,7 @@ settingsButton.addEventListener('pointerdown',()=>{
   homeWorkspace.toolkitFocusBeforeSettings=document.activeElement;
 });
 settingsButton.addEventListener('pointercancel',()=>delete homeWorkspace.toolkitFocusBeforeSettings);
-rail.querySelectorAll('[data-at]').forEach(btn=>{btn.onclick=event=>btn.dataset.at==='home'?openHub(true):go(btn.dataset.at,event);
+rail.querySelectorAll('[data-at]').forEach(btn=>{btn.onclick=event=>btn.dataset.at==='home'?openHub(btn.getAttribute('aria-current')!=='true'):go(btn.dataset.at,event);
   if(btn.dataset.at!=='home'){
     btn.ondblclick=event=>go(btn.dataset.at,event);
     btn.setAttribute('aria-keyshortcuts','Shift+Enter');
@@ -47,6 +47,12 @@ function update(){
   if(brand.getAttribute('aria-current')!==here)brand.setAttribute('aria-current',here);
   for (const button of rail.querySelectorAll('[data-at]')) {
     const current=button.dataset.at==='home'?hub&&documents:button.dataset.at===area;
+    if(button.dataset.at==='home'){
+      const label=current?'Documents schließen':'Documents';
+      if(button.getAttribute('aria-label')!==label)button.setAttribute('aria-label',label);
+      const caption=button.querySelector('span');
+      if(caption.textContent!==label)caption.textContent=label;
+    }
     if(button.getAttribute('aria-current')!==String(current))button.setAttribute('aria-current',String(current));
   }
   if(!id('toolkit-preferences').hidden) document.title='Einstellungen – Kulinna Toolkit';

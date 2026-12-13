@@ -187,8 +187,11 @@ def apply(header, bundle):
 document.addEventListener("pointerdown", event => {
   if (!event.isTrusted || event.pointerType !== "mouse" || event.button !== 0 ||
       !document.documentElement.hasAttribute("data-desktop-caption")) return;
-  if (event.target.matches(".toolkit-caption-grip, .document-strip, #toolkit-document-rail, #global-document-tabs, #at-rail, #at-rail > nav, #at-rail > footer, #at-rail .kt-rail-divider")) n("move");
-});
+  const target = event.target;
+  const emptyRail = target.closest("#at-rail") &&
+    !target.closest("button,a,input,select,textarea,[role=button],[draggable=true],[popover],[contenteditable=true]");
+  if (emptyRail || target.matches(".toolkit-caption-grip, .document-strip, #toolkit-document-rail, #global-document-tabs")) n("move");
+}, true);
 e.addEventListener("message",''')
     styles = """
       .toolkit-caption-grip { display: none; }

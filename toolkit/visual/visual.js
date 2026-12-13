@@ -96,7 +96,19 @@
     if (button) preview(button);
   }, true);
   rail.addEventListener("pointerleave", leave);
-  rail.addEventListener("pointercancel", collapse);
+  // Native WebView2 starts a window drag with pointercancel. Keep the
+  // expanded rail in place while Windows has mouse capture.
+  let captionPointer;
+  rail.addEventListener("pointerdown", event => {
+    if (event.button===0 && event.pointerType==="mouse" && root.hasAttribute("data-desktop-caption") &&
+        !event.target.closest("button,a,[draggable=true]")) captionPointer=event.pointerId;
+  },true);
+  window.addEventListener("pointerup",()=>{captionPointer=undefined},true);
+  rail.addEventListener("pointercancel", event=>{
+    const dragging=captionPointer===event.pointerId;
+    captionPointer=undefined;
+    if(!dragging)collapse();
+  });
   // A captured pointer or a child removed by rerendering may swallow pointerleave.
   window.addEventListener("pointermove", event => {
     if (event.pointerType === "touch" || closeTimer || (!target && !expandTimer && !rail.classList.contains("kt-expanded"))) return;

@@ -19,7 +19,7 @@
       }
       :root[data-theme] body:is([data-active-workspace="text"], [data-overview="text"]),
       :root[data-theme] #text-workspace {
-        --kt-glass-alpha: 85%;
+        --kt-code-glass-alpha: 85%;
       }
     }
   }
@@ -49,11 +49,11 @@
   }
   :root[data-theme] body .toolkit-editor-ground > .toolkit-editor-ambient::after,
   :root[data-theme] body #text-workspace #editor .cm-editor > .toolkit-editor-ambient::after {
-    background: color-mix(in srgb, var(--studio-surface) var(--kt-glass-alpha), transparent);
+    background: color-mix(in srgb, var(--studio-surface) var(--kt-code-glass-alpha,var(--kt-glass-alpha)), transparent);
     box-shadow: var(--kt-glass-edge);
   }
   :root[data-theme] body #text-workspace #editor .cm-gutters {
-    background-color: color-mix(in srgb, var(--studio-desk) var(--kt-glass-alpha), transparent);
+    background-color: color-mix(in srgb, var(--studio-desk) var(--kt-code-glass-alpha,var(--kt-glass-alpha)), transparent);
   }
   :root[data-toolkit-workspace-light="off"] body .toolkit-editor-ambient::before {
     display: none !important;
@@ -127,5 +127,78 @@
   html:root[data-theme] body #global-document-tabs [role=tab][aria-selected=true] {
     box-shadow: var(--kt-glass-edge),0 2px 6px #0f172817;
     background-image: linear-gradient(160deg,#ffffff20,transparent 65%);
+  }
+}
+
+/* The header spans every settings tab, including the search results. */
+html:root body #toolkit-preferences #toolkit-preferences-form .toolkit-settings-header [data-update-install]:not([hidden]) {
+  grid-column:1/-1;
+  justify-self:center;
+  display:flex!important;
+  justify-content:center!important;
+  align-items:center!important;
+  gap:.65rem!important;
+  width:min(100%,32rem)!important;
+  min-width:0!important;
+  min-height:50px!important;
+  height:auto!important;
+  padding:.75rem 1rem!important;
+  white-space:normal!important;
+  text-align:center!important;
+  font:700 1.125rem/1.3 var(--at-font)!important;
+  background:#fb0c7f!important;
+  color:#0f1728!important;
+  border:1px solid transparent!important;
+  border-radius:14px!important;
+}
+#toolkit-preferences .toolkit-settings-header [data-update-install]:enabled:hover {
+  box-shadow:0 3px 14px #fb0c7f42!important;
+}
+#toolkit-preferences .toolkit-settings-header [data-update-install]:focus-visible {
+  outline:3px solid var(--at-ink)!important;
+  outline-offset:3px!important;
+}
+#toolkit-preferences #toolkit-update-feedback {
+  grid-column:1/-1;
+  text-align:center;
+  overflow-wrap:anywhere;
+}
+
+/* A single tint on the menu, never opacity on the wrapper or its descendants.
+   Code's 85% editing surface must not change dropdown opacity. */
+@media screen and (forced-colors:none) {
+  html:root[data-theme] body {
+    --kt-menu-ink:#0f1728;
+    --kt-menu-tone:#f8fafb;
+    --kt-menu-fill:color-mix(in srgb,var(--kt-menu-tone) var(--kt-glass-alpha),transparent);
+  }
+  html:root[data-theme=dark] body {
+    --kt-menu-ink:#f8fafb;
+    --kt-menu-tone:#0f1728;
+  }
+  html:root[data-theme] body :is(.toolkit-context-menu,.toolkit-documents-file-menu,
+    .toolkit-editor-overflow-menu,.workspace-menu,.studio-popover,.present-ribbon-popup,
+    .palette-panel,.toolkit-comment-color-menu,.studio-type-options,.toolkit-view-popover,
+    [data-toolkit-linked-menu],[role=menu],[role=listbox]:not(select),#overview-template-menu,
+    #slides-layout-menu,#toolkit-writer-wrap-menu,#writer-tex-slash-menu,#home-create-grid,
+    #home-workspace #at-tools,.cm-tooltip-autocomplete) {
+    background:var(--kt-menu-fill,var(--kt-menu-tone))!important;
+    color:var(--kt-menu-ink)!important;
+    border-color:transparent!important;
+    backdrop-filter:var(--kt-glass-blur)!important;
+    box-shadow:var(--kt-glass-shadow)!important;
+  }
+  @supports (appearance:base-select) and selector(::picker(select)) {
+    html:root[data-theme] body select:not([multiple],[size]:not([size="1"]))::picker(select) {
+      background:var(--kt-menu-fill,var(--kt-menu-tone))!important;
+      color:var(--kt-menu-ink)!important;
+      backdrop-filter:var(--kt-glass-blur)!important;
+      border-color:transparent!important;
+      box-shadow:var(--kt-glass-shadow)!important;
+    }
+    html:root[data-theme] body select:not([multiple],[size]:not([size="1"])) option:not(:hover,:focus-visible,:checked,:disabled) {
+      background:transparent!important;
+      color:var(--kt-menu-ink)!important;
+    }
   }
 }

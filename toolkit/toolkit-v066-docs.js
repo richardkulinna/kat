@@ -93,6 +93,25 @@ document.addEventListener("DOMContentLoaded", () => {
   template.id="docs-template";
   template.setAttribute("aria-haspopup","dialog");
   open.before(template);
+  // The visible proxy lives outside the original menu wrapper. A pointer
+  // press can dismiss the menu before click, so remember that close intent.
+  const create = actions.querySelector('[data-go="home-create-toggle"]');
+  const grid = byId("home-create-grid");
+  let closing = false;
+  function reflectCreate(){
+    create.setAttribute("aria-expanded", String(!grid.hidden));
+    toolkitSetCreateMenuButton(create,!grid.hidden);
+  }
+  create.setAttribute("aria-controls",grid.id);
+  new MutationObserver(reflectCreate).observe(grid,{attributeFilter:["hidden"]});
+  reflectCreate();
+  create.addEventListener("pointerdown",()=>{closing=!grid.hidden},true);
+  create.addEventListener("pointercancel",()=>{closing=false});
+  create.addEventListener("click",event=>{
+    if(event.detail && closing && grid.hidden) event.stopImmediatePropagation();
+    closing=false;
+  },true);
+
   const standards = toolkitDocumentsControl("Standards","palette",()=>byId("team-standards-open").click());
   standards.id="docs-standards";
   standards.setAttribute("aria-haspopup","dialog");

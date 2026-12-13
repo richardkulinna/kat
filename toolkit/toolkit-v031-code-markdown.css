@@ -82,7 +82,7 @@ body:has(> .toolkit-markdown-preview) { margin: 0; }
 .toolkit-markdown-preview table { inline-size: 100%; border-collapse: collapse; }
 .toolkit-markdown-preview :is(th,td) {
   min-inline-size: 5ch;
-  padding: .46em .7em;
+  padding: .46em;
   border: 0;
   border-inline-end: 1px solid var(--md-rule);
   border-block-end: 1px solid var(--md-rule);

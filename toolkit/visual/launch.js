@@ -68,24 +68,54 @@
       d.layers.push({type:"ellipse",title:"Ellipse "+(i+1),x:20+t*92,y:234+t*600,width:860-t*635,height:864-t*690,fill:i%2?paper:ink,strokeWidth:0});
     }
   }
+  // The covers must preview the same generated document that opening creates.
+  // Only an actual open may claim a name, navigate or enter the session.
+  async function coverFile(index, opening) {
+    const [area,title,ext]=specs[index];
+    await UY[area];
+    const sample=toolkitWebsiteSamples[area];
+    const template=DV[area].find(item=>item.id===sample.template);
+    const source=await template.create(null);
+    const model=JSON.parse(await source.text());
+    await [flora,form,plan,poster][index](model);
+    let name=title;
+    if(opening){
+      const names=new Set(Ls[area].documents().flatMap(d=>[d.title,d.name,d.filename]).filter(Boolean).map(n=>n.split(".")[0]));
+      for(let i=2;names.has(name);i++)name=title+" "+i;
+    }
+    (model.deck||model.document||model).title=name;
+    return new File([JSON.stringify(model)],name+"."+ext,{type:source.type});
+  }
+  window.ktCoverPeek84=(button, delay)=>{
+    if(delay===null) return toolkitStopDocumentPeek(button);
+    const workspace=button.dataset.featuredApp;
+    const library=workspace==="references";
+    const index=specs.findIndex(row=>row[0]===workspace);
+    if(!library && index<0) return;
+    const filename=library?"Quellen.kref":specs[index].slice(1).join(".");
+    const record={workspace,title:filename,filename};
+    // Only the built-in templates are immutable. Re-read the library on each hover.
+    if(!library) Object.assign(record,{snapshotId:"cover84:"+workspace,updated:1});
+    toolkitShowDocumentPeek(button,record,async()=>{
+      if(!library) return coverFile(index,false);
+      await UY.references;
+      const sources=kye().slice(0,20);
+      // Feed CSL to the References renderer, bypassing the generic .json text viewer.
+      const source=sources.length
+        ? JSON.stringify(sources.map(({csl})=>({title:csl.title,URL:csl.URL,id:csl.id})))
+        : await toolkitWebsiteTemplateFile(workspace,toolkitWebsiteSamples.references);
+      return new File([source],filename,{type:"application/json"});
+    },delay);
+  };
   let busy=false;
   window.atLaunch=async index=>{
     if(busy||!specs[index])return false;
     const navigation=toolkitNewNavigation77();
     busy=true;
     try {
-      const [area,title,ext]=specs[index];
-      await UY[area];
+      const area=specs[index][0];
       const sample=toolkitWebsiteSamples[area];
-      const template=DV[area].find(item=>item.id===sample.template);
-      const source=await template.create(null);
-      const model=JSON.parse(await source.text());
-      const names=new Set(Ls[area].documents().flatMap(d=>[d.title,d.name,d.filename]).filter(Boolean).map(n=>n.split(".")[0]));
-      let name=title;
-      for(let i=2;names.has(name);i++)name=title+" "+i;
-      await [flora,form,plan,poster][index](model);
-      (model.deck||model.document||model).title=name;
-      const file=new File([JSON.stringify(model)],name+"."+ext,{type:source.type});
+      const file=await coverFile(index,true);
       if(navigation!==toolkitNavigation77)return false;
       if(await Ls[area].openFile(file,{recoveredDirty:false})===false) throw new Error();
       if(navigation!==toolkitNavigation77)return false;

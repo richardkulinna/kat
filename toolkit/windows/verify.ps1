@@ -123,6 +123,11 @@ try {
             [IO.File]::WriteAllText($installedHtml, $source, [Text.UTF8Encoding]::new($false))
             $env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $runtimeRoot 'TaskbarWebView2'
         }
+        $desktop = Join-Path $installed 'Desktop/Kulinna.Toolkit.exe'
+        if (Test-Path -LiteralPath $desktop) {
+            $exe = $desktop
+            Write-Host "Testing the installed self-contained .NET 10 host"
+        }
         $startupTimer = [Diagnostics.Stopwatch]::StartNew()
         $hostProcess = Start-Process -PassThru -FilePath $exe
     } finally { $env:WEBVIEW2_USER_DATA_FOLDER = $previousProfile }

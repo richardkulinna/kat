@@ -42,7 +42,14 @@ with sync_playwright() as pw:
     editor.click()
     page.keyboard.insert_text('AA2')
     page.keyboard.press('Control+s')
-    page.wait_for_function('async()=>(await (await (await (await navigator.storage.getDirectory()).getFileHandle("test.html")).getFile()).text()).includes("AA2")')
+    page.wait_for_function("""async()=>{
+      try { const file=await (await navigator.storage.getDirectory()).getFileHandle("test.html"); return (await (await file.getFile()).text()).includes("AA2"); }
+      catch (error) {
+        // OPFS invalidates snapshots read while the stream atomically replaces them.
+        if (error.name==="NotReadableError" || error.name==="NotFoundError") return false;
+        throw error;
+      }
+    }""")
     assert page.evaluate('calls')==1
     page.evaluate("()=>location.hash='app=pdf&editor=1'")
     page.wait_for_function("document.body.dataset.activeWorkspace==='pdf'")

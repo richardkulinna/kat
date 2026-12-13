@@ -95,3 +95,20 @@ test("overflow metadata can only offer a delta to the same verified release", as
   const offline = await (await manifestRequest(v1,{data,get:()=>{throw new Error("Missing KV entry");}})).json();
   assert.deepEqual(offline.patches,[]);
 });
+
+test("native staging requires explicit client capability and fixed artifact identity", async () => {
+  const nativeSetup = {size:87000000,sha:"8".repeat(64),commit:"f".repeat(40)};
+  const data = {...release,nativeSetup:{...nativeSetup,url:"https://example.org/other.exe"}};
+  const native = {...v1,"X-Toolkit-Native":"1"};
+  const legacy = await (await manifestRequest(v1,{data})).json();
+  assert.equal(legacy.nativeSetup,undefined);
+  assert.deepEqual(legacy.patches,[examplePatch]);
+  const response = await manifestRequest(native,{data});
+  assert.match(response.headers.get("vary"),/X-Toolkit-Native/);
+  assert.deepEqual((await response.json()).nativeSetup,nativeSetup);
+  for (const invalid of [{size:0},{size:268435457},{commit:"main"},{sha:"abc"}]) {
+    const broken = {...data,nativeSetup:{...nativeSetup,...invalid}};
+    assert.equal((await manifestRequest(native,{data:broken})).status,502);
+  }
+  assert.equal((await (await manifestRequest(native)).json()).nativeSetup,undefined);
+});

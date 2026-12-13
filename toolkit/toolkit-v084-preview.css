@@ -1,0 +1,2 @@
+/* Avoid showing a second, illustrated page behind the actual document popover. */
+#at-covers[data-preview84] button .docs-cover > svg + svg { display: none !important }

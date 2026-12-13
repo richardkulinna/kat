@@ -1,0 +1,51 @@
+/* Rendering only, never written to document styles or the undo stack. */
+#kt-caret84 { display:none }
+@media screen and (forced-colors:none) and (prefers-reduced-motion:no-preference) {
+  :root:not([data-motion=reduce]) body [data-glide84],
+  :root:not([data-motion=reduce]) body [data-glide84] * { caret-color:transparent!important }
+  :root:not([data-motion=reduce]) #kt-caret84 {
+    display:block;position:fixed;inline-size:1px;z-index:2147483645;
+    pointer-events:none;user-select:none;contain:strict;
+  }
+  :root:not([data-motion=reduce]) .writer-document [data-toolkit-writer-inline-preview] {
+    animation:kt-format84 145ms ease-out;
+  }
+  :root:not([data-motion=reduce]) .writer-document [data-toolkit-writer-inline-preview][style*="font-weight"] {
+    animation:kt-weight84 140ms ease-out;
+  }
+  :root:not([data-motion=reduce]) .writer-document [data-toolkit-writer-inline-preview][style*="underline"] {
+    animation:kt-underline84 145ms ease-out;
+  }
+  :root:not([data-motion=reduce]) .writer-document [data-toolkit-writer-inline-preview][data-writer-preview-label] {
+    animation:kt-indent84 165ms cubic-bezier(.2,.6,.35,1);
+  }
+  :root:not([data-motion=reduce]) .writer-document [data-writer-preview-label]::before {
+    animation:kt-marker84 165ms ease-out;
+  }
+  :root:not([data-motion=reduce]) #global-document-tabs [role=tab][aria-selected=true],
+  :root:not([data-motion=reduce]) #at-rail [data-at][aria-current=true] {
+    animation:kt-active84 155ms ease-out;
+  }
+  :root:not([data-motion=reduce]) :is(dialog[open], [popover]:popover-open, #kt-peek:not([hidden])) {
+    animation:kt-enter84 165ms ease-out;
+  }
+  :root:not([data-motion=reduce]) :is(#toolkit-feedback, [data-update-progress], #refs-research-progress-wrap):not([hidden]),
+  :root:not([data-motion=reduce]) :is(#toolkit-settings-save-status, #toolkit-version-status, #toolkit-sync-status):not(:empty),
+  :root:not([data-motion=reduce]) button[aria-busy=true] {
+    animation:kt-active84 155ms ease-out;
+  }
+  @keyframes kt-format84 {from { opacity:.67 } to {opacity:1}}
+  @keyframes kt-weight84 {from {font-weight:inherit;opacity:.76} to {opacity:1}}
+  @keyframes kt-underline84 {
+    from {text-decoration-color:transparent;background-image:linear-gradient(currentColor,currentColor);background-repeat:no-repeat;background-size:0% 1px;background-position:0 100%}
+    to {text-decoration-color:transparent;background-image:linear-gradient(currentColor,currentColor);background-repeat:no-repeat;background-size:100% 1px;background-position:0 100%}
+  }
+  @keyframes kt-indent84 {from { padding-inline-start:0 } to {padding-inline-start:1.55em}}
+  @keyframes kt-marker84 {from {opacity:0;translate:-.6em 0} to {opacity:1;translate:0 0}}
+  @keyframes kt-active84 {from {opacity:.78} to {opacity:1}}
+  @keyframes kt-enter84 {
+    0% { opacity:.8; translate:0 3px }
+    78% { opacity:1; translate:0 -.35px }
+    100% { opacity:1; translate:0 0 }
+  }
+}

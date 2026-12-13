@@ -16,6 +16,8 @@ def apply(header,bundle,tail):
     css='\n'.join(read(n+'.css') for n in 'editors at nocturne ribbon scenes writer visual autosave glass forms interaction'.split())
     for name in ("toolbar", "intro", "glass"):
         css += "\n" + (root.parent / f"toolkit-v083-{name}.css").read_text(encoding="utf-8")
+    for name in ("motion","preview","ui"):
+        css += "\n" + (root.parent / f"toolkit-v084-{name}.css").read_text(encoding="utf-8")
     shell = (root.parent/'src/compiled/shell.js').read_text(encoding='utf-8')
     js=shell+';'+ '\n;'.join(read(n+'.js') for n in 'covers scenes at nocturne ribbon writer visual navigation forms interaction'.split())
     i=tail.rindex('</body>')

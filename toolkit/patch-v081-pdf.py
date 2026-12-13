@@ -49,15 +49,34 @@ function pdf81Selection(range,layer){
     pdf81Paint.push(overlay);
   }
 }
+let pdf84Pointer=null, pdf84Frame=0;
+function pdf84Schedule(){
+  if(!pdf84Frame)pdf84Frame=requestAnimationFrame(pdf84Paint);
+}
+document.addEventListener("pointerdown",event=>{
+  if(event.button!==0||!event.target.closest?.("#pdf-sheet-slot .textLayer"))return;
+  pdf84Pointer=event.pointerId;
+  pdf77Comment?.remove();
+},true);
+function pdf84End(event){
+  if(pdf84Pointer===null || (event.type!=="blur" && event.pointerId!==pdf84Pointer))return;
+  pdf84Pointer=null;pdf84Schedule();
+}
+for(const name of ["pointerup","pointercancel","blur"])window.addEventListener(name,pdf84End,true);
 document.addEventListener("selectionchange",()=>{
+  if(pdf81Paint.length||pdf77Comment?.isConnected||(Be&&!Mh.hidden))pdf84Schedule();
+});
+const pdf84Paint=(()=>{
+  pdf84Frame=0;
   pdf81ClearSelection();
   pdf77Comment?.remove();''')
-    edit('  if(!layer||!layer.contains(range.endContainer)||!selection.toString().trim())return;', '''  if(!layer||!selection.toString().trim())return;
+    edit('  if(!layer||!layer.contains(range.endContainer)||!selection.toString().trim())return;', '''  if(!layer||(!pdf84Pointer&&!selection.toString().trim()))return;
   if(!layer.contains(range.endContainer)){
     for(const part of Gk.querySelectorAll(".textLayer"))if(range.intersectsNode(part))pdf81Selection(range,part);
     return;
   }
-  pdf81Selection(range,layer);''')
+  pdf81Selection(range,layer);
+  if(pdf84Pointer!==null)return;''')
     edit('    return anchor ? {...anchor, page: Be.page, pageId: Di()?.id, label:', '''    const box=layer.getBoundingClientRect(),hit=selection.range.getClientRects()[0];
     const point=hit&&box.width&&box.height?a7((hit.left-box.left)/box.width,(hit.top-box.top)/box.height,Di().rotation):null;
     return anchor ? {...anchor, pdfPoint:point, pdfSource:Di()?.source, page: Be.page, pageId: Di()?.id, label:''')
@@ -97,7 +116,7 @@ document.addEventListener("selectionchange",()=>{
     }l.count&&''')
     header=header.replace("</head>",'''<style>
 html:root body #pdf-sheet-slot .textLayer :is(span,br){
-  transition:none!important;animation:none!important;
+  transition:none!important;animation:none!important;user-select:text!important;-webkit-user-select:text!important;cursor:text;
   color:transparent!important;-webkit-text-fill-color:transparent!important;
 }
 html:root body #pdf-sheet-slot .textLayer ::selection,

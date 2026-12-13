@@ -18,6 +18,9 @@
   border: 1px solid color-mix(in srgb, var(--studio-rule) 45%, var(--studio-action));
   border-radius: var(--toolkit-control-radius);
 }
+html:root body #toolkit-preferences #toolkit-preferences-form .toolkit-settings-header [data-update-install][hidden],
+html:root body #desktop-update-banner[hidden],
+html:root body #kt-update[hidden] {display:none!important}
 #home-workspace #desktop-update-banner[hidden] { display: none; }
 #home-workspace #desktop-update-banner h2 {
   margin: 0 0 .22rem;

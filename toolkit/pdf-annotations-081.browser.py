@@ -49,6 +49,16 @@ with sync_playwright() as pw:
     page.evaluate('pdfAnnotationQA.start()')
     span=page.locator('#pdf-sheet-slot .textLayer span[role=presentation]').first
     span.wait_for(timeout=15000)
+    rect=span.bounding_box()
+    x,y=rect["x"],rect["y"]+rect["height"]/2
+    page.mouse.move(x+1,y)
+    page.mouse.down()
+    page.mouse.move(x+rect["width"]-1,y,steps=12)
+    page.locator('.pdf81-selection i').first.wait_for()
+    assert page.locator("#pdf77-comment").count()==0
+    page.mouse.up()
+    page.locator("#pdf77-comment").wait_for()
+    assert page.evaluate("getSelection().toString()")=="Geheimbericht"
     span.evaluate('''span=>{const sel=getSelection(), range=document.createRange();range.selectNodeContents(span.firstChild);sel.removeAllRanges();sel.addRange(range)}''')
     page.locator('#pdf77-comment').wait_for(timeout=5000)
     overlay=page.locator('.pdf81-selection i').first

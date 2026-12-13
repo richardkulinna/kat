@@ -51,7 +51,7 @@ jobs:
         with:
           dotnet-version: |
             8.0.419
-            10.0.100
+            10.0.405
       - uses: azure/login@a457da9ea143d694b1b9c7c869ebb04ebe844ef5 # v2.3.0
         with:
           client-id: ${{ env.AZURE_CLIENT_ID }}
@@ -104,7 +104,7 @@ jobs:
           if ($LASTEXITCODE) { throw 'Unable to retrieve the pinned baseline setup.' }
           python toolkit/build-toolkit.py
           if ($LASTEXITCODE) { throw 'Toolkit web build failed.' }
-          python toolkit/windows/build-native.py toolkit/kulinna-toolkit.html signed --base-setup base-setup.exe --zig "$env:ZIG_EXE" --require-signature
+          python toolkit/windows/build-native.py toolkit/kulinna-toolkit.html signed --base-setup base-setup.exe --zig "$env:ZIG_EXE" --dotnet10 dotnet --require-signature
           if ($LASTEXITCODE) { throw 'Toolkit signing build failed.' }
           Copy-Item toolkit/kulinna-toolkit.html signed/kulinna-toolkit.html
           $setup = Get-Item signed/Kulinna-Toolkit-*-Setup-win-x64.exe
@@ -119,8 +119,8 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $setup = Get-Item "signed/Kulinna-Toolkit-$env:RELEASE_VERSION-Setup-win-x64.exe"
           Expand-Archive -LiteralPath "signed/Kulinna-Toolkit-$env:RELEASE_VERSION-Portable-win-x64.zip" -DestinationPath unpacked
-          $internal = Get-ChildItem unpacked -File -Recurse | Where-Object { $_.Name -in 'Kulinna.Toolkit.exe','Kulinna.Toolkit.ExplorerIcons.dll' }
-          if (@($internal).Count -ne 2) { throw 'The portable package must include the host and Explorer handler.' }
+          $internal = Get-ChildItem unpacked -File -Recurse | Where-Object { $_.Name -in 'Kulinna.Toolkit.exe','Kulinna.Toolkit.dll','Kulinna.Toolkit.ExplorerIcons.dll' }
+          if (@($internal).Count -ne 4) { throw 'The portable package must include the desktop executable, managed entry point, COM host and Explorer handler.' }
           $files = @($setup) + @($internal)
           foreach ($file in $files) {
             & $env:KULINNA_SIGNTOOL verify /pa /all /tw $file.FullName
@@ -144,6 +144,8 @@ jobs:
           $powerShell = Join-Path ${env:SystemRoot} 'System32\WindowsPowerShell\v1.0\powershell.exe'
           & $powerShell -NoProfile -File toolkit/windows/verify.ps1 -Setup $setup.FullName -AppHtml signed/kulinna-toolkit.html -Version $env:RELEASE_VERSION -NativeV8 -FileIconCheck
           if ($LASTEXITCODE -ne 0) { throw 'Signed Setup startup failed.' }
+          & $powerShell -NoProfile -File toolkit/windows/verify-desktop10.ps1 -Root unpacked
+          if ($LASTEXITCODE -ne 0) { throw 'Signed .NET 10 startup failed.' }
           if ((Get-FileHash -LiteralPath $setup.FullName -Algorithm SHA256).Hash -ne $before) { throw 'The verified Setup changed.' }
 
       - name: Upload the signed Windows release

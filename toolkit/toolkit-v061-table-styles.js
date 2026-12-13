@@ -396,7 +396,7 @@ function toolkitTableHTML(app, rows, columns, style) {
   const cell = (row, column) => {
     const tag = row ? "td" : "th";
     const css = toolkitTableCellCSS(toolkitResolveTableCell(style,app,row,true));
-    return "    <" + tag + (row ? "" : ' scope="col"') + ' style="padding:.45em .65em;' + css + '">' +
+    return "    <" + tag + (row ? "" : ' scope="col"') + ' style="padding:.45em;' + css + '">' +
       (row ? "" : "Spalte " + (column + 1)) + "</" + tag + ">";
   };
   const makeRow = row => "  <tr>\n" + Array.from({length:columns}, (_, column) => cell(row,column)).join("\n") + "\n  </tr>";

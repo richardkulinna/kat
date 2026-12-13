@@ -31,6 +31,9 @@ internal static class ClosedUpdateRunner
 
     private static string Executable => Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Kulinna.Toolkit.exe");
 
+    internal static bool NativeStarted { get; set; }
+    internal static string Isolated { get; private set; } = "-";
+
     internal static string? TakeFailure()
     {
         string? value = Environment.GetEnvironmentVariable(FailureEnvironment);
@@ -55,6 +58,18 @@ internal static class ClosedUpdateRunner
 
     internal static bool HandleArguments(string[] args)
     {
+        if (args.Length == 2 && args[0] == "--native-probe")
+        {
+            Environment.ExitCode = 1;
+            try
+            {
+                if (typeof(ClosedUpdateRunner).Assembly.GetName().Version!.ToString(3) == args[1] &&
+                    !string.IsNullOrEmpty(Microsoft.Web.WebView2.Core.CoreWebView2Environment.GetAvailableBrowserVersionString()))
+                    Environment.ExitCode = 84;
+            }
+            catch (Exception) { }
+            return true;
+        }
         if (args.Length == 0 || args[0] != "--apply-update") return false;
         if (args.Length is 3 or 4 && TryVersion(args[1], out var version) &&
             int.TryParse(args[2], out int parentId) && parentId > 0 &&
@@ -96,6 +111,7 @@ internal static class ClosedUpdateRunner
 
     private static void Run(Version target, int parentId, string? isolated)
     {
+        Isolated = isolated ?? "-";
         string? failure = null;
         using (var mutex = new Mutex(false, MutexName))
         {
@@ -108,6 +124,7 @@ internal static class ClosedUpdateRunner
             else failure = "Ein anderes Toolkit-Update konnte nicht rechtzeitig abgeschlossen werden.";
         }
 
+        if (NativeStarted) return;
         try
         {
             var launch = new ProcessStartInfo(Executable, isolated == null ? "" : "--isolated " + isolated)

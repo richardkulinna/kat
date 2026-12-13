@@ -1,0 +1,99 @@
+/* Spacing is shared by the shell, never by document pagination or grid coordinates. */
+@media screen {
+  :root {
+    --kt-x: .6vmin;
+    --kt-2x: calc(2 * var(--kt-x));
+    --kt-3x: calc(3 * var(--kt-x));
+    --kt-4x: calc(4 * var(--kt-x));
+    --kt-6x: calc(6 * var(--kt-x));
+    --kt-8x: calc(8 * var(--kt-x));
+  }
+
+  /* Keep the single ambient field visible between the controls. */
+  html:root[data-theme] body #home-workspace #toolkit-preferences,
+  html:root[data-theme] body #toolkit-preferences #toolkit-preferences-form,
+  html:root[data-theme] body #toolkit-preferences #toolkit-preferences-form
+      :is(.toolkit-settings-header,.dialog-actions,#toolkit-pref-tabs,[role=tabpanel],
+          #toolkit-settings-results,.toolkit-settings-group-rows,.toolkit-settings-section-title) {
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+  }
+  html:root[data-theme] body #toolkit-preferences {
+    padding: var(--kt-2x) var(--kt-8x) 0;
+  }
+  html:root[data-theme] body #toolkit-preferences #toolkit-preferences-form {
+    & .toolkit-settings-header, & > .dialog-actions {
+      gap: var(--kt-2x);
+      padding-block: var(--kt-2x);
+    }
+    & #toolkit-pref-tabs { gap:var(--kt-x)!important; padding:var(--kt-4x) var(--kt-2x) 0 0 }
+    & #toolkit-pref-tabs [role=tab], & > .dialog-actions > button {
+      font-size:.875rem!important;
+      block-size:auto!important;
+      min-block-size:2.25rem!important;
+    }
+    & #toolkit-pref-tabs [role=tab] { gap:var(--kt-2x); padding:var(--kt-x) var(--kt-2x) }
+    & > :is([role=tabpanel],#toolkit-settings-results) {
+      padding:0 var(--kt-4x) var(--kt-4x);
+      scroll-padding-block-start:var(--kt-2x);
+    }
+    /* A transparent sticky heading would overlap scrolled labels. */
+    & .toolkit-settings-section-title {
+      position:static;
+      padding:var(--kt-4x) 0;
+      margin:0;
+    }
+    & > [role=tabpanel] > fieldset { margin-block-end:var(--kt-4x) }
+    & > [role=tabpanel] > fieldset > legend { font-size:.94rem; margin-block-end:var(--kt-x) }
+    & .toolkit-settings-group-rows { border:0 }
+    & .toolkit-settings-group-rows > :not([hidden],p) {
+      border-block-start:0;
+      padding:var(--kt-2x) 0;
+      gap:var(--kt-2x) var(--kt-4x);
+    }
+    & .toolkit-settings-group-rows > p { padding-inline:0 }
+  }
+  @container (max-width:46rem) {
+    html:root[data-theme] body #toolkit-preferences #toolkit-preferences-form {
+      & #toolkit-pref-tabs { padding:var(--kt-x) 0; overflow:auto; max-block-size:25vh }
+      & > :is([role=tabpanel],#toolkit-settings-results) { padding-inline:var(--kt-x) }
+      & .toolkit-settings-section-title { padding-block:var(--kt-2x) }
+    }
+  }
+  @container (max-width:32rem) {
+    html:root[data-theme] body #toolkit-preferences #toolkit-preferences-form {
+      & #toolkit-preferences-title { font-size:clamp(1rem, 7cqi, 1.65rem); padding-inline-start:var(--kt-2x) }
+      & .toolkit-settings-header {grid-template-columns:auto minmax(0,1fr) auto}
+      & #toolkit-pref-tabs [role=tab] { gap:var(--kt-x) }
+      & .toolkit-settings-group-rows > .kit-setting-inline { flex-wrap:wrap }
+    }
+  }
+
+  html:root[data-theme] body #at-rail.atelier nav { gap:var(--kt-x) }
+  html:root[data-theme] body #at-rail.atelier footer { padding-block-start:var(--kt-2x) }
+  html:root[data-theme] body #at-rail.atelier :is(button,.at-logo) { gap:var(--kt-2x)!important }
+  html:root[data-theme] body[data-active-workspace]
+    :is(.writer-tool-row,.app-ribbon-actions,.slides-ribbon-tabs,.app-ribbon-tabs,
+         .invoice-workspace-tabs,.pdf-tools,.data-formula-bar,.writer-sections) {
+    column-gap:var(--kt-2x)!important;
+  }
+  html:root[data-theme] body #text-workspace #text-tools-home .code-insert83 {
+    gap:var(--kt-3x);
+    & > .code-ribbon-group { column-gap:var(--kt-2x)!important }
+  }
+}
+
+/* Uniform insets in the editor and its previews. Keep document units stable
+   on resize, including print, and reserve room for the line in fixed-height cells. */
+:root body :is(.writer-document,.writer-print-content) :is(td,th) { padding:6px }
+:root body .slide-object :is(td,th),
+:root body .slides-workspace textarea.slide-table-cell-edit { padding:.22em }
+:root body :is(.data-grid-cell,.data-layout-cell) { padding:2px; box-sizing:border-box }
+:root body #references-workspace .refs-records :is(td,th) { padding:4px }
+:root body #references-workspace .refs-records :is(td,th).refs-select-cell { padding:2px }
+:root body #references-workspace .refs-records :is(td,th) button:is([data-ref-source],[data-ref-sort]) {padding:0}
+:root body #standards-pairs-pane :is(td,th) { padding:3px }
+:root body :is(.workspace-content-preview,.saved-preview-content,.toolkit-preview-media,
+               .toolkit-writer-template-paper) :is(td,th) {padding:.3em}

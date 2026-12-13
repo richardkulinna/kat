@@ -66,11 +66,12 @@ with sync_playwright() as pw:
     page.keyboard.press('Control+s')
     wait_for_file("test.html","AA2")
     assert page.evaluate('calls')==1
-    page.locator('#text-workspace .kt-autosave').click()
+    toggle=page.locator('#text-workspace .kt-autosave')
+    assert toggle.get_attribute("aria-checked")=="true"
     editor.click()
     page.keyboard.insert_text('AA3')
-    check_mirror("AA3")
-    assert 'AA3' not in original()
+    wait_for_file("test.html","AA3")
+    check_mirror()
     editor.click()
     page.keyboard.press('Control+s')
     wait_for_file("test.html","AA3")
@@ -84,18 +85,73 @@ with sync_playwright() as pw:
       await w.write('Existing file'); await w.close();
     }""")
     editor.click()
-    page.keyboard.insert_text('AA4')
     page.keyboard.press('Control+Shift+s')
     page.locator('dialog[open] button[type=submit]').last.click()
     check_mirror()
+    wait_for_file("moved.html","AA3")
+    page.get_by_text('„moved.html“ gespeichert.', exact=True).first.wait_for()
+    assert toggle.get_attribute("aria-checked")=="true"
+    editor.click()
+    page.keyboard.insert_text('AA4')
     wait_for_file("moved.html","AA4")
     assert 'AA4' not in original()
     assert page.evaluate('calls')==2
-    page.get_by_text('„moved.html“ gespeichert.', exact=True).first.wait_for()
     editor.click()
     page.keyboard.insert_text('AA5')
     page.keyboard.press('Control+s')
     wait_for_file("moved.html","AA5")
     assert page.evaluate('calls')==2
+    page.get_by_text('„moved.html“ gespeichert.', exact=True).first.wait_for()
+    toggle.click()
+    page.wait_for_selector('.kt-autosave[aria-checked=false]:not([aria-busy])')
+    toggle.click()
+    page.wait_for_selector('.kt-autosave[aria-checked=true]:not([aria-busy])')
+    editor.click()
+    page.keyboard.insert_text('AA6')
+    wait_for_file("moved.html","AA6")
+    check_mirror()
+    assert 'AA6' not in original()
+    # The physical write completes but the catalogue transaction fails.
+    page.evaluate("""()=>{
+      nextName="interrupted.html";
+      const tx=IDBDatabase.prototype.transaction;
+      window.fail84=true;
+      IDBDatabase.prototype.transaction=function(stores,mode,...etc){
+        if (window.fail84 && mode==="readwrite" && stores.includes("documents") && stores.includes("fileLocations")){
+          window.fail84=false;
+          throw new DOMException("Test quota","QuotaExceededError");
+        }
+        return tx.call(this,stores,mode,...etc);
+      };
+    }""")
+    editor.click()
+    page.keyboard.press('Control+Shift+s')
+    page.locator('dialog[open] button[type=submit]').last.click()
+    wait_for_file("interrupted.html","AA6")
+    page.wait_for_selector('.kt-autosave[aria-checked=false]')
+    assert not page.evaluate("window.fail84")
+    toggle.click()
+    page.wait_for_selector('.kt-autosave[aria-checked=false]:not([aria-busy])')
+    editor.click()
+    page.keyboard.insert_text('AAretry')
+    page.keyboard.press('Control+s')
+    wait_for_file("interrupted.html","AAretry")
+    page.get_by_text('„interrupted.html“ gespeichert.',exact=True).first.wait_for()
+    toggle.click()
+    page.wait_for_selector('.kt-autosave[aria-checked=true]:not([aria-busy])')
+    assert page.evaluate("""async()=>{
+      const h=await (await navigator.storage.getDirectory()).getFileHandle("moved.html");
+      return !(await (await h.getFile()).text()).includes("AAretry")
+    }""")
+    page.evaluate("""async()=>{
+      const h=await (await navigator.storage.getDirectory()).getFileHandle("interrupted.html");
+      const stream=await h.createWritable({mode:"exclusive"});
+      await stream.write("Changed outside"); await stream.close()
+    }""")
+    editor.click()
+    page.keyboard.insert_text('AA7')
+    page.wait_for_selector('.kt-autosave[aria-checked=false]')
+    wait_for_file("interrupted.html","Changed outside")
+    assert page.evaluate('calls')==3
     browser.close()
-    print("Verified original separate from autosave, explicit overwrite, save-as and repeat save")
+    print("Verified autosave follows save, save-as, and repeat opt-in. Conflicting external edit retained.")

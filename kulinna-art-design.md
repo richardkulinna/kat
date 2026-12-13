@@ -7,6 +7,12 @@
 - Schrift bleibt schattenfrei. Verwende für Fließtext, Beschriftungen, Überschriften und App-Namen keinen Textschatten oder Schlagschatten an Buchstaben. Bei räumlicher Typografie entsteht Tiefe durch Licht- und Farbverläufe innerhalb der Buchstaben. Halte die Kontrastvorgaben in jeder Zielgröße ein.
 - Führe eine räumliche Zustandsänderung mit einem kurzen Gegenimpuls, einem leichten Überschwingen und einer exakten Endposition aus. Beim Schließen führt eine kürzere, gedämpfte Kurve zurück. Bedienfläche, Fokus und Auswahl reagieren direkt. Ziehen, Zoomen und Schieberegler folgen der Eingabe. Bei reduzierter Bewegung erfolgt der Zustandswechsel ohne räumliche Bewegung. [Ein Bounce, dann Snap](https://app.notion.com/p/4302804dbc69810cbe13c890bc447e2c)
 
+### Abstände in Apps und Web
+
+- Leite die Abstände aus derselben Einheit wie den Boxenradius ab. x entspricht 0,6 % der kürzeren Seite der gesamten sichtbaren Arbeitsfläche. Im Web gilt `--x: 0.6vmin`. In nativen Apps zählt die kürzere Seite des Fensterinhalts in logischen Einheiten. Berechne x bei Größenänderungen für das ganze Fenster. Alle Komponenten verwenden denselben Wert.
+- Verwende für die Oberfläche die Abstandsskala 1x, 2x, 3x, 4x, 6x und 8x. Richte Hauptkanten am 2x-Raster aus. Nutze 1x und 3x für feinere Abstufungen in kompakten Bedienelementen. Runde erst bei der Ausgabe.
+- Wähle pro zusammenhängendem Bereich möglichst zwei bis drei Stufen. In einer Werkzeugleiste können 1x zwischen Symbol und Text, 2x zwischen verwandten Befehlen und 4x zwischen Gruppen liegen. Gleiche Beziehungen erhalten den gleichen Abstand. Lesbarkeit, sichtbarer Fokus und Mindesttrefferflächen haben Vorrang. Dokumentformatierung bleibt unabhängig vom Fensterraster.
+
 ### Schaltflächen
 
 - Beginne bei Schaltflächen mit einem verständlichen Symbol. Ergänze sichtbaren Text, wenn er die Handlung im jeweiligen Kontext erklärt. Ist das Schriftzeichen selbst eindeutig, übernimmt es die Funktion des Symbols, etwa ein fettes B für Fettschrift. Ein zweites Symbol entfällt. Reine Symbolschaltflächen brauchen einen zugänglichen Namen.

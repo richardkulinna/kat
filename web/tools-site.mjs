@@ -109,6 +109,7 @@ function launchLink(long = false) {
 }
 
 function windowsLink(version, kind = 'secondary') {
+  if(version==='0.84.0') return link(toolkitAsset(version,'Kulinna%20Toolkit%20Setup.exe'), 'Windows-Setup ' + version,'download',kind,' download="Kulinna Toolkit Setup.exe"');
   return link(toolkitAsset(version, `Kulinna-Toolkit-${version}-Setup-win-x64.exe`), 'Windows-Setup ' + version, 'download', kind);
 }
 
@@ -559,6 +560,7 @@ function starterHelp() {
     <p><strong>Vorhandene Datei</strong> · Wähle <a href="/toolkit/studio/#app=home">Toolkit</a> und dann „Öffnen“. Unter „Documents“ findest du die lokale Ablage für dieses Browserprofil.</p>
     <p><strong>Neue Datei</strong> · Starte mit <a href="/toolkit/studio/#app=writer&amp;editor=1">Write für Texte</a>, <a href="/toolkit/studio/#app=slides&amp;editor=1">Present für Folien</a> oder <a href="/toolkit/studio/#app=data&amp;editor=1">Data für Tabellen</a>. Die Einführung beim ersten Start kannst du überspringen.</p>
     <p><strong>Ein Beispiel für Write</strong> · Drücke bei einem neuen Text <kbd>Strg</kbd> + <kbd>S</kbd>. Gib einen Dateinamen ein und wähle „Word-Dokument (.docx)“ und „Browser-Downloads“. Klicke auf „Speichern“. Du findest die Datei in der Downloadliste deines Browsers.</p>
+    <p><strong>Automatische Sicherung</strong> · Aktiviere sie für das jeweilige Dokument. Nach „Speichern unter“ folgen weitere Änderungen der gewählten, beschreibbaren Dokumentdatei. Downloads und Exporte bleiben separate Kopien. Bei einer externen Änderung prüfe die Datei vor dem nächsten Speichern.</p>
     <p>Die lokale Ablage bleibt an das Browserprofil gebunden. Speichere wichtige Dateien zusätzlich auf deinem Gerät, bevor du Websitedaten löschst.</p>
   </details>`;
 }
@@ -709,6 +711,9 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.84.0': windows => `<p>Fahre im Toolkit über Write, Present, Data oder References, um den Inhalt vor dem Öffnen zu sehen. Mit der Tabulatortaste erhältst du dieselbe Vorschau.</p>
+    <p>Beim Speichern unter einem neuen Namen folgt die automatische Sicherung der gewählten Datei. Beim Markieren im PDF erscheint „Kommentieren“ nach dem Loslassen.</p>
+    ${windows==='0.84.0'?'<p>Für .NET 10 und die korrigierten Symbole in der Taskleiste installiere einmal „Kulinna Toolkit Setup.exe“. Das inkrementelle Update aktualisiert die Oberfläche. Windows kann beim unsignierten Setup einen unbekannten Herausgeber melden.</p>':''}`,
   '0.83.0': windows => `<p>Liquid Glass bringt Lichtkanten und durchscheinende Flächen in die Werkzeugleisten. Die Dokumente selbst bleiben klar lesbar.</p>
     <p>Plane ein Sommerfest in Boards, verknüpfe in Notes den Aufbauplan mit der Materialliste und entferne mit Flow doppelte Einträge. Im <a href="/#werkzeuge">Werkzeugfinder</a> kannst du alle drei Apps vor dem Öffnen ansehen.</p>
     ${windows==='0.83.0'?'<p>Windows kann beim unsignierten Setup einen unbekannten Herausgeber melden.</p>':''}`,

@@ -1,6 +1,10 @@
 """Install source-level hooks into the pinned Setup and Windows host before compilation."""
 
 
+from pathlib import Path
+import shutil
+
+
 def apply(host_source, setup_source):
     def edit(path, replacements):
         code = path.read_text(encoding="utf-8")
@@ -12,6 +16,19 @@ def apply(host_source, setup_source):
 
     host = host_source / "Kulinna.Toolkit.Host"
     setup = setup_source / "Kulinna.Toolkit.Setup"
+    for folder in (host_source, setup_source):
+        shutil.copyfile(Path(__file__).with_name("NativeTrust.cs"), folder / "NativeTrust.cs")
+    for filename in ("NativeStage.cs", "NativeActivation.cs"):
+        shutil.copyfile(Path(__file__).with_name(filename), setup_source / filename)
+    edit(setup / "Program.cs", [
+        ('if ((args.Length == 1 && args[0] == "--uninstall")',
+         """if (args.Length != 0 && args[0] == "--native-stage")
+        {
+            Environment.ExitCode = NativeStage.Run(args);
+            return;
+        }
+        if ((args.Length == 1 && args[0] == "--uninstall")"""),
+    ])
     edit(setup / "StartMenu.cs", [
         ('shellLinkW.SetIconLocation(Path.Combine(application, "Icons", icon + ".ico"), 0);',
          r'''string stem = icon == "invoice" ? "rechnungen" : icon;

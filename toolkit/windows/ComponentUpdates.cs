@@ -17,6 +17,18 @@ internal sealed partial class UpdateService
     // Increment whenever newer HTML requires an incompatible change in the Windows bridge.
     private const int ComponentBridge = 5;
     private const int MaxHtml = 80 * 1024 * 1024;
+    private static readonly Lazy<bool> CanStageNative = new Lazy<bool>(() =>
+    {
+        if (new DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory).Name != "Desktop") return false;
+        try
+        {
+            using var certificate = System.Security.Cryptography.X509Certificates.X509Certificate.CreateFromSignedFile(
+                Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Kulinna.Toolkit.exe"));
+            return true;
+        }
+        catch (System.Security.Cryptography.CryptographicException) { return false; }
+        catch (IOException) { return false; }
+    });
     internal Version Running => running;
     private string? runningHtml;
     private IProgress<ClosedUpdateProgress>? closedUpdateProgress;
@@ -39,6 +51,11 @@ internal sealed partial class UpdateService
                 var component = await FindComponents(target, timeout.Token);
                 if (component == null)
                     throw new InvalidDataException("Für dieses Update ist ein Windows-Setup erforderlich.");
+                if (CanStageNative.Value && component.nativeSetup != null)
+                {
+                    await InstallNative(component.nativeSetup, target, component.htmlSha, timeout.Token);
+                    return;
+                }
                 await InstallInterface(target, (directory, html) =>
                     FetchComponent(component, target, directory, html, timeout.Token));
             }
@@ -93,7 +110,59 @@ internal sealed partial class UpdateService
         [DataMember] public string fullSha = "";
         [DataMember] public int htmlSize;
         [DataMember] public string htmlSha = "";
+        [DataMember] public NativeRelease? nativeSetup;
         [DataMember] public ComponentPatch[] patches = Array.Empty<ComponentPatch>();
+    }
+
+    [DataContract]
+    private sealed class NativeRelease
+    {
+        [DataMember] public int size;
+        [DataMember] public string sha = "";
+        [DataMember] public string commit = "";
+    }
+
+    private async Task InstallNative(NativeRelease release, Version target, string htmlSha, CancellationToken token)
+    {
+        if (!ComponentHash(release.sha) || release.size <= 0 || release.size > 256 * 1024 * 1024 ||
+            !Regex.IsMatch(release.commit ?? "", @"\A[a-f0-9]{40}\z"))
+            throw new InvalidDataException("Das native Update hat ungültige Paketdaten.");
+        var host = new DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory);
+        var previous = host.Parent!;
+        string root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "Programs", "Kulinna Toolkit");
+        if (!string.Equals(previous.Parent?.FullName, root, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("Für eine portable Installation ist das vollständige Setup erforderlich.");
+        var temp = Directory.CreateDirectory(Path.Combine(Root, Guid.NewGuid().ToString("N")));
+        string setup = Path.Combine(temp.FullName, "Kulinna Toolkit Setup.exe");
+        try
+        {
+            string url = "https://raw.githubusercontent.com/richardkulinna/kat/" + release.commit + "/release.exe";
+            await Download(url, setup, release.size, release.sha, token);
+            // Deny modification or replacement between verification and process startup.
+            using var locked = File.Open(setup, FileMode.Open, FileAccess.Read, FileShare.Read);
+            if (Sha256(setup) != release.sha || System.Reflection.AssemblyName.GetAssemblyName(setup).Version!.ToString(3) != target.ToString(3))
+                throw new InvalidDataException("Die Setup-Version stimmt nicht mit dem Update überein.");
+            NativeTrust.SamePublisher(Path.Combine(host.FullName, "Kulinna.Toolkit.exe"), setup);
+            token.ThrowIfCancellationRequested();
+            closedUpdateProgress?.Report(new ClosedUpdateProgress("Windows-Komponenten werden geprüft …"));
+            string arguments = "--native-stage " + target.ToString(3) + " " + previous.Name + " " +
+                htmlSha + " " + ClosedUpdateRunner.Isolated;
+            using var installer = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(setup, arguments)
+                { WorkingDirectory = temp.FullName, UseShellExecute = false });
+            // Once registration starts, never interrupt it in the middle of a rollback.
+            if (installer == null) throw new IOException("Das Windows-Setup konnte nicht gestartet werden.");
+            await Task.Run(() => installer.WaitForExit());
+            if (installer.ExitCode != 0)
+                throw new IOException("Das native Update ist fehlgeschlagen. Die vorige Version wird erneut geöffnet.");
+            ClosedUpdateRunner.NativeStarted = true;
+        }
+        finally
+        {
+            try { File.Delete(setup); temp.Delete(); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
     }
 
     [DataContract]
@@ -130,6 +199,7 @@ internal sealed partial class UpdateService
             if (negotiate)
             {
                 request.Headers.Add("X-Toolkit-Protocol", "1");
+                if (CanStageNative.Value) request.Headers.Add("X-Toolkit-Native", "1");
                 request.Headers.Add("X-Toolkit-Bridge", ComponentBridge.ToString(System.Globalization.CultureInfo.InvariantCulture));
                 request.Headers.Add("X-Toolkit-From", running.ToString());
             }

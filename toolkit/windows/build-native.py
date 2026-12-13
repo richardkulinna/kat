@@ -165,6 +165,7 @@ def main():
     parser.add_argument("--base-setup", required=True, type=Path)
     parser.add_argument("--dotnet", default="dotnet")
     parser.add_argument("--cache", type=Path)
+    parser.add_argument("--dotnet10", help="Path to SDK 10.0.405 to ship self-contained .NET 10 WPF")
     parser.add_argument("--zig", help="Path to Zig executable (defaults to the ziglang Python module)")
     signing_arguments(parser)
     args = parser.parse_args()
@@ -225,12 +226,15 @@ def main():
                                                    setup_source / "Kulinna.Toolkit.Explorer" / "FileKinds.cs")
         include_file_types(host_source, formats)
         include_file_types(setup_source, formats)
-        include_installer_files(setup_source, file_icons)
         host = working / "bin" / HOST_NAME
         host.parent.mkdir()
         build(args.dotnet, compiler, host_source, references, host, version, host=True)
         if signer:
             signer.sign(host, icon_handler)
+        if args.dotnet10:
+            import desktop10
+            file_icons.update(desktop10.publish(args.dotnet10, host_source, setup_source, working, signer))
+        include_installer_files(setup_source, file_icons)
         portable = rebuild_portable(base_portable, html, version, host.read_bytes(),
                                     (HERE / "invoice.ico").read_bytes(), file_icons=file_icons,
                                     explorer_icon_handler=icon_handler.read_bytes())

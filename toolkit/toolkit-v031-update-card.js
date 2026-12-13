@@ -63,7 +63,11 @@ function gct() {
     return false;
   }
   function savedResult() {
-    try { return JSON.parse(read("result")); } catch { return null; }
+    try {
+      const value = JSON.parse(read("result"));
+      if (!value || value.state === "current") return value;
+      return newer(value.version) && Object.hasOwn(notices,value.state) ? value : null;
+    } catch { return null; }
   }
 
   const platform = go ? "Windows-Version" : "Browser-Version";
@@ -133,14 +137,21 @@ function gct() {
       trigger.title = heading.textContent;
       trigger.setAttribute("aria-label", heading.textContent);
       banner.hidden = false;
-    } else banner.hidden = true;
+    } else {
+      if (banner.popover && banner.matches(":popover-open")) banner.hidePopover();
+      banner.hidden = true;
+      heading.textContent = bannerStatus.textContent = "";
+      trigger.removeAttribute("aria-label");
+      trigger.removeAttribute("title");
+    }
     trigger.hidden = !offer;
     trigger.classList.toggle("kt-update-error", !!downloadError);
     checkButton.disabled = busy;
     const confirmedAt = Number(read("confirmed"));
     const checked = confirmedAt > 0 && confirmedAt < 8.64e15 ?
       "Zuletzt geprüft " + new Intl.DateTimeFormat("de", {dateStyle:"short", timeStyle:"short"}).format(confirmedAt) + "." : "";
-    const status = offer ? "Version " + release.version + " ist verfügbar." : "";
+    const status = offer ? "Version " + release.version + " ist verfügbar." :
+      state === "current" ? "Version " + installed + " ist aktuell." : "";
     settingsStatus.textContent = [downloadError || noticeText || status, checked].filter(Boolean).join(" ");
     const requiresSetup = needsNewUpdater || ["manual-available", "host", "setup-available", "setup-saved"].includes(state);
     alternate.hidden = requiresSetup;
@@ -222,7 +233,11 @@ function gct() {
     try {
       const result = await (go ? nativeUpdate(action) : browserUpdate());
       if (result.message && (action !== "check" || result.state === "error")) throw new Error(result.message);
-      if (go && validVersion(result.current) && result.current !== installed) {
+      // An older native executable may report its bundled version after a UI delta.
+      // Compare the offered target with the HTML that actually booted.
+      if (action === "check" && validVersion(result.version) && !newer(result.version) &&
+          Object.hasOwn(notices, result.state)) result.state = "current";
+      if (go && validVersion(result.current) && newer(result.current)) {
         throw new Error(`Die Oberfläche zeigt ${installed}. Windows meldet ${result.current}. Starte das Toolkit neu.`);
       }
       if (saving && result.state === "activating") {
@@ -335,7 +350,9 @@ function gct() {
     }
   });
   window.addEventListener("storage", event => {
-    if (event.key === key("result")) { release = savedResult(); render(); }
+    if (event.key === key("result")) { release = savedResult();
+      if (!busy) { noticeText = ""; downloadError = ""; }
+      render(); }
 
     if (event.key === key("attempted")) scheduleAutomatic();
   });

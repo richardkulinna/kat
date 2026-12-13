@@ -92,6 +92,13 @@ const bannerAction = "#desktop-update-banner [data-update-install]";
     await windowsTab.reload();
     await windowsTab.waitForFunction(version=>document.getElementById("desktop-version")?.textContent.endsWith(version), next);
     assert.equal(await windowsTab.locator("#toolkit-web-version").textContent(), next);
+    // An incremental upgrade leaves the old host installed. Its stale
+    // "available" response must not resurface the just-installed release.
+    await windowsTab.waitForFunction(()=>nativeRequests.includes("check"));
+    await windowsTab.locator('#at-rail [data-go="toolkit-options"]').click();
+    await windowsTab.waitForFunction(()=>document.querySelector("#desktop-update-settings [data-update-status]").textContent.includes("ist aktuell"));
+    assert.equal(await windowsTab.locator('#kt-update').isVisible(),false);
+    assert.equal(await updateAction.isVisible(),false);
     assert.deepEqual(nativeErrors, []);
     console.log("Windows UI with mocked bridge: metadata-only background check, explicit actions, legacy setup, progress, save retry and actual loaded version");
 

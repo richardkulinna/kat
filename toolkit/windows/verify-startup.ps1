@@ -1,4 +1,4 @@
-param([Parameter(Mandatory = $true)][string]$HostExe, [switch]$Isolation, [switch]$ExistingFile, [switch]$SuiteQuit, [switch]$MultipleWindows, [switch]$PinnedWorkspace)
+param([Parameter(Mandatory = $true)][string]$HostExe, [switch]$Isolation, [switch]$ExistingFile, [switch]$SuiteQuit, [switch]$MultipleWindows, [switch]$PinnedWorkspace, [switch]$Desktop10)
 
 $ErrorActionPreference = 'Stop'
 $executable = (Resolve-Path -LiteralPath $HostExe).Path
@@ -127,7 +127,9 @@ public static class KulinnaStartupProbe
 '@
 }
 
-$fixture = Join-Path (Split-Path -Parent $executable) ('kulinna-startup-' + [Guid]::NewGuid().ToString('N'))
+$appRoot = Split-Path -Parent $executable
+if ($Desktop10) { $appRoot = Split-Path -Parent $appRoot }
+$fixture = Join-Path $appRoot ('kulinna-startup-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $fixture | Out-Null
 $oldProfile = $env:WEBVIEW2_USER_DATA_FOLDER
 $env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $fixture 'WebView'
@@ -208,7 +210,7 @@ function Assert-Standalone([Diagnostics.Process]$app, [string]$expected, [string
 function Copy-StartupFixture([string]$script) {
     $testApp = Join-Path $fixture 'LifecycleApp'
     $null = New-Item -ItemType Directory -Path $testApp
-    Get-ChildItem -LiteralPath (Split-Path -Parent $executable) -Force |
+    Get-ChildItem -LiteralPath $appRoot -Force |
         Where-Object { $_.FullName -ne $fixture } |
         Copy-Item -Destination $testApp -Recurse -Force
     $htmlPath = Join-Path $testApp 'index.html'
@@ -220,6 +222,7 @@ function Copy-StartupFixture([string]$script) {
     $bodyEnd = $html.LastIndexOf('</body>', [StringComparison]::Ordinal)
     if ($bodyEnd -lt 0) { throw 'The packaged Toolkit has no document body.' }
     [IO.File]::WriteAllText($htmlPath, $html.Insert($bodyEnd, '<script>' + $injection + '</script>'), [Text.UTF8Encoding]::new($false))
+    if ($Desktop10) { return Join-Path $testApp 'Desktop/Kulinna.Toolkit.exe' }
     return Join-Path $testApp (Split-Path -Leaf $executable)
 }
 

@@ -2,8 +2,10 @@
 from io import BytesIO
 from pathlib import Path
 import argparse
+import json
+import runpy
 
-from PIL import Image, ImageFilter
+from PIL import Image, ImageChops, ImageFilter, ImageStat
 
 ROOT = Path(__file__).resolve().parent
 
@@ -28,6 +30,33 @@ def render(asset):
     return output.getvalue()
 
 
+def verify_mark(name, data):
+    # Looking only at the rim misses the blank 0.83 glass tiles. Compare the
+    # inner 60% of each frame. Monochrome symbols carry contrast in alpha.
+    sizes = {16, 20, 24, 32, 40, 48, 64, 96, 128, 256}
+    with Image.open(BytesIO(data)) as icon:
+        if icon.ico.sizes() != {(n, n) for n in sizes}:
+            raise ValueError(f"{name}: incomplete taskbar icon sizes")
+        for n in sorted(sizes):
+            frame = icon.ico.getimage((n, n)).convert("RGBA")
+            inset = n // 5
+            # Measure local edges so even a strong, smooth gradient cannot
+            # masquerade as a symbol. Old blank icons scored <10, approved >28.
+            center = frame.crop((inset, inset, n - inset, n - inset)).resize((12, 12))
+            origin = center.crop((0, 0, 11, 11))
+            edges = (ImageChops.difference(origin, center.crop((x, y, x + 11, y + 11)))
+                     for x, y in ((1, 0), (0, 1)))
+            if max(max(ImageStat.Stat(edge).stddev) for edge in edges) < 18:
+                raise ValueError(f"{name} at {n}px: missing or low-contrast symbol")
+
+
+def validate(files):
+    for name, data in files.items():
+        verify_mark(name, data)
+    if len(set(files.values())) != len(files):
+        raise ValueError("Duplicate taskbar icons")
+
+
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--check", action="store_true")
@@ -43,3 +72,9 @@ if __name__ == "__main__":
                 raise SystemExit(f"Regenerate {path} with taskbar-icons.py")
         else:
             path.write_bytes(data)
+    integration = runpy.run_path(str(ROOT / "app-icon-integration.py"))
+    files = integration["assets" if args.check else "source_assets"]()
+    validate(files)
+    if not args.check:
+        (ROOT / "taskbar-icons.json").write_text(
+            json.dumps(integration["digests"](files), indent=2, sort_keys=True) + "\n", encoding="utf-8")

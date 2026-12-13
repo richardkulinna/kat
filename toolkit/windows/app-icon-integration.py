@@ -1,5 +1,7 @@
 """Apply the app icon preference to the pinned Windows host's real app windows."""
 
+from hashlib import sha256
+import json
 from pathlib import Path
 
 
@@ -8,7 +10,7 @@ AREAS = ('boards', 'notes', 'flow', 'code', 'data', 'design', 'documents', 'kuli
          'present', 'rechnungen', 'references', 'write')
 
 
-def assets():
+def source_assets():
     root = ROOT.parent / 'app-icons' / 'windows'
     result = {}
     for variant in ('glass', 'symbols', 'symbols-dark', 'original'):
@@ -20,6 +22,20 @@ def assets():
                 raise ValueError(f'{path} is not a Windows icon.')
             result[f'Icons/AppStyles/{variant}/{area}.ico'] = data
     return result
+
+
+def digests(files):
+    return {name: sha256(data).hexdigest() for name, data in files.items()}
+
+
+def assets():
+    # The Windows build has no image libraries. Only package the exact icon
+    # bytes that passed the raster checks, including every embedded size.
+    files = source_assets()
+    checked = json.loads((ROOT / "taskbar-icons.json").read_text(encoding="utf-8"))
+    if digests(files) != checked:
+        raise ValueError("Unverified taskbar icons. Check the artwork and run taskbar-icons.py.")
+    return files
 
 
 def apply(source):

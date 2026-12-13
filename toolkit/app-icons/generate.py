@@ -71,6 +71,32 @@ def glass(original):
     return ET.tostring(root, encoding="unicode") + "\n"
 
 
+def native_svg(path, temp):
+    """Expand SVG2 shadows for Inkscape 1.4, which drops the entire filtered group."""
+    tree = ET.parse(path)
+    changed = False
+    for effect in tree.iter(f"{{{SVG}}}filter"):
+        shadow = effect.find(f"{{{SVG}}}feDropShadow")
+        if shadow is None:
+            continue
+        if len(effect) != 1 or shadow.get("in", "SourceGraphic") != "SourceGraphic":
+            raise ValueError(f"Unsupported composite drop shadow in {path}")
+        effect.remove(shadow)
+        child(effect, "feGaussianBlur", **{"in": "SourceAlpha", "stdDeviation": shadow.attrib["stdDeviation"]})
+        child(effect, "feOffset", dx=shadow.attrib["dx"], dy=shadow.attrib["dy"], result="offset")
+        child(effect, "feFlood", **{k: shadow.attrib[k] for k in ("flood-color", "flood-opacity")})
+        child(effect, "feComposite", in2="offset", operator="in")
+        merge = child(effect, "feMerge")
+        child(merge, "feMergeNode")
+        child(merge, "feMergeNode", **{"in": "SourceGraphic"})
+        changed = True
+    if not changed:
+        return path
+    target = Path(temp) / path.name
+    tree.write(target, encoding="utf-8")
+    return target
+
+
 def native_icons(paths):
     from PIL import Image
 
@@ -78,7 +104,7 @@ def native_icons(paths):
     with TemporaryDirectory(prefix="toolkit-icon-render-") as temporary:
         raster = Path(temporary) / "icon.png"
         for path in paths:
-            subprocess.run(["inkscape", str(path), "--export-type=png", "--export-width=512", "--export-height=512",
+            subprocess.run(["inkscape", str(native_svg(path, temporary)), "--export-type=png", "--export-width=512", "--export-height=512",
                             f"--export-filename={raster}"], check=True, capture_output=True)
             with Image.open(raster) as source:
                 rendered = source.convert("RGBA").resize((256, 256), Image.Resampling.LANCZOS)

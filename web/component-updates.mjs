@@ -4,7 +4,8 @@ const route = /^v(\d{1,5}\.\d{1,5}\.\d{1,5})\/(manifest\.json|interface\.gz|from
 const protocol = "X-Toolkit-Protocol";
 const bridgeHeader = "X-Toolkit-Bridge";
 const fromHeader = "X-Toolkit-From";
-const vary = [protocol,bridgeHeader,fromHeader].join(", ");
+const nativeHeader = "X-Toolkit-Native";
+const vary = [protocol,bridgeHeader,fromHeader,nativeHeader].join(", ");
 const sha = value => typeof value === "string" && /^[0-9a-f]{64}$/.test(value);
 const validVersion = value => typeof value === "string" &&
   /^(?:0|[1-9]\d{0,4})(?:\.(?:0|[1-9]\d{0,4})){2}$/.test(value) &&
@@ -42,7 +43,14 @@ async function negotiated(request, kv, version, item) {
   }
   const {fullSize,fullSha,htmlSize,htmlSha} = release;
   const patches = patch ? [{from,size:patch.size,sha:patch.sha,baseSha:patch.baseSha}] : [];
-  const body = JSON.stringify({version,bridge,fullSize,fullSha,htmlSize,htmlSha,patches});
+  const result = {version,bridge,fullSize,fullSha,htmlSize,htmlSha,patches};
+  if (request.headers.get(nativeHeader) === "1" && release.nativeSetup != null) {
+    const {size,sha:digest,commit} = release.nativeSetup;
+    if (!Number.isSafeInteger(size) || size <= 0 || size > 256 * 1024 ** 2 ||
+        !sha(digest) || typeof commit !== "string" || !/^[0-9a-f]{40}$/.test(commit)) return reject(502);
+    result.nativeSetup = {size,sha:digest,commit};
+  }
+  const body = JSON.stringify(result);
   headers["Content-Type"] = "application/json; charset=utf-8";
   headers["Content-Length"] = String(new TextEncoder().encode(body).length);
   return new Response(request.method === "HEAD" ? null : body,{headers});

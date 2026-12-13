@@ -111,3 +111,15 @@ Jede neue Verbesserungsrunde kombiniert Richards Wünsche mit dem nächsten Vers
 0.79 · Browser, Website und Windows mit Bridge 4. Windows-Test 49095349261 prüfte Installation, Komponentenupdate von 0.78 und Fensterwiederherstellung. Unsigniert wegen fehlender AZURE_CLIENT_ID. 160 Tests und unabhängige Chromium-Prüfung bestanden.
 
 Zwei Durchläufe in wechselnder Reihenfolge, je Version 40 Wechsel zwischen Write, Data und Code. Median 179 → 170 ms, p95 263 → 265 ms. Code allein 248 → 257 ms. Browserstart ab Navigation im Mittel 1608 → 1531 ms, Reload 1882 → 2020 ms, Wiederherstellung zweier bearbeiteter Dokumente 2385 → 2636 ms. Stark schwankende Einzelwerte. Kein Windows-Kaltstart gemessen. 0.80 beginnt mit einem Profil von Code und Sitzungsstart vor dem Worker-Umbau. 100 ms bleiben offen.
+
+## 0.80 · Veröffentlicht, Leistungsziel offen
+
+Browser, beide Updatekanäle, Windows und Portal geprüft. Windows-Test 49103529404 mit 0.79 als Ausgangspunkt bestanden. Unsigniert wegen fehlender AZURE_CLIENT_ID. 160 Tests und unabhängige Browserprüfung bestanden.
+
+IndexedDB-Lesezugriffe gebündelt, Datei- und Projektindizes im Speicher, Vorlagenbilder bei Bedarf mit lokalem Cache. Große Notes-Suchen laufen in bis zu zwei Workern. Die Sidebar zeigt die Auswahl beim Drücken an und nimmt sie beim Abbruch zurück. Unveränderte Werkzeugleisten verwenden vorhandene Maße.
+
+Chromium, 40 Wechsel je Version in wechselnder Reihenfolge. Median 183 → 196 ms, p95 299 → 299 ms. Data 153 → 145,5 ms, Write 180 → 197 ms, Code 265 → 281 ms. Mittel aus zwei Browserstarts 1576 → 1768 ms. Sitzungsstart 1881 → 2937 ms mit großer Streuung. Kein nativer Kaltstart gemessen.
+
+Für 0.81 vor den Editormodulen die Regressionen mit einzeln deaktivierten Änderungen untersuchen. Vorschau-Worker und die Eingabetests in Write und Notes bleiben offen.
+
+Code mit 3000 zusätzlichen Zeilen, je zehn Eingaben bis zum zweiten Frame. Schreiben 94,5 → 81,5 ms, Markieren 110 → 115,5 ms.

@@ -63,6 +63,11 @@ export default {
         && ['GET', 'HEAD'].includes(request.method)) {
       return Response.redirect('https://raw.githubusercontent.com/richardkulinna/kat/9f46037cb47a4f3f506ae242c479400a96da160c/release.exe', 302);
     }
+    // Windows verification run 49103529404, SHA-256 10338ea606ab2d5fcd9edbec14c3ffc3dd3094a5163584b164eca52fd93bd9bf.
+    if (new URL(request.url).pathname === '/toolkit/updates/v0.80.0/Kulinna-Toolkit-0.80.0-Setup-win-x64.exe'
+        && ['GET', 'HEAD'].includes(request.method)) {
+      return Response.redirect('https://raw.githubusercontent.com/richardkulinna/kat/abbc6837253eb0053d22372dd4ff53990c70242c/release.exe', 302);
+    }
     return site.fetch(request, env, ctx);
   },
 };

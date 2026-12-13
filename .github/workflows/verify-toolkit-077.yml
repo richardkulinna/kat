@@ -1,0 +1,37 @@
+name: Verify published Toolkit 0.77
+on:
+  push:
+    branches: ['ci/verify-toolkit-077']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Fetch and verify exact published artifacts
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Get-VerifiedFile($Url,$File,$Sha) {
+            curl.exe -fsSL --retry 3 $Url -o $File
+            if ($LASTEXITCODE -ne 0 -or (Get-FileHash $File).Hash -ne $Sha) { throw "Download or checksum failure for $File" }
+          }
+          $root = "https://tools.kulinna.art/toolkit/updates"
+          Get-VerifiedFile "$root/v0.76.0/Kulinna-Toolkit-0.76.0-Setup-win-x64.exe" baseline.exe 93a13f5461c4081b15835bf9c5fb53e0aa26b9ac992d5f61a1106127f00b2469
+          if ((Get-FileHash release.exe).Hash -ne '6ddfc950f88515aea1c3c7fd290af15b6fb8b6be0c21e9d54126bfe9a2d29e06') {throw 'Setup hash mismatch'}
+          Get-VerifiedFile "$root/v0.77.0/kulinna-toolkit.html" release.html e653aa6dfe11bf7444244ddd8b064dd3d3acd6e15e52a8be38b2406fe5d63b76
+      - name: Install to temporary directory and wait for real WebView2 startup
+        shell: powershell
+        run: |
+          ./toolkit/windows/verify.ps1 -Setup release.exe -AppHtml release.html -Version 0.77.0 -NativeV8 -FileIconCheck
+      - name: Exercise previous Windows host with component update
+        if: always()
+        shell: powershell
+        run: |
+          if ((Get-FileHash release.html).Hash -ne 'e653aa6dfe11bf7444244ddd8b064dd3d3acd6e15e52a8be38b2406fe5d63b76') {throw 'HTML hash mismatch'}
+          ./toolkit/windows/verify-component-update.ps1 -BaselineSetup baseline.exe -BaselineSetupSha256 93a13f5461c4081b15835bf9c5fb53e0aa26b9ac992d5f61a1106127f00b2469 -TargetHtml release.html -Version 0.76.0 -Bridge 4
+

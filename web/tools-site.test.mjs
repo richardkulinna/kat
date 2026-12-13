@@ -451,3 +451,15 @@ test('0.83 exposes real planning screenshots and keeps direct workspace links', 
   }
   assert.match(await (await portal.fetch(request('/toolkit/updates/'))).text(),/Liquid Glass/);
 });
+
+test('0.84 offers the named installer for Windows and explains autosave destinations',async()=>{
+  const {portal}=worker({browser:'0.84.0',windows:'0.84.0'});
+  for(const path of ['/','/toolkit/updates/']){
+    const html=await (await portal.fetch(request(path))).text();
+    assert.match(html,/v0\.84\.0\/Kulinna%20Toolkit%20Setup\.exe/);
+    assert.match(html,/download="Kulinna Toolkit Setup.exe"/);
+    assert.match(html,/Downloads und Exporte bleiben separate Kopien/);
+  }
+  const updates=await (await portal.fetch(request('/toolkit/updates/'))).text();
+  assert.match(updates,/inkrementelle Update aktualisiert die Oberfläche/);
+});

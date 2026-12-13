@@ -34,29 +34,28 @@ try {
     if ($pos -lt 0) { throw 'No input fixture anchor' }
     $injection = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'first-input.fixture.js'))
     [IO.File]::WriteAllText($htmlPath, $html.Insert($pos, '<script>' + $injection + '</script>'), [Text.UTF8Encoding]::new($false))
-    $sample = Join-Path $temp 'FirstInput084.kwrite'
-    $document = @{
-        format = 'kulinna-writer'
-        version = 1
-        title = 'FirstInput084'
-        presentation = @{}
-        content = @{ type = 'doc'; content = @(@{ type = 'paragraph'; content = @(@{ type = 'text'; text = 'First input probe 084' }) }) }
-    }
-    [IO.File]::WriteAllText($sample, ($document | ConvertTo-Json -Depth 10 -Compress))
     $exe = Join-Path $app 'Desktop/Kulinna.Toolkit.exe'
     $watch = [Diagnostics.Stopwatch]::StartNew()
-    $writer = Start-Process -FilePath $exe -ArgumentList ('--isolated writer --open "' + $sample + '"') -PassThru
+    $writer = Start-Process -FilePath $exe -ArgumentList '--workspace writer' -PassThru
+    $last = ''
     do {
         $writer.Refresh()
         if ($writer.HasExited) { throw "Write exited early with code $($writer.ExitCode)." }
-        if ($writer.MainWindowTitle -match '^Input084-(\d+)ms') {
+        $windows = @([KulinnaStartupProbe]::Current($writer.Id))
+        $titles = ($windows | ForEach-Object { "$($_.Title) [$($_.AppId)]" }) -join '; '
+        if ($titles -ne $last) {
+            Write-Host "Input probe at $($watch.ElapsedMilliseconds) ms: $titles"
+            $last = $titles
+        }
+        $reported = $windows | Where-Object { $_.AppId -eq 'Kulinna.Toolkit.writer' -and $_.Title.StartsWith('Input084-') } | Select-Object -First 1
+        if ($reported -and $reported.Title -match '^Input084-(\d+)ms') {
             $watch.Stop()
             Write-Host "Write process start to committed synthetic input and two frames: $($watch.ElapsedMilliseconds) ms. Edit to two frames: $($Matches[1]) ms."
             break
         }
         Start-Sleep -Milliseconds 20
     } while ($watch.ElapsedMilliseconds -lt 60000)
-    if ($watch.IsRunning) { throw "Synthetic Write input was not confirmed. Last title: $($writer.MainWindowTitle)" }
+    if ($watch.IsRunning) { throw "Synthetic Write input was not confirmed. Last windows: $last" }
 }
 finally {
     if ($writer -and !$writer.HasExited) { Stop-Process -Id $writer.Id -Force }

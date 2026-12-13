@@ -99,6 +99,12 @@ const bannerAction = "#desktop-update-banner [data-update-install]";
     await windowsTab.waitForFunction(()=>document.querySelector("#desktop-update-settings [data-update-status]").textContent.includes("ist aktuell"));
     assert.equal(await windowsTab.locator('#kt-update').isVisible(),false);
     assert.equal(await updateAction.isVisible(),false);
+    await windowsTab.locator("#toolkit-pref-tab-account").click();
+    await windowsTab.context().setOffline(true);
+    await windowsTab.locator("[data-update-check]").click();
+    assert.match(await windowsTab.locator("#desktop-update-settings [data-update-status]").textContent(),/offline/);
+    assert.deepEqual(await windowsTab.evaluate(()=>nativeRequests),["check"]);
+    await windowsTab.context().setOffline(false);
     assert.deepEqual(nativeErrors, []);
     console.log("Windows UI with mocked bridge: metadata-only background check, explicit actions, legacy setup, progress, save retry and actual loaded version");
 

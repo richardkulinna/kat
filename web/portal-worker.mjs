@@ -43,7 +43,7 @@ const site = withToolsSite(withComponentUpdates(portal), portalAssets, {
 // The unsigned 0.77 installer is pinned to the exact commit used by the
 // Windows verification run 49089993504. Keep the executable on GitHub.
 export default {
-  fetch(request, env, ctx) {
+  async fetch(request, env, ctx) {
     if (new URL(request.url).pathname === '/toolkit/updates/v0.77.0/Kulinna-Toolkit-0.77.0-Setup-win-x64.exe'
         && ['GET', 'HEAD'].includes(request.method)) {
       return Response.redirect('https://raw.githubusercontent.com/richardkulinna/kat/bf856e6f9728c90dab95074b9eeda9f78d56cbc6/release.exe', 302);
@@ -82,6 +82,26 @@ export default {
     if (new URL(request.url).pathname === '/toolkit/updates/v0.83.0/Kulinna-Toolkit-0.83.0-Setup-win-x64.exe'
         && ['GET', 'HEAD'].includes(request.method)) {
       return Response.redirect('https://raw.githubusercontent.com/richardkulinna/kat/e3199f2d6e79fc2c85ee4b500d06a961079f06bd/release.exe', 302);
+    }
+    // Windows verification 49137119501. Retain the old URL contract for installed clients.
+    const setupPath = new URL(request.url).pathname;
+    if (['/toolkit/updates/v0.84.0/Kulinna%20Toolkit%20Setup.exe',
+         '/toolkit/updates/v0.84.0/Kulinna-Toolkit-0.84.0-Setup-win-x64.exe'].includes(setupPath)
+        && ['GET', 'HEAD'].includes(request.method)) {
+      const file = await fetch('https://raw.githubusercontent.com/richardkulinna/kat/b62f34271357e80b18f105bdd4b03e891ff8b9a8/release.exe', {
+        method:request.method, redirect:'manual',
+        headers:request.headers.has('Range') ? {Range:request.headers.get('Range')} : {}
+      });
+      if (!file.ok) return new Response(null,{status:file.status});
+      const headers = new Headers({
+        'Content-Disposition':'attachment; filename="Kulinna Toolkit Setup.exe"',
+        'Content-Type':'application/octet-stream',
+        'Cache-Control':'public, max-age=3600',
+        'X-Content-Type-Options':'nosniff'
+      });
+      for(const field of ['Content-Range','Accept-Ranges','ETag','Content-Length'])
+        if(file.headers.has(field)) headers.set(field,file.headers.get(field));
+      return new Response(file.body,{status:file.status,headers});
     }
     return site.fetch(request, env, ctx);
   },

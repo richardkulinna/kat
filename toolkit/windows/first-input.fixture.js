@@ -4,43 +4,73 @@ window.addEventListener("DOMContentLoaded", () => {
     const marker = "First input probe 084";
     const end = performance.now() + 45000;
     let sent = false;
+    let stage = "waiting for writer";
+    function report(title) {
+        window.chrome.webview.postMessage({
+            type: "kulinna.window", workspace: "writer", title,
+            module: "Write", documents: [], dirty: true, activeDirty: true
+        });
+    }
+    const timer = setInterval(() => {
+        if (sent) return clearInterval(timer);
+        if (performance.now() > end && document.body.dataset.activeWorkspace === "writer") {
+            report("InputDebug-" + stage);
+        }
+    }, 500);
+    let opened = false;
     function frame() {
+        if (document.body.dataset.activeWorkspace !== "writer") {
+            if(performance.now()<end) setTimeout(frame,40);
+            return;
+        }
+        if (!opened && !document.documentElement.hasAttribute("data-toolkit-booting")) {
+            opened=true;
+            const picker=document.getElementById("writer-open-file");
+            const files=new DataTransfer();
+            files.items.add(new File([marker],"Input084.txt",{type:"text/plain"}));
+            picker.files=files.files;
+            picker.dispatchEvent(new Event("change",{bubbles:true}));
+        }
         if (sent || performance.now() > end) return;
-        const editor = [...document.querySelectorAll(".writer-paper .ProseMirror")].find(element =>
-            element.isContentEditable && element.getClientRects().length &&
+        const editors = [...document.querySelectorAll(".writer-paper .ProseMirror")];
+        const editor = editors.find(element => element.isContentEditable && element.getClientRects().length &&
             !element.closest("[inert]") && element.textContent.includes(marker));
-        if (!editor || document.querySelector("dialog:modal")) {
+        const modal = document.querySelector("dialog:modal");
+        if (!editor || modal) {
+            stage = modal ? "open modal " + modal.id : "editors " + editors.length + " " + editors.map(e=>[e.isContentEditable,e.getClientRects().length,e.textContent.includes(marker)]).join("/");
             requestAnimationFrame(frame);
             return;
         }
+        stage = "focus";
         editor.focus({preventScroll:true});
         if (document.activeElement !== editor) {
             requestAnimationFrame(frame);
             return;
         }
         const selection = window.getSelection();
-        selection.selectAllChildren(editor);
-        selection.collapseToEnd();
+        const walker=document.createTreeWalker(editor,NodeFilter.SHOW_TEXT);
+        let text;
+        while ((text=walker.nextNode()) && !text.data.includes(marker)) {}
+        if(!text)return;
+        selection.collapse(text,text.length);
         const t = performance.now();
         const before = editor.textContent;
         let inputEvent = false;
         editor.addEventListener("input", () => { inputEvent = true; }, {once:true});
+        stage = "insert text";
         if (!document.execCommand("insertText", false, "x")) {
             requestAnimationFrame(frame);
             return;
         }
+        stage = "paint";
         requestAnimationFrame(() => requestAnimationFrame(() => {
+            stage = "input=" + inputEvent + " connected=" + editor.isConnected + " matches=" + (editor.textContent === before + "x");
             if (!inputEvent || editor.textContent !== before + "x" || !editor.isConnected) return;
             sent = true;
             const elapsed = Math.round(performance.now() - t);
-            // The test observes this title in the real WPF window. Re-send briefly
-            // because the initial document state may arrive in the same frame.
-            const report = () => window.chrome.webview.postMessage({
-                type: "kulinna.window", workspace: "writer", title: "Input084-" + elapsed + "ms",
-                module: "Write", documents: [], dirty: true, activeDirty: true
-            });
-            report();
-            const ticker = setInterval(report, 200);
+            const send = () => report("Input084-" + elapsed + "ms");
+            send();
+            const ticker = setInterval(send, 200);
             setTimeout(() => clearInterval(ticker), 3000);
         }));
     }

@@ -1,16 +1,11 @@
 const toolkitHub70 = (() => {
   const labels = {boards:"Boards", notes:"Notes"};
   function hubMark(area){
-    const paths={
-      boards:'<rect x="3" y="4" width="12" height="15" rx="3" fill="#8061d8"/><rect x="10" y="7" width="11" height="14" rx="3" fill="#73e0bf"/><path d="M13 11h5m-5 3h3" stroke="#15423e" stroke-width="1.6" stroke-linecap="round"/>',
-      notes:'<path d="M3 5q0-3 3-3h12q3 0 3 3v10l-7 7H6q-3 0-3-3Z" fill="#ffca65"/><path d="M14 22v-5q0-2 2-2h5" fill="#eb7253"/><path d="M7 7h10M7 11h6" stroke="#63310b" stroke-width="1.8" stroke-linecap="round"/>',
-      flow:'<path d="M6 6h10q4 0 4 3t-4 3H8q-4 0-4 3t4 3h10" stroke="#a88afa" stroke-width="3" fill="none"/><circle cx="6" cy="6" r="4" fill="#fa639e"/><path d="M15 13l8 5-8 5Z" fill="#33ccab"/>'
-    };
-    if(!Object.hasOwn(paths,area))return null;
+    if(!["boards","notes","flow"].includes(area))return null;
     const mark=document.createElementNS("http://www.w3.org/2000/svg","svg");
-    mark.setAttribute("viewBox","0 0 24 24");mark.setAttribute("aria-hidden","true");
+    mark.classList.add("module-mark");mark.setAttribute("viewBox","0 0 128 128");mark.setAttribute("aria-hidden","true");
     mark.style.cssText="width:22px;height:22px;vertical-align:middle;flex:none;stroke:none";
-    mark.innerHTML=paths[area];return mark;
+    mark.innerHTML=toolkitIconLayers(area);return mark;
   }
   const handlers = new Map();
   let active, launched = false, mounted = false, pending;
@@ -67,6 +62,7 @@ const toolkitHub70 = (() => {
       return false;
     }
     active=null;
+    if(go)bE({type:"kulinna.hub-icon",area:""});
     if (state.dialog.open) state.dialog.close();
     state.dialog.remove();
     if (restore && state.origin?.isConnected && state.origin.getClientRects().length)
@@ -122,6 +118,7 @@ const toolkitHub70 = (() => {
     dialog.addEventListener("close",()=>{if (active===state && close()===false) dialog.showModal();});
     document.body.append(dialog);
     dialog.showModal();
+    if(go)bE({type:"kulinna.hub-icon",area});
     const container=dialog.querySelector(".kt-hub70-body");
     const fail=()=>{
       if (active!==state) return;

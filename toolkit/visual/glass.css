@@ -106,3 +106,26 @@
     html:root[data-theme] body #text-workspace #editor .cm-gutters { background-color: Canvas; }
   }
 }
+
+/* Edge reflections stay on the chrome, outside document and print content. */
+@media screen and (forced-colors:none) and (prefers-reduced-transparency:no-preference) {
+  html:root[data-theme] body {
+    --kt-glass-edge: inset 0 1px #ffffff57, inset 1px 0 #ffffff17,
+      inset -1px 0 #7d67fc24, inset 0 -1px #0f172836;
+    --kt-glass-shadow: var(--kt-glass-edge), 0 3px 8px #0f172817, 0 16px 38px #0f172833;
+  }
+  html:root[data-theme] body .toolkit-editor-ambient::before {
+    background:
+      radial-gradient(ellipse at 18% 22%, color-mix(in srgb,var(--toolkit-ground-color) 66%,white),transparent 55%),
+      radial-gradient(ellipse at 90% 92%,var(--toolkit-ground-color),transparent 54%),
+      radial-gradient(ellipse at 68% 0%,#7d67fca8,transparent 58%),
+      linear-gradient(122deg,transparent 28%,#ffffff66 39%,transparent 49%);
+  }
+  html:root[data-theme] body :is(#kt-peek,#at-tools,.toolkit-context-menu,.studio-popover,dialog[open]:not(#slides-presentation)) {
+    background-image: linear-gradient(135deg,#ffffff17,transparent 35%,#7d67fc09 80%,#0c7ffb10) !important;
+  }
+  html:root[data-theme] body #global-document-tabs [role=tab][aria-selected=true] {
+    box-shadow: var(--kt-glass-edge),0 2px 6px #0f172817;
+    background-image: linear-gradient(160deg,#ffffff20,transparent 65%);
+  }
+}

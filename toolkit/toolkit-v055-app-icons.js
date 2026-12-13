@@ -23,3 +23,28 @@ function toolkitApplyAppIconStyle(style) {
   document.body.dataset.logos = style === "symbols" ? "mono" : "color";
   if (go && changed) bE({type:"kulinna.app-icon-style", style});
 }
+
+// The browser tab follows the visible workspace, including local overlays.
+function toolkitWatchFavicon() {
+  const icon = document.querySelector('link[rel="icon"]');
+  if (!icon) return;
+  let previous;
+  const refresh = () => {
+    const body = document.body;
+    const hub = document.querySelector("#kt-hub70[open]");
+    const area = hub?.dataset.area || (document.querySelector("#home-workspace[data-docs-explorer]:not([hidden])") ? "documents" : body.dataset.activeWorkspace);
+    const name = toolkitIconAliases[area] || area;
+    const style = body.dataset.appIconStyle || "glass";
+    const source = (toolkitIconAssets[name] || toolkitIconAssets["kulinna-toolkit"])[style];
+    if (source && source !== previous) {
+      previous = source;
+      icon.href = "data:image/svg+xml;base64," + source;
+    }
+  };
+  const watcher = new MutationObserver(refresh);
+  watcher.observe(document.body, {attributeFilter:["data-active-workspace","data-app-icon-style"],childList:true});
+  const home = document.getElementById("home-workspace");
+  if (home) watcher.observe(home, {attributeFilter:["data-docs-explorer","hidden"]});
+  refresh();
+}
+document.addEventListener("DOMContentLoaded", toolkitWatchFavicon, {once:true});

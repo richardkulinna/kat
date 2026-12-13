@@ -262,3 +262,8 @@ html:root[data-theme] body #at-rail #kt-update:not([hidden]) {
   justify-content:center!important;
   padding-inline:0!important;
 }
+#kt-peek .kt-folder-preview{padding:0 16px 14px;max-height:55vh;overflow:hidden}
+#kt-peek .kt-folder-preview div{display:flex;align-items:center;gap:9px;min-height:30px}
+#kt-peek .kt-folder-preview svg{width:19px;height:19px;flex:none;color:#fba529}
+#kt-peek .kt-folder-preview span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#kt-peek .kt-folder-preview small{display:block;opacity:.8;padding-block:5px}

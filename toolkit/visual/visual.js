@@ -52,8 +52,11 @@
     button.setAttribute("data-kt-pointed", "");
     previewTimer = setTimeout(() => {
       if (!button.isConnected || button.hidden || !button.getClientRects().length || document.hidden) return;
+      if (button.dataset.at === "home") peek.replaceChildren(window.ktFolderPreview77());
+      else {
       const scene = window.ktScene(button.dataset.at);
       peek.innerHTML = scene || "<div>" + window.atCovers.join("") + "</div>";
+      }
       const title = document.createElement("strong");
       title.textContent = button.getAttribute("aria-label");
       peek.prepend(title);

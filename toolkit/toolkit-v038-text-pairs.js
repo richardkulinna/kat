@@ -45,8 +45,6 @@ const toolkitTypingArrows = {"->": "→", "-->": "⟶", "=>": "⇒"};
 const toolkitTypingQuotes = {'"': '"', "`": "`", "„": "“", "«": "»", "‚": "‘"};
 const toolkitTypingAbbreviations = /(?:\b(?:bzw|ca|dr|etc|evtl|fr|hr|inc|jr|mr|mrs|ms|nr|prof|sr|st|tel|usw|vgl|zzt)|(?:^|\s)[a-zäöü]|(?:[a-zäöü]\.\s*){1,})\.$/iu;
 let toolkitTypingPreferences;
-let toolkitTypingFeedbackFrame;
-let toolkitTypingFeedback;
 
 function toolkitTypingSettings() {
   if (!toolkitTypingPreferences) {
@@ -82,41 +80,6 @@ function toolkitTypingCorrection(before, char, preferences = toolkitTypingSettin
   if (upper.length !== lower.length) return null;
   return {remove: word.length, leading: upper, insert: upper + word.slice(lower.length) + char};
 }
-
-function toolkitTypingPulse(editor, measure) {
-  if (document.documentElement.dataset.motion === "reduce" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  cancelAnimationFrame(toolkitTypingFeedbackFrame);
-  toolkitTypingFeedbackFrame = requestAnimationFrame(() => {
-    if (!editor.isConnected || !editor.contains(document.activeElement)) return;
-    const point = measure();
-    if (!point || point.bottom <= point.top || !editor.contains(document.elementFromPoint(point.left, (point.top + point.bottom) / 2))) return;
-    if (!toolkitTypingFeedback) {
-      toolkitTypingFeedback = Po("span", "", "toolkit-typing-feedback");
-      toolkitTypingFeedback.setAttribute("aria-hidden", "true");
-      document.body.append(toolkitTypingFeedback);
-    }
-    const pulse = toolkitTypingFeedback;
-    for (const active of pulse.getAnimations()) active.cancel();
-    pulse.style.left = (point.left - 5) + "px";
-    pulse.style.top = (point.bottom - 2) + "px";
-    pulse.style.height = "2px";
-    pulse.animate([{opacity: .34, transform: "scaleX(.4)"}, {opacity: 0, transform: "scaleX(1)"}],
-      {duration: 125, easing: "cubic-bezier(.22,.62,.34,1)"});
-  });
-}
-
-function toolkitWriterTypingPulse(view) {
-  toolkitTypingPulse(view.dom, () => {
-    const {empty, head} = view.state.selection;
-    return empty ? view.coordsAtPos(head) : null;
-  });
-}
-
-const toolkitCodeTypingFeedback = Dt.updateListener.of(update => {
-  if (!update.docChanged || !update.view.hasFocus || update.view.composing || !update.state.selection.main.empty ||
-      !update.transactions.some(transaction => transaction.isUserEvent("input.type"))) return;
-  toolkitTypingPulse(update.view.dom, () => update.view.coordsAtPos(update.view.state.selection.main.head));
-});
 
 // A closer after the caret belongs to the new opener only if it cannot close an
 // opener already in the text. In a bounded scan, skip escaped delimiters.
@@ -321,7 +284,6 @@ function toolkitWriterTextPairs() {
         edit.insertText(correction.insert, start, to);
       }
       view.dispatch(edit.scrollIntoView());
-      toolkitWriterTypingPulse(view);
       return true;
     }
     const action = canPair && toolkitTextPairAction("writer", char, before, selected, following[0], key.getState(state).get(from), prose,
@@ -343,7 +305,6 @@ function toolkitWriterTextPairs() {
       transaction.setMeta(key, {position: to + 1, pair: action.pair});
     }
     view.dispatch(transaction.scrollIntoView());
-    if (!action.skip) toolkitWriterTypingPulse(view);
     return true;
   }
   return ir.create({
@@ -370,10 +331,6 @@ function toolkitWriterTextPairs() {
         props: {
           handleTextInput: insertPair,
           handleDOMEvents: {
-            input(view, event) {
-              if (!event.isComposing && event.inputType === "insertText") toolkitWriterTypingPulse(view);
-              return false;
-            },
             beforeinput(view, event) {
               const {from, to} = view.state.selection;
               if (!event.cancelable || event.defaultPrevented || event.isComposing ||

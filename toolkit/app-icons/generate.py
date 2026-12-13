@@ -100,8 +100,8 @@ def main():
     paths = []
     for original in sorted((ROOT / "original").glob("*.svg")):
         target = ROOT / "glass" / original.name
-        target.write_text(glass(original), encoding="utf-8")
-        paths.extend([target, ROOT / "symbols" / original.name])
+        assert target.is_file(), f"Missing hand-drawn glass asset {target}"
+        paths.extend([original, target, ROOT / "symbols" / original.name])
     if args.ico:
         native_icons(paths)
 

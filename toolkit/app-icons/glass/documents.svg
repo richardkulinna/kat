@@ -1,51 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
-  <defs>
-    <filter id="glass-shell" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" x="-24" y="-24" width="176" height="176">
-      <feOffset in="SourceAlpha" dx="2.0" dy="4" result="offset" />
-      <feComposite in="SourceAlpha" in2="offset" operator="out" result="rim" />
-      <feFlood flood-color="#FFFFFF" flood-opacity="0.18" result="paint" />
-      <feComposite in="paint" in2="rim" operator="in" result="inset" />
-      <feComposite in="inset" in2="SourceGraphic" operator="atop" result="reflection" />
-      <feOffset in="SourceAlpha" dx="0.68" dy="1.36" result="offset" />
-      <feComposite in="SourceAlpha" in2="offset" operator="out" result="rim" />
-      <feFlood flood-color="#FFFFFF" flood-opacity="0.94" result="paint" />
-      <feComposite in="paint" in2="rim" operator="in" result="inset" />
-      <feComposite in="inset" in2="reflection" operator="atop" result="highlight" />
-    </filter>
-    <filter id="glass-mark" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" x="-24" y="-24" width="176" height="176">
-      <feOffset in="SourceAlpha" dx="0.825" dy="1.65" result="offset" />
-      <feComposite in="SourceAlpha" in2="offset" operator="out" result="rim" />
-      <feFlood flood-color="#FFFFFF" flood-opacity="0.18" result="paint" />
-      <feComposite in="paint" in2="rim" operator="in" result="inset" />
-      <feComposite in="inset" in2="SourceGraphic" operator="atop" result="reflection" />
-      <feOffset in="SourceAlpha" dx="0.2805" dy="0.561" result="offset" />
-      <feComposite in="SourceAlpha" in2="offset" operator="out" result="rim" />
-      <feFlood flood-color="#FFFFFF" flood-opacity="0.94" result="paint" />
-      <feComposite in="paint" in2="rim" operator="in" result="inset" />
-      <feComposite in="inset" in2="reflection" operator="atop" result="highlight" />
-    </filter>
-    <linearGradient id="glass-paint-1" x1="10%" y1="0%" x2="82%" y2="100%" color-interpolation="sRGB">
-      <stop offset="0%" stop-color="#333A48" stop-opacity="1" />
-      <stop offset="13%" stop-color="#1D2434" stop-opacity="1" />
-      <stop offset="31%" stop-color="#0F1728" stop-opacity="1" />
-      <stop offset="100%" stop-color="#0F1728" stop-opacity="1" />
-    </linearGradient>
-    <linearGradient id="glass-paint-2" x1="10%" y1="0%" x2="82%" y2="100%" color-interpolation="sRGB">
-      <stop offset="0%" stop-color="#FB298E" stop-opacity="1" />
-      <stop offset="13%" stop-color="#FB1785" stop-opacity="1" />
-      <stop offset="31%" stop-color="#FB0C7F" stop-opacity="1" />
-      <stop offset="100%" stop-color="#FB0C7F" stop-opacity="1" />
-    </linearGradient>
-    <linearGradient id="glass-paint-3" x1="10%" y1="0%" x2="82%" y2="100%" color-interpolation="sRGB">
-      <stop offset="0%" stop-color="#F9FBFB" stop-opacity="1" />
-      <stop offset="13%" stop-color="#F8FAFB" stop-opacity="1" />
-      <stop offset="31%" stop-color="#F8FAFB" stop-opacity="1" />
-      <stop offset="100%" stop-color="#F8FAFB" stop-opacity="1" />
-    </linearGradient>
-  </defs>
-  <title>Dokumente</title>
-  <path d="M28 0H100a28 28 0 0 1 28 28V100a28 28 0 0 1 -28 28H28a28 28 0 0 1 -28 -28V28a28 28 0 0 1 28 -28Z" fill="url(#glass-paint-1)" fill-rule="evenodd" filter="url(#glass-shell)" />
-  <title>Dokumente C – Mappe mit eingelegtem Blatt</title>
-  <path fill="url(#glass-paint-2)" fill-rule="evenodd" d="M42 43V32Q42 26 48 26H76L91 40V53H81V44H70Q65 44 65 39V35H51V43Z" filter="url(#glass-mark)" />
-  <path fill="url(#glass-paint-3)" fill-rule="evenodd" d="M27 48H49Q53 48 56 51L62 57Q65 59 69 59H99Q107 59 106 68L101 91Q100 98 91 98H36Q28 98 26 91L21 61Q19 48 27 48Z" filter="url(#glass-mark)" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 128 128">
+<title>documents</title><defs><linearGradient id="bg" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0.00" stop-color="#343367"/><stop offset="0.33" stop-color="#10102d"/><stop offset="0.67" stop-color="#0e1130"/><stop offset="1.00" stop-color="#372065"/></linearGradient><linearGradient id="light" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0.00" stop-color="#ffffff"/><stop offset="0.33" stop-color="#effaff"/><stop offset="0.67" stop-color="#b7dfff"/><stop offset="1.00" stop-color="#ffffff"/></linearGradient><linearGradient id="ink" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0.00" stop-color="#363366"/><stop offset="0.33" stop-color="#0f1030"/><stop offset="0.67" stop-color="#151038"/><stop offset="1.00" stop-color="#384782"/></linearGradient><linearGradient id="color" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0.00" stop-color="#ffecfc"/><stop offset="0.33" stop-color="#ff349b"/><stop offset="0.67" stop-color="#ff349b"/><stop offset="1.00" stop-color="#ffb79c"/></linearGradient><linearGradient id="rim" x2=".6" y2="1"><stop stop-color="white"/><stop offset=".38" stop-color="white" stop-opacity=".2"/><stop offset=".76" stop-color="white" stop-opacity=".86"/><stop offset="1" stop-color="white" stop-opacity=".28"/></linearGradient>
+ <radialGradient id="gleam" cx=".28" cy=".02" r=".7"><stop stop-color="white" stop-opacity=".7"/><stop offset=".5" stop-color="white" stop-opacity=".1"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
+ <radialGradient id="halo" cx=".85" cy=".98" r=".55"><stop stop-color="#ff349b"/><stop offset="1" stop-color="#ff349b" stop-opacity="0"/></radialGradient>
+ <filter id="lift" x="-35%" y="-35%" width="170%" height="180%"><feDropShadow dx="0" dy="5" stdDeviation="3" flood-color="#080025" flood-opacity=".56"/></filter></defs>
+<rect x="1" y="1" width="126" height="126" rx="31" fill="url(#bg)"/>
+<rect x="2" y="2" width="124" height="124" rx="30" fill="url(#halo)" stroke="url(#rim)" stroke-width="1.4"/>
+<rect x="4" y="4" width="120" height="120" rx="28" fill="url(#gleam)" stroke="url(#rim)" stroke-width=".75"/>
+<g transform="translate(0.6444416046142578 -1.0) scale(1)"><g filter="url(#lift)"><g transform="translate(0 3)" opacity=".68"><title>Dokumente C – Mappe mit eingelegtem Blatt</title><path fill="url(#color)" fill-rule="evenodd" d="M42 43V32Q42 26 48 26H76L91 40V53H81V44H70Q65 44 65 39V35H51V43Z"/><path fill="url(#light)" fill-rule="evenodd" d="M27 48H49Q53 48 56 51L62 57Q65 59 69 59H99Q107 59 106 68L101 91Q100 98 91 98H36Q28 98 26 91L21 61Q19 48 27 48Z"/>
+</g>
+<g stroke="url(#rim)" stroke-width=".95" stroke-linejoin="round"><title>Dokumente C – Mappe mit eingelegtem Blatt</title><path fill="url(#color)" fill-rule="evenodd" d="M42 43V32Q42 26 48 26H76L91 40V53H81V44H70Q65 44 65 39V35H51V43Z"/><path fill="url(#light)" fill-rule="evenodd" d="M27 48H49Q53 48 56 51L62 57Q65 59 69 59H99Q107 59 106 68L101 91Q100 98 91 98H36Q28 98 26 91L21 61Q19 48 27 48Z"/>
+</g></g></g>
+<path d="M12 19 Q18 6 36 6H84" stroke="url(#rim)" stroke-width="2" fill="none" stroke-linecap="round"/></svg>

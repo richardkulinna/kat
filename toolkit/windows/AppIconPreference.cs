@@ -72,7 +72,6 @@ internal static class AppIconPreference
     internal static string ResolveAsset(string root, string area, string variant)
     {
         string original = Path.Combine(root, TaskbarIdentity.IconStem(area) + ".ico");
-        if (variant == "original") return original;
         // The invoice ICO has its historical name in the original Windows palette.
         string stem = area switch { "invoice" => "rechnungen.ico", "documents" or "dokumente" => "documents.ico", _ => Path.GetFileName(original) };
         string candidate = Path.Combine(root, "AppStyles", variant, stem);

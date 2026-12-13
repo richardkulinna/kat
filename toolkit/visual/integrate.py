@@ -12,7 +12,7 @@ def apply(header,bundle,tail):
     bundle=bundle.replace('const toolkitWebsiteSamples = {',read('launch.js')+'\n'+read('examples.js')+'\nconst toolkitWebsiteSamples = {')
     names='documents write present data design motion pdf code references rechnungen'.split()
     variants={style:[icon(style,n) for n in names] for style in ('glass','original','symbols')}
-    assets='window.ktVisualIcons='+json.dumps(variants)+';window.ktLogo='+json.dumps(icon('original','kulinna-toolkit'))+';'
+    assets='window.ktVisualIcons='+json.dumps(variants)+';window.ktLogo='+json.dumps({style:icon(style,'kulinna-toolkit') for style in variants})+';'
     css='\n'.join(read(n+'.css') for n in 'editors at nocturne ribbon scenes writer visual autosave glass forms interaction'.split())
     js='\n;'.join(read(n+'.js') for n in 'covers scenes at nocturne ribbon writer visual navigation forms interaction'.split())
     i=tail.rindex('</body>')

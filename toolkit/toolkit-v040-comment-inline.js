@@ -219,7 +219,7 @@ function toolkitCommentInlineTarget(scope, anchor, workspace, context) {
   if (anchor.kind === "pdf-mark" || anchor.kind === "pdf-text") {
     if (!Be || Be.page !== toolkitCommentPdfPage(anchor)) return null;
     return anchor.kind === "pdf-mark" ? {element: find("data-mark-id", anchor.markId)} :
-      {element: workspace.querySelector(".textLayer"), rangeIn: "textContent"};
+      {element: Dr?.parentElement?.querySelector(".textLayer"), rangeIn: "textContent"};
   }
   if (anchor.kind === "reference-note") return {element: find("data-toolkit-comment-reference-note", anchor.noteId)};
   if (anchor.kind === "reference-field") {

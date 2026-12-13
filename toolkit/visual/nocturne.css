@@ -44,3 +44,4 @@ html:root[data-theme] body{padding-left:var(--rail)!important}
 html:root[data-theme] body #at-rail{display:flex!important}
 html:root[data-theme] body .home-heading{gap:0!important}
 }
+body[data-app-icon-style=symbols] :is(#at-rail .at-logo,#at-covers i,#at-samples i,#home-workspace option) img{filter:brightness(0) invert(1)}

@@ -4,14 +4,14 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parent
-AREAS = ('code', 'data', 'design', 'documents', 'kulinna-toolkit', 'motion', 'pdf',
+AREAS = ('boards', 'notes', 'flow', 'code', 'data', 'design', 'documents', 'kulinna-toolkit', 'motion', 'pdf',
          'present', 'rechnungen', 'references', 'write')
 
 
 def assets():
     root = ROOT.parent / 'app-icons' / 'windows'
     result = {}
-    for variant in ('glass', 'symbols', 'symbols-dark'):
+    for variant in ('glass', 'symbols', 'symbols-dark', 'original'):
         for area in AREAS:
             folder = ROOT / 'taskbar-icons' if variant == 'glass' else root / variant
             path = folder / f'{area}.ico'
@@ -31,6 +31,7 @@ def apply(source):
 \t\t"Icons", TaskbarIdentity.IconStem(area) + ".ico");''',
          '''private static string IconPath(string area) => AppIconPreference.Resolve(area);
 
+	private string? hubIconArea;
 	private string? appliedTaskbarIcon;
 	private bool taskbarIconRefreshQueued;
 
@@ -77,7 +78,7 @@ def apply(source):
 		ApplyIcon(area);''',
          '''if (!initial && !refreshIcon && taskbarWorkspace == area) return;
 		string? previousIcon = appliedTaskbarIcon;
-		ApplyIcon(area);
+		ApplyIcon(hubIconArea ?? area);
 		bool iconChanged = previousIcon != appliedTaskbarIcon;
 		if (!initial && taskbarWorkspace == area && !iconChanged) return;
 		taskbarWorkspace = area;'''),
@@ -97,7 +98,14 @@ def apply(source):
 		try'''),
         ('JumpList.SetJumpList(application, tasks);',
          'JumpList.SetJumpList(application, tasks);\n\t\t\tjumpIconVariant = variant;'),
-        ('''if (text == "kulinna.default-apps")''', '''if (text == "kulinna.app-icon-style")
+        ('''if (text == "kulinna.default-apps")''', '''if (text == "kulinna.hub-icon")
+            {
+                string nextIcon = Field("area");
+                hubIconArea = nextIcon is "boards" or "notes" or "flow" ? nextIcon : null;
+                ApplyTaskbarWorkspace(taskbarWorkspace, refreshIcon: true);
+                return;
+            }
+            if (text == "kulinna.app-icon-style")
 \t\t\t{
 \t\t\t\tif (AppIconPreference.Set(Field("style")))
 \t\t\t\t\tforeach (var window in Windows()) window.RefreshTaskbarIcons();

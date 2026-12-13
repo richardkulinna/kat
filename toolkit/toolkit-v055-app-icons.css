@@ -1,6 +1,8 @@
-.module-mark > :is(.toolkit-app-icon-glass, .toolkit-app-icon-symbols) { display: none; }
+.module-mark > :is(.toolkit-app-icon-original, .toolkit-app-icon-glass, .toolkit-app-icon-symbols) { display: none; }
+body[data-app-icon-style="original"] .module-mark:has(> .toolkit-app-icon-original) > :is(.brand-color, .brand-mono),
 body[data-app-icon-style="glass"] .module-mark:has(> .toolkit-app-icon-glass) > :is(.brand-color, .brand-mono),
 body[data-app-icon-style="symbols"] .module-mark:has(> .toolkit-app-icon-symbols) > :is(.brand-color, .brand-mono) { display: none; }
+body[data-app-icon-style="original"] .module-mark > .toolkit-app-icon-original,
 body[data-app-icon-style="glass"] .module-mark > .toolkit-app-icon-glass,
 body[data-app-icon-style="symbols"] .module-mark > .toolkit-app-icon-symbols { display: inline; }
 :root[data-theme="dark"] body[data-app-icon-style="symbols"] .module-mark > .toolkit-app-icon-symbols { filter: invert(1); }

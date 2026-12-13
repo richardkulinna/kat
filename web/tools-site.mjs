@@ -697,6 +697,11 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.77.0': () => `
+      <p>In PDF kannst du durch alle Seiten scrollen und markierte Stellen direkt kommentieren.</p>
+      <ul><li>Markiere Text und wähle „Kommentar“ neben der Auswahl.</li>
+      <li>Scrolle mit Umschalt seitwärts und mit Strg zum Zoomen. Halte die mittlere Maustaste zum Verschieben gedrückt.</li>
+      <li>Bewege den Mauszeiger über Documents, um deine Ordner zu sehen.</li></ul>`,
   '0.76.0': (windows,browser) => `
       <p>In Boards, Notes und Flow gibt es neue Hilfen für deine Arbeit.</p>
       <ul><li>Boards hilft dir beim Anlegen der ersten Karte und zeigt, wie viele Aufgaben erledigt sind.</li>

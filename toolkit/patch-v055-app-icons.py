@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 
 ROOT = Path(__file__).parent
-ICON_NAMES = ('code', 'data', 'design', 'documents', 'kulinna-toolkit', 'motion',
+ICON_NAMES = ('boards', 'notes', 'flow', 'code', 'data', 'design', 'documents', 'kulinna-toolkit', 'motion',
               'pdf', 'present', 'rechnungen', 'references', 'write')
 
 
@@ -43,7 +43,7 @@ def apply(header, bundle):
     header = replace(header, '</head>', '<style>\n' + (ROOT / 'toolkit-v055-app-icons.css').read_text(encoding='utf-8') + '</style>\n</head>')
 
     assets = {name: {variant: base64.b64encode((ROOT / 'app-icons' / variant / f'{name}.svg').read_bytes()).decode('ascii')
-                     for variant in ('glass', 'symbols')} for name in ICON_NAMES}
+                     for variant in ('glass', 'symbols', 'original')} for name in ICON_NAMES}
     script = 'const toolkitIconAssets = ' + json.dumps(assets, separators=(',', ':')) + ';\n'
     script += (ROOT / 'toolkit-v055-app-icons.js').read_text(encoding='utf-8')
     bundle = replace(bundle, 'function BF(t,{standalone:e=!1,monochrome:n=!1}={}){', script + '\nfunction BF(t,{standalone:e=!1,monochrome:n=!1}={}){')

@@ -113,7 +113,7 @@ if (toolkitIsNativeDocumentsStartup()) {
   toolkitLaunchView = kL.then(() => Act(opening));
 } else {
   us("home", {focus: false});
-  toolkitLaunchView = kL.then(area => { if (area && _u === "home") us(area, {focus: false}); });
+  toolkitLaunchView = kL.then(area => { if (area && _u === "home" && !toolkitNavigation77 && !document.querySelector("dialog:modal") && va("toolkit-preferences").hidden) us(area, {focus: false}); });
 }''')
     bundle = replace(bundle, 'installToolkitPolish();', 'installToolkitPolish();installToolkitCodeFormatting();toolkitEditorControls=installToolkitEditorControls(Ls,us,()=>_u,toolkitLaunchView);')
     bundle = replace(bundle, 'function installToolkitPolish() {', (ROOT / 'toolkit-v026-editor.js').read_text() + '\nfunction installToolkitPolish() {')

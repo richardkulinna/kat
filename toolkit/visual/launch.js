@@ -71,6 +71,7 @@
   let busy=false;
   window.atLaunch=async index=>{
     if(busy||!specs[index])return false;
+    const navigation=toolkitNewNavigation77();
     busy=true;
     try {
       const [area,title,ext]=specs[index];
@@ -85,7 +86,9 @@
       await [flora,form,plan,poster][index](model);
       (model.deck||model.document||model).title=name;
       const file=new File([JSON.stringify(model)],name+"."+ext,{type:source.type});
+      if(navigation!==toolkitNavigation77)return false;
       if(await Ls[area].openFile(file,{recoveredDirty:false})===false) throw new Error();
+      if(navigation!==toolkitNavigation77)return false;
       us(area,{focus:false});
       document.getElementById(sample.start)?.click();
       return true;

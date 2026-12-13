@@ -44,7 +44,6 @@ def apply(header, bundle):
     bundle = replace(bundle, '''jf.closeBrackets ? [toolkitCodeAutoClosers, toolkitCodeAutoPairInput,
       Vf.high(a2.of([{key: 'Backspace', run: toolkitCodeDeleteAutoPair}]))] : [],''',
                      '''toolkitCodeAutoClosers, toolkitCodeAutoPairInput,
-    toolkitCodeTypingFeedback,
     Vf.high(a2.of([{key: 'Backspace', run: toolkitCodeDeleteAutoPair}])),''')
     bundle = replace(bundle, "        ['closeBrackets', 'Klammern automatisch schließen'],\n", '')
     bundle = replace(bundle, 'function hot(){return[_it.configure',

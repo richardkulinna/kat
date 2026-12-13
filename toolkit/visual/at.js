@@ -77,7 +77,7 @@ samples.querySelectorAll('button').forEach(b=>{
   b.title=b.firstElementChild.textContent;
   window.ktSamplePeek(b,apps[b.dataset.example]);
 });
-samples.querySelectorAll('button').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await window.atExample(apps[b.dataset.example]);id('home-tab-open').click()}finally{b.disabled=false}});
+samples.querySelectorAll('button').forEach(b=>b.onclick=async()=>{b.disabled=true;try{if(await window.atExample(apps[b.dataset.example])===false)return;id('home-tab-open').click()}finally{b.disabled=false}});
 const extras=document.createElement('div');extras.className='atelier';extras.id='at-tools';extras.innerHTML='<button id="at-demo">Beispiele</button><button id="at-explorer">Documents</button><button data-go="home-template-gallery">Vorlagen</button><button data-go="team-standards-open">Standards</button><button data-go="home-media">Medien</button>';
 tabs.before(extras);
 const examples=v=>{lib.classList.toggle('at-demo',v);id('at-demo').setAttribute('aria-pressed',String(v))};

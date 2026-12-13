@@ -1,44 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
-  <defs>
-    <filter id="glass-shell" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" x="-24" y="-24" width="176" height="176">
-      <feOffset in="SourceAlpha" dx="2.0" dy="4" result="offset" />
-      <feComposite in="SourceAlpha" in2="offset" operator="out" result="rim" />
-      <feFlood flood-color="#FFFFFF" flood-opacity="0.18" result="paint" />
-      <feComposite in="paint" in2="rim" operator="in" result="inset" />
-      <feComposite in="inset" in2="SourceGraphic" operator="atop" result="reflection" />
-      <feOffset in="SourceAlpha" dx="0.68" dy="1.36" result="offset" />
-      <feComposite in="SourceAlpha" in2="offset" operator="out" result="rim" />
-      <feFlood flood-color="#FFFFFF" flood-opacity="0.94" result="paint" />
-      <feComposite in="paint" in2="rim" operator="in" result="inset" />
-      <feComposite in="inset" in2="reflection" operator="atop" result="highlight" />
-    </filter>
-    <filter id="glass-mark" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" x="-24" y="-24" width="176" height="176">
-      <feOffset in="SourceAlpha" dx="0.825" dy="1.65" result="offset" />
-      <feComposite in="SourceAlpha" in2="offset" operator="out" result="rim" />
-      <feFlood flood-color="#FFFFFF" flood-opacity="0.18" result="paint" />
-      <feComposite in="paint" in2="rim" operator="in" result="inset" />
-      <feComposite in="inset" in2="SourceGraphic" operator="atop" result="reflection" />
-      <feOffset in="SourceAlpha" dx="0.2805" dy="0.561" result="offset" />
-      <feComposite in="SourceAlpha" in2="offset" operator="out" result="rim" />
-      <feFlood flood-color="#FFFFFF" flood-opacity="0.94" result="paint" />
-      <feComposite in="paint" in2="rim" operator="in" result="inset" />
-      <feComposite in="inset" in2="reflection" operator="atop" result="highlight" />
-    </filter>
-    <linearGradient id="glass-paint-1" x1="10%" y1="0%" x2="82%" y2="100%" color-interpolation="sRGB">
-      <stop offset="0%" stop-color="#55A5FC" stop-opacity="1" />
-      <stop offset="13%" stop-color="#288EFB" stop-opacity="1" />
-      <stop offset="31%" stop-color="#0C7FFB" stop-opacity="1" />
-      <stop offset="100%" stop-color="#0C7FFB" stop-opacity="1" />
-    </linearGradient>
-    <linearGradient id="glass-paint-2" x1="10%" y1="0%" x2="82%" y2="100%" color-interpolation="sRGB">
-      <stop offset="0%" stop-color="#F9FBFB" stop-opacity="1" />
-      <stop offset="13%" stop-color="#F8FAFB" stop-opacity="1" />
-      <stop offset="31%" stop-color="#F8FAFB" stop-opacity="1" />
-      <stop offset="100%" stop-color="#F8FAFB" stop-opacity="1" />
-    </linearGradient>
-  </defs>
-  <title>B  Breiter Stift</title>
-  <path d="M28 0H100a28 28 0 0 1 28 28V100a28 28 0 0 1 -28 28H28a28 28 0 0 1 -28 -28V28a28 28 0 0 1 28 -28Z" fill="url(#glass-paint-1)" fill-rule="evenodd" filter="url(#glass-shell)" />
-  <path d="M34 23H91Q102 23 102 34V47L77 72L65.4 101Q62.4 109.6 72 108.6L101 96L102 95V102Q102 113 91 113H34Q23 113 23 102V34Q23 23 34 23ZM38 43H64a3 3 0 0 1 3 3V46a3 3 0 0 1 -3 3H38a3 3 0 0 1 -3 -3V46a3 3 0 0 1 3 -3ZM38 56H56a3 3 0 0 1 3 3V59a3 3 0 0 1 -3 3H38a3 3 0 0 1 -3 -3V59a3 3 0 0 1 3 -3ZM38 69H47a3 3 0 0 1 3 3V72a3 3 0 0 1 -3 3H38a3 3 0 0 1 -3 -3V72a3 3 0 0 1 3 -3Z" fill="url(#glass-paint-2)" fill-rule="evenodd" filter="url(#glass-mark)" />
-  <path d="M128 31V59L96 91L73 101.3Q70.5 102.5 71.7 100L82 77Z" fill="url(#glass-paint-2)" fill-rule="evenodd" filter="url(#glass-mark)" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 128 128">
+<title>write</title><defs><linearGradient id="bg" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0.00" stop-color="#148aff"/><stop offset="0.50" stop-color="#148aff"/><stop offset="1.00" stop-color="#1029a1"/></linearGradient><linearGradient id="light" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0.00" stop-color="#ffffff"/><stop offset="0.33" stop-color="#effaff"/><stop offset="0.67" stop-color="#b7dfff"/><stop offset="1.00" stop-color="#ffffff"/></linearGradient><linearGradient id="ink" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0.00" stop-color="#363366"/><stop offset="0.33" stop-color="#0f1030"/><stop offset="0.67" stop-color="#151038"/><stop offset="1.00" stop-color="#384782"/></linearGradient><linearGradient id="color" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0.00" stop-color="#ffecfc"/><stop offset="0.33" stop-color="#148aff"/><stop offset="0.67" stop-color="#148aff"/><stop offset="1.00" stop-color="#ffb79c"/></linearGradient><linearGradient id="rim" x2=".6" y2="1"><stop stop-color="white"/><stop offset=".38" stop-color="white" stop-opacity=".2"/><stop offset=".76" stop-color="white" stop-opacity=".86"/><stop offset="1" stop-color="white" stop-opacity=".28"/></linearGradient>
+ <radialGradient id="gleam" cx=".28" cy=".02" r=".7"><stop stop-color="white" stop-opacity=".7"/><stop offset=".5" stop-color="white" stop-opacity=".1"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
+ <radialGradient id="halo" cx=".85" cy=".98" r=".55"><stop stop-color="#148aff"/><stop offset="1" stop-color="#148aff" stop-opacity="0"/></radialGradient>
+ <filter id="lift" x="-35%" y="-35%" width="170%" height="180%"><feDropShadow dx="0" dy="5" stdDeviation="3" flood-color="#080025" flood-opacity=".56"/></filter></defs>
+<rect x="1" y="1" width="126" height="126" rx="31" fill="url(#bg)"/>
+<rect x="2" y="2" width="124" height="124" rx="30" fill="url(#halo)" stroke="url(#rim)" stroke-width="1.4"/>
+<rect x="4" y="4" width="120" height="120" rx="28" fill="url(#gleam)" stroke="url(#rim)" stroke-width=".75"/>
+<g transform="translate(0 -4) scale(1)"><g filter="url(#lift)"><g transform="translate(0 3)" opacity=".68"><path d="M34 23H91Q102 23 102 34V47L77 72L65.4 101Q62.4 109.6 72 108.6L101 96L102 95V102Q102 113 91 113H34Q23 113 23 102V34Q23 23 34 23ZM39 40h24q5 0 5 5v0q0 5 -5 5h-24q-5 0 -5 -5v-0q0 -5 5 -5ZM39 54h16q5 0 5 5v0q0 5 -5 5h-16q-5 0 -5 -5v-0q0 -5 5 -5ZM39 68h8q5 0 5 5v0q0 5 -5 5h-8q-5 0 -5 -5v-0q0 -5 5 -5Z" fill="url(#light)" fill-rule="evenodd"/><path d="M128 31V59L96 91L73 101.3Q70.5 102.5 71.7 100L82 77Z" fill="url(#light)" fill-rule="evenodd"/>
+</g>
+<g stroke="url(#rim)" stroke-width=".95" stroke-linejoin="round"><path d="M34 23H91Q102 23 102 34V47L77 72L65.4 101Q62.4 109.6 72 108.6L101 96L102 95V102Q102 113 91 113H34Q23 113 23 102V34Q23 23 34 23ZM39 40h24q5 0 5 5v0q0 5 -5 5h-24q-5 0 -5 -5v-0q0 -5 5 -5ZM39 54h16q5 0 5 5v0q0 5 -5 5h-16q-5 0 -5 -5v-0q0 -5 5 -5ZM39 68h8q5 0 5 5v0q0 5 -5 5h-8q-5 0 -5 -5v-0q0 -5 5 -5Z" fill="url(#light)" fill-rule="evenodd"/><path d="M128 31V59L96 91L73 101.3Q70.5 102.5 71.7 100L82 77Z" fill="url(#light)" fill-rule="evenodd"/>
+</g></g></g>
+<path d="M12 19 Q18 6 36 6H84" stroke="url(#rim)" stroke-width="2" fill="none" stroke-linecap="round"/></svg>

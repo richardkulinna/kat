@@ -19,9 +19,27 @@ try {
   await page.goto(site + "#app=documents");
   await page.locator("#home-workspace[data-docs-explorer]").waitFor();
   assert.equal(await page.locator("#at-rail [data-at=home]").getAttribute("aria-current"), "true");
+  await page.locator("#at-rail [data-at=home]").hover();
+  await page.locator("#kt-peek .kt-folder-preview").waitFor();
+  assert.ok(await page.locator("#kt-peek .kt-folder-preview").innerText());
+  await page.mouse.move(600,400);
   await page.locator("#docs-back").click();
   await page.locator("#at-covers").waitFor();
   assert.equal(await page.locator(".at-logo").getAttribute("aria-current"), "true");
+  // A slow template builder may finish after a subsequent, explicit navigation.
+  for (const area of ["boards","notes","settings"]) {
+    const cancelled = await page.evaluate(async area => {
+      const pending = window.atLaunch(0);
+      document.querySelector(area==="settings" ? "#at-rail [data-go=toolkit-options]" : "#kt-open-"+area).click();
+      return await pending === false;
+    }, area);
+    assert.ok(cancelled);
+    const target = page.locator(area==="settings" ? "#toolkit-preferences" : "#kt-hub70[data-area="+area+"]");
+    await target.waitFor();
+    assert.equal(await page.locator("body").getAttribute("data-active-workspace"), "home");
+    await page.keyboard.press("Escape");
+    await target.waitFor({state:"hidden"});
+  }
   await page.evaluate(() => location.hash = "app=toolkit");
   await page.locator("#at-rail .kt-rail-divider").first().waitFor();
   const rail = () => page.locator("#at-rail nav > :visible").evaluateAll(items =>

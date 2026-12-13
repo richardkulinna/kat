@@ -40,69 +40,79 @@
   },{passive:false});
   for(const name of ["pointerdown","keydown","visibilitychange","kulinna:workspace-changed"])document.addEventListener(name,cancel,true);
 
-  // The actual edit is synchronous. Only the last painted glyph is overlaid.
-  let ink,raf=0;
-  function finish(){
-    cancelAnimationFrame(raf);raf=0;
-    if(ink){ink.remove();ink=null;CSS.highlights?.delete("kt-writing")}
+  // Editors own Ctrl+wheel. The standalone workspaces are modal and cannot
+  // use the editor event without also changing the document behind them.
+  const surfaces='[id$="-workspace"],.kt-hub70-body,.overview-content';
+  function axes(node){
+    let x,y;
+    const surface=node.closest(surfaces);
+    if(!surface)return {};
+    for(let n=node;n&&surface.contains(n);n=n.parentElement){
+      const style=getComputedStyle(n);
+      if(!x&&n.scrollWidth>n.clientWidth&&/auto|scroll/.test(style.overflowX))x=n;
+      if(!y&&n.scrollHeight>n.clientHeight&&/auto|scroll/.test(style.overflowY))y=n;
+      if(x&&y)break;
+    }
+    return {x,y};
   }
-  for(const event of ["pointerdown","beforeinput","compositionstart","focusout","scroll"])document.addEventListener(event,finish,true);
-  // Use native editing in form controls. A transient underline uses the browser's own
-  // wrapping metrics, without touching the field, its undo stack or its selection.
-  function fieldCaret(el,glyph){
-    if(!el.matches('textarea,input:not([type]),input[type=text],input[type=tel],input[type=url]')||
-       el.value.length>4096||!el.closest('[id$="-workspace"]')||el.selectionStart!==el.selectionEnd)return;
-    const end=el.selectionEnd;
-    if(!end||el.value.slice(end-glyph.length,end)!==glyph)return;
-    const style=getComputedStyle(el),box=el.getBoundingClientRect();
-    if(style.direction!=="ltr"||!box.width||!box.height||!el.offsetWidth)return;
-    const probe=document.createElement("div"),mark=document.createElement("span");
-    for(const key of ["font","letterSpacing","textAlign","textTransform","lineHeight","padding","border","wordSpacing","tabSize"])
-      probe.style[key]=style[key];
-    Object.assign(probe.style,{position:"fixed",left:"0",top:"0",visibility:"hidden",pointerEvents:"none",
-      boxSizing:"border-box",width:el.clientWidth+parseFloat(style.borderLeftWidth)+parseFloat(style.borderRightWidth)+"px",
-      whiteSpace:el.tagName==="TEXTAREA"?"pre-wrap":"pre",overflowWrap:"break-word"});
-    mark.textContent=glyph;
-    probe.append(el.value.slice(0,end-glyph.length),mark,el.value.slice(end));
-    document.body.append(probe);
-    const r=mark.getBoundingClientRect(),origin=probe.getBoundingClientRect();
-    probe.remove();
-    const scale=box.width/el.offsetWidth,w=r.width*scale,h=r.height*scale;
-    const left=box.left+(r.left-origin.left-el.scrollLeft)*scale;
-    const top=el.tagName==="TEXTAREA"?box.top+(r.top-origin.top-el.scrollTop)*scale:box.top+(box.height-h)/2;
-    if(!Number.isFinite(left+top)||!w||!h||left<box.left||left+w>box.right||top<box.top||top+h>box.bottom)return;
-    markGlyph(left,top+h,w);
+  window.addEventListener("wheel",e=>{
+    if(e.defaultPrevented||!e.cancelable||e.altKey||!(e.target instanceof Element))return;
+    if(e.ctrlKey||e.metaKey){
+      const hub=e.target.closest("#kt-hub70");
+      const content=hub?.querySelector(".b70-plane,.kt-notes70,.kt-flow73");
+      if(!content||!e.deltaY||hub.querySelector("dialog[open]"))return;
+      e.preventDefault();e.stopPropagation();cancel();
+      const old=Number(content.style.zoom)||1;
+      const dz=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1);
+      const zoom=Math.max(.25,Math.min(4,old*Math.exp(-dz*.0008)));
+      const port=content.parentElement,box=port.getBoundingClientRect();
+      const scale=box.width/port.offsetWidth||1;
+      const x=(e.clientX-box.left)/scale,y=(e.clientY-box.top)/scale;
+      const left=(port.scrollLeft+x)*zoom/old-x,top=(port.scrollTop+y)*zoom/old-y;
+      content.style.zoom=zoom;
+      port.scrollTo({left,top,behavior:"instant"});
+      return;
+    }
+    if(!e.shiftKey||!e.deltaY||e.deltaX)return;
+    const {x}=axes(e.target);
+    if(!x)return;
+    e.preventDefault();e.stopPropagation();cancel();
+    x.scrollBy({left:e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?x.clientWidth:1),behavior:"instant"});
+  },{capture:true,passive:false});
+
+  let drag;
+  function endPan(){
+    if(!drag)return;
+    const {target,id}=drag;
+    drag=null;
+    root.removeAttribute("data-kt-pan");
+    if(target.hasPointerCapture(id))target.releasePointerCapture(id);
   }
-  function markGlyph(left,bottom,width,range){
-    const current=ink=document.createElement("span");
-    current.className="kt-writing-ink";
-    current.setAttribute("aria-hidden","true");
-    Object.assign(current.style,{left:left+"px",top:(bottom-1.5)+"px",width:width+"px"});
-    document.body.append(current);
-    if(range)CSS.highlights.set("kt-writing",new Highlight(range));
-    setTimeout(()=>{if(ink===current)finish()},95);
-  }
-  document.addEventListener("input",event=>{
-    if(!event.isTrusted||!motion()||event.isComposing||event.inputType!=="insertText"||!event.data||
-       [...event.data].length!==1||event.target.matches("input[type=password]"))return;
-    const target=event.target;
-    raf=requestAnimationFrame(()=>{
-      if(!target.isConnected||!motion())return;
-      if(!target.isContentEditable)return fieldCaret(target,event.data);
-      if(!window.Highlight||!CSS.highlights)return;
-      const selection=getSelection();
-      if(!selection?.isCollapsed||!target.contains(selection.focusNode))return;
-      const node=selection.focusNode,end=selection.focusOffset,start=end-event.data.length;
-      if(node?.nodeType!==3||start<0||node.data.slice(start,end)!==event.data)return;
-      const range=new Range();
-      range.setStart(node,start);range.setEnd(node,end);
-      const rect=range.getBoundingClientRect();
-      if(!rect.width||!rect.height||rect.left<0||rect.right>innerWidth||rect.bottom>innerHeight)return;
-      const style=getComputedStyle(node.parentElement);
-      if(style.direction==="rtl"||style.writingMode!=="horizontal-tb")return;
-      markGlyph(rect.left,rect.bottom,rect.width,range);
-    });
+  window.addEventListener("pointerdown",e=>{
+    if(e.button!==1||e.pointerType!=="mouse"||e.defaultPrevented||
+       e.target.closest('a,button,[role=tab],input,select,[role=link]'))return;
+    const {x,y}=axes(e.target);
+    if(!x&&!y)return;
+    e.preventDefault();e.stopPropagation();cancel();
+    const target=x||y;
+    target.setPointerCapture(e.pointerId);
+    root.setAttribute("data-kt-pan","");
+    const ratio=n=>n?n.offsetWidth/n.getBoundingClientRect().width:1;
+    drag={x,y,target,id:e.pointerId,left:x?.scrollLeft,top:y?.scrollTop,
+          startX:e.clientX,startY:e.clientY,sx:ratio(x),sy:ratio(y)};
   },true);
+  window.addEventListener("pointermove",e=>{
+    if(!drag||drag.id!==e.pointerId)return;
+    if(!(e.buttons&4)||!drag.target.isConnected)return endPan();
+    e.preventDefault();e.stopPropagation();
+    const {x,y,left,top,startX,startY,sx,sy}=drag;
+    x?.scrollTo({left:left+(startX-e.clientX)*sx,behavior:"instant"});
+    y?.scrollTo({top:top+(startY-e.clientY)*sy,behavior:"instant"});
+  },true);
+  for(const name of ["pointerup","pointercancel","lostpointercapture"])
+    window.addEventListener(name,e=>{if(drag?.id===e.pointerId)endPan()},true);
+  window.addEventListener("blur",endPan);
+  document.addEventListener("kulinna:workspace-changed",endPan,true);
 
   // Paint selection feedback outside the document. Formatting may replace the
   // selected nodes, so use fresh client rectangles after the editor command.

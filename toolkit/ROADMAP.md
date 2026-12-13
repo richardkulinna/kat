@@ -1,4 +1,8 @@
-# Kulinna Toolkit bis 0.75
+# Kulinna Toolkit · 0.77 bis 0.86
+
+Ab 0.76 gilt der Notion-Plan „Kulinna Toolkit · Roadmap 0.77–0.86 · Tempo und Bedienung“. Bei jedem Änderungsauftrag die nächste offene Etappe mit umsetzen und nach der Live-Prüfung dort abhaken. Messwerte und offene Punkte festhalten. Zuerst in 0.77 Tab- und Fensterwechsel gegen 0.76 messen und beschleunigen.
+
+## Archiv bis 0.75
 
 Stand 12. Dezember 2026 · 0.75.1 ist veröffentlicht. Offene Abnahmepunkte stehen bei den jeweiligen Etappen.
 

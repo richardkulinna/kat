@@ -385,13 +385,24 @@ function toolkitOpenWorkspaceOverview(workspace, details = {}) {
   }
 }
 
-const toolkitWorkspaceClickTimers = new WeakMap();
+// Delayed app switches and file reads must yield to newer navigation.
+let toolkitNavigation77 = 0;
+let toolkitWorkspaceClickTimer;
+function toolkitNewNavigation77() {
+  clearTimeout(toolkitWorkspaceClickTimer);
+  return ++toolkitNavigation77;
+}
+document.addEventListener("click", event => {
+  if (event.target.closest?.("#at-rail button,#at-actions button,#toolkit-options,#global-document-tabs button,#global-document-tabs [role=tab],.workspace-switch button,.home-document-open,#at-covers button,#at-samples button")) toolkitNewNavigation77();
+},true);
+window.addEventListener("hashchange",toolkitNewNavigation77);
+window.addEventListener("blur",()=>clearTimeout(toolkitWorkspaceClickTimer));
 
 function toolkitOpenWorkspaceFromBar(event) {
   const button = event.currentTarget;
   const workspace = button.dataset.workspace;
   if (event.type === "dblclick") {
-    clearTimeout(toolkitWorkspaceClickTimers.get(button));
+    clearTimeout(toolkitWorkspaceClickTimer);
     toolkitOpenWorkspaceOverview(workspace, {view: "overview"});
     return;
   }
@@ -399,7 +410,7 @@ function toolkitOpenWorkspaceFromBar(event) {
   // Raising another HWND on the first click would intercept the second click.
   if (event.detail === 1 && go && !Ls[workspace]?.documents().length &&
       Cwt().some(record => record.workspace === workspace)) {
-    toolkitWorkspaceClickTimers.set(button, setTimeout(() => toolkitOpenWorkspaceOverview(workspace), 420));
+    toolkitWorkspaceClickTimer = setTimeout(() => toolkitOpenWorkspaceOverview(workspace), 420);
   } else toolkitOpenWorkspaceOverview(workspace);
 }
 

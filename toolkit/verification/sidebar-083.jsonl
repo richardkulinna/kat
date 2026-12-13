@@ -1,0 +1,8 @@
+{"version": "0.82.0", "areas": ["writer", "data", "text"], "switches": [209, 172, 344, 213, 161, 312, 229, 166, 298, 198, 237, 315, 201, 150, 316, 182, 151, 298, 198, 156], "median": 205.0, "p95": 316}
+{"freshFull": 2025, "fresh": 1578, "freshHeapBytes": 18448244, "reload": 2106, "restartFull": 3966, "restart": 3480, "restartHeapBytes": 20510816}
+{"version": "0.83.0", "areas": ["writer", "data", "text"], "switches": [179, 177, 380, 263, 155, 333, 232, 228, 349, 206, 167, 331, 198, 154, 297, 197, 160, 330, 279, 158], "median": 217.0, "p95": 349}
+{"freshFull": 2327, "fresh": 1853, "freshHeapBytes": 18466624, "reload": 2538, "restartFull": 2765, "restart": 2297, "restartHeapBytes": 20680176}
+{"version": "0.83.0", "areas": ["writer", "data", "text"], "switches": [179, 167, 281, 232, 140, 299, 197, 133, 314, 232, 138, 298, 197, 121, 281, 198, 136, 298, 230, 142], "median": 197.5, "p95": 299}
+{"freshFull": 2171, "fresh": 1473, "freshHeapBytes": 18467104, "reload": 1946, "restartFull": 4465, "restart": 3997, "restartHeapBytes": 20605568}
+{"version": "0.82.0", "areas": ["writer", "data", "text"], "switches": [211, 195, 381, 210, 150, 314, 180, 170, 339, 213, 259, 321, 281, 146, 282, 230, 137, 265, 229, 160], "median": 221.0, "p95": 339}
+{"freshFull": 2026, "fresh": 1574, "freshHeapBytes": 18447896, "reload": 3112, "restartFull": 4074, "restart": 3406, "restartHeapBytes": 20563036}

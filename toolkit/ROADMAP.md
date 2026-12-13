@@ -126,7 +126,7 @@ Für 0.81 vor den Editormodulen die Regressionen mit einzeln deaktivierten Ände
 
 Code mit 3000 zusätzlichen Zeilen, je zehn Eingaben bis zum zweiten Frame. Schreiben 94,5 → 81,5 ms, Markieren 110 → 115,5 ms.
 
-## 0.81 · Abnahme vor Veröffentlichung
+## 0.81 · Prüfstand zur Veröffentlichung
 
 - [x] Vorschau- und Suchworker mit Abbruch bei Wechsel testen.
 - [ ] Write, Notes, Code mit großen Texten beim Schreiben und Markieren beschleunigen und messen.
@@ -139,4 +139,4 @@ Code mit 3000 zusätzlichen Zeilen, je zehn Eingaben bis zum zweiten Frame. Schr
 - [ ] Markierungen in Markenfarbe, PDF-Text und portable PDF-Kommentare prüfen.
 - [ ] Formatkompatibilität, Website und beide Updatewege prüfen. Regeln in Notion sichern.
 
-[Prüfprotokoll 0.81](verification/081.md) · Keine Freigabe.
+[Prüfprotokoll 0.81](verification/081.md) · 0.81.0 auf ausdrücklichen Wunsch veröffentlicht. Offene Prüfpunkte bleiben bestehen.

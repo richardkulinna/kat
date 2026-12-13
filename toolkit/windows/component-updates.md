@@ -25,3 +25,15 @@ Die EXE, Startmenü-Verknüpfungen, Fensterbewegung und der gespeicherte WebView
 ## Reparatur der Dateiverarbeitung in 0.75.1
 
 Die ausgelieferten Windows-Hosts von 0.68.0 bis 0.75.0 können beim Initialisieren der Dateiverarbeitung abstürzen. Verwende einmal das Setup 0.75.1. Die Nummer der installierten EXE kann von der Versionsanzeige der Oberfläche abweichen. Ein Oberflächenupdate mit Bridge 4 aktualisiert die EXE nicht. Beim nächsten Build muss die Windows-Prüfung auch den Klasseninitialisierer von DocumentFiles ausführen und den Dateistart abwarten. Der Hauptfenstertitel allein kann schon vor dem Fehler sichtbar sein.
+
+## Verbindlicher Test über übersprungene Versionen
+
+Für jedes archivierte HTML eine eigene Option `--baseline` übergeben. Die Paketierung begrenzt das Manifest auf die 8192 Bytes der alten Clients. Sobald einzelne Deltas herausfallen, bleibt die vollständige geprüfte Oberfläche erreichbar. Diese Fälle werden im Abnahmetest ausdrücklich als fehlendes Delta gemeldet. Vor und nach Veröffentlichung prüfen, zuerst mit `--directory dist/components`, danach über die öffentlichen URLs.
+
+```sh
+python3 toolkit/windows/verify-update-paths.py kulinna-toolkit.html archiv/*.html --bridge 4
+```
+
+Alte Hosts vergleichen ausschließlich das Feld `bridge` auf Gleichheit. Für neu gebaute Hosts kann nach erfolgreicher Prüfung auf beiden Originalclients zusätzlich `--also-tested-bridge 5` angegeben werden. Dies ändert keinen bereits installierten Client. Die ursprünglichen Hosts 0.66.0 und 0.81.0 mit Bridge 5 können das zusätzliche Feld nicht auswerten. Vor der nächsten Veröffentlichung beide getrennt prüfen. Das vollständige Windows-Paket bleibt für Änderungen der EXE erforderlich.
+
+Für 0.81 hat Richard das gemeinsame Bridge-4-Manifest für 0.59 bis 0.80 mit Ausnahme des Setups 0.66.0 ausdrücklich freigegeben. Die Kennung bezieht sich auf den installierten Host. Die angezeigte Oberflächenversion kann davon abweichen. Ein bereits vor dem Updatecheck abstürzender Host muss zunächst repariert werden.

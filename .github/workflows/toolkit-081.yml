@@ -53,10 +53,12 @@ jobs:
       - name: Check shell integration
         shell: powershell
         run: ./toolkit/windows/verify.ps1 -Setup release.exe -AppHtml release.html -Version 0.81.0 -NativeV8 -FileIconCheck -TaskbarTabs
-      - name: Check setup requirement for legacy hosts
+      - name: Test manifest size and skipped releases
+        run: python toolkit/windows/test_component_package.py
+      - name: Require incremental upgrade from the published 0.80 host
         if: always()
         shell: powershell
-        run: ./toolkit/windows/verify-component-update.ps1 -BaselineSetup baseline.exe -BaselineSetupSha256 10338ea606ab2d5fcd9edbec14c3ffc3dd3094a5163584b164eca52fd93bd9bf -TargetHtml release.html -Version 0.80.0 -Bridge 5 -ExpectIncompatible
+        run: ./toolkit/windows/verify-component-update.ps1 -BaselineSetup baseline.exe -BaselineSetupSha256 10338ea606ab2d5fcd9edbec14c3ffc3dd3094a5163584b164eca52fd93bd9bf -TargetHtml release.html -Version 0.80.0 -Bridge 4
       - name: Verify native restore
         if: always()
         shell: powershell

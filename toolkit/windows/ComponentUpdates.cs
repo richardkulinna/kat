@@ -88,6 +88,7 @@ internal sealed partial class UpdateService
     {
         [DataMember] public string version = "";
         [DataMember] public int bridge;
+        [DataMember] public int[]? compatibleBridges;
         [DataMember] public int fullSize;
         [DataMember] public string fullSha = "";
         [DataMember] public int htmlSize;
@@ -126,7 +127,8 @@ internal sealed partial class UpdateService
             await CopyLimited(stream, json, 8192, limit.Token);
             json.Position = 0;
             var release = ReadJson<ComponentRelease>(json);
-            if (release.version != version.ToString() || release.bridge != ComponentBridge ||
+            if (release.version != version.ToString() || (release.bridge != ComponentBridge &&
+                release.compatibleBridges?.Contains(ComponentBridge) != true) ||
                 release.fullSize <= 0 || release.fullSize > 40 * 1024 * 1024 || release.htmlSize <= 0 ||
                 release.htmlSize > MaxHtml || !ComponentHash(release.fullSha) || !ComponentHash(release.htmlSha)) return null;
 

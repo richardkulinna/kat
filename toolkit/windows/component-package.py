@@ -11,6 +11,7 @@ import json
 from pathlib import Path
 import re
 import struct
+import sys
 
 BLOCK = 32
 MIN_MATCH = 48
@@ -92,7 +93,7 @@ def decode(old, patch):
     return output
 
 
-def build(html_file, output, baselines, bridge, full_archive=None):
+def build(html_file, output, baselines, bridge, full_archive=None, compatible=()):
     html = html_file.read_bytes()
     target = version(html)
     if len(html) > 80 * 1024**2:
@@ -111,6 +112,10 @@ def build(html_file, output, baselines, bridge, full_archive=None):
     output.mkdir(parents=True, exist_ok=True)
     manifest = {"version":target, "bridge":bridge, "fullSize":len(full), "fullSha":digest(full),
                 "htmlSize":len(html), "htmlSha":digest(html), "patches":[]}
+    # Old clients require an exact bridge match. Extra bridges are opt-in
+    # only after the release HTML has been verified on each named host.
+    if compatible:
+        manifest["compatibleBridges"] = sorted(set(compatible) - {bridge})
     seen = set()
     for path in baselines:
         old = path.read_bytes()
@@ -125,8 +130,18 @@ def build(html_file, output, baselines, bridge, full_archive=None):
         if len(compressed) < len(full):
             (output / f"from-{source}.gz").write_bytes(compressed)
             manifest["patches"].append({"from":source,"size":len(compressed),"sha":digest(compressed),"baseSha":digest(old)})
+    # Legacy clients abort after 8192 bytes. Keep the newest direct deltas
+    # and retain the verified full interface fallback for older baselines.
+    manifest["patches"].sort(key=lambda p: tuple(map(int, p["from"].split("."))), reverse=True)
+    def serialize():
+        return (json.dumps(manifest, separators=(",",":")) + "\n").encode("utf-8")
+    while len(serialize()) > 8192:
+        if not manifest["patches"]:
+            raise ValueError("Manifest exceeds the client size limit.")
+        dropped = manifest["patches"].pop()
+        print(f'{dropped["from"]}: verified full interface fallback (manifest limit)', file=sys.stderr)
     (output / "interface.gz").write_bytes(full)
-    (output / "manifest.json").write_text(json.dumps(manifest, separators=(",",":")) + "\n", encoding="utf-8")
+    (output / "manifest.json").write_bytes(serialize())
     return manifest
 
 
@@ -136,6 +151,7 @@ if __name__ == "__main__":
     cli.add_argument("output", type=Path)
     cli.add_argument("--baseline", type=Path, action="append", default=[])
     cli.add_argument("--bridge", type=int, required=True, choices=[1, 2, 3, 4, 5])
+    cli.add_argument("--also-tested-bridge", action="append", type=int, choices=range(1, 6), default=[])
     cli.add_argument("--full-archive", type=Path, help="Reuse a verified release gzip containing the exact input HTML")
     options = cli.parse_args()
-    print(json.dumps(build(options.html, options.output, options.baseline, options.bridge, options.full_archive), indent=2))
+    print(json.dumps(build(options.html, options.output, options.baseline, options.bridge, options.full_archive, options.also_tested_bridge), indent=2))

@@ -17,6 +17,36 @@ export function installRail(): void {
   let previousSettings: boolean | undefined;
   let previousDocs: boolean | undefined;
 
+  // Preview intent before click handlers run. Keep aria-current tied to real state.
+  let pending: HTMLButtonElement | undefined;
+  let timeout = 0;
+  function resetIntent() {
+    clearTimeout(timeout);
+    pending?.removeAttribute("data-launching");
+    pending = undefined;
+  }
+  function preview(target: EventTarget | null) {
+    const button = target instanceof Element
+      ? target.closest<HTMLButtonElement>("button[data-at],button.at-logo") : null;
+    resetIntent();
+    if (!button || button.disabled) return;
+    pending = button;
+    pending.setAttribute("data-launching", "");
+    timeout = window.setTimeout(resetIntent, 1200);
+  }
+  rail.addEventListener("pointerdown", event => {
+    if (event.isPrimary && event.button === 0) preview(event.target);
+  }, true);
+  rail.addEventListener("keydown", event => {
+    if (!event.repeat && (event.key === "Enter" || event.key === " ")) preview(event.target);
+    if (event.key === "Escape") resetIntent();
+  });
+  window.addEventListener("pointerup", event => {
+    if (pending && !pending.contains(event.target as Node)) resetIntent();
+  }, true);
+  window.addEventListener("pointercancel", resetIntent);
+  window.addEventListener("blur", resetIntent);
+
   function render(): void {
     const area = document.body.dataset.overview || document.body.dataset.activeWorkspace || "home";
     const editingSettings = !settings.hidden;
@@ -24,6 +54,7 @@ export function installRail(): void {
     const exploring = hub && home.hasAttribute("data-docs-explorer");
     const current = area !== "home" ? buttons.get(area) : exploring ? docs : hub ? brand : undefined;
 
+    if (pending && (pending === current || previous !== current)) resetIntent();
     if (previous !== current) {
       previous?.setAttribute("aria-current", "false");
       current?.setAttribute("aria-current", "true");

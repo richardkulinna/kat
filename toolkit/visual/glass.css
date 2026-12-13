@@ -226,3 +226,15 @@ html:root body #toolkit-preferences #toolkit-preferences-form .toolkit-settings-
     animation:kt-glass-catch 165ms ease-out;
   }
 }
+
+/* Paint navigation intent on press, without moving the target or its hitbox. */
+@media screen {
+  html:root body #at-rail button[data-launching] {
+    outline: 2px solid #ec4699 !important;
+    outline-offset: -2px;
+    background-color: #ec46992b !important;
+  }
+  html:root body #at-rail:has(button[data-launching]) button[aria-current=true]:not([data-launching]) {
+    background-image: none !important;
+  }
+}

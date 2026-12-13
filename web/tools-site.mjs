@@ -698,6 +698,8 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.80.0': (windows) => `<p>Beim Drücken hebt die Seitenleiste die gewählte App sofort hervor. Vorlagen laden ihre Bilder beim Scrollen. In großen Notizsammlungen läuft die Suche im Hintergrund.</p>
+    ${windows==='0.80.0'?'<p>Das Windows-Setup ist unsigniert. Windows kann einen unbekannten Herausgeber melden.</p>':''}`,
   '0.79.0': (windows) => `
       <p>Beim Wechsel zwischen Dokumenten aktualisiert Toolkit gezielt die betroffenen Schaltflächen. Auch in Code bleiben unveränderte Werkzeuge beim Markieren in Ruhe.</p>
       <p>Ein kurzer Lichtreflex hebt die aktive App hervor. Bei reduzierter Bewegung bleiben die neuen Übergänge aus.</p>

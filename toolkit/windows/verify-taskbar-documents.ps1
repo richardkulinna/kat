@@ -261,5 +261,5 @@ do {
     if (!$highlight) { Start-Sleep -Milliseconds 30 }
 } while (!$highlight -and (Get-Date) -lt $deadline)
 if ([ToolkitTaskbarProbe]::IsIconic($detached.Handle)) { throw 'Activating the Documents-linked preview did not restore the detached Code window.' }
-if (!$highlight) { throw 'The restored Code window did not show the pink highlight.' }
+if (!$highlight) { throw 'The restored Code window did not show the app-color highlight.' }
 Write-Host 'Documents exposes its own preview and mirrors of three real windows. The detached-window mirror uses the target viewport and restores and highlights its minimized window.'

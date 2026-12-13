@@ -24,13 +24,24 @@ def assets():
 
 def apply(source):
     host = source / 'Kulinna.Toolkit.Host'
+    # Cover the full native frame including the caption. The host already
+    # creates a click-through, non-activating owned window for this purpose.
+    frame = host / "WindowFrame.cs"
+    native = frame.read_text(encoding="utf-8")
+    start = native.index("Content = new Border", native.index('Title = "Kulinna Toolkit Window Highlight"'))
+    end = native.index("};",start)
+    native = native[:start] + """Opacity = .5,
+                Content = new Border { IsHitTestVisible = false, Background = new SolidColorBrush(accent) }
+            """ + native[end:]
+    native = native.replace("TimeSpan.FromMilliseconds(850)", "TimeSpan.FromMilliseconds(500)")
+    native = native.replace("outline.Show();", """outline.Show();
+            if (SystemParameters.ClientAreaAnimation)
+                outline.BeginAnimation(UIElement.OpacityProperty,
+                    new System.Windows.Media.Animation.DoubleAnimation(.5, 0, TimeSpan.FromMilliseconds(500)));""")
+    frame.write_text(native,encoding="utf-8",newline="\n")
     target = host / 'SuiteWindow.cs'
     text = target.read_text(encoding='utf-8')
     changes = [
-        ('if (needsAttention) WindowFrame.Flash(this, area switch',
-         '''if (needsAttention && ready && IsActive)
-            Send(new { type = "kulinna.focus", workspace = area });
-        else if (needsAttention) WindowFrame.Flash(this, area switch'''),
         ('''private static string IconPath(string area) => Path.Combine(AppDomain.CurrentDomain.BaseDirectory,
 \t\t"Icons", TaskbarIdentity.IconStem(area) + ".ico");''',
          '''private static string IconPath(string area) => AppIconPreference.Resolve(area);

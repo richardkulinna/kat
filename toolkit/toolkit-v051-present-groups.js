@@ -75,29 +75,7 @@ function toolkitPresentExitIsolation() {
 }
 
 function toolkitPresentGroupFrame(selection) {
-  let frame = Xt.querySelector(":scope > .slide-group-frame");
-  const isolated = toolkitPresentIsolatedMember();
-  const members = isolated ? toolkitPresentLinkedObjects([isolated]) : selection;
-  const visibleMembers = isolated && selection[0]?.id === isolated.id
-    ? members.map(item => item.id === isolated.id ? selection[0] : item) : members;
-  Xt.toggleAttribute("data-toolkit-present-group-selected", visibleMembers.length > 1 && !isolated);
-  if (visibleMembers.length < 2) { frame?.remove(); return; }
-  if (!frame) {
-    frame = Po("div", "", "slide-group-frame");
-    frame.setAttribute("aria-hidden", "true");
-    const grips = Gg("slide-resize");
-    for (const grip of grips) grip.dataset.groupCorner = "";
-    frame.append(...grips);
-    Xt.append(frame);
-  }
-  const box = MO(visibleMembers.map(Efe));
-  frame.style.left = box.x / 12 + "%";
-  frame.style.top = box.y / mr() * 100 + "%";
-  frame.style.width = box.width / 12 + "%";
-  frame.style.height = box.height / mr() * 100 + "%";
-  frame.toggleAttribute("data-present-isolated", Boolean(isolated));
-  const locked = members.some(item => item.locked);
-  for (const grip of frame.children) grip.hidden = Boolean(isolated) || locked;
+  return ToolkitRender83.present().paint(selection,Xt,toolkitPresentIsolatedMember,toolkitPresentLinkedObjects,Po,Gg,MO,Efe,mr);
 }
 
 function toolkitPresentGroupAngle(angle) {

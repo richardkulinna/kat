@@ -5,7 +5,7 @@ import {mkdir, mkdtemp, readFile, rename, rm, writeFile} from 'node:fs/promises'
 import {createRequire} from 'node:module';
 import {dirname, join, resolve} from 'node:path';
 import {promisify} from 'node:util';
-import {portalApps} from './portal-apps.mjs';
+import {portalCaptures as portalApps} from './portal-apps.mjs';
 
 const require = createRequire(import.meta.url);
 const {chromium} = require(process.env.KULINNA_PLAYWRIGHT_MODULE || 'playwright-core');
@@ -14,6 +14,7 @@ const appUrl = 'https://tools.kulinna.art/toolkit/studio/';
 const viewport = {width: 1920, height: 1080};
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const waits = {
+  boards:'.boards70:not([inert]) [data-b="name"]', notes:'.kt-notes70 textarea', flow:'.kt-flow73 [name="text"]',
   documents: '#home-workspace[data-docs-explorer] #docs-back', home: '#home-workspace #docs-template', writer: '#writer-workspace .writer-document.ProseMirror',
   slides: '#slides-stage .slide-object', data: '#data-workspace .data-grid-cell:not(.data-current-cell)',
   pdf: '#pdf-viewer canvas', text: '#text-workspace .cm-content', references: '#refs-form',
@@ -30,7 +31,9 @@ window.toolkitPortalCapture = async (area) => {
     await toolkitWebsiteSampleQueue;
     if (!toolkitWebsiteOpenedSamples.has(module)) throw new Error('Das Beispiel konnte nicht geöffnet werden.');
   };
-  if (area === 'documents') {
+  if (['boards','notes','flow'].includes(area)) {
+    toolkitHub70.open(area);
+  } else if (area === 'documents') {
     const rows = [];
     for (const workspace of ['writer','slides','data','pdf','text']) {
       const file = await toolkitWebsiteTemplateFile(workspace,toolkitWebsiteSamples[workspace]);
@@ -74,9 +77,49 @@ with Image.open(sys.argv[1]) as source:
 
 async function prepare(page, area) {
   await page.evaluate(area => window.toolkitPortalCapture(area), area);
-  await page.waitForFunction(area => document.body.dataset.activeWorkspace === area, area==='documents'?'home':area);
+  if (!['boards','notes','flow'].includes(area))
+    await page.waitForFunction(area => document.body.dataset.activeWorkspace === area, area==='documents'?'home':area);
   if(area==='documents') await page.locator('#home-archived-documents .home-document').nth(4).waitFor();
   await page.locator(waits[area] + ':visible').first().waitFor();
+  if (area === 'boards') {
+    const field = key => page.locator('.boards70 [data-b="' + key + '"]');
+    await field('name').fill('Sommerfest im Stadtgarten');
+    await field('view').selectOption('plan');
+    const tasks = [
+      ['Licht testen','Lichterketten am Pavillon vor der Probe anschließen.',0],
+      ['Helfer einteilen','Zwei Personen am Eingang und eine am Getränkestand.',0],
+      ['Schilder drucken','Wegweiser für Bühne und Getränkestand.',1],
+      ['Musik auswählen','Drei Titel für den Einlass fehlen noch.',1],
+      ['Bühne reservieren','Bestätigung vom Kulturverein liegt vor.',2],
+      ['Einladungen versenden','Anmeldung bis Freitag.',2],
+    ];
+    for (const [title, body, lane] of tasks) {
+      await field('add').click();
+      await field('title').fill(title);
+      await field('body').fill(body);
+      await field('lane').selectOption(String(lane));
+      await field('done').click();
+    }
+    assert.equal(await page.locator('.boards70 [data-card]').count(), tasks.length);
+  }
+  if (area === 'notes') {
+    const notes = page.locator('.kt-notes70');
+    await notes.locator('[name=title]').fill('Materialliste');
+    await notes.locator('textarea').fill('Bühnenlicht, Kabeltrommeln und Wegweiser.\n\n#Sommerfest #Technik');
+    await notes.locator('[data-nt=new]').click();
+    await notes.locator('[name=title]').fill('Aufbau am Samstag');
+    await notes.locator('textarea').fill('Wir treffen uns um 9 Uhr am Eingang zum Stadtgarten.\n\n09.00  Pavillon aufstellen\n10.00  Licht und Ton testen\n11.00  Wegweiser anbringen\n12.00  Gemeinsamer Rundgang\n\n#Sommerfest #Aufbau');
+    await notes.locator('[data-nt=connect]').click();
+    await notes.locator('.nt-links').getByText('Materialliste').first().waitFor();
+  }
+  if (area === 'flow') {
+    const flow = page.locator('.kt-flow73');
+    await flow.locator('[name=text]').fill('Lichterketten\nKabeltrommeln\n\nLichterketten\nWegweiser\nKabeltrommeln\nPavillon');
+    await flow.locator('[name=read]').check();
+    await flow.locator('[data-flow=preview]').click();
+    await flow.locator('[name=output]').waitFor();
+    assert.equal((await flow.locator('[name=output]').inputValue()).trim().split('\n').length,4);
+  }
   if (area === 'text') await page.frameLocator('#code-preview-frame').getByRole('heading').first().waitFor();
   if (area === 'motion') {
     const ruler = page.locator('#motion-ruler');
@@ -92,6 +135,7 @@ async function prepare(page, area) {
   }
   if (area === 'pdf') await page.waitForFunction(() => document.querySelector('#pdf-viewer canvas')?.width > 100);
   await page.evaluate(async () => {
+    document.activeElement?.blur();
     await document.fonts.ready;
     await Promise.all([...document.images].filter(image => image.offsetWidth && image.currentSrc)
       .map(image => image.decode().catch(() => {})));

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { portalApps } from './portal-apps.mjs';
+import { portalCaptures as portalApps } from './portal-apps.mjs';
 
 const directory = new URL('./generated/', import.meta.url);
 await mkdir(directory, { recursive: true });

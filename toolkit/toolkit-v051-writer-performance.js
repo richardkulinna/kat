@@ -1,4 +1,3 @@
-const toolkitWriterSheetPaint = new WeakMap();
 let toolkitWriterToolbarFrame;
 let toolkitWriterDetailTimer;
 let toolkitWriterDetailWork;
@@ -69,25 +68,7 @@ function toolkitWriterPageBlockElements(view) {
 
 function toolkitWriterPaintSheets(current, count, lineNumbers) {
   if (toolkitWriterIsEditingPagePart(current)) return;
-  const {settings, sheets} = current;
-  const signature = [
-    count, settings.header, settings.footer, settings.headerAlignment, settings.footerAlignment,
-    settings.headerDistance, settings.footerDistance, settings.pageNumbers, settings.pageNumberStart, ma(),
-  ];
-  const prior = toolkitWriterSheetPaint.get(sheets);
-  if (!lineNumbers.length && prior && prior.every((value, index) => value === signature[index])) return;
-  const rendered = Array.from({length:count}, (_, index) => qen(settings, index, count));
-  for (const {page, top, number} of lineNumbers) {
-    const marker = document.createElement("span");
-    marker.className = "writer-line-number";
-    marker.textContent = number;
-    marker.style.top = "calc(var(--page-top) + " + top + "px)";
-    marker.style.right = "calc(100% - var(--page-left) + " + settings.lineNumbers.distance + "mm)";
-    rendered[page]?.append(marker);
-  }
-  sheets.replaceChildren(...rendered);
-  if (lineNumbers.length) toolkitWriterSheetPaint.delete(sheets);
-  else toolkitWriterSheetPaint.set(sheets, signature);
+  return ToolkitRender83.write().paint(current,count,lineNumbers,ma,qen);
 }
 
 function toolkitWriterApplySpacers(view, decorations) {

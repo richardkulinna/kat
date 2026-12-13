@@ -440,3 +440,14 @@ test('0.76 keeps Boards, Notes and Flow while hiding Forms and Team by browser v
     assert.doesNotMatch(updates,/#team|#app=forms/);
   }
 });
+
+test('0.83 exposes real planning screenshots and keeps direct workspace links', async () => {
+  const portal = withToolsSite({fetch:()=>Response.json({version:'0.83.0'})}, {...views,captureVersion:'0.83.0'});
+  const html = await (await portal.fetch(request('/'))).text();
+  assert.equal(html.match(/data-image=/g).length,14);
+  for (const app of ['boards','notes','flow']) {
+    assert.ok(html.includes('data-image="/assets/tools-portal/apps/'+app+'.webp?v=new-assets"'));
+    assert.ok(html.includes('href="/toolkit/studio/#app='+app+'"'));
+  }
+  assert.match(await (await portal.fetch(request('/toolkit/updates/'))).text(),/Liquid Glass/);
+});

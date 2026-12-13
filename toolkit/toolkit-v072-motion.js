@@ -109,23 +109,7 @@ const toolkitMotion72=(()=>{
     return L2({...target,x,y,angle:rotate?target.angle-original.angle+initial.angle:target.angle},initial);
   }
   function draw(ctx,p,l,time,draft,invalidate){
-    const master=l.studio72?.master&&p.layers.find(a=>a.id===l.studio72.master&&a.type===l.type);
-    const appearance=master?{...master,w:l.w,h:l.h}:l;
-    const exposure=(p.studio72?.shutter||0)/360*1000/p.fps;
-    const n=exposure?6:1;
-    const base=pose(p,l,time,draft);
-    for(let i=0;i<n;i++){
-      const sample=i?pose(p,l,Math.max(0,time-i*exposure/(n-1)),draft):base;
-      if(sample.opacity<=0||sample.scale<=0)continue;
-      if(sample.blur>.1){
-        ctx.save();
-        ctx.filter="blur("+(sample.blur*Math.hypot(ctx.getTransform().a,ctx.getTransform().b))+"px)";
-      }
-      // Alpha-correct temporal samples keep stationary layers opaque.
-      const faded=n===1?sample:{...sample,opacity:sample.opacity/(n-(n-i-1)*sample.opacity/100)};
-      U3t(ctx,appearance,faded,invalidate);
-      if(sample.blur>.1)ctx.restore();
-    }
+    return ToolkitRender83.motion().draw(ctx,p,l,time,draft,invalidate,pose,U3t);
   }
 
   // Called by the native timeline, selection and history render paths.

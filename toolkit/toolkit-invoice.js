@@ -1102,31 +1102,7 @@ function toolkitInvoicePdfColor(rgb, hex) {
 }
 
 function toolkitInvoicePaintPlan(pdf, plan, faces, companyLogo, watermark, rgb, degrees) {
-  for (const operations of plan.pages) {
-    const {width: pageWidth, height: pageHeight} = toolkitInvoicePage;
-    const page = pdf.addPage([pageWidth, pageHeight]);
-    for (const operation of operations) {
-      const {x, y, width, height, transform} = operation;
-      const [left, top] = toolkitInvoicePoint(x, y, transform);
-      const rotate = degrees(-(transform?.rotation ?? 0));
-      if (operation.kind === "text") {
-        page.drawText(operation.text, {x: left, y: pageHeight - top, size: operation.size, rotate,
-          font: faces[operation.font][operation.bold ? "bold" : "normal"], color: toolkitInvoicePdfColor(rgb, operation.color)});
-      } else if (operation.kind === "rule") {
-        const [right, endY] = toolkitInvoicePoint(x + width, y + (operation.deltaY ?? 0), transform);
-        page.drawLine({start: {x: left, y: pageHeight - top}, end: {x: right, y: pageHeight - endY},
-          thickness: operation.thickness, color: toolkitInvoicePdfColor(rgb, operation.color),
-          ...(operation.dash && {dashArray:operation.dash})});
-      } else if (operation.kind === "cell-fill") {
-        const [boxX,boxY] = toolkitInvoicePoint(x,y + height,transform);
-        page.drawRectangle({x:boxX,y:pageHeight - boxY,width,height,rotate,color:toolkitInvoicePdfColor(rgb,operation.color)});
-      } else {
-        const image = operation.kind === "watermark" ? watermark : companyLogo;
-        const [imageX, imageY] = toolkitInvoicePoint(x, y + height, transform);
-        page.drawImage(image, {x: imageX, y: pageHeight - imageY, width, height, rotate});
-      }
-    }
-  }
+  return ToolkitRender83.invoice().paint(pdf,plan,faces,companyLogo,watermark,rgb,degrees,toolkitInvoicePage,toolkitInvoicePoint,toolkitInvoicePdfColor);
 }
 
 async function toolkitInvoicePdf(title, sections, {watermarked = toolkitInvoiceHasWatermark()} = {}) {

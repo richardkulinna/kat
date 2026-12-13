@@ -1,0 +1,143 @@
+/* 0.83 • Stationary light on the shell. Only floating panes sample the pixels
+   behind them. Reuse the single 70% tint and Code's separate 85% tint. */
+@media screen and (forced-colors:none) {
+  html:root[data-theme] body {
+    --kt83-rim: inset 0 1px #ffffffdb, inset 1px 0 #ffffff73,
+      inset -1px 0 #7d67fc1c, inset 0 -1px #0f17281c;
+    --kt83-glint: #ffffff94;
+    --kt83-wash: 11%;
+    --kt83-chrome: linear-gradient(119deg,var(--kt83-glint),transparent 22%,
+      color-mix(in srgb,var(--app-tint,#7d67fc) 9%,transparent) 63%,transparent 89%,
+      #7d67fc0e);
+    --kt-glass-edge: var(--kt83-rim);
+    --kt-glass-shadow: var(--kt83-rim),inset 4px 5px 16px #ffffff0f,
+      inset -6px -4px 18px #7d67fc13,0 2px 6px #0f172815,0 18px 48px #0f17283b;
+    --kt-glass-blur: blur(18px) saturate(145%);
+  }
+  html:root[data-theme=dark] body {
+    --kt83-rim: inset 0 1px #ffffff52, inset 1px 0 #ffffff1c,
+      inset -1px 0 #b8afff25, inset 0 -1px #ffffff10;
+    --kt83-glint: #ffffff12;
+    --kt83-wash: 19%;
+  }
+
+  /* Keep the light field outside editor pages, slides and exported content. */
+  html:root[data-theme]:not([data-toolkit-workspace-light=off]) body :is(#home-workspace,#app-overview) {
+    background-image:
+      radial-gradient(ellipse 52% 62% at 2% -8%,color-mix(in srgb,#fb0c7f var(--kt83-wash),transparent),transparent),
+      radial-gradient(ellipse 70% 66% at 75% -14%,color-mix(in srgb,#7d67fc var(--kt83-wash),transparent),transparent),
+      radial-gradient(ellipse 40% 65% at 105% 62%,#0c7ffb10,transparent),
+      linear-gradient(117deg,transparent 11%,#b8afff0b 27%,transparent 42%)!important;
+  }
+  html:root[data-theme] body #home-workspace #at-covers button > div {
+    box-shadow:0 1px 3px #0f172826,0 9px 22px #0f17281f!important;
+  }
+  html:root[data-theme] body #home-workspace :is(#at-actions button,#at-bar button,#home-filter,#home-format,.docs-quick button):not(:disabled,:focus-visible),
+  html:root[data-theme] body #toolkit-preferences .toolkit-settings-header button[data-update-install] {
+    background-image:linear-gradient(154deg,var(--kt83-glint),transparent 50%,#b8afff12)!important;
+    box-shadow:var(--kt83-rim),0 2px 5px #0f172813!important;
+    border-color:transparent!important;
+  }
+  html:root[data-theme] body #home-workspace :is(#at-samples,.docs-shortcuts) button:enabled:hover {
+    background-image:var(--kt83-chrome)!important;
+    box-shadow:var(--kt83-rim)!important;
+  }
+
+  /* No backdrop-filter on inline toolbars. This avoids creating containing
+     blocks for fixed menus or repeatedly sampling a scrolling canvas. */
+  html:root[data-theme] body #toolkit-document-rail,
+  html:root[data-theme] body[data-active-workspace] :is(#writer-workspace,#text-workspace,#data-workspace,
+    #slides-workspace,#pdf-workspace,#design-workspace,#motion-workspace,
+    #references-workspace,#invoice-workspace) :is(#writer-home,#data-start,#slides-ribbon-start,#text-tools-home,.writer-sections,.app-ribbon-tabs,
+    .slides-ribbon-tabs,.invoice-workspace-tabs,.writer-tool-row,.app-ribbon-actions,.code-source-heading,.pdf-tools,.data-formula-bar,.writer-tex-toolbar):not([hidden]),
+  html:root[data-theme] body #toolkit-preferences #toolkit-preferences-form :is(.toolkit-settings-header,.dialog-actions),
+  html:root[data-theme] body #kt-hub70 > header {
+    background-image:var(--kt83-chrome)!important;
+    box-shadow:inset 0 1px #ffffff13,inset 0 -1px #0f172813!important;
+  }
+  html:root[data-theme] body #at-rail.atelier {
+    background-image:linear-gradient(165deg,#7d67fc19,transparent 42%,#0c7ffb0b 88%,#fb0c7f0e)!important;
+    box-shadow:inset -1px 0 #b8afff1a;
+  }
+  html:root[data-theme] body #at-rail.atelier :is(nav button[aria-current=true],.at-logo[aria-current=true]),
+  html:root[data-theme] body #global-document-tabs [role=tab][aria-selected=true] {
+    background-image:linear-gradient(142deg,#ffffff38,transparent 44%,#b8afff1c 81%,#ffffff18)!important;
+    box-shadow:var(--kt83-rim),0 2px 8px #0f17282b!important;
+  }
+
+  /* Keep menu alpha exact. Edge reflections are inset, no second fill. */
+  html:root[data-theme] body :is(#kt-peek,#home-workspace #at-tools,#home-create-grid,
+    #toolkit-preferences[open],.toolkit-context-menu,.studio-popover,.present-ribbon-popup,
+    #toolkit-advanced-drawer,.toolkit-editor-overflow-menu,.workspace-menu,[role=menu]) {
+    background-image:none!important;
+    box-shadow:var(--kt-glass-shadow)!important;
+  }
+  html:root[data-theme] body #at-rail.atelier.kt-expanded {
+    background:var(--kt-menu-fill)!important;
+    box-shadow:var(--kt-glass-shadow)!important;
+    backdrop-filter:var(--kt-glass-blur)!important;
+  }
+}
+
+/* Explicit light surfaces prevent a dark filter field lingering after a
+   theme switch. Preserve the native select arrow and focus outline. */
+@media screen and (forced-colors:none) {
+  html:root[data-theme=light] body #toolkit-document-rail {
+    background-color:#eef0f7!important;
+    color:#0f1728!important;
+  }
+  html:root[data-theme=light] body #toolkit-document-rail #global-document-tabs [role=tab][aria-selected=true] {
+    background-color:#dbe4f7!important;
+    color:#0f1728!important;
+  }
+  html:root[data-theme=light] body #home-workspace #at-bar :is(#home-filter,#home-format),
+  html:root[data-theme=light] body #home-workspace .home-library.at-demo #at-bar #at-demo,
+  html:root[data-theme=light] body #home-workspace .home-library:not(.at-demo) #at-bar #home-library-tabs button[aria-selected=true],
+  html:root[data-theme=light] body #home-workspace #at-bar #home-library-tabs button:hover {
+    background-color:#e4e6f0!important;
+    color:#0f1728!important;
+  }
+  html:root[data-theme=light] body #home-workspace #at-bar #home-filter::placeholder {
+    color:#464e61!important;
+  }
+  html:root[data-theme=light] body #at-rail.atelier footer button:not(#kt-update) {
+    color:#464e61!important;
+  }
+}
+
+/* A local preference and the system setting each win independently. */
+@media screen {
+  html:root[data-theme][data-reduce-glass] body,
+  html:root[data-theme][data-reduce-glass] body #text-workspace {
+    --kt-glass-alpha:100%;
+    --kt-code-glass-alpha:100%;
+    --kt-glass-blur:none;
+    --kt83-chrome:none;
+    --kt83-glint:transparent;
+    --kt83-wash:0%;
+  }
+  html:root[data-theme][data-reduce-glass] body dialog[open]::backdrop {
+    backdrop-filter:none!important;
+  }
+  html:root[data-theme][data-reduce-glass] body .toolkit-editor-ambient { display:none!important }
+}
+@media screen and (prefers-reduced-transparency:reduce), screen and (prefers-contrast:more) {
+  html:root[data-theme] body, html:root[data-theme] body #text-workspace {
+    --kt-glass-alpha:100%;
+    --kt-code-glass-alpha:100%;
+    --kt-glass-blur:none;
+    --kt83-chrome:none;
+    --kt83-glint:transparent;
+    --kt83-wash:0%;
+  }
+}
+@media screen and (forced-colors:none) {
+  html:root[data-theme=light] body #at-rail.atelier.kt-expanded button:not(#kt-update),
+  html:root[data-theme=light] body #at-rail.atelier.kt-expanded button:not(#kt-update) span,
+  html:root[data-theme=light] body #kt-peek:not([hidden]) :is(strong,.kt-folder-preview) {
+    color:#0f1728!important;
+  }
+  html:root[data-theme=light] body #at-rail.atelier.kt-expanded button:is(:hover,[aria-current=true]):not(#kt-update) {
+    background-color:#dbe4f7!important;
+  }
+}

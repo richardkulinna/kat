@@ -11,3 +11,11 @@ export const portalApps = [
   { area: 'references', task: 'Quellen zitieren', keywords: 'studying research citation sources literature Studium Hausarbeit Quellenverzeichnis Bibliografie zitieren Literatur Literaturverzeichnis Forschung Quelle Bibliothek', asset: 'references', name: 'References', description: 'Sammle Quellen, pflege bibliografische Angaben und erstelle Zitate.', screenshot: 'Quellenbibliothek mit bearbeiteter Quellenangabe' },
   { area: 'invoice', task: 'Rechnung schreiben', keywords: 'invoice billing payment writing schreiben fakturieren Buchhaltung Büro Kunden Zahlung Rechnungen erstellen', asset: 'rechnungen', name: 'Rechnungen', description: 'Erstelle Rechnungen, pflege Stammdaten und behalte offene Zahlungen im Blick.', screenshot: 'Rechnungsentwurf mit Formular und Seitenvorschau' },
 ];
+
+// Older portals still show their interactive miniatures when a capture set predates 0.83.
+export const planningCaptures = [
+  {area:'boards',asset:'boards',description:'Ziehe die Karte „Licht testen“ von „Offen“ nach „In Arbeit“.',screenshot:'Aufgaben für das Sommerfest in drei Spalten nach Fortschritt geordnet'},
+  {area:'notes',asset:'notes',description:'Verknüpfe die Notiz zum Aufbau mit der Materialliste fürs Sommerfest.',screenshot:'Aufbauplan mit verknüpfter Materialliste im Wissensgraphen'},
+  {area:'flow',asset:'flow',description:'Füge die Materialliste ein und prüfe in der Vorschau, welche doppelten Zeilen Flow entfernt hat.',screenshot:'Flow bereinigt die Materialliste und zeigt Eingabe und Ergebnis nebeneinander'},
+];
+export const portalCaptures = [...portalApps, ...planningCaptures];

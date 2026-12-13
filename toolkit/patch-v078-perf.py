@@ -61,20 +61,11 @@ def apply(header,bundle):
     # state. A four-entry queue only retains the latest render per session.
     # HTML and plain text can depend on project assets outside this document.
     edit('let toolkitCodePreviewJob;', '''let toolkitCodePreviewJob;
-const warmCode78 = new Map();
 function codeMarkup78(session,doc,mode,theme){
-  const reusable = doc.length<=1_000_000 && ["markdown","css","json"].includes(mode);
-  const old=warmCode78.get(session);
-  if(reusable && old?.doc===doc && old.mode===mode && old.theme===theme)return old.result;
-  warmCode78.delete(session);
-  const result=V_(toolkitCodeSourceText(session,doc),mode,path=>Mnt(session,path,"css"),theme);
-  if(reusable && result.markup.length<=2_000_000){
-    if(warmCode78.size>=4)warmCode78.delete(warmCode78.keys().next().value);
-    warmCode78.set(session,{doc,mode,theme,result});
-  }
-  return result;
+  return ToolkitRender83.code().render(session,doc,mode,theme,()=>
+    V_(toolkitCodeSourceText(session,doc),mode,path=>Mnt(session,path,"css"),theme));
 }''')
     edit('const {detail, markup} = V_(toolkitCodeSourceText(session, doc), mode, path => Mnt(session, path, "css"), theme);',
          'const {detail, markup} = codeMarkup78(session,doc,mode,theme);')
-    edit('function tC(t){','function tC(t){warmCode78.delete(t);')
+    edit('function tC(t){','function tC(t){ToolkitRender83.code().release(t);')
     return header,bundle

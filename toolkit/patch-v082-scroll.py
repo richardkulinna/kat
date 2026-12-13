@@ -10,18 +10,8 @@ def apply(header, bundle):
     end=bundle.index('  async function pump(){',start)
     bundle=bundle[:start]+'''  // Preserve up to 8 recently rendered sheets, capped at 12M canvas pixels.
   // A focused editor or live text selection must survive beyond the cache limit.
-  const cold=new Map();
-  let pixels=0,rendering;
-  function trim(){
-    for(const [f,cost] of cold){
-      if(cold.size<=8&&pixels<=12e6)break;
-      const selection=document.getSelection();
-      if(f.contains(Dr)||f.contains(document.activeElement)||
-         (selection?.rangeCount&&!selection.isCollapsed&&selection.getRangeAt(0).intersectsNode(f)))continue;
-      cold.delete(f);pixels-=cost;
-      f.replaceChildren();
-    }
-  }
+  const {trim,keep,park,nextPage}=ToolkitRender83.pdf().sheetCache(rc,Gk,()=>Dr);
+  let rendering;
   let settle;
   function chapterAtCenter(){
     clearTimeout(settle);
@@ -38,19 +28,8 @@ def apply(header, bundle):
       trim();
     },85);
   }
-  function nextPage(){
-    if(pending.size===1)return pending.values().next().value;
-    const center=rc.scrollTop+rc.clientHeight*.42-Gk.offsetTop;
-    let frame,min=Infinity;
-    for(const f of pending){
-      const y=f.offsetTop;
-      const distance=Math.max(0,y-center,center-y-f.offsetHeight);
-      if(distance<min){frame=f;min=distance;}
-    }
-    return frame;
-  }
 '''+bundle[end:]
-    edit('      const f=pending.values().next().value;', '      const f=rendering=nextPage();')
+    edit('      const f=pending.values().next().value;', '      const f=rendering=nextPage(pending);')
     edit('''        if(token!==mL)break;
         const holder=document.createElement("div");''','''        if(token!==mL)break;
         if(!near.has(f))continue;
@@ -63,15 +42,11 @@ def apply(header, bundle):
         }else{
           near.delete(f);pending.delete(f);
           if(!f.contains(Dr)&&!f.contains(document.getSelection()?.anchorNode))f.replaceChildren();''',
-         '''          if(cold.has(f)){pixels-=cold.get(f);cold.delete(f);}
+         '''          keep(f);
           if(!f.firstChild&&f!==rendering)pending.add(f);
         }else{
           near.delete(f);pending.delete(f);
-          if(f.firstChild&&!cold.has(f)){
-            const canvas=f.querySelector("canvas");
-            const cost=canvas?canvas.width*canvas.height:0;
-            cold.set(f,cost);pixels+=cost;
-          }''')
+          park(f);''')
     edit('''      pump();
     },{root:rc,rootMargin:"850px 0px"});''','''      trim();
       if(pending.size)pump();

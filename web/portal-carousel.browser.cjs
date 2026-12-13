@@ -8,15 +8,19 @@ const assetFile = (name, encoding) => readFile(join(__dirname, name), encoding);
 
 async function run() {
   const {withToolsSite} = await import('./tools-site.mjs');
-  const {portalApps} = await import('./portal-apps.mjs');
-  const showcase = Object.fromEntries(await Promise.all(portalApps.map(async ({asset}) => [asset, {
+  const {portalApps, portalCaptures} = await import('./portal-apps.mjs');
+  const {version:captureVersion} = JSON.parse(await assetFile('site-media/apps/manifest.json', 'utf8'));
+  const [major, minor] = captureVersion.split('.').map(Number);
+  const realPlanning = major > 0 || minor >= 83;
+  const captures = realPlanning ? portalCaptures : portalApps;
+  const showcase = Object.fromEntries(await Promise.all(captures.map(async ({asset}) => [asset, {
     screenshot: await assetFile(`site-media/apps/${asset}.webp`, 'base64'),
     icon: await assetFile(`../toolkit/app-icons/glass/${asset==="documents"?"kulinna-toolkit":asset==="explorer"?"documents":asset}.svg`, 'utf8'),
   }])));
   const assets = {
     css: await assetFile('portal.css', 'utf8'), motion: await assetFile('portal-motion.mjs', 'utf8'),
     logo: await assetFile('site-media/toolkit-logo.svg', 'utf8'), previewBase64: await assetFile('site-media/apps/write.webp', 'base64'),
-    showcase,
+    showcase, captureVersion,
   };
   const bundle = process.env.KULINNA_PREVIEW_HTML && await readFile(process.env.KULINNA_PREVIEW_HTML, 'utf8');
   const version = bundle ? /<meta name="kulinna-version" content="([0-9.]+)">/.exec(bundle)[1] : '0.76.0';
@@ -347,12 +351,17 @@ async function run() {
         await query.fill(term);
         assert.equal(await results.count(),1);
         assert.equal(await results.first().getAttribute('href'),'/toolkit/studio/#app='+app);
-        assert(await finder.locator('[data-preview-project='+app+']').isVisible());
+        if (realPlanning && app !== 'forms') {
+          assert(await finder.locator('figure').isVisible());
+          assert.ok((await finder.locator('figure img').getAttribute('src')).includes('/apps/'+app+'.webp'));
+          await finder.locator('figure img').evaluate(img=>img.decode());
+        } else assert(await finder.locator('[data-preview-project='+app+']').isVisible());
         await query.press('Escape');
       }
     }
     const picture = finder.locator('figure img');
-    for (const [index, app] of portalApps.entries()) {
+    const displayed = captures.filter(({area}) => area === 'flow' ? flow : ['boards','notes'].includes(area) ? planning : true);
+    for (const [index, app] of displayed.entries()) {
       await results.nth(index).hover();
       await finderPage.page.waitForFunction(asset=>document.querySelector('.portal-shot img').src.includes('/apps/'+asset+'.webp'),app.asset);
       assert.ok((await picture.getAttribute('src')).includes('/apps/'+app.asset+'.webp'));
@@ -438,6 +447,13 @@ async function run() {
     await modal.waitFor();
     assert.match(await modal.locator('img').getAttribute('src'),/write.webp/);
     await modal.getByRole('button').tap();
+    for (const {asset} of displayed.slice(portalApps.length)) {
+      await mobile.page.locator('#planning-apps [data-image*="/apps/'+asset+'.webp"] button').tap();
+      await modal.waitFor();
+      assert.ok((await modal.locator('img').getAttribute('src')).includes('/apps/'+asset+'.webp'));
+      await modal.locator('img').evaluate(img=>img.decode());
+      await modal.getByRole('button').tap();
+    }
     assert(await mobile.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await mobile.context.close();
 
@@ -463,7 +479,7 @@ async function run() {
     if (research) assert.equal(await staticPage.page.locator('.portal-study section:visible').count(),4);
     await staticPage.context.close();
     assert.deepEqual(errors,[]);
-    console.log('Checked eleven hover images, keyboard and touch, writing tags and static links.');
+    console.log('Checked '+displayed.length+' hover images, keyboard and touch, writing tags and static links.');
   } finally {
     await browser.close();
   }

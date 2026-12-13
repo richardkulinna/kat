@@ -12,6 +12,41 @@
     setTimeout(()=>URL.revokeObjectURL(a.href),10000);
   }
   const writeEditor=()=>De && !De.placeholder && Ls.writer.documents().some(item=>item.id===De.documentId) ? De.editor : null;
+  // Use the same live citation command in the inspector and the audit dialog.
+  // Never replace a text selection or insert into a different editor.
+  function insertInWrite(record,attrs,feedback,dialog){
+    const editor=writeEditor();
+    if(!editor?.isEditable||!_n(record.id)||!toolkitAccountHasAccess("writer")){
+      feedback.textContent="Öffne zuerst ein bearbeitbares Dokument in Write.";return;
+    }
+    if(!editor.state.selection.empty){
+      feedback.textContent="Setze den Cursor in Write an die gewünschte Stelle, ohne Text zu markieren.";return;
+    }
+    dialog?.close();
+    us("writer",{focus:false});
+    if(document.body.dataset.activeWorkspace!=="writer" || De?.editor!==editor)return;
+    const ok=editor.chain().focus().insertContent({type:"citation",attrs}).scrollIntoView().run();
+    if(!ok){e4("An dieser Stelle lässt sich keine Quelle einfügen.");return;}
+    feedback.textContent="";
+    const position=editor.state.selection.from-1;
+    requestAnimationFrame(()=>{
+      if(!editor.isDestroyed&&De?.editor===editor&&position===editor.state.selection.from-1)
+        editor.view.nodeDOM(position)?.scrollIntoView?.({block:"nearest",inline:"nearest"});
+    });
+  }
+  const quick=toolkitDocumentsControl("In Write zitieren","quote",()=>{
+    const source=_n(vi);
+    if(!source || vC()){hint.textContent="Speichere zuerst die Änderungen an der Quelle.";return;}
+    insertInWrite(source,pc({sourceId:source.id,fallback:source.csl,credit:source.credit,locator:""}),hint);
+  });
+  quick.id="refs-write83";
+  const hint=document.createElement("small");
+  hint.setAttribute("role","status");
+  const copy=va("refs-copy-citation");
+  copy.after(quick,hint);
+  const refresh=()=>{quick.disabled=copy.disabled;hint.textContent=""};
+  new MutationObserver(refresh).observe(va("refs-example"),{childList:true});
+  refresh();
   const doi=record=>String(record.csl.DOI||"").trim().replace(/^(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:\s*)/i,"").toLowerCase();
   const fold=value=>Eat(String(value)).replace(/[^\p{L}\p{N}]+/gu," ").trim();
   function duplicates(records) {
@@ -117,22 +152,7 @@
         try {await navigator.clipboard.writeText(text);feedback.textContent="Kurzbeleg kopiert.";}
         catch {feedback.textContent=text;}
       });
-      button(panel,"In Write zitieren",()=>{
-        if(!writeEditor()?.isEditable||!_n(r.id)||!toolkitAccountHasAccess("writer")){
-          feedback.textContent="Öffne zuerst ein bearbeitbares Dokument in Write.";return;
-        }
-        const editor=De.editor;
-        if(!editor.state.selection.empty){feedback.textContent="Setze den Cursor in Write an die gewünschte Stelle, ohne Text zu markieren.";return;}
-        modal.close();us("writer",{focus:false});
-        if(document.body.dataset.activeWorkspace==="writer" && De.editor===editor){
-          editor.chain().focus().insertContent({type:"citation",attrs:cite()}).scrollIntoView().run();
-          const position=editor.state.selection.from-1;
-          requestAnimationFrame(()=>{
-            if(!editor.isDestroyed&&De?.editor===editor&&position===editor.state.selection.from-1)
-              editor.view.nodeDOM(position)?.scrollIntoView?.({block:"nearest",inline:"nearest"});
-          });
-        }
-      });
+      button(panel,"In Write zitieren",()=>insertInWrite(r,cite(),feedback,modal));
       add(panel,"small","In Write gilt der Zitierstil des Dokuments. Ein Doppelklick auf den Beleg öffnet die Quelle.");
       button(panel,"Seitenbeleg anlegen",async()=>{
         modal.close();await cA(r.id);if(vi===r.id)await bye({page:r.attachment?Bu:1});

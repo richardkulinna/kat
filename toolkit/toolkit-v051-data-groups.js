@@ -48,20 +48,7 @@ function toolkitDataGroupMember(layer, key, member) {
 }
 
 function toolkitDataRenderCaption(element, text, geometry, scale) {
-  let content = element.firstElementChild;
-  if (!content?.hasAttribute("data-linked-caption-text")) {
-    content = document.createElement("span");
-    content.dataset.linkedCaptionText = "";
-    element.replaceChildren(content);
-    if (element.hasAttribute("data-caption-key")) element.append(...Gg("data-layout-resize"));
-  }
-  if (content.textContent !== text) content.textContent = text;
-  Object.assign(element.style,{width:geometry.width * scale + "px",fontSize:11 * geometry.scale * scale + "px",
-    rotate:geometry.rotation + "deg",transformOrigin:"top left"});
-  if (element.hasAttribute("data-caption-key")) {
-    element.title = "Doppelklick: Bildbeleg einzeln bearbeiten";
-    element.tabIndex = -1;
-  }
+  return ToolkitRender83.data().caption(element,text,geometry,scale,Gg);
 }
 
 function toolkitDataGroupFrame(layer, sheet, key) {

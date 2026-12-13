@@ -1,4 +1,4 @@
-import { portalApps } from './portal-apps.mjs';
+import { portalApps, planningCaptures } from './portal-apps.mjs';
 
 const canonical = 'https://tools.kulinna.art';
 const updateRoot = '/toolkit/updates/';
@@ -459,7 +459,20 @@ function flowTemplates(forms) {
   </section>`;
 }
 
-function planningLinks(flow, forms) {
+function capturedLink({area, asset, name, task, keywords, description, screenshot}, revision, direct = true) {
+  return `<li
+    data-keywords="${keywords} ${description}" data-title="${name}" data-description="${description}"
+    data-image="${assetRoot}apps/${asset}.webp?v=${revision}" data-alt="${screenshot}">
+    <a data-cursor-link href="/toolkit/studio/#app=${area}${!direct || ['home','documents'].includes(area) ? '' : '&amp;editor=1'}">
+      <img src="${assetRoot}apps/${asset}.svg?v=${revision}" decoding="async" width="32" height="32" alt="">
+      <strong>${name}</strong><span>${task}</span>${icon('arrow')}
+    </a>
+    <button type="button" aria-label="Bildschirmaufnahme von ${name} anzeigen" data-enlarge hidden>${icon('expand')}</button>
+  </li>`;
+}
+
+
+function planningLinks(flow, forms, revision, hasPlanningShots) {
   const apps = [
     ['boards','Boards','Projekt planen','Whiteboard Kanban Mindmap Planung Karten Projekte Aufgaben organisieren'],
     ['notes','Notes','Notizen sammeln','Notizbuch Notizen Schnellnotiz Wissen Querverweise Ideen merken Wissensgraph'],
@@ -470,12 +483,16 @@ function planningLinks(flow, forms) {
   if (forms) apps.push(
     ['forms','Forms','Umfragen erstellen','Fragebogen Formular Formulare Umfrage Antworten Befragung'],
   );
-  return `<ul id="planning-apps" aria-label="Weitere Arbeitsbereiche">${apps.map(([app,name,task,keywords])=>`
+  return `<ul id="planning-apps" aria-label="Weitere Arbeitsbereiche">${apps.map(([app,name,task,keywords])=>{
+    const capture = hasPlanningShots && planningCaptures.find(item => item.area === app);
+    if (capture) return capturedLink({...capture,name,task,keywords}, revision, false);
+    return `
     <li data-project="${app}" data-keywords="${keywords}">
       <a data-cursor-link href="/toolkit/studio/#app=${app}">
         <i>${icon(app)}</i><strong>${name}</strong><span>${task}</span>${icon('arrow')}
       </a>
-    </li>`).join('')}</ul>`;
+    </li>`;
+  }).join('')}</ul>`;
 }
 
 function projectPreview(flow, forms) {
@@ -547,15 +564,9 @@ function starterHelp() {
 }
 
 function toolFinder(revision, captureVersion, planning, flow, forms) {
-  const links = portalApps.map(({area, asset, name, task, keywords, description, screenshot}) => `<li
-    data-keywords="${keywords} ${description}" data-title="${name}" data-description="${description}"
-    data-image="${assetRoot}apps/${asset}.webp?v=${revision}" data-alt="${screenshot}">
-    <a data-cursor-link href="/toolkit/studio/#app=${area}${['home','documents'].includes(area) ? '' : '&amp;editor=1'}">
-      <img src="${assetRoot}apps/${asset}.svg?v=${revision}" decoding="async" width="32" height="32" alt="">
-      <strong>${name}</strong><span>${task}</span>${icon('arrow')}
-    </a>
-    <button type="button" aria-label="Bildschirmaufnahme von ${name} anzeigen" data-enlarge hidden>${icon('expand')}</button>
-  </li>`).join('');
+  const links = portalApps.map(app => capturedLink(app, revision)).join('');
+  const [major, minor] = (captureVersion || '').split('.').map(Number);
+  const hasPlanningShots = major > 0 || minor >= 83;
   const initial = portalApps[0];
   return `<section class="portal-finder" id="werkzeuge" aria-label="Werkzeugfinder">
     <div class="portal-choices">
@@ -569,7 +580,7 @@ function toolFinder(revision, captureVersion, planning, flow, forms) {
       <p id="finder-help" hidden>Suche etwa nach „Brief“, „Referat“ oder „Budget“. Wähle mit den Pfeiltasten und öffne mit Enter.</p>
       <p role="status" aria-atomic="true"></p>
       <ul id="finder-results">${links}</ul>
-      ${planning ? planningLinks(flow, forms) : ''}
+      ${planning ? planningLinks(flow, forms, revision, hasPlanningShots) : ''}
     </div>
     <figure class="portal-shot">
       <a href="${assetRoot}apps/${initial.asset}.webp?v=${revision}" title="Bildschirmaufnahme vergrößern">
@@ -579,7 +590,7 @@ function toolFinder(revision, captureVersion, planning, flow, forms) {
         ${captureVersion ? `<small>Bildschirmaufnahmen · ${captureVersion}</small>` : ''}
       </figcaption>
     </figure>
-    ${planning ? projectPreview(flow, forms) : ''}
+    ${planning && (!hasPlanningShots || forms) ? projectPreview(flow, forms) : ''}
     <dialog aria-label="Bildschirmaufnahme">
       <form method="dialog"><strong></strong><button type="submit" aria-label="Schließen" autofocus>${icon('clear')}</button></form>
       <img alt="" width="1920" height="1080">
@@ -698,6 +709,9 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.83.0': windows => `<p>Liquid Glass bringt Lichtkanten und durchscheinende Flächen in die Werkzeugleisten. Die Dokumente selbst bleiben klar lesbar.</p>
+    <p>Plane ein Sommerfest in Boards, verknüpfe in Notes den Aufbauplan mit der Materialliste und entferne mit Flow doppelte Einträge. Im <a href="/#werkzeuge">Werkzeugfinder</a> kannst du alle drei Apps vor dem Öffnen ansehen.</p>
+    ${windows==='0.83.0'?'<p>Windows kann beim unsignierten Setup einen unbekannten Herausgeber melden.</p>':''}`,
   '0.82.0': windows => `<p>PDF-Kommentare bleiben mit der markierten Textstelle verbunden. Für ChatGPT und andere Textwerkzeuge kannst du die Kommentare mit Seitenzahlen als Textdatei exportieren.</p>
     <p>Toolkit öffnet deine zuletzt verwendete Datei mit einem Klick. In Documents behältst du beim Wechsel den Überblick über deine Ordner. Ein Rechtsklick in der Seitenleiste zeigt die Schließoptionen der App.</p>
     ${windows==='0.82.0'?'<p>Für die neue Windows-Dateiverwaltung ist das vollständige Setup erforderlich.</p>':''}`,

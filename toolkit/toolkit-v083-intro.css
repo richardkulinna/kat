@@ -1,0 +1,36 @@
+html:root[data-theme] body dialog#kt-hub70[open] {
+  /* Do not inherit the global dark --paper token for lilac cards. */
+  & .boards70 .b70-card[data-color="0"] {--paper:#dbd4ff}
+  & button[data-intro83]:not([hidden]) {
+    display:flex!important;
+    align-items:center;
+    justify-content:center;
+    width:100%;
+    padding:8px 10px;
+    background:var(--tint81)!important;
+    color:var(--at-ink)!important;
+    border:1px solid var(--line81)!important;
+    font-weight:600;
+  }
+  & button[data-intro83][hidden] {display:none!important}
+  & .boards70 .b70-empty {
+    background:linear-gradient(148deg,#ffffff22,transparent 58%),color-mix(in srgb,var(--at-bg) 70%,transparent)!important;
+    backdrop-filter:blur(16px) saturate(135%);
+    box-shadow:inset 0 1px #ffffff42,0 8px 24px #15073712;
+    box-sizing:border-box;
+  }
+  & .boards70 .b70-empty::before {
+    content:"";
+    display:block;
+    width:39px;
+    height:29px;
+    margin:4px 12px 8px;
+    border-radius:7px;
+    transform:rotate(-7deg);
+    background:linear-gradient(135deg,#ffffff47,transparent),var(--studio81);
+    box-shadow:inset 0 1px #ffffff80,-9px 3px #ffbe38,9px 4px #0c7ffb;
+  }
+  @media (prefers-reduced-transparency:reduce),(forced-colors:active) {
+    & .boards70 .b70-empty {background:var(--at-bg)!important;backdrop-filter:none}
+  }
+}

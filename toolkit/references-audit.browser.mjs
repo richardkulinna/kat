@@ -20,7 +20,7 @@ try {
  });
  await p.addInitScript(()=>{ if(window===window.top)localStorage.setItem("kulinna-tour-v1","done"); });
  await p.goto(site+"#app=writer&editor=1");
- p.setDefaultTimeout(5000);
+ p.setDefaultTimeout(15000);
  await p.locator("#writer-workspace .ProseMirror:visible").first().waitFor();
  await p.evaluate(()=>location.hash="app=references");
  const open=p.locator("#refs-audit"), modal=p.locator("#refs-audit-dialog");
@@ -30,6 +30,11 @@ try {
  await p.keyboard.press("Escape");
  await p.locator("#refs-import-file").setInputFiles({name:"quelle.ris",mimeType:"application/x-research-info-systems",buffer:Buffer.from("TY  - JOUR\r\nTI  - Seestadt\r\nAU  - Wolff, Nora\r\nPY  - 2022\r\nDO  - 10.1234/abc\r\nER  - \r\n")});
  await p.locator("#refs-records [data-ref-source]").first().waitFor();
+ await p.locator("#refs-records [data-ref-source]").first().click();
+ await p.locator("#refs-write83").click();
+ await p.locator(".writer-citation:visible").first().waitFor();
+ await p.keyboard.press("End");
+ await p.locator("#at-rail [data-at=references]").click();
  await open.click();
  assert.equal(requests,0);
  await modal.locator("[name=style]").selectOption("harvard1");

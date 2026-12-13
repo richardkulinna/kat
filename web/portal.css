@@ -782,3 +782,40 @@ html { scroll-padding-block-start: 4.75rem; }
   .portal-choices button[data-enlarge] {display:grid;}
   .portal-team summary,.portal-research summary,.portal-footer a {min-block-size:2.75rem;}
 }
+
+/* The glass sits around the captures. Keep the actual document fully opaque. */
+@media (forced-colors:none) and (prefers-reduced-transparency:no-preference) {
+  @supports (backdrop-filter:blur(1px)) {
+    .portal-finder {
+      position:relative;
+      isolation:isolate;
+      --glass:color-mix(in srgb,var(--canvas) 70%,transparent);
+      --rim:inset 0 1px 0 #ffffff80,inset 0 -1px 0 var(--line);
+    }
+    .portal-finder::before {
+      content:"";
+      pointer-events:none;
+      position:absolute;
+      z-index:-1;
+      inset:0;
+      background:radial-gradient(ellipse at 87% 24%,#8472fc22,transparent 42%),
+                 radial-gradient(ellipse at 49% 53%,var(--wash),transparent 52%);
+    }
+    .portal-shot,.portal-finder [role=search] {
+      background:linear-gradient(130deg,#ffffff12,transparent 42%),var(--glass);
+      backdrop-filter:blur(16px) saturate(130%);
+    }
+    .portal-shot {
+      padding:clamp(.65rem,1.3vw,1.15rem);
+      border-radius:calc(var(--radius) + 1rem);
+      box-shadow:var(--rim),0 0 0 1px var(--line),0 1rem 2rem -1rem #24204530;
+    }
+    .portal-shot img {box-shadow:0 0 0 1px var(--line);}
+    .portal-finder [role=search] {box-shadow:var(--rim),inset 0 0 0 1px var(--quiet);}
+    .portal-choices li[data-current] {background:var(--wash);border-radius:var(--radius);}
+  }
+}
+@media (prefers-reduced-motion:no-preference) and (hover:hover) {
+  .portal-choices a img {transition:transform 150ms ease-out;}
+  .portal-choices a:is(:hover,:focus-visible) img {transform:translateY(-2px) scale(1.05);}
+}

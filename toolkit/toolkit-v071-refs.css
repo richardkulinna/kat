@@ -18,3 +18,7 @@ dialog#refs-audit-dialog[open] {
 #refs-audit-dialog output:not(:empty), #refs-audit-dialog blockquote:not([hidden]) {padding:10px 12px;border-radius:8px;background:color-mix(in srgb,currentColor 7%,transparent)}
 #refs-audit-dialog blockquote[hidden]{display:none}
 #refs-audit-dialog summary {padding-block:8px;cursor:pointer}
+
+#refs-form .refs-citation-preview #refs-write83{max-inline-size:100%;justify-self:start;white-space:normal}
+#refs-write83+small{display:block;grid-column:1/-1;line-height:1.45}
+#refs-write83+small:empty{display:none}

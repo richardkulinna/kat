@@ -21,10 +21,14 @@ def apply(header, bundle):
       <label class="kit-setting-inline">
         <input role="switch" class="toolkit-setting-switch" name="smoothScroll" type="checkbox">
         Weiches Scrollen
+      </label>
+      <label class="kit-setting-inline">
+        <input role="switch" class="toolkit-setting-switch" name="reduceGlass" type="checkbox">
+        Transparenz reduzieren
       </label>''')
-    bundle = change(bundle, 'ambientMotion:true,workspaceLight:true,', 'ambientMotion:true,workspaceLight:true,smoothScroll:false,')
+    bundle = change(bundle, 'ambientMotion:true,workspaceLight:true,', 'ambientMotion:true,workspaceLight:true,smoothScroll:false,reduceGlass:false,')
     anchor = 'document.documentElement.dataset.toolkitWorkspaceLight=i.workspaceLight===false?"off":"on",'
-    bundle = change(bundle, anchor, anchor + 'document.documentElement.toggleAttribute("data-toolkit-smooth-scroll",i.smoothScroll===true),')
+    bundle = change(bundle, anchor, anchor + 'document.documentElement.toggleAttribute("data-toolkit-smooth-scroll",i.smoothScroll===true),document.documentElement.toggleAttribute("data-reduce-glass",i.reduceGlass===true),')
 
     # Share the lightweight zoom rendering with profile/layout refreshes.
     start = bundle.index('function TZ(){let{paper:')

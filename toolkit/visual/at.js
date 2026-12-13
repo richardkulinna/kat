@@ -39,31 +39,7 @@ rail.querySelectorAll('[data-at]').forEach(btn=>{btn.onclick=event=>btn.dataset.
     });
   }
   btn.oncontextmenu=e=>{e.preventDefault();$('.workspace-switch [data-workspace="'+btn.dataset.at+'"]').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,clientX:e.clientX,clientY:e.clientY}))}});
-function update(){
-  const area=body.dataset.overview||body.dataset.activeWorkspace||'home';
-  const hub=area==='home'&&id('toolkit-preferences').hidden;
-  const documents=homeWorkspace.hasAttribute('data-docs-explorer');
-  const here=String(hub&&!documents);
-  if(brand.getAttribute('aria-current')!==here)brand.setAttribute('aria-current',here);
-  for (const button of rail.querySelectorAll('[data-at]')) {
-    const current=button.dataset.at==='home'?hub&&documents:button.dataset.at===area;
-    if(button.dataset.at==='home'){
-      const label=current?'Documents schließen':'Documents';
-      if(button.getAttribute('aria-label')!==label)button.setAttribute('aria-label',label);
-      const caption=button.querySelector('span');
-      if(caption.textContent!==label)caption.textContent=label;
-    }
-    if(button.getAttribute('aria-current')!==String(current))button.setAttribute('aria-current',String(current));
-  }
-  if(!id('toolkit-preferences').hidden) document.title='Einstellungen – Kulinna Toolkit';
-  else if(hub&&!id('toolkit-home-credits')?.matches(':not([hidden])')) document.title=documents?'Documents – Kulinna Toolkit':'Kulinna Toolkit';
-}
-const active=new MutationObserver(update);
-active.observe(body,{attributeFilter:['data-active-workspace','data-overview']});
-active.observe(homeWorkspace,{attributeFilter:['data-docs-explorer']});
-active.observe(id('toolkit-preferences'),{attributeFilter:['hidden']});
-document.addEventListener('kulinna:workspace-changed',update);
-update();
+ToolkitShell.installRail();
 function theme(t){window.atTheme=t;root.dataset.theme=t;document.dispatchEvent(new Event('kulinna:theme'));try{localStorage.setItem('atelier-mode',t)}catch{}}
 theme('dark');
 const h=$('.home-heading');h.insertAdjacentHTML('beforeend','<div class="atelier" id="at-actions"><button data-go="home-create-toggle">'+svg(16)+'Neu erstellen</button><button data-go="home-import">Öffnen</button></div>');
@@ -140,8 +116,6 @@ s.addEventListener('keydown',event=>{
 filter();
 f.addEventListener('change',filter);s.addEventListener('input',filter);
 s.placeholder='Dateien suchen …';
-const settings=$('#toolkit-preferences');
-new MutationObserver(()=>{$('#at-rail [data-go=toolkit-options]').setAttribute('aria-pressed',String(!settings.hidden))}).observe(settings,{attributes:true,attributeFilter:['hidden']});
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#at-rail,#at-expand'))document.body.classList.remove('at-show')});
 })();
 ;(()=>{

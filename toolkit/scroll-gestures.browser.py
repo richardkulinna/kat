@@ -18,6 +18,7 @@ with sync_playwright() as pw:
         </div>
       </div>
     </dialog>""")
+    page.add_script_tag(path=Path(__file__).parent / "src/compiled/shell.js")
     page.add_script_tag(path=Path(__file__).parent / "visual/interaction.js")
     page.mouse.move(140, 130)
     page.keyboard.down("Control")

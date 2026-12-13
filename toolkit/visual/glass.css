@@ -112,7 +112,7 @@
   html:root[data-theme] body {
     --kt-glass-edge: inset 0 1px #ffffff57, inset 1px 0 #ffffff17,
       inset -1px 0 #7d67fc24, inset 0 -1px #0f172836;
-    --kt-glass-shadow: var(--kt-glass-edge), 0 3px 8px #0f172817, 0 16px 38px #0f172833;
+    --kt-glass-shadow: var(--kt-glass-edge), inset 4px 3px 12px #ffffff0d, inset -5px -3px 14px #7d67fc0d, 0 3px 8px #0f172817, 0 16px 38px #0f172833;
   }
   html:root[data-theme] body .toolkit-editor-ambient::before {
     background:
@@ -124,9 +124,10 @@
   html:root[data-theme] body :is(#kt-peek,#at-tools,.toolkit-context-menu,.studio-popover,dialog[open]:not(#slides-presentation)) {
     background-image: linear-gradient(135deg,#ffffff17,transparent 35%,#7d67fc09 80%,#0c7ffb10) !important;
   }
+  html:root[data-theme] body #at-rail nav button[aria-current=true],
   html:root[data-theme] body #global-document-tabs [role=tab][aria-selected=true] {
     box-shadow: var(--kt-glass-edge),0 2px 6px #0f172817;
-    background-image: linear-gradient(160deg,#ffffff20,transparent 65%);
+    background-image: linear-gradient(150deg,#ffffff30,transparent 43%,#7d67fc12 85%,#0c7ffb17) !important;
   }
 }
 
@@ -200,5 +201,28 @@ html:root body #toolkit-preferences #toolkit-preferences-form .toolkit-settings-
       background:transparent!important;
       color:var(--kt-menu-ink)!important;
     }
+  }
+}
+
+/* Only move the chrome. Independent transforms preserve popup placement. */
+@media screen and (forced-colors:none) and (prefers-reduced-motion:no-preference) {
+  @keyframes kt-glass-settle {
+    from { translate:0 -3px }
+    72% { translate:0 .5px }
+    to { translate:0 0 }
+  }
+  @keyframes kt-glass-catch {
+    from { scale:.88 }
+    70% { scale:1.04 }
+    to { scale:1 }
+  }
+  html:root[data-theme]:not([data-motion=reduce]) body :is(.toolkit-context-menu,
+    .toolkit-documents-file-menu,.toolkit-editor-overflow-menu,.workspace-menu,
+    .studio-popover,.present-ribbon-popup) {
+    animation:kt-glass-settle 145ms cubic-bezier(.2,.7,.3,1);
+  }
+  html:root[data-theme]:not([data-motion=reduce]) body #at-rail nav button[aria-current=true]::before,
+  html:root[data-theme]:not([data-motion=reduce]) body #global-document-tabs [role=tab][aria-selected=true] :is(img,svg):first-child {
+    animation:kt-glass-catch 165ms ease-out;
   }
 }

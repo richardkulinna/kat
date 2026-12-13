@@ -698,6 +698,10 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.79.0': (windows) => `
+      <p>Beim Wechsel zwischen Dokumenten aktualisiert Toolkit gezielt die betroffenen Schaltflächen. Auch in Code bleiben unveränderte Werkzeuge beim Markieren in Ruhe.</p>
+      <p>Ein kurzer Lichtreflex hebt die aktive App hervor. Bei reduzierter Bewegung bleiben die neuen Übergänge aus.</p>
+      ${windows==='0.79.0'?'<p>Das Windows-Setup ist unsigniert. Windows kann einen unbekannten Herausgeber melden.</p>':''}`,
   '0.78.0': (windows,browser) => `
       <p>Öffne Toolkit, um mit deiner Sitzung weiterzuarbeiten. Beim direkten Start von Write oder Code bleiben die Tabs der anderen Apps für später erhalten.</p>
       <ul><li>Klicke erneut auf Documents, um zur Startseite zurückzukehren.</li>

@@ -14,6 +14,9 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
+      - name: Verify the TypeScript shell
+        working-directory: toolkit/src
+        run: npm ci && npm run build && git diff --exit-code -- compiled/shell.js
       - name: Build the Toolkit bundle for integration tests
         run: |
           curl --fail --silent --show-error --location --retry 2 --max-time 60 \

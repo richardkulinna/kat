@@ -2,6 +2,19 @@
 
 Ab 0.76 gilt der Notion-Plan „Kulinna Toolkit · Roadmap 0.77–0.86 · Tempo und Bedienung“. Bei jedem Änderungsauftrag die nächste offene Etappe mit umsetzen und nach der Live-Prüfung dort abhaken. Messwerte und offene Punkte festhalten. Zuerst in 0.77 Tab- und Fensterwechsel gegen 0.76 messen und beschleunigen.
 
+## Architektur und Bedienung · neue Reihenfolge ab 0.79
+
+- 0.79 · TypeScript mit Vite und esbuild für Seitenleiste und Seitengrößen. Nur geänderte Zustände schreiben. Code-Werkzeuge, Glas und Bewegungsreduktion prüfen.
+- 0.80 · Worker-Pool für Vorschauen und Suche mit Abbruch veralteter Aufträge. Schreiben und Markieren aus 0.79 mit großen Dokumenten messen.
+- 0.81 · Editoren als getrennte, vorladbare Module mit gemeinsamem Dokumentvertrag. Icons und Orientierung prüfen. Offline-Fallback testen.
+- 0.82 · Windows-Host auf .NET 10 mit Hintergrunddiensten umstellen. Speichern und Aktualisieren aus 0.80 inklusive Rückfall auf die alte Version testen.
+- 0.83 · SQLite unter Windows mit gesicherter, rückgängig machbarer Migration und gemeinsamem Speicherzugriff für IndexedDB im Browser. Toolkit und Documents aus 0.82 prüfen.
+- 0.84 · Vorinitialisierte Editorinstanzen wiederverwenden. Bei Speicherdruck freigeben. Fokus, Undo, Zoom und Scrollposition pro Dokument sichern.
+- 0.85 · Python-Patches schrittweise durch typisierte Module ersetzen, Werkzeugleisten aus 0.83 und Einstieg in Boards, Notes und Flow vereinfachen. Alte Pfade erst nach Funktionsvergleich entfernen.
+- 0.86 · Gesamtabnahme gegen 0.78 und 0.63 mit identischer Last. Windows-Kaltstart, Browserstart, Speicher und 95. Perzentil für 20 Wechsel getrennt ausweisen. Ziel für warme Wechsel ≤100 ms.
+
+Pro Version Browser, Windows, beide Updatewege und tools.kulinna.art mit aktuellen Bildern prüfen. Offene Abnahmen bleiben erhalten. Die Architektur hat Vorrang, weil Wechsel und Eingaben blockieren können.
+
 ## Archiv bis 0.75
 
 Stand 12. Dezember 2026 · 0.75.1 ist veröffentlicht. Offene Abnahmepunkte stehen bei den jeweiligen Etappen.

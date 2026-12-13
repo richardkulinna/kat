@@ -17,14 +17,27 @@ window.addEventListener("DOMContentLoaded", () => {
             report("InputDebug-" + stage);
         }
     }, 500);
+    let opened = false;
     function frame() {
+        if (document.body.dataset.activeWorkspace !== "writer") {
+            if(performance.now()<end) setTimeout(frame,40);
+            return;
+        }
+        if (!opened && !document.documentElement.hasAttribute("data-toolkit-booting")) {
+            opened=true;
+            const picker=document.getElementById("writer-open-file");
+            const files=new DataTransfer();
+            files.items.add(new File([marker],"Input084.txt",{type:"text/plain"}));
+            picker.files=files.files;
+            picker.dispatchEvent(new Event("change",{bubbles:true}));
+        }
         if (sent || performance.now() > end) return;
         const editors = [...document.querySelectorAll(".writer-paper .ProseMirror")];
         const editor = editors.find(element => element.isContentEditable && element.getClientRects().length &&
             !element.closest("[inert]") && element.textContent.includes(marker));
         const modal = document.querySelector("dialog:modal");
         if (!editor || modal) {
-            stage = modal ? "open modal " + modal.id : "editor count " + editors.length;
+            stage = modal ? "open modal " + modal.id : "editors " + editors.length + " " + editors.map(e=>[e.isContentEditable,e.getClientRects().length,e.textContent.includes(marker)]).join("/");
             requestAnimationFrame(frame);
             return;
         }
@@ -35,8 +48,11 @@ window.addEventListener("DOMContentLoaded", () => {
             return;
         }
         const selection = window.getSelection();
-        selection.selectAllChildren(editor);
-        selection.collapseToEnd();
+        const walker=document.createTreeWalker(editor,NodeFilter.SHOW_TEXT);
+        let text;
+        while ((text=walker.nextNode()) && !text.data.includes(marker)) {}
+        if(!text)return;
+        selection.collapse(text,text.length);
         const t = performance.now();
         const before = editor.textContent;
         let inputEvent = false;

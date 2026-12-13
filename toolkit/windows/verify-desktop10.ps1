@@ -34,18 +34,9 @@ try {
     if ($pos -lt 0) { throw 'No input fixture anchor' }
     $injection = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'first-input.fixture.js'))
     [IO.File]::WriteAllText($htmlPath, $html.Insert($pos, '<script>' + $injection + '</script>'), [Text.UTF8Encoding]::new($false))
-    $sample = Join-Path $temp 'FirstInput084.kwrite'
-    $document = @{
-        format = 'kulinna-writer'
-        version = 1
-        title = 'FirstInput084'
-        presentation = @{}
-        content = @{ type = 'doc'; content = @(@{ type = 'paragraph'; content = @(@{ type = 'text'; text = 'First input probe 084' }) }) }
-    }
-    [IO.File]::WriteAllText($sample, ($document | ConvertTo-Json -Depth 10 -Compress))
     $exe = Join-Path $app 'Desktop/Kulinna.Toolkit.exe'
     $watch = [Diagnostics.Stopwatch]::StartNew()
-    $writer = Start-Process -FilePath $exe -ArgumentList ('--open "' + $sample + '"') -PassThru
+    $writer = Start-Process -FilePath $exe -ArgumentList '--workspace writer' -PassThru
     $last = ''
     do {
         $writer.Refresh()

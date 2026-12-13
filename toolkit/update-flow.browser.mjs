@@ -7,7 +7,11 @@ import {createRequire} from "node:module";
 const require = createRequire(import.meta.url);
 const {chromium} = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 assert(process.argv[2], "Pass the built Toolkit HTML path as the first argument");
-const html = fs.readFileSync(process.argv[2], "utf8");
+// Inspect the actual slot collision decision. Distinct slots retain their own URL.
+const html = fs.readFileSync(process.argv[2], "utf8").replace(
+  'const instance = message.slot === vh ? crypto.randomUUID() : null;',
+  'sessionStorage.setItem("test-slot-collision",String(message.slot === vh)); const instance = message.slot === vh ? crypto.randomUUID() : null;'
+);
 const installed = /<meta name="kulinna-version" content="([\d.]+)">/u.exec(html)[1];
 const next = installed.replace(/\d+$/, value => String(Number(value) + 1));
 const target = html.replace('name="kulinna-version" content="' + installed, 'name="kulinna-version" content="' + next);
@@ -120,7 +124,10 @@ const bannerAction = "#desktop-update-banner [data-update-install]";
     await browserTab.locator(bannerAction).click();
     await browserTab.waitForFunction(version=>document.getElementById("toolkit-web-version")?.textContent===version,next);
     await peer.waitForFunction(version=>document.getElementById("toolkit-web-version")?.textContent===version,next);
-    assert.match(new URL(peer.url()).hash,/fenster=[a-f0-9-]+/u);
+    const collision = await peer.evaluate(()=>sessionStorage.getItem("test-slot-collision"));
+    assert.ok(["true","false"].includes(collision));
+    if(collision==="true") assert.match(new URL(peer.url()).hash,/fenster=[a-f0-9-]+/u);
+    else assert.equal(peer.url(),browserApp);
     const restored = peer.locator('.global-document-tab:not([data-toolkit-remote]) [role="tab"]');
     await restored.waitFor();
     assert.equal(await restored.count(),1);

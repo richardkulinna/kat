@@ -36,6 +36,18 @@ const portal = {
   },
 };
 
-export default withToolsSite(withComponentUpdates(portal), portalAssets, {
+const site = withToolsSite(withComponentUpdates(portal), portalAssets, {
   loadRelease: (request, env) => origin.fetch(request, env),
 });
+
+// The unsigned 0.77 installer is pinned to the exact commit used by the
+// Windows verification run 49089993504. Keep the executable on GitHub.
+export default {
+  fetch(request, env, ctx) {
+    if (new URL(request.url).pathname === '/toolkit/updates/v0.77.0/Kulinna-Toolkit-0.77.0-Setup-win-x64.exe'
+        && ['GET', 'HEAD'].includes(request.method)) {
+      return Response.redirect('https://raw.githubusercontent.com/richardkulinna/kat/bf856e6f9728c90dab95074b9eeda9f78d56cbc6/release.exe', 302);
+    }
+    return site.fetch(request, env, ctx);
+  },
+};

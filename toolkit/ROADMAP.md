@@ -140,3 +140,13 @@ Code mit 3000 zusätzlichen Zeilen, je zehn Eingaben bis zum zweiten Frame. Schr
 - [ ] Formatkompatibilität, Website und beide Updatewege prüfen. Regeln in Notion sichern.
 
 [Prüfprotokoll 0.81](verification/081.md) · 0.81.0 auf ausdrücklichen Wunsch veröffentlicht. Offene Prüfpunkte bleiben bestehen.
+
+## 0.82.0 · Veröffentlicht
+
+- [x] Kommentare und Markierungen in Standard-PDFs, KPDF-Textbericht, weniger Seitenrendering.
+- [x] Auto- und Originaldatei getrennt. Schließen und bestätigtes Ersetzen im Windows-Test. Papierkorb und Wiederherstellung mit 500 Einträgen.
+- [x] Acht Dateieditor-Adapter, gemeinsamer Dokumentvertrag, erster Aufruf von Design und PDF bei Bedarf, Offline-Tests.
+- [x] Elf Bildschirmaufnahmen einschließlich Toolkit und Documents. Updateprotokoll 1 für neu installierte Hosts.
+- [ ] Vollständige Trennung der Render-Engines und verifizierte Aktualisierung nativer Komponenten ohne Setup bleiben offen.
+
+[Prüfprotokoll 0.82](verification/082.md)

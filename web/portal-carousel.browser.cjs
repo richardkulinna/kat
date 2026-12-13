@@ -11,7 +11,7 @@ async function run() {
   const {portalApps} = await import('./portal-apps.mjs');
   const showcase = Object.fromEntries(await Promise.all(portalApps.map(async ({asset}) => [asset, {
     screenshot: await assetFile(`site-media/apps/${asset}.webp`, 'base64'),
-    icon: await assetFile(`../toolkit/app-icons/glass/${asset}.svg`, 'utf8'),
+    icon: await assetFile(`../toolkit/app-icons/glass/${asset==="documents"?"kulinna-toolkit":asset==="explorer"?"documents":asset}.svg`, 'utf8'),
   }])));
   const assets = {
     css: await assetFile('portal.css', 'utf8'), motion: await assetFile('portal-motion.mjs', 'utf8'),
@@ -314,7 +314,7 @@ async function run() {
     const results = finder.locator('li:visible a');
     const screenshot = process.env.KULINNA_FINDER_SCREENSHOT;
     if (screenshot) await finderPage.page.screenshot({path:screenshot});
-    assert.equal(await results.count(),forms ? 14 : flow ? 13 : planning ? 12 : 10);
+    assert.equal(await results.count(),forms ? 15 : flow ? 14 : planning ? 13 : 11);
     if (planning) {
       const plan = finderPage.page.locator('.portal-plan');
       const cards = plan.locator('li');
@@ -377,7 +377,7 @@ async function run() {
     await query.fill('zzzz');
     assert.match(await finder.getByRole('status').innerText(),/Kein Treffer/);
     await finder.getByRole('button').click();
-    assert.equal(await results.count(),forms ? 14 : flow ? 13 : planning ? 12 : 10);
+    assert.equal(await results.count(),forms ? 15 : flow ? 14 : planning ? 13 : 11);
     for(const [term,app] of [['Aktenvermerk schreiben','Write'],['Lernzettel','Write'],['Quellenangabe','References'],['Haushaltsplan','Data']]) {
       await query.fill(term);
       assert.deepEqual(await results.locator('strong').allTextContents(),[app]);
@@ -458,12 +458,12 @@ async function run() {
     }
     await check.context.close();
     const staticPage = await open({javaScriptEnabled:false,viewport:{width:320,height:844}});
-    assert.equal(await staticPage.page.locator('#finder-results a').count(),10);
+    assert.equal(await staticPage.page.locator('#finder-results a').count(),11);
     if (gallery) assert.equal(await staticPage.page.locator('.portal-gallery nav a:visible').count(),3);
     if (research) assert.equal(await staticPage.page.locator('.portal-study section:visible').count(),4);
     await staticPage.context.close();
     assert.deepEqual(errors,[]);
-    console.log('Checked ten hover images, keyboard and touch, writing tags and static links.');
+    console.log('Checked eleven hover images, keyboard and touch, writing tags and static links.');
   } finally {
     await browser.close();
   }

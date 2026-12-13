@@ -139,7 +139,13 @@ def build(html_file, output, baselines, bridge, full_archive=None, compatible=()
         if not manifest["patches"]:
             raise ValueError("Manifest exceeds the client size limit.")
         dropped = manifest["patches"].pop()
-        print(f'{dropped["from"]}: verified full interface fallback (manifest limit)', file=sys.stderr)
+        # Protocol 1 can request a specific additional patch while older
+        # clients retain their original manifest size and fallback behavior.
+        for tested in {bridge, *compatible}:
+            file = output / f'bridge{tested}-from-{dropped["from"]}.json'
+            file.write_bytes(json.dumps({**dropped, "htmlSha": manifest["htmlSha"]},
+                                        separators=(",", ":")).encode())
+        print(f'{dropped["from"]}: separate protocol 1 patch, legacy full fallback', file=sys.stderr)
     (output / "interface.gz").write_bytes(full)
     (output / "manifest.json").write_bytes(serialize())
     return manifest

@@ -180,6 +180,30 @@ try {
     }
     Write-Host 'Native rename preserves identity and updates the registered path, rejects path traversal, extension changes and collisions. A missing original can be unlinked; the last save folder takes priority.'
 
+    # Simulate the handoff from the Windows overwrite prompt, exclusively
+    # inside the isolated test tree. A substituted target must be preserved.
+    $moveConfirmed = $type.GetMethod('MoveConfirmed', $flags).CreateDelegate([System.Action[string,string,string,string]])
+    $source82 = Join-Path $outside 'Move.txt'
+    $target82 = Join-Path $nested 'Move.txt'
+    [IO.File]::WriteAllText($source82, 'New')
+    [IO.File]::WriteAllText($target82, 'Previous')
+    $sourceId82 = $capture.Invoke($source82)
+    $targetId82 = $capture.Invoke($target82)
+    Move-Item -LiteralPath $target82 -Destination (Join-Path $nested 'Other.txt')
+    [IO.File]::WriteAllText($target82, 'Substitute')
+    $rejected82 = $false
+    try { $moveConfirmed.Invoke($source82, $target82, $sourceId82, $targetId82) }
+    catch { $rejected82 = $true }
+    if (!$rejected82 -or [IO.File]::ReadAllText($target82) -cne 'Substitute') {
+        throw 'Move replaced a file that was not confirmed.'
+    }
+    $moveConfirmed.Invoke($source82, $target82, $sourceId82, $capture.Invoke($target82))
+    if ((Test-Path -LiteralPath $source82) -or $capture.Invoke($target82) -ne $sourceId82 -or
+        [IO.File]::ReadAllText($target82) -cne 'New') {
+        throw 'Confirmed move did not retain the exact source file.'
+    }
+    Write-Host 'Confirmed replacement preserves the source identity and rejects substituted targets.'
+
     $savePath = Join-Path $outside 'Wirklicher Dateiname.txt'
     $savePart = Join-Path $outside 'saving.part'
     [IO.File]::WriteAllText($savePart, 'First explicit save')

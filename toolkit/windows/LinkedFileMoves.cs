@@ -123,7 +123,10 @@ internal static class LinkedFileMoves
     internal static bool IsToolkitTrash(string path) => path.Split('\\').Any(segment =>
         segment.StartsWith(".kulinna-papierkorb-", StringComparison.OrdinalIgnoreCase));
 
-    internal static void MoveByIdentity(string source, string destination, string identity)
+    internal static void MoveByIdentity(string source, string destination, string identity) =>
+        MoveConfirmed(source, destination, identity, "");
+
+    internal static void MoveConfirmed(string source, string destination, string identity, string replaceIdentity)
     {
         if (string.IsNullOrEmpty(identity) || Capture(source) != identity ||
             LocalDirectory(Path.GetDirectoryName(destination)) == null)
@@ -142,7 +145,11 @@ internal static class LinkedFileMoves
         IntPtr information = Marshal.AllocHGlobal(size);
         try
         {
-            Marshal.StructureToPtr(new FileRenameInformation { NameSize = (uint)name.Length }, information, false);
+            if (replaceIdentity.Length > 0 && (identity == replaceIdentity || Capture(destination) != replaceIdentity))
+                throw new IOException("Die ausgewählte Zieldatei wurde inzwischen geändert.");
+            Marshal.StructureToPtr(new FileRenameInformation {
+                Replace = (byte)(replaceIdentity.Length > 0 ? 1 : 0), NameSize = (uint)name.Length
+            }, information, false);
             Marshal.Copy(name, 0, IntPtr.Add(information, nameStart), name.Length);
             Marshal.WriteInt16(information, size - sizeof(char), 0);
             if (!SetFileInformationByHandle(file, 3, information, (uint)size))

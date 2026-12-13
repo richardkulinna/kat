@@ -13,6 +13,21 @@ def apply(host_source, setup_source):
     host = host_source / "Kulinna.Toolkit.Host"
     setup = setup_source / "Kulinna.Toolkit.Setup"
     edit(host / "DocumentFiles.cs", [
+        ('Reply(requestId, "moved", "", new[] { Describe(MoveNative(entry, Path.Combine(folder, Path.GetFileName(entry.path)))) });',
+         'MoveToSelectedFolder(requestId, entry, folder);'),
+        ('private static Entry MoveNative(Entry entry, string target)', '''private static Entry MoveNative(Entry entry, string target) =>
+        MoveConfirmedNative(entry, target, "");
+
+    private static Entry MoveConfirmedNative(Entry entry, string target, string replaceIdentity)'''),
+        ('&& File.Exists(target)) || Directory.Exists(target))',
+         '&& File.Exists(target) && replaceIdentity.Length == 0) || Directory.Exists(target))'),
+        ('try { LinkedFileMoves.MoveByIdentity(source, target, current.identity); }',
+         'try { LinkedFileMoves.MoveConfirmed(source, target, current.identity, replaceIdentity); }'),
+        ('current.path = target;', '''if (replaceIdentity.Length > 0)
+                foreach (var old in records)
+                    if (old.identity == replaceIdentity && old.path.Equals(target, StringComparison.OrdinalIgnoreCase) && string.IsNullOrEmpty(old.trash))
+                        old.removed = true;
+            current.path = target;'''),
         ("internal sealed class DocumentFiles", "internal sealed partial class DocumentFiles"),
         ('if (action is "project-pick"', '''if (action is "autosave-create" or "autosave-folder" or "autosave-choose" or "autosave-reset")
             {

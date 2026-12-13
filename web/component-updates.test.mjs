@@ -35,3 +35,63 @@ test("publishes only exact versioned component assets and keeps release routes u
     "component:v0.50.0:manifest.json", "component:v0.50.0:interface.gz", "component:v0.50.0:from-0.49.0.gz",
   ]);
 });
+
+const examplePatch = {from:"0.80.0",size:9,sha:"a".repeat(64),baseSha:"b".repeat(64)};
+const release = {version:"0.82.0",bridge:5,compatibleBridges:[4],fullSha:"c".repeat(64),htmlSha:"d".repeat(64),
+  fullSize:900,htmlSize:1900,patches:[examplePatch,{...examplePatch,from:"0.81.0"}]};
+const v1 = {"X-Toolkit-Protocol":"1","X-Toolkit-Bridge":"5","X-Toolkit-From":"0.80.0"};
+function manifestRequest(headers, {data=release,get=()=>null,method="GET"}={}) {
+  const request = new Request("https://tools.kulinna.art/toolkit/components/v0.82.0/manifest.json",{method,headers});
+  const kv = {
+    get,
+    getWithMetadata(key) {
+      assert.equal(key,"component:v0.82.0:manifest.json");
+      return {value:new Blob([JSON.stringify(data)]).stream()};
+    }
+  };
+  return withComponentUpdates({}).fetch(request,{KT_COMPONENTS:kv});
+}
+
+test("legacy manifests stay intact and negotiated manifests isolate baselines", async () => {
+  const legacy = await manifestRequest({});
+  assert.deepEqual(await legacy.json(),release);
+  assert.match(legacy.headers.get("vary"),/X-Toolkit-Protocol/);
+  const response = await manifestRequest(v1);
+  assert.match(response.headers.get("cache-control"),/no-store/);
+  assert.match(response.headers.get("vary"),/X-Toolkit-From/);
+  const result = await response.json();
+  assert.deepEqual(result.patches,[examplePatch]);
+  assert.equal(result.bridge,5);
+  assert.equal(result.htmlSha,release.htmlSha);
+  const other = await (await manifestRequest({...v1,"X-Toolkit-Bridge":"4","X-Toolkit-From":"0.81.0"})).json();
+  assert.equal(other.bridge,4);
+  assert.deepEqual(other.patches,[release.patches[1]]);
+  const head = await manifestRequest(v1,{method:"HEAD"});
+  assert.equal(head.body,null);
+  assert.equal(head.headers.get("content-length"),response.headers.get("content-length"));
+});
+
+test("reject unknown hosts, downgrades, invalid versions and corrupt release identities", async () => {
+  for (const from of ["0.82.0","0.100.0","0.082.0","0.1.1/../","0.1.65536"]) {
+    assert.equal((await manifestRequest({...v1,"X-Toolkit-From":from})).status,400);
+  }
+  assert.equal((await manifestRequest({...v1,"X-Toolkit-Bridge":"2"})).status,409);
+  assert.equal((await manifestRequest(v1,{data:{...release,htmlSha:"invalid"}})).status,502);
+  assert.equal((await manifestRequest(v1,{data:{...release,version:"0.83.0"}})).status,502);
+});
+
+test("overflow metadata can only offer a delta to the same verified release", async () => {
+  const data = {...release,patches:[]};
+  const entry = {...examplePatch,htmlSha:release.htmlSha};
+  let key;
+  const result = await (await manifestRequest(v1,{data,get:k=>{key=k;return {...entry,url:"unused"};}})).json();
+  assert.equal(key,"component:v0.82.0:bridge5:from-0.80.0.json");
+  assert.deepEqual(result.patches,[examplePatch]);
+  for (const invalid of [{htmlSha:"0".repeat(64)},{from:"0.77.0"},{size:900},{sha:"bad"},{baseSha:"bad"}]) {
+    const fallback = await (await manifestRequest(v1,{data,get:()=>({...entry,...invalid})})).json();
+    assert.deepEqual(fallback.patches,[]);
+    assert.equal(fallback.fullSha,release.fullSha);
+  }
+  const offline = await (await manifestRequest(v1,{data,get:()=>{throw new Error("Missing KV entry");}})).json();
+  assert.deepEqual(offline.patches,[]);
+});

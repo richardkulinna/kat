@@ -550,7 +550,7 @@ function toolFinder(revision, captureVersion, planning, flow, forms) {
   const links = portalApps.map(({area, asset, name, task, keywords, description, screenshot}) => `<li
     data-keywords="${keywords} ${description}" data-title="${name}" data-description="${description}"
     data-image="${assetRoot}apps/${asset}.webp?v=${revision}" data-alt="${screenshot}">
-    <a data-cursor-link href="/toolkit/studio/#app=${area}${area === 'home' ? '' : '&amp;editor=1'}">
+    <a data-cursor-link href="/toolkit/studio/#app=${area}${['home','documents'].includes(area) ? '' : '&amp;editor=1'}">
       <img src="${assetRoot}apps/${asset}.svg?v=${revision}" decoding="async" width="32" height="32" alt="">
       <strong>${name}</strong><span>${task}</span>${icon('arrow')}
     </a>
@@ -698,6 +698,9 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.82.0': windows => `<p>PDF-Kommentare bleiben mit der markierten Textstelle verbunden. Für ChatGPT und andere Textwerkzeuge kannst du die Kommentare mit Seitenzahlen als Textdatei exportieren.</p>
+    <p>Toolkit öffnet deine zuletzt verwendete Datei mit einem Klick. In Documents behältst du beim Wechsel den Überblick über deine Ordner. Ein Rechtsklick in der Seitenleiste zeigt die Schließoptionen der App.</p>
+    ${windows==='0.82.0'?'<p>Für die neue Windows-Dateiverwaltung ist das vollständige Setup erforderlich.</p>':''}`,
   '0.81.0': windows => `<p>Die Seitenleiste zeigt beim Wechsel zwischen Apps früher eine Vorschau. Ein kurzer Farbhinweis zeigt, welches Fenster du aktiviert hast.</p>
     <p>PDF-Kommentare lassen sich in anderen PDF-Programmen lesen. Bei externen Dateien kannst du vor dem ersten Speichern zwischen Original und Kopie wählen.</p>
     ${windows==='0.81.0'?'<p>Für die neuen Taskleistensymbole ist das Windows-Setup erforderlich. Windows kann beim unsignierten Setup einen unbekannten Herausgeber melden.</p>':''}`,

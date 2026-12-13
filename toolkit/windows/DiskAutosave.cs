@@ -13,6 +13,44 @@ internal sealed partial class DocumentFiles
     // guaranteed cross-file field order, so resolve this only at the point of use.
     private static string AutosaveFolderFile => Path.Combine(Root, "autosave-folder.json");
 
+    // Only an explicit Windows move may authorize replacement. Rename, trash
+    // and restore continue to use the strict no-overwrite code path.
+    private void MoveToSelectedFolder(string requestId, Entry entry, string folder)
+    {
+        string target = Path.Combine(folder, Path.GetFileName(entry.path));
+        string replacement = "";
+        if (!entry.path.Equals(target, StringComparison.OrdinalIgnoreCase) && File.Exists(target))
+        {
+            string identity = LinkedFileMoves.Capture(target);
+            if (identity.Length == 0 || identity == entry.identity)
+                throw new IOException("Die Zieldatei ist nicht eindeutig erreichbar.");
+            string extension = Path.GetExtension(target);
+            var dialog = new Microsoft.Win32.SaveFileDialog {
+                Title = "Datei verschieben oder ersetzen",
+                InitialDirectory = folder,
+                FileName = Path.GetFileName(target),
+                DefaultExt = extension,
+                AddExtension = true,
+                OverwritePrompt = true,
+                CheckPathExists = true
+            };
+            dialogOpen = true;
+            try
+            {
+                if (dialog.ShowDialog(owner) != true) { Reply(requestId, "cancelled"); return; }
+            }
+            finally { dialogOpen = false; }
+            string chosen = Path.GetFullPath(dialog.FileName);
+            if (!folder.Equals(Path.GetDirectoryName(chosen), StringComparison.OrdinalIgnoreCase) ||
+                !extension.Equals(Path.GetExtension(chosen), StringComparison.OrdinalIgnoreCase))
+                throw new IOException("Behalte den gewählten Ordner und die Dateiendung bei.");
+            if (target.Equals(chosen, StringComparison.OrdinalIgnoreCase)) replacement = identity;
+            else if (File.Exists(chosen)) throw new IOException("Wähle einen freien Namen oder bestätige den ursprünglichen Zielnamen.");
+            target = chosen;
+        }
+        Reply(requestId, "moved", "", new[] { Describe(MoveConfirmedNative(entry, target, replacement)) });
+    }
+
     private void DiskAutosave(string requestId, string action, string filename)
     {
         if (dialogOpen || !Program.IsEntry(view.Source)) { Reply(requestId, "cancelled"); return; }

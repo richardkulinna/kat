@@ -37,3 +37,21 @@ python3 toolkit/windows/verify-update-paths.py kulinna-toolkit.html archiv/*.htm
 Alte Hosts vergleichen ausschließlich das Feld `bridge` auf Gleichheit. Für neu gebaute Hosts kann nach erfolgreicher Prüfung auf beiden Originalclients zusätzlich `--also-tested-bridge 5` angegeben werden. Dies ändert keinen bereits installierten Client. Die ursprünglichen Hosts 0.66.0 und 0.81.0 mit Bridge 5 können das zusätzliche Feld nicht auswerten. Vor der nächsten Veröffentlichung beide getrennt prüfen. Das vollständige Windows-Paket bleibt für Änderungen der EXE erforderlich.
 
 Für 0.81 hat Richard das gemeinsame Bridge-4-Manifest für 0.59 bis 0.80 mit Ausnahme des Setups 0.66.0 ausdrücklich freigegeben. Die Kennung bezieht sich auf den installierten Host. Die angezeigte Oberflächenversion kann davon abweichen. Ein bereits vor dem Updatecheck abstürzender Host muss zunächst repariert werden.
+
+## Protokoll 1 ab dem Windows-Host 0.82
+
+Die URL bleibt `/toolkit/components/v<Ziel>/manifest.json`. Eine Anfrage ohne Protokollheader erhält das bisherige Manifest bytegenau. Für den ursprünglichen Host 0.81 und den neuen Host 0.82 ist das Standardfeld `bridge` gleich 5. Ein altes Setup mit Bridge 4 akzeptiert diesen Wert auch dann nicht, wenn in `compatibleBridges` die 4 steht. Der Server kann verschiedene alte Hosts ohne unterscheidbare Anfragen nicht auseinanderhalten.
+
+Der neue Host schickt beim Abruf des Manifests nur technische Versionsangaben mit.
+
+| HTTP-Header | Wert |
+| --- | --- |
+| X-Toolkit-Protocol | 1 |
+| X-Toolkit-Bridge | 5 |
+| X-Toolkit-From | Laufende Oberflächenversion, z. B. 0.81.0 |
+
+Der Worker prüft die Zielversion und die freigegebene Bridge gegen `bridge` oder `compatibleBridges`. Er liefert höchstens den passenden Patch und die Prüfsummen der vollständigen Oberfläche aus. Die Antwort gilt nur für diese Anfrage. Bei einem fehlgeschlagenen Abruf kann der Host einmal das unveränderte Standardmanifest derselben URL prüfen. Ziel, Kompatibilität, Größen und SHA-256 bleiben verbindlich. Ein gleiches oder älteres Ziel ist unzulässig.
+
+Bei Platzmangel im bisherigen Manifest kann ein zusätzlicher Eintrag pro Ausgangsversion und Bridge in KV liegen. Beispiel für die Metadaten unter `component:v0.82.0:bridge5:from-0.60.0.json` ist der reguläre Patch-Eintrag mit den Feldern `from`, `size`, `sha` und `baseSha`, ergänzt um `htmlSha` der Zielversion. Zuerst das reguläre `from-0.60.0.gz` für das Ziel bereitstellen und prüfen. Erst dann den KV-Eintrag und zuletzt das Manifest veröffentlichen. Fehlende, fehlerhafte oder veraltete Zusatzdaten führen zum geprüften Download von `interface.gz`. Das Protokoll akzeptiert keine beliebigen Downloadadressen und installiert keine nativen Programme.
+
+Die Worker-Tests laufen mit `node --test web/component-updates.test.mjs` aus dem Repository-Stamm. Die Prüfung des installierten Windows-Clients erfolgt weiterhin über `verify-component-update.ps1`.

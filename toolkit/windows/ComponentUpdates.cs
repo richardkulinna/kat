@@ -112,12 +112,28 @@ internal sealed partial class UpdateService
 
     private async Task<ComponentRelease?> FindComponents(Version version, CancellationToken token)
     {
+        if (version <= running) return null;
+        // An older edge may ignore the headers. A malformed response can be
+        // retried once on the same origin with the legacy request.
+        return await RequestComponents(version, true, token) ??
+            await RequestComponents(version, false, token);
+    }
+
+    private async Task<ComponentRelease?> RequestComponents(Version version, bool negotiate, CancellationToken token)
+    {
         var url = new Uri(ComponentRoot(version) + "manifest.json");
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(token);
         limit.CancelAfter(TimeSpan.FromSeconds(7));
         try
         {
-            using var response = await Client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, limit.Token);
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            if (negotiate)
+            {
+                request.Headers.Add("X-Toolkit-Protocol", "1");
+                request.Headers.Add("X-Toolkit-Bridge", ComponentBridge.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                request.Headers.Add("X-Toolkit-From", running.ToString());
+            }
+            using var response = await Client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, limit.Token);
             if (response.StatusCode != HttpStatusCode.OK || response.RequestMessage?.RequestUri != url ||
                 !string.Equals(response.Content.Headers.ContentType?.MediaType, "application/json", StringComparison.OrdinalIgnoreCase))
                 return null;
@@ -127,7 +143,7 @@ internal sealed partial class UpdateService
             await CopyLimited(stream, json, 8192, limit.Token);
             json.Position = 0;
             var release = ReadJson<ComponentRelease>(json);
-            if (release.version != version.ToString() || (release.bridge != ComponentBridge &&
+            if (release == null || version <= running || release.version != version.ToString() || (release.bridge != ComponentBridge &&
                 release.compatibleBridges?.Contains(ComponentBridge) != true) ||
                 release.fullSize <= 0 || release.fullSize > 40 * 1024 * 1024 || release.htmlSize <= 0 ||
                 release.htmlSize > MaxHtml || !ComponentHash(release.fullSha) || !ComponentHash(release.htmlSha)) return null;

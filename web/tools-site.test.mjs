@@ -81,7 +81,7 @@ test('task list combines direct editor links and versioned images without a caro
   const home = await (await portal.fetch(request('/'))).text();
   const track = home.slice(home.indexOf('<ul id="finder-results"'), home.indexOf('<section class="portal-product"'));
   const entries = [...track.matchAll(/href="\/toolkit\/studio\/#app=([a-z]+)(?:&amp;editor=1)?"/g)].map(([, name]) => name);
-  assert.deepEqual(entries, ['home', 'writer', 'slides', 'data', 'design', 'motion', 'pdf', 'text', 'references', 'invoice']);
+  assert.deepEqual(entries, ['home', 'documents', 'writer', 'slides', 'data', 'design', 'motion', 'pdf', 'text', 'references', 'invoice']);
   assert.equal((track.match(/data-image=/g) || []).length, entries.length);
   assert.match(track, /apps\/documents\.webp\?v=new-assets" width="1920" height="1080"/);
   assert.doesNotMatch(home, /data-app-previous|data-app-next|portal-app-track/);
@@ -254,7 +254,7 @@ test('0.69 gives each feed its actual version, links to the diagram and explains
   }
 });
 
-test('0.70 adds planning tools only when the browser supports them, retaining all ten captures', async () => {
+test('0.70 adds planning tools only when the browser supports them, retaining Toolkit and Documents captures', async () => {
   for (const [browser,windows,enabled] of [
     ['0.70.0','0.69.0',true],['0.69.0','0.70.0',false],['0.70.0','0.70.0',true],
     [undefined,'0.70.0',false],['0.70.0',undefined,true],
@@ -262,7 +262,7 @@ test('0.70 adds planning tools only when the browser supports them, retaining al
     const {portal}=worker({browser,windows});
     const home=await (await portal.fetch(request('/'))).text();
     const updates=await (await portal.fetch(request('/toolkit/updates/'))).text();
-    assert.equal((home.match(/data-image=/g)??[]).length,10);
+    assert.equal((home.match(/data-image=/g)??[]).length,11);
     for(const text of ['href="/toolkit/studio/#app=boards"','href="/toolkit/studio/#app=notes"','id="mini-board"','id="planning-apps"']) {
       assert.equal(home.includes(text),enabled);
     }
@@ -353,7 +353,7 @@ test('0.73 Flow and Forms follow browser availability independently of the Windo
     const updates=await (await portal.fetch(request('/toolkit/updates/'))).text();
     for(const text of ['id="ablaeufe"','href="/toolkit/studio/#app=flow"','href="/toolkit/studio/#app=forms"','data-flow-lab hidden','<strong>Datenfluss','<strong>Rechte','<strong>Kosten'])
       assert.equal(home.includes(text),enabled,text);
-    assert.equal((home.match(/data-enlarge hidden/g)??[]).length,10);
+    assert.equal((home.match(/data-enlarge hidden/g)??[]).length,11);
     assert.equal(updates.includes('href="/#ablaeufe"'),enabled);
     assert.equal((updates.match(/id="neu"/g)??[]).length,1);
     const platform=[browser==='0.73.0'&&'Browser',windows==='0.73.0'&&'Windows'].filter(Boolean).join(' und ');

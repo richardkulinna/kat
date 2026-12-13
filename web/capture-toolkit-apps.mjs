@@ -14,7 +14,7 @@ const appUrl = 'https://tools.kulinna.art/toolkit/studio/';
 const viewport = {width: 1920, height: 1080};
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const waits = {
-  home: '#home-workspace #docs-template', writer: '#writer-workspace .writer-document.ProseMirror',
+  documents: '#home-workspace[data-docs-explorer] #docs-back', home: '#home-workspace #docs-template', writer: '#writer-workspace .writer-document.ProseMirror',
   slides: '#slides-stage .slide-object', data: '#data-workspace .data-grid-cell:not(.data-current-cell)',
   pdf: '#pdf-viewer canvas', text: '#text-workspace .cm-content', references: '#refs-form',
   design: '#design-viewport', motion: '#motion-viewport', invoice: '#invoice-editor .invoice-editorial-paper text',
@@ -30,7 +30,18 @@ window.toolkitPortalCapture = async (area) => {
     await toolkitWebsiteSampleQueue;
     if (!toolkitWebsiteOpenedSamples.has(module)) throw new Error('Das Beispiel konnte nicht geöffnet werden.');
   };
-  if (area === 'home') {
+  if (area === 'documents') {
+    const rows = [];
+    for (const workspace of ['writer','slides','data','pdf','text']) {
+      const file = await toolkitWebsiteTemplateFile(workspace,toolkitWebsiteSamples[workspace]);
+      const id='demo-'+workspace;
+      rows.push({table:'documents',key:id,value:{id,workspace,filename:file.name,title:file.name,
+        destination:'library',folder:'',blob:file,modified:Date.now()-rows.length*60000}});
+    }
+    await dr(rows);
+    toolkitOpenHub(true,true);
+    document.dispatchEvent(new Event('kulinna:archive-changed'));
+  } else if (area === 'home') {
     us('home', {focus:false});
   } else if (area === 'invoice') {
     const form = toolkitInvoiceTemplateForm('service');
@@ -63,7 +74,8 @@ with Image.open(sys.argv[1]) as source:
 
 async function prepare(page, area) {
   await page.evaluate(area => window.toolkitPortalCapture(area), area);
-  await page.waitForFunction(area => document.body.dataset.activeWorkspace === area, area);
+  await page.waitForFunction(area => document.body.dataset.activeWorkspace === area, area==='documents'?'home':area);
+  if(area==='documents') await page.locator('#home-archived-documents .home-document').nth(4).waitFor();
   await page.locator(waits[area] + ':visible').first().waitFor();
   if (area === 'text') await page.frameLocator('#code-preview-frame').getByRole('heading').first().waitFor();
   if (area === 'motion') {

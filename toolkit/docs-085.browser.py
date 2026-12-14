@@ -20,7 +20,7 @@ window.bench85=async count=>{
   const rows=Array.from({length:count},(_,i)=>({id:'f'+i,destination:'library',workspace:'text',documentId:'t'+i,
     title:'Datei '+i,filename:'Datei '+i+'.txt',modified:Date.now()-i,blob:new Blob(['Text '+i]),
     folder:i<100?'':'dir'+Math.floor(i/100)}));
-  for(let i=1;i<count/100;i++)rows.push({kind:'folder',id:'dir'+i,name:'Ordner '+i,parent:''});
+  for(let i=1;i<count/100;i++)rows.push({kind:'folder',id:'dir'+i,project:i===1,name:'Ordner '+i,parent:''});
   await dr(rows.map(value=>({table:'documents',key:value.id,value})));
   await frame();
   let stats;
@@ -61,6 +61,23 @@ window.bench85=async count=>{
     search.dispatchEvent(new Event('input',{bubbles:true}));
     await until(()=>document.querySelectorAll('[data-fulltext-names] button').length>=80);
   });
+  search.value='';
+  search.dispatchEvent(new Event('input',{bubbles:true}));
+  await new Promise(resolve=>setTimeout(resolve,500));
+  const folderFirst=files()[0];
+  let scroller=folderFirst;
+  while(scroller && (scroller.scrollHeight<=scroller.clientHeight || !['auto','scroll'].includes(getComputedStyle(scroller).overflowY))) scroller=scroller.parentElement;
+  if(!scroller)throw Error('Missing Documents scroller');
+  scroller.scrollTo({top:310,behavior:'instant'});
+  await frame(); await frame();
+  const saved=scroller.scrollTop;
+  toolkitDocumentsExplorer.browse('dir2');
+  await until(()=>files()[0]!==folderFirst);
+  scroller.scrollTo({top:0,behavior:'instant'});
+  await frame(); await frame();
+  toolkitDocumentsExplorer.browse('dir1');
+  await frame();await frame();await frame();
+  if(!saved||Math.abs(scroller.scrollTop-saved)>1)throw Error('Back '+scroller.scrollTop+' expected '+saved);
   const old=await Br('documents','f0');
   await dr([{table:'documents',key:old.id,value:{...old,folder:'dir1'}}]);
   const moved=await Br('documents','f0');

@@ -83,12 +83,17 @@ export default {
         && ['GET', 'HEAD'].includes(request.method)) {
       return Response.redirect('https://raw.githubusercontent.com/richardkulinna/kat/e3199f2d6e79fc2c85ee4b500d06a961079f06bd/release.exe', 302);
     }
-    // Windows verification 49137119501. Retain the old URL contract for installed clients.
+    // Windows checks 49137119501 and 49290349436. Preserve both filenames.
     const setupPath = new URL(request.url).pathname;
-    if (['/toolkit/updates/v0.84.0/Kulinna%20Toolkit%20Setup.exe',
-         '/toolkit/updates/v0.84.0/Kulinna-Toolkit-0.84.0-Setup-win-x64.exe'].includes(setupPath)
-        && ['GET', 'HEAD'].includes(request.method)) {
-      const file = await fetch('https://raw.githubusercontent.com/richardkulinna/kat/b62f34271357e80b18f105bdd4b03e891ff8b9a8/release.exe', {
+    const builds = [
+      ['0.84.0', 'b62f34271357e80b18f105bdd4b03e891ff8b9a8'],
+      ['0.85.0', 'c4e83cd5a4dbc4f68343f1731dd3ea3528fb74a4']
+    ];
+    const build = builds.find(([version]) =>
+      setupPath === `/toolkit/updates/v${version}/Kulinna%20Toolkit%20Setup.exe` ||
+      setupPath === `/toolkit/updates/v${version}/Kulinna-Toolkit-${version}-Setup-win-x64.exe`);
+    if (build && ['GET', 'HEAD'].includes(request.method)) {
+      const file = await fetch(`https://raw.githubusercontent.com/richardkulinna/kat/${build[1]}/release.exe`, {
         method:request.method, redirect:'manual',
         headers:request.headers.has('Range') ? {Range:request.headers.get('Range')} : {}
       });

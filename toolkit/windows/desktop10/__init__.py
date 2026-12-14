@@ -15,9 +15,24 @@ def replace(path, before, after):
 
 def prepare(source, project):
     shutil.copytree(source, project)
-    for name in ("BridgeJson.cs", "LayoutWriter.cs", "Desktop.csproj", "packages.lock.json"):
+    for name in ("BridgeJson.cs", "LayoutWriter.cs", "DocumentIndex.cs", "Desktop.csproj", "packages.lock.json"):
         shutil.copyfile(HERE / name, project / name)
     core = project / "Kulinna.Toolkit.Host"
+    replace(core / "SuiteWindow.cs", "core.Settings.IsWebMessageEnabled = !audience;",
+            """core.Settings.IsWebMessageEnabled = !audience;
+        if (!audience) await core.AddScriptToExecuteOnDocumentCreatedAsync(
+            "if(self===top)window.toolkitNativeIndex85=true;");""")
+    replace(core / "SuiteWindow.cs", 'if (text == "kulinna.startup-preference")',
+            """if (text == "kulinna.index85")
+            {
+                string ticket85 = Field("requestId");
+                if (!Guid.TryParse(ticket85, out _)) return;
+                string scope85 = Field("scope"), payload85 = Field("payload");
+                var order85 = await Task.Run(() => DocumentIndex.Read(scope85, payload85));
+                Send(new { type = text, requestId = ticket85, order = order85 });
+                return;
+            }
+            if (text == "kulinna.startup-preference")""")
     # Keep both hosts on the same data layout. Launcher paths stay relative
     # to the running host so taskbar relaunch and isolated apps use .NET 10.
     replace(core / "Program.cs", "string root = AppDomain.CurrentDomain.BaseDirectory;",

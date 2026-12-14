@@ -311,7 +311,6 @@ if (brand) {
   filterTemplates();
   brand.hidden = false;
   document.querySelector('[data-brand-nav]').hidden = false;
-  if (location.hash === '#marke') brand.scrollIntoView();
 }
 
 const chart = document.querySelector('.portal-chart');
@@ -368,8 +367,6 @@ if (chart) {
   });
   draw();
   chart.querySelector('[data-chart-demo]').hidden = false;
-  document.querySelector('[data-chart-jump]').hidden = false;
-  if (location.hash === '#diagramm') chart.scrollIntoView();
 }
 
 const plan = document.querySelector('.portal-plan');
@@ -850,4 +847,18 @@ if (team) {
       status.textContent = 'Der lokale Stand hat sich geändert. Prüfe ihn erneut.';
     }
   });
+}
+
+// A direct link may target a lesson that only becomes available after setup.
+function revealLesson() {
+  const section = document.getElementById(location.hash.slice(1));
+  const lesson = section?.closest('.portal-lesson');
+  if (lesson) {
+    lesson.open = true;
+    section.scrollIntoView();
+  }
+}
+if (document.querySelector('.portal-lessons')) {
+  revealLesson();
+  window.addEventListener('hashchange', revealLesson);
 }

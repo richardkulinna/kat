@@ -176,9 +176,17 @@ async function run() {
       assert.deepEqual(requests.filter(url=>!url.startsWith(origin+'/assets/')),[]);
       await context.close();
     }
+    async function openLesson(page, selector) {
+      const row = page.locator('.portal-lesson').filter({has:page.locator(selector)});
+      const summary = row.locator(':scope > summary');
+      assert(!await row.evaluate(el=>el.open));
+      await summary.click();
+      assert(await page.locator(selector).isVisible());
+    }
     const finderPage = await open({viewport:{width:1366,height:768},reducedMotion:'reduce'});
     if (flow) {
       const page = finderPage.page;
+      await openLesson(page, '.portal-flow');
       const lab = page.locator('.portal-flow');
       const input = lab.locator('textarea');
       const preview = lab.locator('[data-flow-preview]');
@@ -211,6 +219,7 @@ async function run() {
     }
     if (gallery) {
       const page = finderPage.page;
+      await openLesson(page, '.portal-gallery');
       const player = page.locator('.portal-gallery');
       const screen = player.locator('canvas');
       const slider = player.getByRole('slider');
@@ -248,6 +257,7 @@ async function run() {
       assert.equal(await mediaCount(),3);
     }
     if (research) {
+      await openLesson(finderPage.page, '.portal-research');
       const guide = finderPage.page.locator('.portal-research');
       assert.equal(await guide.locator('.portal-papers li').count(),3);
       if (process.env.KULINNA_GUIDE_SCREENSHOT) await guide.screenshot({path:process.env.KULINNA_GUIDE_SCREENSHOT});
@@ -267,6 +277,7 @@ async function run() {
       await guide.locator('nav button').first().click();
       assert(await guide.locator('[data-study-back]').isDisabled());
     }
+    await openLesson(finderPage.page, '.portal-chart');
     const chart = finderPage.page.locator('.portal-chart');
     const sold = chart.locator('[data-chart-total]');
     const state = chart.getByRole('combobox');
@@ -296,6 +307,7 @@ async function run() {
     await chart.getByRole('button',{name:'Zurücksetzen'}).click();
     assert.equal(await sold.innerText(),'390');
     if (process.env.KULINNA_CHART_SCREENSHOT) await chart.screenshot({path:process.env.KULINNA_CHART_SCREENSHOT});
+    await openLesson(finderPage.page, '.portal-brand-lab');
     const lab = finderPage.page.locator('.portal-brand-lab');
     await lab.locator('[name=category]').selectOption('Büro');
     assert.equal(await lab.locator('[name=template] option').count(),1);
@@ -320,6 +332,7 @@ async function run() {
     if (screenshot) await finderPage.page.screenshot({path:screenshot});
     assert.equal(await results.count(),forms ? 15 : flow ? 14 : planning ? 13 : 11);
     if (planning) {
+      await openLesson(finderPage.page, '.portal-plan');
       const plan = finderPage.page.locator('.portal-plan');
       const cards = plan.locator('li');
       const entry = plan.getByRole('textbox',{name:'Neue Aufgabe'});
@@ -407,6 +420,7 @@ async function run() {
       await section.locator('[data-team-hide]').tap();
     }
     if (flow) {
+      await openLesson(mobile.page, '.portal-flow');
       const lab = mobile.page.locator('.portal-flow');
       await lab.locator('[data-flow-preview]').tap();
       await lab.locator('[data-flow-run]').tap();
@@ -414,6 +428,7 @@ async function run() {
       if(process.env.KULINNA_FLOW_SCREENSHOT) await lab.screenshot({path:process.env.KULINNA_FLOW_SCREENSHOT+'mobile.png'});
     }
     if (gallery) {
+      await openLesson(mobile.page, '.portal-gallery');
       const player = mobile.page.locator('.portal-gallery');
       await player.locator('[data-scene=takt]').tap();
       await player.locator('[data-play]').tap();
@@ -422,6 +437,7 @@ async function run() {
       if (process.env.KULINNA_GALLERY_SCREENSHOT) await player.screenshot({path:process.env.KULINNA_GALLERY_SCREENSHOT+'mobile.png'});
     }
     if (planning) {
+      await openLesson(mobile.page, '.portal-plan');
       const plan = mobile.page.locator('.portal-plan');
       await plan.locator('[data-plan-copy]').tap();
       assert.equal(await plan.locator('li').count(),4);
@@ -429,6 +445,7 @@ async function run() {
       if (process.env.KULINNA_PLAN_SCREENSHOT) await plan.screenshot({path:process.env.KULINNA_PLAN_SCREENSHOT+'.mobile.png'});
     }
     if (research) {
+      await openLesson(mobile.page, '.portal-research');
       const guide = mobile.page.locator('.portal-research');
       await guide.locator('summary').first().tap();
       await guide.locator('summary').last().tap();
@@ -436,6 +453,7 @@ async function run() {
       assert(await guide.evaluate(el=>el.scrollWidth<=el.clientWidth));
       if (process.env.KULINNA_GUIDE_SCREENSHOT) await guide.screenshot({path:process.env.KULINNA_GUIDE_SCREENSHOT+'.mobile.png'});
     }
+    await openLesson(mobile.page, '.portal-chart');
     const narrowChart = mobile.page.locator('.portal-chart');
     await narrowChart.getByRole('combobox').selectOption('independent');
     assert(await narrowChart.evaluate(el=>el.scrollWidth<=el.clientWidth));
@@ -472,9 +490,15 @@ async function run() {
       }
       assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('a[href^="#"]')].filter(a=>!document.getElementById(a.hash.slice(1))).map(a=>a.hash)),[]);
     }
+    await check.page.goto(origin+'/#diagramm');
+    await check.page.locator('.portal-chart:visible').waitFor();
+    await check.page.locator('[data-brand-nav]').click();
+    await check.page.locator('.portal-brand-lab:visible').waitFor();
     await check.context.close();
     const staticPage = await open({javaScriptEnabled:false,viewport:{width:320,height:844}});
     assert.equal(await staticPage.page.locator('#finder-results a').count(),11);
+    if (gallery) await openLesson(staticPage.page,'.portal-gallery');
+    if (research) await openLesson(staticPage.page,'.portal-research');
     if (gallery) assert.equal(await staticPage.page.locator('.portal-gallery nav a:visible').count(),3);
     if (research) assert.equal(await staticPage.page.locator('.portal-study section:visible').count(),4);
     await staticPage.context.close();

@@ -176,7 +176,7 @@ document.addEventListener("DOMContentLoaded", () => {
       activeFolder=button;
       button.setAttribute("aria-current","location");
       toolkitExplorerView.smart=test;
-      home.dataset.smartFolder="";
+      home.dataset.smartFolder=label;
       name.textContent=label;
       toolkitDocumentsExplorer.refreshListing();
     });

@@ -476,6 +476,11 @@ html { scroll-padding-block-start: 4.75rem; }
     .portal-finder dialog::backdrop { background:rgb(16 18 28 / 70%); backdrop-filter:blur(16px); }
   }
 }
+.portal-touch {display:none;}
+@media (hover:none), (pointer:coarse) {
+  .portal-keys {display:none;}
+  .portal-touch {display:inline;}
+}
 @media (max-width:60rem), (hover:none) {
   .portal-choices button[data-enlarge] { display:grid; }
   .portal-choices a { grid-template-columns:2rem minmax(6rem,1fr) minmax(0,1.4fr); }
@@ -583,8 +588,6 @@ html { scroll-padding-block-start: 4.75rem; }
 @media (forced-colors:active) {
   .portal-chart li i {background:Highlight; forced-color-adjust:none;}
 }
-.portal-data-jump { margin:-2rem 0 1.25rem; }
-.portal-data-jump .portal-link { padding-inline-start:0; color:var(--focus); }
 
 #planning-apps:not(:has(li:not([hidden]))) { display:none; }
 #planning-apps { border-top:1px solid var(--line); margin-block-start:.25rem; padding-block-start:.25rem; }
@@ -766,8 +769,7 @@ html { scroll-padding-block-start: 4.75rem; }
 .portal-finder [role=search]:focus-within {outline:3px solid var(--focus);outline-offset:3px;}
 .portal-choices p:empty {display:none;}
 .portal-choices [role=status] {font-weight:600;}
-.portal-data-jump {display:flex;flex-wrap:wrap;}
-.portal-data-jump .portal-link,.portal-release-list .portal-link {white-space:normal;text-align:start;}
+.portal-release-list .portal-link {white-space:normal;text-align:start;}
 .portal-domain > span {color:var(--pink-ink);}
 .portal-width :is(select,textarea,input:not([type=checkbox],[type=range],[type=search])) {border-color:var(--quiet);}
 .portal-width :is(select,input:not([type=checkbox],[type=range])) {min-height:2.75rem;}
@@ -777,7 +779,9 @@ html { scroll-padding-block-start: 4.75rem; }
   .portal-topbar nav {flex-shrink:0;}
 }
 @media (max-width:26rem) {
-  .portal-choices a {grid-template-columns:2rem minmax(0,1fr);gap:.05rem .6rem;}
+  .portal-hero .portal-actions {display:grid;width:100%;gap:clamp(.5rem,var(--space-4),1rem);}
+  .portal-hero .portal-link {min-height:2.75rem;justify-content:center;font-size:.9rem;}
+  .portal-choices a {min-height:3.5rem;grid-template-columns:2rem minmax(0,1fr);gap:.05rem .6rem;}
   .portal-choices a :is(img,i) {grid-row:1 / 3;}
   .portal-choices a span {font-size:.875rem;}
 }
@@ -821,4 +825,44 @@ html { scroll-padding-block-start: 4.75rem; }
 @media (prefers-reduced-motion:no-preference) and (hover:hover) {
   .portal-choices a img {transition:transform 150ms ease-out;}
   .portal-choices a:is(:hover,:focus-visible) img {transform:translateY(-2px) scale(1.05);}
+}
+
+/* One entry per example. Native disclosure keeps the guides usable offline. */
+.portal-guidance, .portal-lessons {
+  --gap:clamp(.65rem,var(--space-2),1rem);
+  margin-bottom:calc(4 * var(--gap));
+}
+.portal-finder {margin-bottom:clamp(1rem,var(--space-4),2rem);}
+.portal-guidance {display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--gap);justify-content:space-between;}
+.portal-guidance .portal-help {border:0;margin:0;}
+.portal-guidance .portal-link {white-space:normal;padding-inline:0;color:var(--focus);}
+.portal-lessons h2 {margin:0 0 calc(2 * var(--gap));font:800 clamp(1.7rem,3vw,2.4rem)/1.2 var(--heading);}
+.portal-lesson {border-bottom:1px solid var(--line);}
+.portal-lesson:has(> section[hidden]) {display:none;}
+.portal-lesson > summary {
+  display:flex;
+  align-items:center;
+  gap:var(--gap);
+  min-height:2.75rem;
+  padding:calc(2 * var(--gap)) 0;
+  font-weight:700;
+  cursor:pointer;
+}
+.portal-lesson > summary::-webkit-details-marker {display:none;}
+.portal-lesson > summary svg {width:1.35rem;height:1.35rem;flex:none;color:var(--pink-ink);}
+.portal-lesson > summary::after {
+  content:"";
+  margin-inline:auto var(--gap);
+  flex:none;
+  width:.5rem;
+  height:.5rem;
+  border:solid currentColor;
+  border-width:0 2px 2px 0;
+  transform:rotate(45deg);
+}
+.portal-lesson[open] > summary::after {transform:rotate(225deg);}
+.portal-lesson > summary:is(:hover,:focus-visible),.portal-lesson[open] > summary {color:var(--focus);}
+.portal-lesson > section {border:0;padding:0;margin:var(--gap) 0 calc(4 * var(--gap));}
+@media (prefers-reduced-motion:no-preference) {
+  .portal-lesson > summary::after {transition:transform 150ms ease-out;}
 }

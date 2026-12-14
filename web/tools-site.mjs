@@ -109,7 +109,7 @@ function launchLink(long = false) {
 }
 
 function windowsLink(version, kind = 'secondary') {
-  if(version==='0.84.0') return link(toolkitAsset(version,'Kulinna%20Toolkit%20Setup.exe'), 'Windows-Setup ' + version,'download',kind,' download="Kulinna Toolkit Setup.exe"');
+  if(version==='0.84.0'||version==='0.85.0') return link(toolkitAsset(version,'Kulinna%20Toolkit%20Setup.exe'), 'Windows-Setup ' + version,'download',kind,' download="Kulinna Toolkit Setup.exe"');
   return link(toolkitAsset(version, `Kulinna-Toolkit-${version}-Setup-win-x64.exe`), 'Windows-Setup ' + version, 'download', kind);
 }
 
@@ -579,7 +579,7 @@ function toolFinder(revision, captureVersion, planning, flow, forms) {
         </label>
         <button type="button" aria-label="Suche zurücksetzen" title="Suche zurücksetzen" hidden>${icon('clear')}</button>
       </div>
-      <p id="finder-help" hidden>Suche etwa nach „Brief“, „Referat“ oder „Budget“. Wähle mit den Pfeiltasten und öffne mit Enter.</p>
+      <p id="finder-help" hidden>Suche etwa nach „Brief“, „Referat“ oder „Budget“. <span class="portal-keys">Wähle mit den Pfeiltasten und öffne mit Enter.</span><span class="portal-touch">Tippe rechts auf das Vorschau-Symbol, um eine App anzusehen.</span></p>
       <p role="status" aria-atomic="true"></p>
       <ul id="finder-results">${links}</ul>
       ${planning ? planningLinks(flow, forms, revision, hasPlanningShots) : ''}
@@ -711,6 +711,8 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.85.0': windows => `<p>In Present startet der nächste Klick den nächsten Effekt. Laufende Animationen spielen weiter. Lass einzelne Buchstaben einfliegen, auftauchen oder springen. Mit einer Vorlage für die ganze Folie folgen die Elemente ihrer sichtbaren Position von oben nach unten und von links nach rechts.</p>
+    ${windows==='0.85.0'?'<p>Für den lokalen SQLite-Index installiere einmal das neue Windows-Setup. Die neuen Present-Effekte bekommst du auch über das inkrementelle Update. Die Inhalte bleiben in IndexedDB. Windows kann beim unsignierten „Kulinna Toolkit Setup.exe“ einen unbekannten Herausgeber melden.</p>':''}`,
   '0.84.0': windows => `<p>Fahre im Toolkit über Write, Present, Data oder References, um den Inhalt vor dem Öffnen zu sehen. Mit der Tabulatortaste erhältst du dieselbe Vorschau.</p>
     <p>Beim Speichern unter einem neuen Namen folgt die automatische Sicherung der gewählten Datei. Beim Markieren im PDF erscheint „Kommentieren“ nach dem Loslassen.</p>
     ${windows==='0.84.0'?'<p>Für .NET 10 und die korrigierten Symbole in der Taskleiste installiere einmal „Kulinna Toolkit Setup.exe“. Das inkrementelle Update aktualisiert die Oberfläche. Windows kann beim unsignierten Setup einen unbekannten Herausgeber melden.</p>':''}`,
@@ -816,6 +818,13 @@ function repairNotice(windows) {
     : '';
 }
 
+function lesson(symbol, title, content) {
+  return `<details class="portal-lesson">
+    <summary>${icon(symbol)}<span>${title}</span></summary>
+    ${content}
+  </details>`;
+}
+
 function portalHome(request, { browser, windows }, assetRevision, captureVersion) {
   const [current] = portalReleases(browser, windows);
   const planning = supportsPlanning(browser);
@@ -840,25 +849,23 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
     </div>
   </section>
   ${repairNotice(windows)}
-  ${supportsStarterHelp(browser) ? starterHelp() : ''}
   ${toolFinder(assetRevision, captureVersion, planning, flow, forms)}
-  <p class="portal-data-jump">
-    ${team ? link('#team', 'Gerät und Freigaben', 'team', 'quiet') : ''}
-    ${flow ? link('#ablaeufe', 'Abläufe ausprobieren', 'flow', 'quiet') : ''}
-    ${gallery ? link('#animationen', 'Animationen ansehen', 'play', 'quiet') : ''}
-    ${research ? link('#hausarbeit', 'Hausarbeit mit Quellen verfassen', 'write', 'quiet') : ''}
-    ${planning ? link('#mini-board', 'Mini-Board ausprobieren', 'boards', 'quiet') : ''}
-    ${link('#diagramm', 'Verknüpftes Diagramm ausprobieren', 'grid', 'quiet', ' data-chart-jump hidden')}</p>
-  ${team ? teamSection() : ''}
-  ${flow ? flowTemplates(forms) : ''}
-  ${gallery ? animationGallery(assetRevision) : ''}
-  ${research ? researchGuide() : ''}
-  ${planning ? miniBoard() : ''}
+  <div class="portal-guidance">
+    ${supportsStarterHelp(browser) ? starterHelp() : ''}
+    ${current ? link(updateRoot + '#neu', 'Was ist neu in Toolkit ' + current + '?', 'arrow') : ''}
+  </div>
   ${productPreview(browser, assetRevision)}
-  ${linkedChart(assetRevision)}
-  ${brandPreview()}
+  ${team ? teamSection() : ''}
+  <section class="portal-lessons" aria-labelledby="lessons-title">
+    <h2 id="lessons-title">Beispiele zum Ausprobieren</h2>
+    ${gallery ? lesson('play','Animationen vergleichen', animationGallery(assetRevision)) : ''}
+    ${lesson('grid','Diagramm mit einer Tabelle verbinden', linkedChart(assetRevision))}
+    ${lesson('colors','Vorlage an deine Marke anpassen', brandPreview())}
+    ${research ? lesson('write','Hausarbeit mit Quellen verfassen', researchGuide()) : ''}
+    ${planning ? lesson('boards','Aufgaben auf einem Mini-Board planen', miniBoard()) : ''}
+    ${flow ? lesson('flow','Listen mit Flow aufbereiten', flowTemplates(forms)) : ''}
+  </section>
   <div class="portal-product-directory">
-  ${current ? `<p>${link(updateRoot + '#neu', 'Was ist neu in Toolkit ' + current + '?', 'arrow')}</p>` : ''}
   <section class="portal-tools" aria-labelledby="artistic-title">
     <h2 id="artistic-title">Kulinna Artistic Tools</h2>
     <ul class="portal-tool-list">

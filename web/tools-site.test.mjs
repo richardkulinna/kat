@@ -463,3 +463,20 @@ test('0.84 offers the named installer for Windows and explains autosave destinat
   const updates=await (await portal.fetch(request('/toolkit/updates/'))).text();
   assert.match(updates,/inkrementelle Update aktualisiert die Oberfläche/);
 });
+
+test('0.85 groups six examples below the preview and describes Windows only when available',async()=>{
+  for (const windows of ['0.84.0','0.85.0']) {
+    const {portal}=worker({browser:'0.85.0',windows});
+    const home=await (await portal.fetch(request('/'))).text();
+    const updates=await (await portal.fetch(request('/toolkit/updates/'))).text();
+    for (const page of [home,updates]) {
+      assert.ok(page.includes('v'+windows+'/Kulinna%20Toolkit%20Setup.exe'));
+      assert.ok(page.includes('download="Kulinna Toolkit Setup.exe"'));
+    }
+    assert.equal(home.match(/<details class="portal-lesson">/g).length,6);
+    assert.ok(home.indexOf('id="werkzeuge"') < home.indexOf('id="vorschau"'));
+    assert.ok(home.indexOf('id="vorschau"') < home.indexOf('id="lessons-title"'));
+    assert.match(updates,/Laufende Animationen spielen weiter/);
+    assert.equal(updates.includes('SQLite-Index'),windows==='0.85.0');
+  }
+});

@@ -15,7 +15,7 @@ else:
 if hashlib.sha256(original_bytes).hexdigest() != expected_hash:
     raise ValueError("The Toolkit 0.21.1 baseline does not match its published SHA-256.")
 original = original_bytes.decode("utf-8")
-version = "0.84.0"
+version = "0.85.0"
 start = original.index("<script>") + len("<script>")
 end = original.index("</script>", start)
 header = original[:start]
@@ -474,6 +474,9 @@ if "KULINNA_BUILD_PATCHES" not in os.environ:
         header, bundle = runpy.run_path(str(module_file))["apply"](header,bundle)
     header, bundle = runpy.run_path(str(root / "patch-v083-engines.py"))["apply"](header,bundle)
     header, bundle = runpy.run_path(str(root / "patch-v084-save.py"))["apply"](header,bundle)
+    for module_name in ("play","text","presets","docs","sqlite"):
+        module_file = root / f"patch-v085-{module_name}.py"
+        header, bundle = runpy.run_path(str(module_file))["apply"](header,bundle)
     bundle = bundle.replace('td, th { padding: .4rem .6rem;', 'td, th { padding: .4rem;').replace('th,td{padding:.3em .6em}', 'th,td{padding:.3em}')
 menu_surfaces = (root / "toolkit-v045-menu-surfaces.css").read_text(encoding="utf-8")
 header = replace(header, '</head>', '<style>\n' + menu_surfaces + '</style>\n</head>')

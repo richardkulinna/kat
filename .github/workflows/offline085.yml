@@ -1,0 +1,28 @@
+name: Test offline Toolkit 085
+on:
+  push:
+    branches: [ci/offline-toolkit-085]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - shell: pwsh
+        run: |
+          Expand-Archive Toolkit-Update-085.zip offline
+          $r = "$env:LOCALAPPDATA/Kulinna/Toolkit/Updates/v8"
+          New-Item -ItemType Directory -Force $r
+          Set-Content "$r/active.txt" '0.84.0'
+          foreach ($n in 1,2) {
+            '' | ./offline/Toolkit-Update.exe
+            if ($LASTEXITCODE -ne 0 -or (Get-Content "$r/active.txt") -ne '0.85.0') {throw 'Update failed'}
+            if ((Get-FileHash "$r/0.85.0/index.html").Hash -ne '638936dcda5ce8744fd16910cc0d879d84d50e3ea38e512c013f9f2b347dc5ba') {throw 'Hash mismatch'}
+          }
+          Set-Content "$r/active.txt" '0.86.0'
+          '' | ./offline/Toolkit-Update.exe
+          if ((Get-Content "$r/active.txt") -ne '0.86.0') {throw 'Downgrade'}
+          exit 0

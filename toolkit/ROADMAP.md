@@ -19,6 +19,7 @@ Vor Beginn jeder Version alle zugesagten Aufgaben und messbaren Ziele einzeln au
   - [x] Bei 500 und 5.000 Dateien Abfragezahl, Zeit bis zur ersten nutzbaren Ansicht, Suche und Ordnerwechsel messen. Sammelabfragen und passende Indizes einsetzen. Nur sichtbare Vorschauen mit Vorlauf laden und nur bei geändertem Inhalt erneuern. Wiederherstellung der Daten nach abgebrochener Migration nachweisen.
   - [x] [Prüfbericht 0.85](verification/085.md) · Present mit parallelen Klickgruppen, drei Texteffekten und vier Folienvorlagen. Website mit App-Auswahl, Vorschau und sechs Beispielen. Das Setup enthält den nativen Index. Originale bleiben in IndexedDB.
   - [ ] Warme Wechsel und Wiederherstellung bleiben langsamer als in 0.84. Median 219,5 statt 206,5 ms. Fortsetzung der Messungen mit 0.86.
+- [x] [Prüfbericht 0.86](verification/086.md) · Website, Browser, Windows und beide Updatekanäle live. Weitere Speicherfreigabe und durchgängige Zoom- und Fokusprüfung bleiben offen.
 - [ ] 0.86 · Vorinitialisierte Editorinstanzen wiederverwenden. Bei Speicherdruck freigeben. Fokus, Undo, Zoom und Scrollposition pro Dokument sichern.
   - [ ] Vorladen und Wiederverwendung auf weitere Editoren ausweiten. Zoom von 25 bis 400 %, PDF-Scrollen und unterbrechbare Bewegung prüfen. 20 warme Wechsel bis zur Eingabebereitschaft messen. Speicher im Leerlauf, unter Last und nach dem Schließen prüfen.
 - [ ] 0.87 · Gesamtabnahme gegen 0.78 und 0.63 mit identischer Last. Windows-Kaltstart, Browserstart, Speicher und 95. Perzentil für 20 Wechsel getrennt ausweisen. Ziel für warme Wechsel ≤100 ms.
@@ -30,11 +31,11 @@ Pro Version Browser, Windows, beide Updatewege und tools.kulinna.art mit aktuell
 Geschwindigkeit bleibt Priorität 1. Jede Version liefert zusätzlich eine neue App-Funktion und drei konkrete Verbesserungen in Windows und Browser. Website, Bugfixes und Tempomessung zählen separat. Jeden Punkt vor und nach der Änderung prüfen und erst nach Live-Prüfung abhaken. Die Detailziele der Roadmap gelten weiter.
 
 ### 0.86 · Schnellwechsel zum letzten Dokument per Tastenkürzel
-- [ ] **Neu** · Schnellwechsel zum letzten Dokument per Tastenkürzel
+- [x] **Neu** · Schnellwechsel zum letzten Dokument per Tastenkürzel
 - [ ] Cursorposition beim Wechsel erhalten
 - [ ] Zoom je Tab merken
 - [ ] Sidebar-Vorschauen ohne Flackern aktualisieren
-- [ ] **Website** · Tabwechsel interaktiv zeigen
+- [x] **Website** · Tabwechsel interaktiv zeigen
 
 ### 0.87 · Lokaler Sitzungscheck vor dem Update
 - [ ] **Neu** · Lokaler Sitzungscheck vor dem Update

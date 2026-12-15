@@ -83,11 +83,12 @@ export default {
         && ['GET', 'HEAD'].includes(request.method)) {
       return Response.redirect('https://raw.githubusercontent.com/richardkulinna/kat/e3199f2d6e79fc2c85ee4b500d06a961079f06bd/release.exe', 302);
     }
-    // Windows checks 49137119501 and 49290349436. Preserve both filenames.
+    // Windows checks 49137119501, 49290349436 and 49481696517. Preserve both filenames.
     const setupPath = new URL(request.url).pathname;
     const builds = [
       ['0.84.0', 'b62f34271357e80b18f105bdd4b03e891ff8b9a8'],
-      ['0.85.0', 'c4e83cd5a4dbc4f68343f1731dd3ea3528fb74a4']
+      ['0.85.0', 'c4e83cd5a4dbc4f68343f1731dd3ea3528fb74a4'],
+      ['0.86.0', 'fcea5b4edfdb36df96a20248b8005ab648df8fef']
     ];
     const build = builds.find(([version]) =>
       setupPath === `/toolkit/updates/v${version}/Kulinna%20Toolkit%20Setup.exe` ||

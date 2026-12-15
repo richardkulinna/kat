@@ -44,7 +44,7 @@ Geschwindigkeit bleibt Priorität 1. Jede Version liefert zusätzlich eine neue 
 - [ ] Nach dem Update das aktive Fenster fokussieren
 - [x] **Website** · Updatewege verständlich vergleichen
 
-Browser und Website als GitHub-Download verfügbar. Windows-Test bestanden. Die Veröffentlichung auf tools.kulinna.art und die Windows-Freigabe stehen aus. Siehe [Messungen und offene Prüfungen](verification/087.md).
+Browser und Website sind auf tools.kulinna.art live. Windows-Test bestanden. Die Windows-Freigabe und das GitHub-Secret für die Automatisierung stehen aus. Siehe [Messungen und offene Prüfungen](verification/087.md).
 
 ### 0.88 · Gespeicherte Tabgruppen für wiederkehrende Aufgaben
 - [ ] **Neu** · Gespeicherte Tabgruppen für wiederkehrende Aufgaben

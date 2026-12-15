@@ -39,7 +39,7 @@ test('managed reference search requires a grant and keeps the central key encryp
     readPaired: req => req.headers.get('x-kulinna-installation') === 'test-device' &&
       req.headers.get('authorization') === 'Bearer allowed' ? accounts.allowed : null,
     canUseReferences: account => account.username !== 'otherApp',
-    search: input => { searches.push(input); return {title:'Matched test source'}; },
+    search: input => { if(input.context.csl?.title==='Budget test') throw Object.assign(new Error(),{code:'budget'}); searches.push(input); return {title:'Matched test source'}; },
   });
   const call = (path, method, headers = {}, body) => worker.fetch(new Request(origin+path,{
     method, headers, body,
@@ -70,6 +70,9 @@ test('managed reference search requires a grant and keeps the central key encryp
   for (let i=0;i<5;i++) assert.equal((await call(finder,'POST',api('allowed'),query)).status,200);
   assert.equal((await call(finder,'POST',api('allowed'),query)).status,429);
   assert.equal(searches.length,6);
+  const limited=await call(finder,'POST',api('owner'),JSON.stringify({csl:{title:'Budget test'}}));
+  assert.equal(limited.status,422);
+  assert.deepEqual(await limited.json(),{code:'budget'});
   assert.match((await call(settings,'POST',form('owner'),'action=remove')).headers.get('location'),/ungueltig/);
   assert.match((await call(settings,'POST',form('owner'),'key=')).headers.get('location'),/ungueltig/);
   assert.deepEqual(db.prepare('SELECT nonce,ciphertext FROM kulinna_reference_settings').get(),saved);

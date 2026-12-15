@@ -147,6 +147,7 @@ export function withManagedReferenceAI(next, {readBrowser,readPaired,search,canU
       return json(200,result);
     } catch (error) {
       if (error?.code === "context") return json(400,{code:"context"});
+      if (error?.code === "budget") return json(422,{code:"budget"});
       return json(503,{code:"provider"});
     }
   }};

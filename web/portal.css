@@ -866,3 +866,4 @@ html { scroll-padding-block-start: 4.75rem; }
 @media (prefers-reduced-motion:no-preference) {
   .portal-lesson > summary::after {transition:transform 150ms ease-out;}
 }
+.portal-examples{grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr))}

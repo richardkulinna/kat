@@ -73,13 +73,13 @@ async function run() {
       await frame.locator('#at-rail [data-at="writer"]').waitFor({timeout:30000});
       await frame.locator('#writer-workspace .ProseMirror:visible').first().waitFor();
       assert.equal(await frame.locator('#at-search').isVisible(),false);
-      for (const [area,selector] of [['slides','#slides-stage .slide-object'],['references','#refs-form'],['data','#data-workspace .data-grid-cell']]) {
+      for (const [area,selector] of [['slides','#slides-stage .slide-object'],['references','#refs-form'],['data','#data-workspace .data-grid-cell'],['writer','#writer-workspace .ProseMirror']]) {
         await page.locator('[data-example='+area+']').click();
         await frame.locator('body[data-active-workspace='+area+'] '+selector+':visible').first().waitFor();
         await page.locator('[data-example='+area+'][aria-pressed=true]').waitFor();
       }
       await context.close();
-      console.log('Checked isolated release preview and all three samples in Toolkit '+version);
+      console.log('Checked isolated release preview and all four samples in Toolkit '+version);
     }
 
     // Exercise the standalone bundle behind the real portal link on an isolated origin.

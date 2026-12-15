@@ -63,6 +63,25 @@ internal static class AppIconPreference
         Path.GetDirectoryName(typeof(AppIconPreference).Assembly.Location) ?? AppDomain.CurrentDomain.BaseDirectory,
         "Icons");
 
+    private static string? queuedVariant;
+    private static readonly object CacheLock = new();
+    internal static void RefreshShortcuts()
+    {
+        string variant = Variant();
+        if (queuedVariant == variant) return;
+        queuedVariant = variant;
+        System.Threading.Tasks.Task.Run(() =>
+        {
+            lock (CacheLock)
+            {
+                if (variant != Variant()) return;
+                foreach (var stem in new[] { "kulinna-toolkit", "documents", "write", "present", "data",
+                    "design", "motion", "pdf", "code", "references", "rechnungen", "boards", "notes", "flow" })
+                    AdaptiveShortcut.Update(Root, variant, stem);
+            }
+        });
+    }
+
     internal static string Variant(bool preview = false)
     {
         string style = Read();

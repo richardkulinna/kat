@@ -58,10 +58,14 @@ def apply(source):
     target = host / 'SuiteWindow.cs'
     text = target.read_text(encoding='utf-8')
     changes = [
+        ('suiteWindow.taskbarDocuments?.Dispose();', 'suiteWindow.taskbarDocuments?.Dispose();\n\t\t\tsuiteWindow.nativeIcons86.Dispose();'),
+        ('suiteWindow.ApplyTaskbarWorkspace(taskbarWorkspace, initial: true);',
+         'suiteWindow.ApplyTaskbarWorkspace(audience ? "slides" : taskbarWorkspace, initial: true);\n\t\t\t\tif (audience && HwndSource.FromHwnd(handle) is HwndSource screen86) suiteWindow.WatchTaskbarIcons(screen86);'),
         ('''private static string IconPath(string area) => Path.Combine(AppDomain.CurrentDomain.BaseDirectory,
 \t\t"Icons", TaskbarIdentity.IconStem(area) + ".ico");''',
          '''private static string IconPath(string area) => AppIconPreference.Resolve(area);
 
+	private readonly TaskbarDocuments.WindowIcons nativeIcons86 = new();
 	private string? hubIconArea;
 	private string? appliedTaskbarIcon;
 	private bool taskbarIconRefreshQueued;
@@ -70,7 +74,7 @@ def apply(source):
 	{
 		source.AddHook(delegate(IntPtr handle, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
 		{
-			if (!closing && !taskbarIconRefreshQueued && AppIconPreference.IsChangeMessage(message))
+			if (!closing && !taskbarIconRefreshQueued && (message == 0x02E0 || AppIconPreference.IsChangeMessage(message)))
 			{
 				taskbarIconRefreshQueued = true;
 				Dispatcher.BeginInvoke((Action)(() =>
@@ -86,6 +90,7 @@ def apply(source):
 	private void RefreshTaskbarIcons()
 	{
 		ApplyTaskbarWorkspace(taskbarWorkspace, refreshIcon: true);
+		AppIconPreference.RefreshShortcuts();
 		if (Program.IsolatedArea == null && Application.Current is Application app) InstallStandaloneTasks(app);
 	}'''),
         ("suiteWindow.taskbarDocuments = new TaskbarDocuments(source, suiteWindow, suiteWindow.view, Icons,",
@@ -111,6 +116,9 @@ def apply(source):
 		string? previousIcon = appliedTaskbarIcon;
 		ApplyIcon(hubIconArea ?? area);
 		bool iconChanged = previousIcon != appliedTaskbarIcon;
+		if (appliedTaskbarIcon != null)
+			nativeIcons86.Apply(new WindowInteropHelper(this).Handle, appliedTaskbarIcon);
+		if (initial) AppIconPreference.RefreshShortcuts();
 		if (!initial && taskbarWorkspace == area && !iconChanged) return;
 		taskbarWorkspace = area;'''),
         ('TaskbarIdentity.Apply(new WindowInteropHelper(this).Handle, id, area, IconPath(area),',
@@ -133,6 +141,7 @@ def apply(source):
             {
                 string nextIcon = Field("area");
                 hubIconArea = nextIcon is "boards" or "notes" or "flow" ? nextIcon : null;
+                taskbarDocuments?.SetHubIcon(hubIconArea);
                 ApplyTaskbarWorkspace(taskbarWorkspace, refreshIcon: true);
                 return;
             }

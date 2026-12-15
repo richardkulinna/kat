@@ -1,4 +1,4 @@
-# Kulinna Toolkit · Roadmap 0.77–0.87 · Tempo und Bedienung
+# Kulinna Toolkit · Roadmap 0.77–0.97 · Tempo und Bedienung
 
 ## Verbindliche Abnahme ab 0.81
 
@@ -24,6 +24,156 @@ Vor Beginn jeder Version alle zugesagten Aufgaben und messbaren Ziele einzeln au
 - [ ] 0.87 · Gesamtabnahme gegen 0.78 und 0.63 mit identischer Last. Windows-Kaltstart, Browserstart, Speicher und 95. Perzentil für 20 Wechsel getrennt ausweisen. Ziel für warme Wechsel ≤100 ms.
 
 Pro Version Browser, Windows, beide Updatewege und tools.kulinna.art mit aktuellen Bildern prüfen. Offene Abnahmen bleiben erhalten. Die Architektur hat Vorrang, weil Wechsel und Eingaben blockieren können.
+
+## Feature-Drops und Verbesserungen je Version
+
+Geschwindigkeit bleibt Priorität 1. Jede Version liefert zusätzlich eine neue App-Funktion und drei konkrete Verbesserungen in Windows und Browser. Website, Bugfixes und Tempomessung zählen separat. Jeden Punkt vor und nach der Änderung prüfen und erst nach Live-Prüfung abhaken. Die Detailziele der Roadmap gelten weiter.
+
+### 0.86 · Schnellwechsel zum letzten Dokument per Tastenkürzel
+- [ ] **Neu** · Schnellwechsel zum letzten Dokument per Tastenkürzel
+- [ ] Cursorposition beim Wechsel erhalten
+- [ ] Zoom je Tab merken
+- [ ] Sidebar-Vorschauen ohne Flackern aktualisieren
+- [ ] **Website** · Tabwechsel interaktiv zeigen
+
+### 0.87 · Lokaler Sitzungscheck vor dem Update
+- [ ] **Neu** · Lokaler Sitzungscheck vor dem Update
+- [ ] Speicherfehler je Datei anzeigen
+- [ ] Fehlgeschlagene Sicherungen einzeln wiederholen
+- [ ] Nach dem Update das aktive Fenster fokussieren
+- [ ] **Website** · Updatewege verständlich vergleichen
+
+### 0.88 · Gespeicherte Tabgruppen für wiederkehrende Aufgaben
+- [ ] **Neu** · Gespeicherte Tabgruppen für wiederkehrende Aufgaben
+- [ ] Aktives Dokument zuerst laden
+- [ ] Tabreihenfolge nach Neustart erhalten
+- [ ] Fehlende Dateien direkt neu zuordnen
+- [ ] **Website** · Startseite mit leichter Vorschau
+
+### 0.89 · Appübergreifende Suche mit Sprung zur Fundstelle
+- [ ] **Neu** · Appübergreifende Suche mit Sprung zur Fundstelle
+- [ ] Namenstreffer priorisieren
+- [ ] Suchkontext beim Zurückgehen behalten
+- [ ] Treffer nach App filtern
+- [ ] **Website** · Durchsuchbare Hilfe
+
+### 0.90 · Present-Zeitleiste für parallele Effekte
+- [ ] **Neu** · Present-Zeitleiste für parallele Effekte
+- [ ] Dauer durch Ziehen ändern
+- [ ] Klickgruppen einzeln abspielen
+- [ ] Folienreihenfolge nach Layoutänderung neu berechnen
+- [ ] **Website** · Interaktive Animationsdemo
+
+### 0.91 · Abgabeprüfung für wissenschaftliche Texte
+- [ ] **Neu** · Abgabeprüfung für wissenschaftliche Texte
+- [ ] Vom Zitat zur Quelle springen
+- [ ] Mehrfach erfasste Quellen zusammenführen
+- [ ] Fußnoten beim DOCX-Export stabilisieren
+- [ ] **Website** · Vergleichbare Musterdateien
+
+### 0.92 · PDF-Prüfliste für offene Kommentare
+- [ ] **Neu** · PDF-Prüfliste für offene Kommentare
+- [ ] Markierungen bei Rotation ausrichten
+- [ ] Kommentare direkt anspringen
+- [ ] Textauswahl über Spalten verbessern
+- [ ] **Website** · Kommentiertes Beispiel zum Download
+
+### 0.93 · Formelpfade bis zu den Ausgangszellen anzeigen
+- [ ] **Neu** · Formelpfade bis zu den Ausgangszellen anzeigen
+- [ ] Filter bei großen Tabellen beschleunigen
+- [ ] Rundungen je Position erklären
+- [ ] Steuersummen vor Export prüfen
+- [ ] **Website** · Interaktiver Rechnungsrechner
+
+### 0.94 · Verknüpfte Kette aus Notiz, Karte und Flow-Schritt
+- [ ] **Neu** · Verknüpfte Kette aus Notiz, Karte und Flow-Schritt
+- [ ] Kopien von Links unterscheiden
+- [ ] Verbindungen beim Zoomen sichtbar halten
+- [ ] Gelöschte Verknüpfungen wiederherstellen
+- [ ] **Website** · Durchgängiges Projektbeispiel
+
+### 0.95 · Gemeinsame Projektvorlagen für Design und Bewegung
+- [ ] **Neu** · Gemeinsame Projektvorlagen für Design und Bewegung
+- [ ] Änderungen vorab anzeigen
+- [ ] Lokale Ausnahmen erhalten
+- [ ] Globale Änderungen gemeinsam zurücknehmen
+- [ ] **Website** · Eine Gestaltung in drei Formaten zeigen
+
+### 0.96 · Exportprüfung mit Sprung zur Fehlerstelle
+- [ ] **Neu** · Exportprüfung mit Sprung zur Fehlerstelle
+- [ ] Export im Hintergrund abbrechbar machen
+- [ ] Letzte intakte Sicherung schützen
+- [ ] Code-Vorschau nur teilweise erneuern
+- [ ] **Website** · Formatvergleich mit echten Dateien
+
+### 0.97 · Portables Offline-Projektpaket
+- [ ] **Neu** · Portables Offline-Projektpaket
+- [ ] Fehlende Medien früh erkennen
+- [ ] Relative Verweise beim Umzug erhalten
+- [ ] Namenskonflikte beim Import einzeln lösen
+- [ ] **Website** · Drei vollständige Beispielprojekte
+
+## 0.88 bis 0.97 · Geschwindigkeit zuerst
+
+**Verbindlich für alle 0.x-Versionen** · Wir entwickeln die Windows-App, die Browser-App und tools.kulinna.art weiter. Keine eigenen Apps für Android, macOS, iOS oder Linux. Die Website und die Browser-App bleiben auf kleinen Bildschirmen bedienbar. Auch ab 1.0 braucht jede zusätzliche Plattform eine eigene Entscheidung.
+
+**Reihenfolge** · 0.86 hält Editoren bereit und bewahrt Fokus, Auswahl, Rückgängig, Zoom und Scrollposition. 0.87 prüft die bestehende Planung gegen die archivierten Versionen. Ab 0.88 folgt je Feedbackrunde eine weitere Etappe. Offene Abnahmen bleiben sichtbar.
+
+**Messlatte für jede Version**
+- In 0.85 lagen 20 warme Wechsel im Browser bei 219,5 ms im Median und 381 ms am 95. Perzentil. Ziel bleiben höchstens 100 ms bis zur Eingabebereitschaft. Zusätzlich die erste tatsächlich sichtbare Eingabe prüfen. Eine frühe Animation allein zählt nicht.
+- Je Plattform und vergleichbarem Gerät drei Durchläufe mit je 20 Wechseln. Vorversion und 0.85 mit denselben Beispieldaten vergleichen. Erststart, Sitzungswiederherstellung, Bearbeitungszeit, Speicher und lange Einzelbilder getrennt dokumentieren. Rückschritte reproduzieren und vor Freigabe beheben.
+- Website mit kaltem und warmem Cache unter festem Netzprofil prüfen. Ziele am 75. Perzentil bei genügend echten Messwerten sind LCP ≤ 2,5 s, INP ≤ 200 ms und CLS ≤ 0,1. Labormessungen separat ausweisen. Keine privaten Dokumente für die Tests.
+- Die folgenden Werte sind Planungsziele. Für jeden Abschnitt zuerst die Ausgangswerte erheben. Bestehende Regeln zu Updates, Datensicherheit, Barrierefreiheit, Markenfarben, Bewegung und dem x-Raster gelten weiter. Neue Profifunktionen direkt am passenden Objekt anbieten. Die Grundansicht bleibt einfach.
+
+### 0.88 · Sofort weiterschreiben
+- [ ] **Tempo** · Nach einem Neustart zuerst das aktive Dokument bedienbar machen. Andere Tabs in der bisherigen Reihenfolge wiederherstellen und nach Bedarf laden. Ziel für die erste bestätigte Eingabe mit zehn Tabs mindestens 30 % schneller als 0.87.
+- [ ] **App** · Letzte Arbeitsstelle mit Cursor, Auswahl und Zoom wiederherstellen. Frühe Eingaben dürfen weder verloren gehen noch in einem anderen Tab landen. Getrennte App-Starts, Update und Absturz mit ungespeicherten Inhalten testen.
+- [ ] **Website** · Den ersten Bildschirm auf Browserstart, Windows-Download und eine echte Vorschau konzentrieren. Demo erst bei Interesse laden. Übertragene Daten vor der ersten Interaktion halbieren.
+
+### 0.89 · In jedem Dokument direkt zur Fundstelle
+- [ ] **Tempo** · Dateinamen lokal indizieren, Volltext im Hintergrund ergänzen und überholte Suchen abbrechen. Bei 5.000 Dateien erste Namenstreffer in höchstens 100 ms anzeigen. Auch die Zeit bis zum vollständigen Ergebnis messen.
+- [ ] **App** · Die vorhandene Befehlssuche findet zusätzlich Überschriften, Folien, Tabellenblätter und PDF-Kommentare. Enter öffnet die Stelle. Zurück stellt Suchbegriff, Auswahl und Scrollposition wieder her. Papierkorb und getrennte Konten testen.
+- [ ] **Website** · Eine schlanke Suche für Hilfe, Beispiele und Funktionen mit direkten Links zur passenden Stelle. Veraltete Suchergebnisse bei schneller Eingabe ausschließen.
+
+### 0.90 · Present mit präziser Zeitsteuerung
+- [ ] **Tempo** · Die nächste Folie und benötigte Schriften vorbereiten. Bei 50 Objekten und zehn parallelen Effekten soll der nächste Klick innerhalb von 50 ms sichtbar reagieren. Bühne und Publikum getrennt messen.
+- [ ] **App** · Eine ausklappbare Zeitleiste zeigt Klickgruppen, Dauer und Überlappungen. Effekte durch Ziehen abstimmen, nur die aktuelle Gruppe abspielen und eigene Folienvorlagen speichern. Nach Layoutänderungen die sichtbare Reihenfolge auf Wunsch neu berechnen. Manuelles Timing schützen.
+- [ ] **Website** · Eine echte Beispielfolie mit zwei schnellen Klicks ausprobieren. Tastatur und reduzierte Bewegung unterstützen. Für PPTX klar zeigen, welche Effekte erhalten bleiben.
+
+### 0.91 · Write und References für lange Arbeiten
+- [ ] **Tempo** · Bei Änderungen nur betroffene Absätze, Seiten und Quellen neu berechnen. Ziel bei 150 Seiten und 300 Quellen höchstens 50 ms vom Tastendruck bis zum sichtbaren Zeichen am 95. Perzentil.
+- [ ] **App** · Quellenstelle, Zitat und Literaturverzeichnis in beide Richtungen verknüpfen. Vor Abgabe fehlende Belege, leere Verweise und doppelte Quellen gesammelt zeigen. Änderungen einzeln rückgängig machen.
+- [ ] **Website** · Ein Beispiel vom Quellenimport bis zur fertigen Arbeit mit DOCX- und PDF-Muster. Seitenumbrüche und Fußnoten in unabhängigen Lesern vergleichen.
+
+### 0.92 · PDF flüssig lesen und prüfen
+- [ ] **Tempo** · Seiten in Scrollrichtung vorladen, alte Renderaufträge abbrechen und Textpositionen wiederverwenden. Bei 300 Seiten und 200 % Zoom am 95. Perzentil höchstens 32 ms pro Bild. Leere Flächen und Speicher bei Richtungswechseln erfassen.
+- [ ] **App** · Kommentar anklicken und sofort die verankerte Textstelle sehen. Kommentare nach offen und erledigt filtern. Markierungen bei Rotation, Zoom und mehrspaltigem Text prüfen. Export in zwei fremden PDF-Readern wieder öffnen.
+- [ ] **Website** · Ein kommentiertes Muster direkt ansehen und dieselbe Datei herunterladen. Die erste Seite lädt unabhängig vom Rest.
+
+### 0.93 · Data und Rechnungen ohne Wartepausen
+- [ ] **Tempo** · Nur sichtbare Zellen zeichnen und abhängige Formeln neu berechnen. Bei 100.000 Zeilen innerhalb von 100 ms auf Filter und Sortierung reagieren. Zeit bis zur korrekten Endsumme gesondert messen.
+- [ ] **App** · Eine Ergebniszelle zeigt auf Wunsch, welche Werte sie bilden. Rechnungspositionen aus markierten Zeilen übernehmen, Rundung und Umsatzsteuer vor dem Export prüfen. Fehler mit einem Klick an der Quelle öffnen.
+- [ ] **Website** · Interaktives Kalkulationsbeispiel mit nachvollziehbarer Rechnung. Eine kleine Vorschau sofort anzeigen, die große Testtabelle nur auf Abruf laden.
+
+### 0.94 · Boards, Notes und Flow verbinden
+- [ ] **Tempo** · Bei 2.000 Karten nur den sichtbaren Bereich und seine Umgebung zeichnen. Ziehen und Zoomen am 95. Perzentil unter 32 ms pro Bild halten. Verbindungen dürfen beim schnellen Schwenken nicht verschwinden.
+- [ ] **App** · Aus einer markierten Notiz eine Karte und daraus einen Flow-Schritt erstellen. Die Quelle bleibt verlinkt. Kopie und Verknüpfung klar unterscheiden. Löschen, Rückgängig, Offline-Nutzung und erneutes Öffnen testen.
+- [ ] **Website** · Einen gemeinsamen Ablauf von der ersten Idee bis zum Prozess zeigen. Jede Station direkt öffnen können, ohne die anderen Editoren zu laden.
+
+### 0.95 · Design und Motion mit gemeinsamen Vorlagen
+- [ ] **Tempo** · Bilddekodierung und Vorschauberechnung aus der direkten Bedienung lösen. Beim Verschieben auf einer Fläche mit 100 Ebenen höchstens 32 ms pro Bild am 95. Perzentil. Volle Exportqualität beibehalten.
+- [ ] **App** · Farben, Schriftstile und Bewegungen als Projektvorlage speichern. In Present und Write passende Teile übernehmen. Vor einer globalen Änderung betroffene Stellen zeigen, lokale Ausnahmen erhalten und alles gemeinsam zurücknehmen.
+- [ ] **Website** · Dieselbe Gestaltung als Folie, Dokument und animierte Grafik zeigen. Die Vorschau wechselt ohne Layoutsprung und ohne automatischen Videodownload.
+
+### 0.96 · Sicher speichern und professionell exportieren
+- [ ] **Tempo** · Speichern und Exportieren in abbrechbaren Hintergrundaufträgen ausführen. Beim Export eines großen Projekts innerhalb von 100 ms weiterarbeiten können. Gesamtdauer und Spitzenspeicher mitprotokollieren.
+- [ ] **App** · Vor dem Export fehlende Schriften, abgeschnittene Inhalte, unlesbare Medien und inkompatible Effekte mit Sprung zur Stelle anzeigen. In Code die Live-Vorschau nur für geänderte Bereiche erneuern. Bei Speicherfehlern Original und letzte intakte Sicherung bewahren. Erfolg erst nach bestätigtem Schreiben melden.
+- [ ] **Website** · Durchsuchbare Formatübersicht für Import, Bearbeitung und Export. Echte Vergleichsdateien und bekannte Verluste je Format anbieten. Windows-Setup und Oberflächenupdate klar unterscheiden.
+
+### 0.97 · Der komplette Arbeitsablauf im Test
+- [ ] **Tempo** · 0.85, 0.87, Vorversion und 0.97 mit gleichen Projekten vergleichen. Warme Wechsel am 95. Perzentil ≤ 100 ms anstreben. Windows nach Systemneustart, Browser mit leerem Cache, Wiederherstellung und Speicher nach einer Stunde getrennt ausweisen.
+- [ ] **App** · Ein Projekt mit verknüpften Dokumenten, Quellen und Medien als Paket mitnehmen. Auf einem zweiten Windows-Rechner und im Browser offline öffnen. Fehlende Dateien vorab melden. Keine externen Originale ungefragt einpacken.
+- [ ] **Website** · Drei vollständige Aufgaben für Schule, Studium und Verwaltung mit echten Projektbeispielen anbieten. Vom Einstieg bis zum exportierten Ergebnis Zeit, Fehlklicks und Hilfebedarf erfassen. Simulationen von echten Nutzertests trennen. Ergebnisse, Einschränkungen und offene Punkte verständlich veröffentlichen.
 
 ## Archiv bis 0.75
 

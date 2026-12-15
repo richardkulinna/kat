@@ -1,7 +1,8 @@
 param(
     [Parameter(Mandatory = $true)][Diagnostics.Process]$App,
     [Parameter(Mandatory = $true)][IntPtr]$Owner,
-    [switch]$IconStyles
+    [switch]$IconStyles,
+    [switch]$AdaptiveIcons
 )
 
 $ErrorActionPreference = 'Stop'
@@ -94,6 +95,14 @@ public static class ToolkitTaskbarProbe
     [DllImport("user32.dll", SetLastError = true)]
     private static extern IntPtr SendMessageTimeout(IntPtr window, uint message, IntPtr wparam, IntPtr lparam, uint flags, uint timeout, out IntPtr result);
 
+    public static long IconHandle(IntPtr window, int kind)
+    {
+        IntPtr icon;
+        if (SendMessageTimeout(window, 0x7f, new IntPtr(kind), IntPtr.Zero, 2, 3000, out icon) == IntPtr.Zero ||
+            icon == IntPtr.Zero) throw new InvalidOperationException("No WM_GETICON response.");
+        return icon.ToInt64();
+    }
+
     public static bool HasSmallIcon(IntPtr window)
     {
         IntPtr icon;
@@ -185,6 +194,50 @@ if ($IconStyles) {
     }
     if (@($proxies | Where-Object { ![ToolkitTaskbarProbe]::HasSmallIcon($_.Handle) }).Count) {
         throw 'A document preview HWND has no native application icon.'
+    }
+    if ($AdaptiveIcons) {
+        $handles = @($running | ForEach-Object { $_.Window }) + @($proxies | ForEach-Object { $_.Handle })
+        $key86 = 'HKCU:\Software\Kulinna\Toolkit'
+        if (!(Test-Path -LiteralPath $key86)) { $null = New-Item -Path $key86 -Force }
+        foreach ($variant in @('original','symbols','glass')) {
+            $before = @{}
+            foreach ($hwnd in $handles) {
+                foreach ($kind in 0,1) { $before["$hwnd-$kind"] = [ToolkitTaskbarProbe]::IconHandle($hwnd,$kind) }
+            }
+            Set-ItemProperty -LiteralPath $key86 -Name AppIconStyle -Value $variant
+            foreach ($entry in $running) {
+                [ToolkitTaskbarProbe]::Message($entry.Window,0x1a,0,0)
+            }
+            $deadline = (Get-Date).AddSeconds(10)
+            $pattern = if ($variant -eq 'symbols') { 'symbols(-dark)?' } else { $variant }
+            do {
+                $stale = @($running | Where-Object {
+                    [ToolkitTaskbarProbe]::RelaunchIcon($_.Window) -notmatch
+                        ('[/\\]AppStyles[/\\]' + $pattern + '[/\\]' + $_.Stem + '\.ico"?,0$')
+                })
+                if (!$stale.Count) { break }
+                Start-Sleep -Milliseconds 150
+            } while ((Get-Date) -lt $deadline)
+            if ($stale.Count) { throw "Relaunch icon did not switch to $variant." }
+            foreach ($hwnd in $handles) {
+                foreach ($kind in 0,1) {
+                    if ($before["$hwnd-$kind"] -eq [ToolkitTaskbarProbe]::IconHandle($hwnd,$kind)) {
+                        throw "Stale native icon $kind for $hwnd after switching to $variant."
+                    }
+                }
+            }
+            foreach ($entry in $running) {
+                $path86 = ([ToolkitTaskbarProbe]::RelaunchIcon($entry.Window) -replace ',0$','').Trim('"')
+                $cache86 = Join-Path $env:LOCALAPPDATA ("Kulinna\Toolkit\ShortcutIcons\" + $entry.Stem + ".ico")
+                $expected86 = (Get-FileHash -LiteralPath $path86).Hash
+                do {
+                    if ((Test-Path -LiteralPath $cache86) -and (Get-FileHash -LiteralPath $cache86).Hash -eq $expected86) { break }
+                    Start-Sleep -Milliseconds 100
+                } while ((Get-Date) -lt $deadline)
+                if ((Get-FileHash -LiteralPath $cache86).Hash -ne $expected86) { throw "Stale shortcut cache for $path86" }
+            }
+            Write-Host "Updated small and large icons for 4 windows and 3 tab proxies, plus shortcut cache for $variant."
+        }
     }
     Write-Host 'The existing grouped windows and preview HWNDs retain their native icons after switching to the glass style.'
 }

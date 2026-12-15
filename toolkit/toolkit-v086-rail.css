@@ -1,0 +1,17 @@
+#kt-tour .kt-grid.tour86,.folder-list86{display:grid!important;grid-template-columns:1fr!important;gap:.3rem;max-height:42vh;overflow:auto}
+.tour-row86,.folder-list86 label,#kt-tour .tour-row86 label{display:flex!important;align-items:center;gap:.5rem;min-height:2.1rem!important}
+#kt-tour .tour-row86 label{flex:1;padding:.2rem .5rem!important}
+#kt-tour .tour-row86 button{min-width:2.2rem;padding:.3rem}
+.folder-editor86{max-height:90vh;width:min(28rem,90vw);border:1px solid var(--studio-rule);background:var(--studio-sheet);color:var(--studio-ink);padding:1rem;border-radius:1rem}
+.folder-editor86>input{width:100%;padding:.5rem}
+.folder-editor86 button{margin:.2rem;padding:.5rem}
+.folder-editor86::backdrop{background:#0007}
+.tour-row86 svg,.folder-list86 svg,#folder-menu86 svg{width:24px;height:24px}
+#folder-menu86{position:fixed;inset:auto;margin:0;padding:8px;max-height:80vh;overflow:auto;border:1px solid var(--studio-rule);border-radius:16px;background:color-mix(in srgb,var(--studio-sheet) 75%,transparent);backdrop-filter:blur(24px);color:var(--studio-ink);box-shadow:0 12px 40px #0003}
+#folder-menu86 button{display:flex;align-items:center;gap:12px;width:100%;padding:8px 16px;color:inherit;background:transparent;border:0;border-radius:8px}
+#folder-menu86 button:hover{background:var(--studio-selected)}
+html:root body #at-rail nav .folder86 i{display:grid!important;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:1px;padding:2px;background:#8883;border-radius:26%;width:30px;height:30px}
+html:root body #at-rail nav .folder86 i svg{width:100%!important;height:100%!important;min-width:0;min-height:0}
+html:root body #at-rail nav .extra86 i svg{width:28px;height:28px}
+html:root body #at-rail nav{overflow-y:auto;scrollbar-width:none;min-height:0}
+#toolkit-app-rows .folder-create86{grid-column:1/-1;justify-self:start}

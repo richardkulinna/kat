@@ -1,0 +1,6 @@
+html body #toolkit-preferences #desktop-update-settings .update-stack86{display:grid!important;grid-template-columns:minmax(0,1fr);gap:8px;width:100%;grid-column:1/-1}
+html body #toolkit-preferences #desktop-update-settings .update-stack86 button:not([hidden]){display:flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;width:100%!important;max-width:none!important;margin:0!important;height:48px!important}
+html body #toolkit-preferences #desktop-update-settings .update-stack86 button[data-update-install]{background:#b40759!important;color:white!important}
+html body #toolkit-preferences #desktop-update-settings .update-stack86 button:disabled{opacity:.55}
+html:root body #app-overview>.overview-content,html:root body #invoice-workspace:has(#invoice-dashboard:not([hidden]))>.toolkit-invoice-content{display:flex!important;flex-direction:column!important;min-height:100%!important;height:auto!important;box-sizing:border-box}
+html:root body #app-overview .overview-content>#overview-features,html:root body #invoice-workspace #invoice-overview-features{order:99!important;margin-top:auto!important;margin-bottom:0!important;flex:none}

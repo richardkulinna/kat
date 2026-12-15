@@ -109,7 +109,7 @@ function launchLink(long = false) {
 }
 
 function windowsLink(version, kind = 'secondary') {
-  if(version==='0.84.0'||version==='0.85.0') return link(toolkitAsset(version,'Kulinna%20Toolkit%20Setup.exe'), 'Windows-Setup ' + version,'download',kind,' download="Kulinna Toolkit Setup.exe"');
+  if(['0.84.0','0.85.0','0.86.0'].includes(version)) return link(toolkitAsset(version,'Kulinna%20Toolkit%20Setup.exe'), 'Windows-Setup ' + version,'download',kind,' download="Kulinna Toolkit Setup.exe"');
   return link(toolkitAsset(version, `Kulinna-Toolkit-${version}-Setup-win-x64.exe`), 'Windows-Setup ' + version, 'download', kind);
 }
 
@@ -527,7 +527,7 @@ function projectPreview(flow, forms) {
 function miniBoard() {
   return `<section class="portal-plan" id="mini-board" aria-labelledby="plan-title">
     <h2 id="plan-title">Ein Sommerfest planen</h2>
-    <p>Probiere Boards und Notes ohne Konto aus. Deine Änderungen bleiben bis zum Neuladen auf dieser Seite.</p>
+    <p>Probiere Boards und Notes ohne Konto aus. Deine Wechsle oben zwischen den Beispielen und kehre zu deinem Text zurück. Änderungen bleiben bis zum Neuladen auf dieser Seite.</p>
     <div class="portal-plan-tools" hidden>
       <form data-plan-create>
         <label><input name="task" type="text" required maxlength="100" placeholder=" " autocomplete="off"><span>Neue Aufgabe</span></label>
@@ -651,11 +651,12 @@ function productPreview(version, revision) {
     ${available ? `<p class="portal-kicker">Browser · ${version}</p>` : ''}
     <h2 id="portal-preview-title">Vorschau</h2>
     ${available && supportsOriginalPreview(version) ? `<div class="portal-examples" role="group" aria-label="Beispiel in der Vorschau öffnen" hidden>
+      <button type="button" data-example="writer">${icon("file")}<span>Write</span> Text bearbeiten</button>
       <button type="button" data-example="slides">${icon('grid')}<span>Schule</span> Portfolio vorstellen</button>
       <button type="button" data-example="references">${icon('file')}<span>Studium</span> Quellen sammeln</button>
       <button type="button" data-example="data">${icon('type')}<span>Büro</span> Projektbudget planen</button>
     </div>
-    <p class="portal-example-help">Änderungen bleiben bis zum Neuladen in der Vorschau. Mit „Im Toolkit weiterarbeiten“ übernimmst du das geöffnete Beispiel.</p>` : ''}
+    <p class="portal-example-help">Wechsle oben zwischen den Beispielen und kehre zu deinem Text zurück. Änderungen bleiben bis zum Neuladen in der Vorschau. Mit „Im Toolkit weiterarbeiten“ übernimmst du das geöffnete Beispiel.</p>` : ''}
     <div class="portal-preview-layout">
       ${available ? `<button class="portal-preview-fullscreen" type="button" aria-label="Vorschau im Vollbild öffnen" title="Vorschau im Vollbild öffnen" aria-controls="portal-preview-frame" hidden>
         <span data-expand>${icon('expand')}</span><span data-shrink hidden>${icon('shrink')}</span>
@@ -711,6 +712,7 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.86.0': windows => `<p>Ordne Apps in eigenen Ordnern. Boards, Notes und Flow findest du unter „Weitere“. In Present zeigt die Galerie die Bewegungen vor dem Anwenden. In Write, Present und Data stellst du die Zellgröße direkt ein.</p>${windows==='0.86.0'?'<p>Für die neuen Windows-Taskleistensymbole brauchst du das Setup. Das unsignierte Paket kann eine Windows-Warnung auslösen.</p>':''}`,
   '0.85.0': windows => `<p>In Present startet der nächste Klick den nächsten Effekt. Laufende Animationen spielen weiter. Lass einzelne Buchstaben einfliegen, auftauchen oder springen. Mit einer Vorlage für die ganze Folie folgen die Elemente ihrer sichtbaren Position von oben nach unten und von links nach rechts.</p>
     ${windows==='0.85.0'?'<p>Für den lokalen SQLite-Index installiere einmal das neue Windows-Setup. Die neuen Present-Effekte bekommst du auch über das inkrementelle Update. Die Inhalte bleiben in IndexedDB. Windows kann beim unsignierten „Kulinna Toolkit Setup.exe“ einen unbekannten Herausgeber melden.</p>':''}`,
   '0.84.0': windows => `<p>Fahre im Toolkit über Write, Present, Data oder References, um den Inhalt vor dem Öffnen zu sehen. Mit der Tabulatortaste erhältst du dieselbe Vorschau.</p>

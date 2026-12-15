@@ -17,6 +17,7 @@ def apply(host_source, setup_source):
     host = host_source / "Kulinna.Toolkit.Host"
     setup = setup_source / "Kulinna.Toolkit.Setup"
     for folder in (host_source, setup_source):
+        shutil.copyfile(Path(__file__).with_name("AdaptiveShortcut.cs"), folder / "AdaptiveShortcut.cs")
         shutil.copyfile(Path(__file__).with_name("NativeTrust.cs"), folder / "NativeTrust.cs")
     for filename in ("NativeStage.cs", "NativeActivation.cs"):
         shutil.copyfile(Path(__file__).with_name(filename), setup_source / filename)
@@ -48,7 +49,7 @@ def apply(host_source, setup_source):
                 }
             }
             catch (Exception error) when (error is IOException || error is UnauthorizedAccessException || error is System.Security.SecurityException) { }
-            shellLinkW.SetIconLocation(Path.Combine(application, "Icons", "AppStyles", variant, stem + ".ico"), 0);'''),
+            shellLinkW.SetIconLocation(AdaptiveShortcut.Update(Path.Combine(application, "Icons"), variant, stem), 0);'''),
     ])
     edit(setup / "InstallWindow.cs", [
         ('busy = true;', r'''Version requested = new Version(Release.ToString(3));

@@ -18,6 +18,60 @@ namespace Kulinna.Toolkit.Host;
 
 internal sealed class TaskbarDocuments : IDisposable
 {
+    // Give real top-level HWNDs the same exact ICO frames as their registered
+    // tabs. WPF's image conversion may otherwise select a low-resolution frame.
+    internal sealed class WindowIcons : IDisposable
+    {
+        private string? iconPath;
+        private IntPtr smallIcon;
+        private IntPtr largeIcon;
+
+        private uint dpi;
+        [DllImport("user32.dll")]
+        private static extern uint GetDpiForWindow(IntPtr handle);
+        [DllImport("user32.dll")]
+        private static extern int GetSystemMetricsForDpi(int index, uint dpi);
+
+        public void Apply(IntPtr Handle, string path)
+        {
+            if (Handle == IntPtr.Zero) return;
+            uint current = GetDpiForWindow(Handle);
+            int Size(int index) => current == 0 ? GetSystemMetrics(index) : GetSystemMetricsForDpi(index, current);
+            if (path != iconPath || current != dpi)
+            {
+                IntPtr small = LoadIconFile(IntPtr.Zero, path, 1, Size(49), Size(50), 0x0010);
+                IntPtr large = LoadIconFile(IntPtr.Zero, path, 1, Size(11), Size(12), 0x0010);
+                if (small != IntPtr.Zero && large != IntPtr.Zero)
+                {
+                    SendIcon(Handle, 0x0080, IntPtr.Zero, small);
+                    SendIcon(Handle, 0x0080, new IntPtr(1), large);
+                    ReleaseIcons();
+                    smallIcon = small;
+                    largeIcon = large;
+                    iconPath = path;
+                    dpi = current;
+                }
+                else
+                {
+                    if (small != IntPtr.Zero) DestroyIcon(small);
+                    if (large != IntPtr.Zero) DestroyIcon(large);
+                }
+            }
+
+        }
+
+        public void Dispose() => ReleaseIcons();
+
+        private void ReleaseIcons()
+        {
+            if (smallIcon != IntPtr.Zero) DestroyIcon(smallIcon);
+            if (largeIcon != IntPtr.Zero) DestroyIcon(largeIcon);
+            smallIcon = largeIcon = IntPtr.Zero;
+            iconPath = null;
+        }
+
+    }
+
     private const int Activate = 0x0006;
     private const int Close = 0x0010;
     private const int SystemCommand = 0x0112;
@@ -48,6 +102,13 @@ internal sealed class TaskbarDocuments : IDisposable
     private Tab? recent;
     private string applicationId;
     private string workspace = "home";
+    private string? hubArea;
+
+    public void SetHubIcon(string? area)
+    {
+        hubArea = area;
+        foreach (var tab in linkedPreviews) tab.RefreshIcon();
+    }
     private string windowTitle = "Documents";
     private byte[]? windowPreview;
     private DateTime windowCaptured;
@@ -434,7 +495,7 @@ internal sealed class TaskbarDocuments : IDisposable
         private readonly HwndSource source;
         public string Workspace { get; }
         public TaskbarDocuments? PreviewOwner { get; }
-        public string PreviewWorkspace => PreviewOwner?.workspace ?? Workspace;
+        public string PreviewWorkspace => PreviewOwner?.hubArea ?? PreviewOwner?.workspace ?? Workspace;
         public string Id { get; }
         public IntPtr Handle => source.Handle;
         public string Title { get; private set; } = "";
@@ -444,9 +505,7 @@ internal sealed class TaskbarDocuments : IDisposable
         public byte[]? Preview { get; set; }
         public DateTime Captured { get; set; }
         public string? FileIcon { get; private set; }
-        private string? iconPath;
-        private IntPtr smallIcon;
-        private IntPtr largeIcon;
+        private readonly WindowIcons icons = new();
 
         public Tab(TaskbarDocuments host, string workspace, string id, TaskbarDocuments? previewOwner = null)
         {
@@ -480,33 +539,8 @@ internal sealed class TaskbarDocuments : IDisposable
         public void RefreshIcon()
         {
             if (Disposed) return;
-            string path = AppIconPreference.Resolve(PreviewWorkspace);
-            if (path != iconPath)
-            {
-                IntPtr small = LoadIconFile(IntPtr.Zero, path, 1, GetSystemMetrics(49), GetSystemMetrics(50), 0x0010);
-                IntPtr large = LoadIconFile(IntPtr.Zero, path, 1, GetSystemMetrics(11), GetSystemMetrics(12), 0x0010);
-                if (small != IntPtr.Zero && large != IntPtr.Zero)
-                {
-                    SendIcon(Handle, 0x0080, IntPtr.Zero, small);
-                    SendIcon(Handle, 0x0080, new IntPtr(1), large);
-                    ReleaseIcons();
-                    smallIcon = small;
-                    largeIcon = large;
-                    iconPath = path;
-                }
-                else
-                {
-                    if (small != IntPtr.Zero) DestroyIcon(small);
-                    if (large != IntPtr.Zero) DestroyIcon(large);
-                }
-            }
+            icons.Apply(Handle, AppIconPreference.Resolve(PreviewWorkspace));
             DwmInvalidateIconicBitmaps(Handle);
-        }
-
-        private void ReleaseIcons()
-        {
-            if (smallIcon != IntPtr.Zero) DestroyIcon(smallIcon);
-            if (largeIcon != IntPtr.Zero) DestroyIcon(largeIcon);
         }
 
         public void SetFileFormat(Dictionary<string, object> document)
@@ -591,7 +625,7 @@ internal sealed class TaskbarDocuments : IDisposable
             PreviewOwner?.linkedPreviews.Remove(this);
             if (Registered) host.shell?.UnregisterTab(Handle);
             source.Dispose();
-            ReleaseIcons();
+            icons.Dispose();
             Preview = null;
         }
     }

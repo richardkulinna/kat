@@ -2,7 +2,7 @@
 // document-transfer channel separate and never accept selectors from messages.
 (() => {
   const parentOrigin = 'https://tools.kulinna.art';
-  const samples = new Set(['slides', 'references', 'data']);
+  const samples = new Set(['writer', 'slides', 'references', 'data']);
   let pending;
   function show() {
     const active = document.body?.dataset.activeWorkspace;

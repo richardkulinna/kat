@@ -42,6 +42,7 @@
         button.onclick = () => { chooser.hidePopover(); buttons.get(id).click(); };
         return button;
       }));
+      chooser.append(...source.extra86.map(id=>member(id)));
     });
     chooser.addEventListener("toggle", () => {
       if (chooser.matches(":popover-open")) (chooser.querySelector('[aria-current=true]') || chooser.querySelector('button'))?.focus();
@@ -158,14 +159,73 @@
       if (examples.has(id)) samples.insertBefore(examples.get(id), samples.querySelector("[role=status]"));
     }
   }
+  // Keep the original editor triggers mounted for previews and native window routing.
+  const popup=document.createElement("div");
+  popup.id="folder-menu86";
+  popup.popover="auto";
+  popup.setAttribute("role","group");
+  document.body.append(popup);
+  function member(id,railTile=false) {
+    const button=document.createElement("button");
+    button.type="button";
+    const title=source.label86(id);
+    button.setAttribute("aria-label",title);
+    button.dataset.toolkitNoIcon="";
+    const mark=source.mark86(id);
+    if(railTile){
+      const icon=document.createElement("i");
+      icon.append(mark);button.append(icon);button.className="extra86";
+      button.dataset.hub86=id;
+    }else button.append(mark);
+    const caption=document.createElement("span");
+    caption.textContent=title;button.append(caption);
+    button.onclick=()=>{
+      if(popup.matches(":popover-open"))popup.hidePopover();
+      if(chooser.matches(":popover-open"))chooser.hidePopover();
+      document.body.classList.remove("at-show");
+      (buttons.get(id)||document.getElementById("kt-open-"+id))?.click();
+    };
+    return button;
+  }
+  function folderTile(group){
+    const button=document.createElement("button");
+    button.type="button";button.className="folder86";
+    button.dataset.toolkitNoIcon="";
+    button.setAttribute("aria-label",group.name);
+    button.setAttribute("aria-expanded","false");
+    button.setAttribute("aria-controls",popup.id);
+    button.title=group.name;
+    const icon=document.createElement("i"),caption=document.createElement("span");
+    caption.textContent=group.name;
+    for(const id of group.apps.slice(0,4))icon.append(source.mark86(id));
+    button.append(icon,caption);
+    button.popoverTargetElement=popup;
+    button.addEventListener("click",()=>{
+      if(popup.matches(":popover-open"))return;
+      popup.setAttribute("aria-label",group.name);
+      popup.replaceChildren(...group.apps.map(id=>member(id)));
+      const rect=button.getBoundingClientRect();
+      popup.style.left=Math.max(4,Math.min(innerWidth-210,rect.right+8))+"px";
+      popup.ontoggle=()=>{
+        const open=popup.matches(":popover-open");
+        button.setAttribute("aria-expanded",String(open));
+        if(open){
+          popup.style.top=Math.max(6,Math.min(innerHeight-popup.offsetHeight-8,rect.top))+"px";
+          popup.firstElementChild?.focus({preventScroll:true});
+        }
+      };
+    });
+    return button;
+  }
   function sync() {
+    if(popup.matches(":popover-open"))popup.hidePopover();
     const layout = source.toolkitAppLayout?.();
     if (!layout) return;
     if (chooser.matches(":popover-open")) chooser.hidePopover();
     arrangeMenus(source.toolkitMenuLayout());
     if (isolated) return;
     const visible = new Set(["home", ...layout]);
-    trigger.hidden = ids.every(id => visible.has(id));
+    trigger.hidden = ids.concat(source.extra86).every(id => visible.has(id));
     const ordered = [buttons.get("home")];
     function divider() {
       const line = document.createElement("span");
@@ -177,6 +237,8 @@
     for (const id of layout) {
       if (id.startsWith("separator:")) divider();
       else if (buttons.has(id)) ordered.push(buttons.get(id));
+      else if(source.folder86(id))ordered.push(folderTile(source.folder86(id)));
+      else if(source.extra86.includes(id))ordered.push(member(id,true));
     }
     for (const [id, button] of buttons) {
       button.hidden = !visible.has(id);

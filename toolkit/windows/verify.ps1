@@ -159,7 +159,7 @@ try {
         if ($clicked) { Write-Host 'A physical top-right pointer click opened the exit confirmation and the confirmed app closed.' }
     }
     if ($TaskbarTabs) {
-        & (Join-Path $PSScriptRoot 'verify-taskbar-documents.ps1') -App $hostProcess -Owner $hostProcess.MainWindowHandle -IconStyles:$testTaskbarIcons
+        & (Join-Path $PSScriptRoot 'verify-taskbar-documents.ps1') -App $hostProcess -Owner $hostProcess.MainWindowHandle -IconStyles:$testTaskbarIcons -AdaptiveIcons:($Version -ge [Version]'0.86.0')
     }
 } finally {
     if ($hostProcess -and !$hostProcess.HasExited) {

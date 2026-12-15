@@ -109,7 +109,7 @@ function launchLink(long = false) {
 }
 
 function windowsLink(version, kind = 'secondary') {
-  if(['0.84.0','0.85.0','0.86.0'].includes(version)) return link(toolkitAsset(version,'Kulinna%20Toolkit%20Setup.exe'), 'Windows-Setup ' + version,'download',kind,' download="Kulinna Toolkit Setup.exe"');
+  if(['0.84.0','0.85.0','0.86.0','0.87.0'].includes(version)) return link(toolkitAsset(version,'Kulinna%20Toolkit%20Setup.exe'), 'Windows-Setup ' + version,'download',kind,' download="Kulinna Toolkit Setup.exe"');
   return link(toolkitAsset(version, `Kulinna-Toolkit-${version}-Setup-win-x64.exe`), 'Windows-Setup ' + version, 'download', kind);
 }
 
@@ -579,10 +579,14 @@ function toolFinder(revision, captureVersion, planning, flow, forms) {
         </label>
         <button type="button" aria-label="Suche zurücksetzen" title="Suche zurücksetzen" hidden>${icon('clear')}</button>
       </div>
-      <p id="finder-help" hidden>Suche etwa nach „Brief“, „Referat“ oder „Budget“. <span class="portal-keys">Wähle mit den Pfeiltasten und öffne mit Enter.</span><span class="portal-touch">Tippe rechts auf das Vorschau-Symbol, um eine App anzusehen.</span></p>
+      <p id="finder-help" hidden>Suche etwa nach „Brief“, „Referat“ oder „Budget“. <span class="portal-keys">Wähle mit den Pfeiltasten und öffne mit Enter.</span><span class="portal-touch">Tippe auf eine App für ihre Vorschau.</span></p>
       <p role="status" aria-atomic="true"></p>
+      <div class="shelf-wrap">
+      <button hidden type="button" class="shelf-left" aria-label="Vorherige Apps">${icon('arrow')}</button>
+      <button hidden type="button" class="shelf-right" aria-label="Weitere Apps">${icon('arrow')}</button>
+      <div class="store-shelf">
       <ul id="finder-results">${links}</ul>
-      ${planning ? planningLinks(flow, forms, revision, hasPlanningShots) : ''}
+      ${planning ? planningLinks(flow, forms, revision, hasPlanningShots) : ''}</div></div>
     </div>
     <figure class="portal-shot">
       <a href="${assetRoot}apps/${initial.asset}.webp?v=${revision}" title="Bildschirmaufnahme vergrößern">
@@ -596,6 +600,7 @@ function toolFinder(revision, captureVersion, planning, flow, forms) {
     <dialog aria-label="Bildschirmaufnahme">
       <form method="dialog"><strong></strong><button type="submit" aria-label="Schließen" autofocus>${icon('clear')}</button></form>
       <img alt="" width="1920" height="1080">
+      <div class="shot-footer"><span></span><a class="portal-link portal-link--launch">App öffnen</a></div>
     </dialog>
   </section>`;
 }
@@ -712,6 +717,7 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.87.0': () => `<p>Prüfe vor dem Update den Speicherstand deiner Dateien. Auf der Website öffnet ein Klick auf eine App ihre Bildschirmaufnahme. Über „App öffnen“ geht es in den Editor.</p>`,
   '0.86.0': windows => `<p>Ordne Apps in eigenen Ordnern. Boards, Notes und Flow findest du unter „Weitere“. In Present zeigt die Galerie die Bewegungen vor dem Anwenden. In Write, Present und Data stellst du die Zellgröße direkt ein.</p>${windows==='0.86.0'?'<p>Für die neuen Windows-Taskleistensymbole brauchst du das Setup. Das unsignierte Paket kann eine Windows-Warnung auslösen.</p>':''}`,
   '0.85.0': windows => `<p>In Present startet der nächste Klick den nächsten Effekt. Laufende Animationen spielen weiter. Lass einzelne Buchstaben einfliegen, auftauchen oder springen. Mit einer Vorlage für die ganze Folie folgen die Elemente ihrer sichtbaren Position von oben nach unten und von links nach rechts.</p>
     ${windows==='0.85.0'?'<p>Für den lokalen SQLite-Index installiere einmal das neue Windows-Setup. Die neuen Present-Effekte bekommst du auch über das inkrementelle Update. Die Inhalte bleiben in IndexedDB. Windows kann beim unsignierten „Kulinna Toolkit Setup.exe“ einen unbekannten Herausgeber melden.</p>':''}`,
@@ -845,6 +851,7 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
     <div class="portal-hero-heading">
       <h1 id="toolkit-title">Kulinna <em>Toolkit</em></h1>
     </div>
+    <img class="store-mark" src="${assetRoot}apps/documents.svg?v=${assetRevision}" alt="" width="134" height="134">
     <div class="portal-actions">
       ${launchLink(true)}
       ${windows ? windowsLink(windows) : link(updateRoot, 'Downloads', 'download')}
@@ -852,6 +859,14 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
   </section>
   ${repairNotice(windows)}
   ${toolFinder(assetRevision, captureVersion, planning, flow, forms)}
+  ${planning ? `<section class="store-picks" aria-label="Empfehlungen">
+    <h2>Im Fokus. <span>Drei Ideen für dein nächstes Projekt.</span></h2>
+    <div class="store-cards">
+      ${[['slides','Present','Folien in Bewegung.','present'],['notes','Notes','Gedanken verbinden.','notes'],['writer','Write','Texte mit Struktur.','write']].map(([key,title,copy,file])=>`<a href="/toolkit/studio/#app=${key}" data-shot="${title}">
+      <strong>${title}</strong><span>${copy}</span>
+      <img alt="" src="${assetRoot}apps/${file}.svg?v=${assetRevision}" width="260" height="260"><i aria-hidden="true">${icon('arrow')}</i></a>`).join('')}
+    </div>
+  </section>` : ''}
   <div class="portal-guidance">
     ${supportsStarterHelp(browser) ? starterHelp() : ''}
     ${current ? link(updateRoot + '#neu', 'Was ist neu in Toolkit ' + current + '?', 'arrow') : ''}
@@ -895,7 +910,7 @@ function portalReleaseNotes(version, index, browser, windows) {
 
 function portalUpdates(request, { browser, windows }, assetRevision) {
   const entries = [
-    windows && `<li><div><h2>Windows</h2>${repairNotice(windows) || '<p>Setup für Windows mit x64-Prozessor. Zur Aktualisierung nutze zuerst den Updatehinweis in der Seitenleiste.</p>'}</div>${windowsLink(windows, 'primary')}</li>`,
+    windows && `<li><div><h2>Windows</h2>${repairNotice(windows) || '<p>Setup für Windows mit x64-Prozessor. Für ein Oberflächenupdate wähle in „Konto und Updates“ zuerst „Nach Updates suchen“, dann „Speichern &amp; Updaten“. Das Setup brauchst du für die erste Installation und neue Windows-Funktionen. Windows kann beim unsignierten Setup einen unbekannten Herausgeber melden.</p>'}</div>${windowsLink(windows, 'primary')}</li>`,
     browser && `<li><div><h2>Browser</h2><p>Öffne das Toolkit direkt im Browser. Für eine lokale Kopie lade die HTML-Datei herunter.</p></div>
       <div class="portal-actions">${launchLink()}${link(toolkitAsset(browser, 'kulinna-toolkit.html'), 'HTML-Datei ' + browser, 'file', 'secondary', ' download')}</div></li>`,
   ].filter(Boolean);

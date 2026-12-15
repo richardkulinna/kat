@@ -867,3 +867,71 @@ html { scroll-padding-block-start: 4.75rem; }
   .portal-lesson > summary::after {transition:transform 150ms ease-out;}
 }
 .portal-examples{grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr))}
+
+/* Toolkit gallery */
+:root{--canvas:#f6f6f8;--ink:#1d1c21;--quiet:#62616b;--pink-ink:#ae004c;--focus:#b40759;--line:#21142818;color-scheme:light}
+body{background:var(--canvas);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+.portal-header{background:rgb(255 255 255/.7);backdrop-filter:saturate(170%) blur(22px);box-shadow:inset 0 -1px #fff9}
+.portal-width{width:min(1180px,88%)}
+.portal-header .portal-topbar{min-height:56px;padding-block:4px}
+.portal-header nav .portal-link{font-size:.875rem;font-weight:500}
+.portal-header nav svg{display:none}
+main .portal-hero{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:clamp(36px,5vw,76px) 0 32px;margin:0;border:none;gap:20px}
+.portal-hero .portal-hero-heading{display:block}
+.portal-hero h1#toolkit-title{font:750 clamp(38px,4.7vw,72px)/1.01 inherit;font-family:inherit;font-weight:750;font-size:clamp(38px,4.7vw,72px);line-height:1.04;letter-spacing:-.055em;color:var(--ink)}
+.store-mark{width:clamp(105px,11vw,154px);height:auto}
+.portal-hero .portal-actions{justify-self:end;display:grid;gap:10px}
+.portal-hero .portal-actions a,.shot-footer a{border-radius:100px;justify-content:center;min-height:44px;padding:12px 22px;background:#ffffffb3;color:var(--ink);box-shadow:inset 0 0 0 1px white,0 4px 14px #3532480a;font-size:.94rem;text-decoration:none}
+.portal-hero .portal-actions a:first-child,.shot-footer a{background:#b40759;color:white;box-shadow:inset 0 1px #ffffff50,0 5px 16px #b407591a}
+main #werkzeuge{display:block;padding:0;margin:0;background:none;box-shadow:none;border:0}
+main #werkzeuge:before,main #werkzeuge .portal-shot{display:none}
+#werkzeuge .portal-choices{display:flex;flex-direction:column;align-items:center}
+.store-shelf{order:-1;display:flex;width:100%;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:#26263820 transparent;padding:16px 0}
+#werkzeuge .store-shelf ul{display:contents}
+#werkzeuge .store-shelf li:not([hidden]){display:flex;flex:0 0 clamp(98px,9vw,130px);border:0;scroll-snap-align:start}
+#werkzeuge .store-shelf li a{display:flex;flex-direction:column;gap:10px;justify-content:center;align-items:center;min-height:110px;padding:4px;background:none;color:var(--ink);text-decoration:none}
+#werkzeuge .store-shelf img{width:clamp(60px,5.5vw,82px);height:auto;transition:transform .19s ease-out}
+#werkzeuge .store-shelf a:is(:hover,:focus-visible) img{transform:translateY(-4px) scale(1.06)}
+#werkzeuge .store-shelf a strong{font-size:.88rem;font-weight:550;color:inherit;text-decoration:none}
+#werkzeuge .store-shelf a span,#werkzeuge .store-shelf a svg{display:none}
+#werkzeuge [role=search]{width:min(100%,360px);margin-top:16px;background:#ffffffb3;border-radius:32px;box-shadow:inset 0 0 0 1px #13112216}
+#werkzeuge #finder-help{position:absolute;clip-path:inset(100%);height:1px;width:1px;overflow:hidden}
+#werkzeuge [role=status]:empty{display:none}
+#werkzeuge dialog{color:var(--ink);padding:16px;border:1px solid #fff9;border-radius:24px;background:#ffffffdf;backdrop-filter:blur(24px);width:min(94vw,calc((100dvh - 10rem)*16/9));max-height:95dvh}
+#werkzeuge dialog::backdrop{background:#13142670;backdrop-filter:blur(10px)}
+#werkzeuge dialog img{border-radius:12px}
+#werkzeuge dialog form,.shot-footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#werkzeuge dialog form{margin:0 0 8px}
+.shot-footer{margin:12px 0 0}
+.shot-footer a{flex:none}
+.store-picks{margin:clamp(32px,4vw,60px) 0}
+.store-picks h2{font-size:clamp(23px,2.25vw,34px);line-height:1.15;letter-spacing:-.035em;margin:0 0 20px;color:var(--pink-ink)}
+.store-picks h2 span{color:var(--quiet)}
+.store-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,1.6vw,24px)}
+.store-cards a{position:relative;display:flex;flex-direction:column;overflow:hidden;isolation:isolate;padding:clamp(18px,2.3vw,34px);border-radius:26px;background:linear-gradient(160deg,#ffe2ee,#f7a5cb);text-decoration:none;color:#271c27;box-shadow:inset 0 1px 1px #fff9,0 5px 16px #29182f0c;transition:transform .22s}
+.store-cards a:nth-child(2){background:linear-gradient(160deg,#e1f3ff,#a4ccec)}
+.store-cards a:nth-child(3){background:linear-gradient(160deg,#eee7ff,#c5afea)}
+.store-cards a:before{content:"";position:absolute;inset:auto 0 0;height:22%;background:#60237417;z-index:-1}
+.store-cards strong{font-size:clamp(24px,2.2vw,34px);letter-spacing:-.04em}
+.store-cards span{font-size:1rem;margin-top:4px}
+.store-cards img{width:80%;align-self:center;height:auto;margin:8% 0 -4%}
+.store-cards i{position:absolute;bottom:18px;right:18px;background:#ffffffb3;backdrop-filter:blur(14px);border:1px solid white;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;font:24px sans-serif}
+.store-cards a:hover{transform:translateY(-4px)}
+.portal-lessons details,.portal-release-list>li,.portal-tool-list li{background:#ffffffb3;border-radius:20px;padding:16px;margin-block:12px;border:1px solid white}
+@media(max-width:760px){
+.portal-width{width:92%}
+main .portal-hero{grid-template-columns:1fr auto;padding:32px 0 8px;gap:14px}
+.store-mark{width:74px}
+.portal-hero .portal-actions{grid-column:1/-1;width:100%;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.store-cards{display:flex;overflow:auto;scroll-snap-type:x mandatory}
+.store-cards a{flex:0 0 83%;scroll-snap-align:start}
+#werkzeuge dialog{width:94vw;padding:12px}
+.shot-footer{flex-wrap:wrap}
+.portal-header .portal-topbar{flex-wrap:wrap}
+}
+@media(prefers-reduced-motion:reduce){.store-cards a:hover,#werkzeuge .store-shelf a:hover img{transform:none}}
+.shelf-wrap{order:-1;position:relative;width:100%}
+#werkzeuge .shelf-wrap>button:not([hidden]){position:absolute;display:grid;place-items:center;top:50%;transform:translateY(-50%);z-index:1;background:#ffffffdf;color:#353244;backdrop-filter:blur(16px);box-shadow:0 3px 15px #1612291a;width:38px;height:38px;border:1px solid white;padding:0;border-radius:50%;cursor:pointer}
+.shelf-left{left:-3%}.shelf-right{right:-3%}
+.shelf-left svg{transform:rotate(180deg)}
+.shelf-wrap>button svg,.store-cards i svg{width:20px;height:20px}

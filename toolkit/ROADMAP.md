@@ -38,11 +38,13 @@ Geschwindigkeit bleibt Priorität 1. Jede Version liefert zusätzlich eine neue 
 - [x] **Website** · Tabwechsel interaktiv zeigen
 
 ### 0.87 · Lokaler Sitzungscheck vor dem Update
-- [ ] **Neu** · Lokaler Sitzungscheck vor dem Update
-- [ ] Speicherfehler je Datei anzeigen
-- [ ] Fehlgeschlagene Sicherungen einzeln wiederholen
+- [x] **Neu** · Lokaler Sitzungscheck vor dem Update
+- [x] Speicherfehler je Datei anzeigen
+- [x] Fehlgeschlagene Sicherungen einzeln wiederholen
 - [ ] Nach dem Update das aktive Fenster fokussieren
-- [ ] **Website** · Updatewege verständlich vergleichen
+- [x] **Website** · Updatewege verständlich vergleichen
+
+Browser lokal geprüft. Die Abnahme von Windows und die Veröffentlichung stehen aus. Siehe [Messungen und offene Prüfungen](verification/087.md).
 
 ### 0.88 · Gespeicherte Tabgruppen für wiederkehrende Aufgaben
 - [ ] **Neu** · Gespeicherte Tabgruppen für wiederkehrende Aufgaben

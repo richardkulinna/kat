@@ -365,25 +365,26 @@ async function run() {
         assert.equal(await results.count(),1);
         assert.equal(await results.first().getAttribute('href'),'/toolkit/studio/#app='+app);
         if (realPlanning && app !== 'forms') {
-          assert(await finder.locator('figure').isVisible());
-          assert.ok((await finder.locator('figure img').getAttribute('src')).includes('/apps/'+app+'.webp'));
-          await finder.locator('figure img').evaluate(img=>img.decode());
+          await results.first().click();
+          await finder.locator('dialog[open] img').evaluate(img=>img.decode());
+          assert.ok((await finder.locator('dialog img').getAttribute('src')).includes('/apps/'+app+'.webp'));
+          await finderPage.page.keyboard.press('Escape');
         } else assert(await finder.locator('[data-preview-project='+app+']').isVisible());
         await query.press('Escape');
       }
     }
-    const picture = finder.locator('figure img');
+    const picture = finder.locator('dialog img');
     const displayed = captures.filter(({area}) => area === 'flow' ? flow : ['boards','notes'].includes(area) ? planning : true);
     for (const [index, app] of displayed.entries()) {
-      await results.nth(index).hover();
-      await finderPage.page.waitForFunction(asset=>document.querySelector('.portal-shot img').src.includes('/apps/'+asset+'.webp'),app.asset);
+      const item=results.nth(index);
+      await item.click();
+      await finder.getByRole('dialog').waitFor();
+      assert.equal(await finder.locator('.shot-footer a').evaluate(a=>a.href),await item.evaluate(a=>a.href));
       assert.ok((await picture.getAttribute('src')).includes('/apps/'+app.asset+'.webp'));
       await picture.evaluate(img => img.decode());
+      await finderPage.page.keyboard.press('Escape');
+      await finder.getByRole('dialog').waitFor({state:'hidden'});
     }
-    await picture.click();
-    await finder.getByRole('dialog').waitFor();
-    await finderPage.page.keyboard.press('Escape');
-    await finder.getByRole('dialog').waitFor({state:'hidden'});
     await query.focus();
     assert.equal(await query.evaluate(input => getComputedStyle(input).outlineStyle),'none');
     for (const term of ['writing','schreiben','schrieben']) {
@@ -398,7 +399,7 @@ async function run() {
     assert.equal(await query.inputValue(),'');
     await query.fill('zzzz');
     assert.match(await finder.getByRole('status').innerText(),/Kein Treffer/);
-    await finder.getByRole('button').click();
+    await finder.getByRole('button',{name:'Suche zurücksetzen'}).click();
     assert.equal(await results.count(),forms ? 15 : flow ? 14 : planning ? 13 : 11);
     for(const [term,app] of [['Aktenvermerk schreiben','Write'],['Lernzettel','Write'],['Quellenangabe','References'],['Haushaltsplan','Data']]) {
       await query.fill(term);
@@ -460,13 +461,13 @@ async function run() {
     if (process.env.KULINNA_CHART_SCREENSHOT) await narrowChart.screenshot({path:process.env.KULINNA_CHART_SCREENSHOT+'.mobile.png'});
     await mobile.page.evaluate(()=>scrollTo(0,0));
     if (screenshot) await mobile.page.screenshot({path:screenshot+'.mobile.png'});
-    await mobile.page.getByRole('button',{name:'Bildschirmaufnahme von Write anzeigen'}).tap();
+    await mobile.page.locator('#finder-results [data-image*="/apps/write.webp"] a').tap();
     const modal = mobile.page.getByRole('dialog');
     await modal.waitFor();
     assert.match(await modal.locator('img').getAttribute('src'),/write.webp/);
     await modal.getByRole('button').tap();
     for (const {asset} of displayed.slice(portalApps.length)) {
-      await mobile.page.locator('#planning-apps [data-image*="/apps/'+asset+'.webp"] button').tap();
+      await mobile.page.locator('#planning-apps [data-image*="/apps/'+asset+'.webp"] a').tap();
       await modal.waitFor();
       assert.ok((await modal.locator('img').getAttribute('src')).includes('/apps/'+asset+'.webp'));
       await modal.locator('img').evaluate(img=>img.decode());
@@ -503,7 +504,7 @@ async function run() {
     if (research) assert.equal(await staticPage.page.locator('.portal-study section:visible').count(),4);
     await staticPage.context.close();
     assert.deepEqual(errors,[]);
-    console.log('Checked '+displayed.length+' hover images, keyboard and touch, writing tags and static links.');
+    console.log('Checked '+displayed.length+' click previews, keyboard and touch, writing tags and static links.');
   } finally {
     await browser.close();
   }

@@ -25,12 +25,18 @@ function icons(){
  }
 }
 icons();
+// Resolve editor accents in the same style pass as the workspace switch.
+// Keep local accents stable in mounted editors while other apps are active.
+const accents=document.createElement('style');
+accents.textContent='body{--app-tint:'+tint[0]+'}'+app.map((name,i)=>
+  'body[data-active-workspace="'+name+'"],#'+name+'-workspace{--app-tint:'+tint[i]+'}'
+).join('');
+document.head.append(accents);
 function paint(){
- const area=body.dataset.activeWorkspace||'home',idx=app.indexOf(area);
+ const area=body.dataset.activeWorkspace||'home';
  const editing=area!=='home'&&!visible($('#app-overview'));
  body.classList.add('no-compact');
  body.classList.toggle('no-edit',editing);
- body.style.setProperty('--app-tint',tint[idx]||tint[0]);
  if(visible(prefs))rail.querySelector('[data-go=toolkit-options]').setAttribute('aria-pressed','true');
 }
 new MutationObserver(entries=>{if(entries.some(e=>e.attributeName==='data-app-icon-style'))icons();paint()}).observe(body,{attributes:true,attributeFilter:['data-active-workspace','data-app-icon-style']});

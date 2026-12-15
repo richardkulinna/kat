@@ -188,7 +188,6 @@ if (finder) {
     }
     if (item.dataset.project) return;
     shot.querySelector('a').href = image;
-    if (picture.getAttribute('src') !== image && !compact.matches) picture.src = image;
     picture.alt = alt;
     shot.querySelector('strong').textContent = title;
     shot.querySelector('span').textContent = description;
@@ -198,6 +197,9 @@ if (finder) {
     image.src = shot.querySelector('a').href;
     image.alt = picture.alt;
     dialog.querySelector('strong').textContent = shot.querySelector('strong').textContent;
+    const current=finder.querySelector('li[data-current]');
+    dialog.querySelector('.shot-footer a').href=current.querySelector('a').href;
+    dialog.querySelector('.shot-footer span').textContent=current.dataset.description;
     dialog.showModal();
   }
   shot.querySelector('a').addEventListener('click', event => {
@@ -206,23 +208,45 @@ if (finder) {
     enlarge();
   });
   for (const {item} of items) {
-    // Don't fetch a screenshot for every row crossed on the way to a link.
-    let hoverTimer;
-    item.addEventListener('pointerenter', event => {
-      if (event.pointerType !== 'touch' && !event.buttons)
-        hoverTimer = setTimeout(()=>select(item),90);
+    if (!item.dataset.image) continue;
+    const link=item.querySelector('a');
+    link.setAttribute('aria-haspopup','dialog');
+    link.addEventListener('click', event=>{
+      if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+      event.preventDefault();
+      select(item);
+      enlarge();
     });
-    item.addEventListener('pointerleave',()=>clearTimeout(hoverTimer));
-    item.addEventListener('focusin', () => select(item));
-    const enlargeButton = item.querySelector('button');
-    if (!enlargeButton) continue;
-    enlargeButton.hidden = false;
-    enlargeButton.addEventListener('click', () => { select(item); enlarge(); });
+    const button=item.querySelector('[data-enlarge]');
+    button.addEventListener('click',()=>link.click());
   }
-  const compact = matchMedia('(max-width:60rem)');
-  compact.addEventListener('change', () => {
-    if (!compact.matches) picture.src = shot.querySelector('a').href;
+  for(const card of document.querySelectorAll('[data-shot]')){
+    card.addEventListener('click',event=>{
+      const row=items.find(r=>r.item.dataset.title===card.dataset.shot);
+      if(!row||event.ctrlKey||event.metaKey||event.shiftKey)return;
+      event.preventDefault();
+      if(row.item.hidden)restore();
+      select(row.item);
+      enlarge();
+    });
+  }
+  dialog.addEventListener('click',event=>{
+    if(event.target===dialog)dialog.close();
   });
+  const shelf=finder.querySelector('.store-shelf');
+  const prev=finder.querySelector('.shelf-left'), next=finder.querySelector('.shelf-right');
+  function edges(){
+    prev.hidden=shelf.scrollLeft<=1;
+    next.hidden=shelf.scrollLeft+shelf.clientWidth>=shelf.scrollWidth-1;
+  }
+  for(const [button,direction] of [[prev,-1],[next,1]]){
+    button.addEventListener('click',()=>shelf.scrollBy({
+      left:direction*shelf.clientWidth*.8,
+      behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'
+    }));
+  }
+  shelf.addEventListener('scroll',edges,{passive:true});
+  new ResizeObserver(edges).observe(shelf);
   let matches = items;
   function filter() {
     const words = normalize(input.value).trim().split(/\s+/)
@@ -231,6 +255,7 @@ if (finder) {
       item.hidden = !words.every(word => search.includes(word));
       return !item.hidden;
     });
+    requestAnimationFrame(edges);
     clear.hidden = !input.value;
     if (matches.length) select(matches[0].item);
     else { shot.hidden = true; if (project) project.hidden = true; }
@@ -252,7 +277,7 @@ if (finder) {
       restore();
     } else if (event.key === 'Enter' && event.target === input && matches.length) {
       event.preventDefault();
-      matches[0].link.click();
+      location.assign(matches[0].link.href);
     } else if (['ArrowDown', 'ArrowUp'].includes(event.key) && matches.length) {
       event.preventDefault();
       const index = matches.findIndex(({link}) => link === event.target);

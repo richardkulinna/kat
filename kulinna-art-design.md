@@ -80,3 +80,7 @@ Der vollständige Designstandard und das Formatmodul werden in Notion gepflegt. 
 Zeige die gesuchte Angabe direkt im leeren Feld, etwa „Adresse“. Beim Fokussieren wandert die Beschriftung verkleinert an den oberen Innenrand. Eingaben beginnen darunter. Bei einem ausgefüllten Feld bleibt sie auch nach dem Verlassen sichtbar. Nur bei einem leeren Feld ohne Fokus kehrt sie in die Ausgangslage zurück.
 
 Verknüpfe die Beschriftung als echtes Label mit dem Feld. Ein Beispielwert wie „Musterstraße 1“ ersetzt sie nicht. Prüfe lange Beschriftungen, automatische Vervollständigung, Tastaturfokus und reduzierte Bewegung. Fehlermeldungen bleiben dem Eingabefeld zugeordnet.
+
+**Kulinna Toolkit · App-Ordner**
+
+Alle App-Symbole in der Ordnerkachel und im geöffneten Ordner haben 70 % Deckkraft. Das gilt auch für selbst erstellte Ordner und standardmäßig für Boards, Notes und Flow in „Weitere“. Die Glasfläche hat ebenfalls 70 % Deckkraft. Beschriftungen und Fokusmarkierungen bleiben vollständig deckend. Transparenz nicht über Eltern und Kinder multiplizieren.

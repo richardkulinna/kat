@@ -109,7 +109,7 @@ function launchLink(long = false) {
 }
 
 function windowsLink(version, kind = 'secondary') {
-  if(['0.84.0','0.85.0','0.86.0','0.87.0'].includes(version)) return link(toolkitAsset(version,'Kulinna%20Toolkit%20Setup.exe'), 'Windows-Setup ' + version,'download',kind,' download="Kulinna Toolkit Setup.exe"');
+  if(['0.84.0','0.85.0','0.86.0','0.87.0','0.88.0'].includes(version)) return link(toolkitAsset(version,'Kulinna%20Toolkit%20Setup.exe'), 'Windows-Setup ' + version,'download',kind,' download="Kulinna Toolkit Setup.exe"');
   return link(toolkitAsset(version, `Kulinna-Toolkit-${version}-Setup-win-x64.exe`), 'Windows-Setup ' + version, 'download', kind);
 }
 
@@ -468,7 +468,7 @@ function capturedLink({area, asset, name, task, keywords, description, screensho
       <img src="${assetRoot}apps/${asset}.svg?v=${revision}" decoding="async" width="32" height="32" alt="">
       <strong>${name}</strong><span>${task}</span>${icon('arrow')}
     </a>
-    <button type="button" aria-label="Bildschirmaufnahme von ${name} anzeigen" data-enlarge hidden>${icon('expand')}</button>
+    <button type="button" aria-label="${name} ausprobieren" data-enlarge hidden>${icon('expand')}</button>
   </li>`;
 }
 
@@ -579,7 +579,7 @@ function toolFinder(revision, captureVersion, planning, flow, forms) {
         </label>
         <button type="button" aria-label="Suche zurücksetzen" title="Suche zurücksetzen" hidden>${icon('clear')}</button>
       </div>
-      <p id="finder-help" hidden>Suche etwa nach „Brief“, „Referat“ oder „Budget“. <span class="portal-keys">Wähle mit den Pfeiltasten und öffne mit Enter.</span><span class="portal-touch">Tippe auf eine App für ihre Vorschau.</span></p>
+      <p id="finder-help" hidden>Suche etwa nach „Brief“, „Referat“ oder „Budget“. <span class="portal-keys">Wähle mit den Pfeiltasten und öffne mit Enter.</span><span class="portal-touch">Tippe auf eine App, um sie auszuprobieren.</span></p>
       <p role="status" aria-atomic="true"></p>
       <div class="shelf-wrap">
       <button hidden type="button" class="shelf-left" aria-label="Vorherige Apps">${icon('arrow')}</button>
@@ -597,10 +597,10 @@ function toolFinder(revision, captureVersion, planning, flow, forms) {
       </figcaption>
     </figure>
     ${planning && (!hasPlanningShots || forms) ? projectPreview(flow, forms) : ''}
-    <dialog aria-label="Bildschirmaufnahme">
+    <dialog aria-label="Interaktive Demo">
       <form method="dialog"><strong></strong><button type="submit" aria-label="Schließen" autofocus>${icon('clear')}</button></form>
-      <img alt="" width="1920" height="1080">
-      <div class="shot-footer"><span></span><a class="portal-link portal-link--launch">App öffnen</a></div>
+      <div class="demo-screen"><img alt="" width="1920" height="1080"></div>
+      <div class="shot-footer"><span role="status"></span><a class="portal-link portal-link--launch">App öffnen</a></div>
     </dialog>
   </section>`;
 }
@@ -667,7 +667,7 @@ function productPreview(version, revision) {
         <span data-expand>${icon('expand')}</span><span data-shrink hidden>${icon('shrink')}</span>
       </button>` : ''}
       <div class="portal-preview-stage" id="portal-preview-frame">
-        <div class="portal-preview-screen">${screen}</div>
+        <div class="portal-preview-screen">${available ? `<button type="button" data-start-demo>${icon("play")}Demo starten</button>` : ''}${screen}</div>
         ${available ? `<div class="portal-preview-actions">
           ${link('/toolkit/studio/', 'Im Toolkit weiterarbeiten', 'arrow', 'continue', ' data-portal-continue')}
           <p data-preview-feedback role="status" hidden></p>
@@ -717,6 +717,7 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.88.0': () => `<p>Speichere zusammengehörige Tabs als Gruppe. Übertrage Einstellungen und sichere deine Appdaten. Die Lineale passen sich dem Zoom an. Auf der Website kannst du jede App in einer eigenen Demo ausprobieren.</p>`,
   '0.87.0': () => `<p>Prüfe vor dem Update den Speicherstand deiner Dateien. Auf der Website öffnet ein Klick auf eine App ihre Bildschirmaufnahme. Über „App öffnen“ geht es in den Editor.</p>`,
   '0.86.0': windows => `<p>Ordne Apps in eigenen Ordnern. Boards, Notes und Flow findest du unter „Weitere“. In Present zeigt die Galerie die Bewegungen vor dem Anwenden. In Write, Present und Data stellst du die Zellgröße direkt ein.</p>${windows==='0.86.0'?'<p>Für die neuen Windows-Taskleistensymbole brauchst du das Setup. Das unsignierte Paket kann eine Windows-Warnung auslösen.</p>':''}`,
   '0.85.0': windows => `<p>In Present startet der nächste Klick den nächsten Effekt. Laufende Animationen spielen weiter. Lass einzelne Buchstaben einfliegen, auftauchen oder springen. Mit einer Vorlage für die ganze Folie folgen die Elemente ihrer sichtbaren Position von oben nach unten und von links nach rechts.</p>

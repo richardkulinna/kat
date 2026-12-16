@@ -118,7 +118,7 @@ async function passwordValid(password, stored) {
   return valid && constantEqual(proof,decode(digest));
 }
 
-async function parseForm(request) {
+async function parseForm(request, maxBytes = 4096) {
   if (request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/x-www-form-urlencoded" || !request.body) return null;
   const reader = request.body.getReader();
   const decoder = new TextDecoder();
@@ -128,7 +128,7 @@ async function parseForm(request) {
       const {value,done} = await reader.read();
       if (done) return new URLSearchParams(output + decoder.decode());
       length += value.byteLength;
-      if (length > 4096) { await reader.cancel(); return null; }
+      if (length > maxBytes) { await reader.cancel(); return null; }
       output += decoder.decode(value,{stream:true});
     }
   } finally { reader.releaseLock(); }
@@ -507,7 +507,7 @@ async function syncToolkitPreferences(request, env, url, json) {
   if (!origin) return json(403,null);
   const account = origin === url.origin ? await readKulinnaAccount(request,env) : await readPairedKulinnaAccount(request,env);
   if (!hasToolkit(account)) return json(403,null);
-  const form = await parseForm(request);
+  const form = await parseForm(request, 256 * 1024);
   if (!form) return json(400,null);
   if (form.get("account") !== account.username) return json(409,null);
   let changes;

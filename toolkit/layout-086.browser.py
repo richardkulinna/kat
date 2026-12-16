@@ -22,6 +22,9 @@ with sync_playwright() as pw:
   p.evaluate("a=>a==='invoice'?invoice86():['boards','notes','flow'].includes(a)?hub86.open(a):window.atExample(a)",a)
   p.wait_for_timeout(600)
   selector={'slides':'.slide-ruler','design':'.design-ruler'}.get(a,'#layout86 canvas')
+  if a in ('text','references','invoice','notes','flow'):
+   assert not p.locator('#layout86').is_visible(),a
+   continue
   p.locator(selector+":visible").nth(1).wait_for(timeout=6000)
   print(a,p.locator(selector+':visible').count(),flush=True)
   if a in ['motion','writer','boards','data','pdf']:

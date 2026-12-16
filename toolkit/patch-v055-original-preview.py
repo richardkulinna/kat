@@ -26,7 +26,7 @@ def apply(header, bundle):
     bundle = bundle.replace(marker, marker+"\n"+source+'''
 if (toolkitIsWebsitePreview()) {
   toolkitInstallWebsitePreview();
-  void toolkitLaunchView.then(() => toolkitWebsiteOpenSample("writer"));
+  void toolkitLaunchView.then(toolkitPortalDemo88);
 }
 ''',1)
     return header,bundle

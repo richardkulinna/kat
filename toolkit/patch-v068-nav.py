@@ -26,7 +26,7 @@ def apply(header, bundle):
     }
   });''')
     edit('function toolkitOpenPortalAppLink() {', '''function toolkitOpenHub(documents, direct = false) {
-  if (toolkitIsolationArea() || toolkitIsWebsitePreview()) return;
+  if (toolkitIsolationArea() || (toolkitIsWebsitePreview() && !/^#demo=(home|documents)$/.test(location.hash))) return;
   const home = va("home-workspace");
   if (!home.toolkitShowDocuments) {
     if (document.readyState === "loading" || document.readyState === "interactive")

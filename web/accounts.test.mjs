@@ -389,6 +389,21 @@ test("pairs an account without a signer while keeping watermark licenses separat
   assert.deepEqual(staleDesktop.values.uiZoom,{value:"90",revision:3});
   assert.deepEqual(staleDesktop.values.density,{value:"compact",revision:1});
   assert.deepEqual(await (await sync(syncOptions,{})).json(),staleDesktop);
+  // The explicit settings transfer is larger than a login form. Both directions
+  // accept editor settings, while rejecting duplicate apps and arbitrary keys.
+  const layout = ["writer","separator:default","folder86:boards,flow,notes:Weitere"];
+  const editors = {keys:{save:"Mod+Q"},code:{mono:true},appearance:{text:"light"},status:{},
+    pairs:{text:["round"]},grid:{writer:{show:true,snap:false,size:24}},
+    words:Array.from({length:420},(_,n)=>"Übertragungsprobe"+String.fromCharCode(65+n%26,65+Math.floor(n/26)))};
+  assert.equal((await sync(device,{appLayout:{base:0,value:layout},editors88:{base:0,value:editors}})).status,200);
+  const loaded=(await (await sync(syncOptions,{})).json()).values;
+  assert.deepEqual(loaded.appLayout.value,layout);
+  assert.deepEqual(loaded.editors88.value,editors);
+  assert.equal((await sync(syncOptions,{editors88:{base:1,value:{...editors,code:{apiKey:"private"}}}})).status,400);
+  assert.equal((await sync(syncOptions,{appLayout:{base:1,value:[...layout,"boards"]}})).status,400);
+  assert.equal((await sync(syncOptions,{editors88:{base:1,value:{...editors,words:["NeuesWort"]}}})).status,200);
+  assert.deepEqual((await (await sync(device,{})).json()).values.editors88.value.words,["NeuesWort"]);
+
   assert.equal((await send(api+"license",{jar:browser})).status,503);
   assert.equal((await post(api+"license/check",device)).status,503);
   database.prepare("UPDATE kulinna_accounts SET products=0 WHERE username='richardkulinna'").run();

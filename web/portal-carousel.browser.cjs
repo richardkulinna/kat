@@ -68,6 +68,8 @@ async function run() {
 
     if (bundle) {
       const {page,context} = await open({viewport:{width:1366,height:768},reducedMotion:'reduce'});
+      await page.locator('[data-start-demo]').scrollIntoViewIfNeeded();
+      assert.equal(await page.locator('.portal-preview-screen iframe').getAttribute('src'),null);
       await page.locator('[data-portal-demo-nav]').click();
       const frame = page.frameLocator('.portal-preview-screen iframe');
       await frame.locator('#at-rail [data-at="writer"]').waitFor({timeout:30000});
@@ -80,6 +82,35 @@ async function run() {
       }
       await context.close();
       console.log('Checked isolated release preview and all four samples in Toolkit '+version);
+    }
+
+    if(bundle && process.env.KULINNA_ALL_DEMOS==='1') {
+      const waits = {
+        boards:'.boards70:not([inert]) [data-b="name"]', notes:'.kt-notes70 textarea', flow:'.kt-flow73 [name="text"]',
+        documents: '#home-workspace[data-docs-explorer] #docs-back', home: '#home-workspace #docs-template', writer: '#writer-workspace .writer-document.ProseMirror',
+        slides: '#slides-stage .slide-object', data: '#data-workspace .data-grid-cell:not(.data-current-cell)',
+        pdf: '#pdf-viewer canvas', text: '#text-workspace .cm-content', references: '#refs-form',
+        design: '#design-viewport', motion: '#motion-viewport', invoice: '#invoice-editor .invoice-editorial-paper text',
+      };
+
+      const {page,context}=await open({viewport:{width:1366,height:768},reducedMotion:'reduce'});
+      for(const {area} of captures){
+        await page.locator('.store-shelf [href*="#app='+area+'"]').click();
+        const host=page.locator('dialog[open] .demo-screen iframe');
+        await page.locator('dialog[open] .demo-screen iframe:not([aria-busy])').waitFor({timeout:35000});
+        assert.equal(await host.getAttribute('sandbox'),'allow-scripts allow-forms');
+        const app=page.frameLocator('dialog[open] .demo-screen iframe');
+        await app.locator(waits[area]+':visible').first().waitFor();
+        if(area==='boards')assert.equal(await app.locator('[data-card]').count(),3);
+        if(area==='notes'){
+          await app.locator('.kt-notes70 textarea').fill('Testnotiz');
+          assert.equal(await app.locator('.kt-notes70 textarea').inputValue(),'Testnotiz');
+        }
+        await page.locator('dialog form button').click();
+        await host.waitFor({state:'detached'});
+        console.log('Demo ready: '+area);
+      }
+      await context.close();
     }
 
     // Exercise the standalone bundle behind the real portal link on an isolated origin.

@@ -1,6 +1,9 @@
 // The opaque iframe can only activate built-in examples. Keep the existing
 // document-transfer channel separate and never accept selectors from messages.
 (() => {
+  // This opaque frame uses a private in-memory database. Browser locks exist here
+  // but reject all calls, so use the editors’ single-window fallback.
+  Object.defineProperty(navigator, "locks", {value:undefined});
   const parentOrigin = 'https://tools.kulinna.art';
   const samples = new Set(['writer', 'slides', 'references', 'data']);
   let pending;

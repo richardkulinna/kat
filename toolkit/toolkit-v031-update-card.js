@@ -212,6 +212,7 @@ function gct() {
   }
 
   async function request(action, manual) {
+    if (document.documentElement.hasAttribute("data-toolkit-website-preview")) return;
     if (busy) return;
     const stagedOffline = action === "save-update" && release?.state === "staged";
     if (!navigator.onLine && !stagedOffline && !["activate", "show-setup"].includes(action)) {

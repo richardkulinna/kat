@@ -14,7 +14,7 @@ function toolkitIsWebsitePreview() {
 }
 
 function toolkitWebsitePreviewAllows(area) {
-  return !toolkitIsWebsitePreview() || area === "home" || Object.hasOwn(toolkitWebsiteSamples, area);
+  return !toolkitIsWebsitePreview() || area === "home" || area === "invoice" || Object.hasOwn(toolkitWebsiteSamples, area);
 }
 
 const toolkitWebsiteOpenedSamples = new Set();
@@ -119,4 +119,67 @@ function toolkitInstallWebsitePreview() {
     } catch { port.postMessage({nonce,error:true}); }
     finally { port.close(); }
   });
+}
+
+// Only runs in the sandbox. Never accept arbitrary files, selectors, or code.
+async function toolkitPortalDemo88() {
+  const area = new URLSearchParams(location.hash.slice(1)).get("demo");
+  if (!area) return toolkitWebsiteOpenSample("writer");
+  const reply = state => parent.postMessage({type:"kulinna:demo", area, state}, "https://tools.kulinna.art");
+  try {
+    if (Object.hasOwn(toolkitWebsiteSamples,area)) {
+      toolkitWebsiteOpenSample(area);
+      await toolkitWebsiteSampleQueue;
+      if (!toolkitWebsiteOpenedSamples.has(area)) throw Error();
+    } else if (area === "invoice") {
+      const form = toolkitInvoiceTemplateForm("service");
+      Object.assign(form, {issuerName:"Studio Westkai", issuerAddress:"Hafenstraße 4\n20457 Hamburg",
+        recipientName:"Kulturwerk am Kai", recipientAddress:"Werftweg 12\n20457 Hamburg",
+        service:"Gestaltung und Reinzeichnung"});
+      await UY.invoice;
+      if (await Ls.invoice.openFile(toolkitInvoiceDraftFile("Kulturwerk · Gestaltung",form))===false) throw Error();
+      us("invoice",{focus:false});
+    } else if (area === "documents") {
+      const rows = [];
+      for (const workspace of ["writer","slides","data","text"]) {
+        const file = await toolkitWebsiteTemplateFile(workspace,toolkitWebsiteSamples[workspace]);
+        const id="demo-"+workspace;
+        rows.push({table:"documents",key:id,value:{id,workspace,filename:file.name,title:file.name,
+          destination:"library",folder:"",blob:file,modified:Date.now()-rows.length*60000}});
+      }
+      await dr(rows);
+      toolkitOpenHub(true,true);
+      document.dispatchEvent(new Event("kulinna:archive-changed"));
+    } else if (area === "home") us("home",{focus:false});
+    else if (["boards","notes","flow"].includes(area)) {
+      toolkitHub70.open(area);
+      const ready={boards:".boards70:not([inert]) [data-b=name]",notes:".kt-notes70 textarea",flow:".kt-flow73 [name=text]"}[area];
+      for (let t=0;t<100 && !document.querySelector(ready);t++) await new Promise(done=>setTimeout(done,40));
+      const fill=(selector,value)=>{
+        const element=document.querySelector(selector);
+        element.value=value;
+        element.dispatchEvent(new Event("input",{bubbles:true}));
+        element.dispatchEvent(new Event("change",{bubbles:true}));
+      };
+      if (area==="boards") {
+        fill('.boards70 [data-b="name"]',"Sommerfest im Stadtgarten");
+        fill('.boards70 [data-b="view"]',"plan");
+        for (const [title,lane] of [["Licht testen",0],["Helfer einteilen",1],["Bühne reservieren",2]]) {
+          document.querySelector('.boards70 [data-b="add"]').click();
+          fill('.boards70 [data-b="title"]',title);
+          fill('.boards70 [data-b="lane"]',String(lane));
+          document.querySelector('.boards70 [data-b="done"]').click();
+        }
+      } else if (area==="notes") {
+        fill('.kt-notes70 [name=title]',"Materialliste");
+        fill('.kt-notes70 textarea',"Bühnenlicht, Kabeltrommeln und Wegweiser.\n\n#Sommerfest");
+        document.querySelector('.kt-notes70 [data-nt=new]').click();
+        fill('.kt-notes70 [name=title]',"Aufbau am Samstag");
+        fill('.kt-notes70 textarea',"09.00  Pavillon aufstellen\n10.00  Licht testen\n11.00  Wegweiser anbringen\n\n#Sommerfest");
+      } else {
+        fill('.kt-flow73 [name=text]',"Lichterketten\nKabeltrommeln\n\nLichterketten\nWegweiser\nKabeltrommeln\nPavillon");
+      }
+    } else throw Error();
+    reply("ready");
+  } catch { reply("failed"); }
 }

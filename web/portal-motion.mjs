@@ -38,22 +38,19 @@ document.querySelectorAll('.portal-product').forEach(section => portalEntrances.
 const screen = document.querySelector('.portal-preview-screen:has(iframe)');
 if (screen) {
   const frame = screen.querySelector('iframe');
-  // Delay the full offline editor until the preview approaches the viewport.
+  // The actual editor is large. Scrolling past this section must cost no request.
+  const start=screen.querySelector('[data-start-demo]');
   const startPreview = () => {
     if (!frame.dataset.src) return;
+    if(start) start.hidden=true;
+    frame.loading='eager';
     frame.src = frame.dataset.src;
     delete frame.dataset.src;
   };
-  if ('IntersectionObserver' in window) {
-    const observer = new IntersectionObserver(entries => {
-      if (!entries.some(entry => entry.isIntersecting)) return;
-      observer.disconnect();
-      startPreview();
-    }, {rootMargin:'320px'});
-    observer.observe(screen);
-  } else startPreview();
+  start?.addEventListener('click', startPreview);
+  if(location.hash==='#vorschau')startPreview();
   document.querySelector('[data-portal-demo-nav]')?.addEventListener('click', startPreview);
-  screen.addEventListener('focusin', startPreview);
+  frame.addEventListener('focus', startPreview);
   const examples = document.querySelector('.portal-examples');
   if (examples) {
     examples.hidden = false;
@@ -192,7 +189,41 @@ if (finder) {
     shot.querySelector('strong').textContent = title;
     shot.querySelector('span').textContent = description;
   }
+  const stage = dialog.querySelector('.demo-screen');
+  const message = dialog.querySelector('.shot-footer span');
+  let demo, timer;
+  function fitDemo(){
+    if(!demo || !stage.clientWidth || !stage.clientHeight)return;
+    const scale=Math.min(1,stage.clientWidth/960,stage.clientHeight/600);
+    Object.assign(demo.style,{width:Math.floor(stage.clientWidth/scale)+'px',
+      height:Math.floor(stage.clientHeight/scale)+'px',transform:'scale('+scale+')'});
+  }
+  new ResizeObserver(fitDemo).observe(stage);
+  function cleanDemo(){
+    clearTimeout(timer);
+    demo?.remove();
+    demo=null;
+    stage.querySelector('img').hidden=false;
+  }
+  dialog.addEventListener('close',()=>{if(!dialog.open)cleanDemo()});
+  function unavailable(){
+    cleanDemo();
+    message.textContent='Demo gerade nicht verfügbar. Öffne die App direkt.';
+  }
+  window.addEventListener('message', event=>{
+    if(!demo || event.source!==demo.contentWindow || event.origin!=='null' ||
+        event.data?.type!=='kulinna:demo' || event.data.area!==demo.dataset.area)return;
+    if(event.data.state!=='ready')return unavailable();
+    clearTimeout(timer);
+    stage.querySelector('img').hidden=true;
+    demo.style.visibility='';
+    demo.removeAttribute('aria-busy');
+    message.textContent=demo.dataset.description;
+    fitDemo();
+  });
+  const demoSrc=screen?.querySelector('iframe')?.getAttribute('data-src') || screen?.querySelector('iframe')?.getAttribute('src');
   function enlarge() {
+    cleanDemo();
     const image = dialog.querySelector('img');
     image.src = shot.querySelector('a').href;
     image.alt = picture.alt;
@@ -201,6 +232,21 @@ if (finder) {
     dialog.querySelector('.shot-footer a').href=current.querySelector('a').href;
     dialog.querySelector('.shot-footer span').textContent=current.dataset.description;
     dialog.showModal();
+    if(!demoSrc)return;
+    const area=new URLSearchParams(current.querySelector('a').hash.slice(1)).get('app');
+    message.textContent='Interaktive Demo wird geladen …';
+    demo=document.createElement('iframe');
+    demo.setAttribute('sandbox','allow-scripts allow-forms');
+    demo.setAttribute('aria-busy','true');
+    demo.title=current.dataset.title+' ausprobieren';
+    demo.referrerPolicy='no-referrer';
+    demo.dataset.area=area;
+    demo.dataset.description=current.dataset.description+' Änderungen bleiben in dieser Demo.';
+    demo.style.visibility='hidden';
+    demo.src=demoSrc+'#demo='+encodeURIComponent(area);
+    stage.append(demo);
+    fitDemo();
+    timer=setTimeout(unavailable,30000);
   }
   shot.querySelector('a').addEventListener('click', event => {
     if (event.ctrlKey || event.metaKey || event.shiftKey) return;

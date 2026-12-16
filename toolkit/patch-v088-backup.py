@@ -1,0 +1,19 @@
+from pathlib import Path
+
+def apply(header,bundle):
+    slot='<fieldset id="desktop-update-settings"'
+    anchor='const toolkitWebsiteOpenedSamples = new Set();'
+    assert header.count(slot)==1 and bundle.count(anchor)==1
+    header=header.replace('connect-src https://cdn.jsdelivr.net/', 'connect-src https://tools.kulinna.art/toolkit/updates/ https://cdn.jsdelivr.net/',1)
+    header=header.replace(slot,'''<fieldset id="mirror88">
+      <legend>Gerätewechsel</legend>
+      <p>Dokumente, Papierkorb, Medien, Versionen, Index und Einstellungen als ZIP. Enthält das Windows-Setup. Schließe vorher weitere Toolkit-Fenster. Bewahre die unverschlüsselte Kopie sicher auf.</p>
+      <div class="kit-setting-links">
+        <button type="button" id="mirror-export88">ALLE Appdaten Exportieren</button>
+        <button type="button" id="mirror-import88">ZIP wiederherstellen</button>
+        <button type="button" id="mirror-cancel88" hidden>Abbrechen</button>
+        <input type="file" id="mirror-file88" accept=".zip" hidden>
+      </div>
+      <p id="mirror-status88" role="status">Für ein leeres Profil. Kontozugänge und externe Dateirechte bleiben auf diesem Gerät.</p>
+    </fieldset>'''+slot)
+    return header,bundle.replace(anchor,anchor+'\n'+Path(__file__).with_name('mirror88.js').read_text()+'\n')

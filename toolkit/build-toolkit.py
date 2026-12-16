@@ -15,7 +15,7 @@ else:
 if hashlib.sha256(original_bytes).hexdigest() != expected_hash:
     raise ValueError("The Toolkit 0.21.1 baseline does not match its published SHA-256.")
 original = original_bytes.decode("utf-8")
-version = "0.87.0"
+version = "0.88.0"
 start = original.index("<script>") + len("<script>")
 end = original.index("</script>", start)
 header = original[:start]
@@ -482,6 +482,9 @@ if "KULINNA_BUILD_PATCHES" not in os.environ:
         header, bundle = runpy.run_path(str(module_file))["apply"](header,bundle)
     for module_name in ("folder","session","audit","perf"):
         module_file = root / f"patch-v087-{module_name}.py"
+        header, bundle = runpy.run_path(str(module_file))["apply"](header,bundle)
+    for module_name in ("restore","groups","glass","settings","backup"):
+        module_file = root / f"patch-v088-{module_name}.py"
         header, bundle = runpy.run_path(str(module_file))["apply"](header,bundle)
     bundle = bundle.replace("Titel, Text oder #Thema","Titel, Text, #Thema")
     bundle = bundle.replace('td, th { padding: .4rem .6rem;', 'td, th { padding: .4rem;').replace('th,td{padding:.3em .6em}', 'th,td{padding:.3em}')

@@ -9,7 +9,7 @@ const toolkitHub70 = (() => {
   }
   const handlers = new Map();
   let active, launched = false, mounted = false, pending;
-  const eligible = () => !toolkitIsolationArea() && !toolkitIsWebsitePreview();
+  const eligible = () => !toolkitIsolationArea() && (!toolkitIsWebsitePreview() || /^#demo=(boards|notes|flow)$/.test(location.hash));
   const valid = area => Object.hasOwn(labels,area);
   function register(area,render) {
     if (!valid(area) || typeof render !== "function") throw new TypeError("Ungültiger Arbeitsbereich");

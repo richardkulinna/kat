@@ -23,9 +23,12 @@ with sync_playwright() as pw:
             p.screenshot(path=out/f'{app}-{width}.png')
             p.wait_for_function('''s=>{
               const el=document.querySelector(s), ruler=document.querySelector('#layout86');
-              const r=el.getBoundingClientRect(), b=ruler.getBoundingClientRect();
+              const r=el.getBoundingClientRect(), b=ruler?.getBoundingClientRect();
               const label=el.parentNode.querySelector(':scope > span');
-              return b.width>0 && (!label||label.getBoundingClientRect().bottom<=b.top)
+              if(!el.matches('.b70-scroll')) return (!ruler||ruler.hidden) && r.width>0 && r.height>0
+                && (!label||label.getBoundingClientRect().bottom<=r.top+1)
+                && r.right<=el.parentNode.getBoundingClientRect().right+1;
+              return b?.width>0 && (!label||label.getBoundingClientRect().bottom<=b.top)
                 && Math.abs(r.x-14-b.x)<1 && Math.abs(r.y-14-b.y)<1
                 && Math.abs(b.right-r.right)<1 && b.right<=el.parentNode.getBoundingClientRect().right+1;
             }''',arg=selector,timeout=3000)

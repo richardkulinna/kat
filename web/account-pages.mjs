@@ -20,8 +20,8 @@ export function accountEscape(value) {
 }
 const styles = `
 @font-face{font-family:Montserrat;src:url('/assets/fonts/kulinna-extrabold.woff2') format('woff2');font-weight:800;font-display:swap}
-:root{color-scheme:light dark;--ink:#0f1728;--paper:#f8fafb;--muted:#515d70;--accent:#a80052;--accent-ink:#fff;
---glass:#f8fafbb3;--line:#cbd2dc;--input:#fff;--hover:#a8005214;--focus:#a80052;--radius:.85rem;font:1rem/1.5 system-ui,sans-serif}
+:root{color-scheme:dark;--ink:#f7f7fc;--paper:#101117;--muted:#b8b9c9;--accent:#ff8cc4;--accent-ink:#0f1728;
+--glass:rgb(16 17 23 / 70%);--line:#4e5064;--input:#22232f;--hover:#ff8cc419;--focus:#ff91c7;--radius:.85rem;font:1rem/1.5 system-ui,sans-serif}
 *,*::before,*::after{box-sizing:border-box}body{margin:0;min-block-size:100svh;color:var(--ink);background:var(--paper)}
 :focus-visible{outline:2px solid var(--focus);outline-offset:3px}a{color:inherit;text-underline-offset:.2em}
 .account-header{position:sticky;inset-block-start:0;z-index:1;background:var(--paper);border-block-end:1px solid var(--line)}
@@ -49,7 +49,7 @@ fieldset{border:0;padding:0;margin:1rem 0 0;min-inline-size:0}legend{font-weight
 border:1px solid transparent;text-decoration:none;background:transparent;color:inherit;font:inherit;font-weight:650;
 cursor:pointer;translate:var(--cursor-x,0) var(--cursor-y,0);transition:background .16s ease,color .16s ease,translate .16s ease}
 .action:hover{background:var(--hover)}.action:active{translate:0 0}.action svg{flex:none}
-.primary{color:var(--accent-ink);background:var(--accent)}.primary:hover{color:var(--accent-ink);background:#801344}
+.primary{color:var(--accent-ink);background:var(--accent)}.primary:hover{color:var(--accent-ink);background:#ffb6d7}
 .actions{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;margin-block-start:1rem}
 .actions form{margin:0}.section{margin-block:2.5rem}.note{font-weight:600;margin-block:1rem;color:var(--accent)}
 .products{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.75rem}
@@ -108,7 +108,6 @@ details[open] > summary::after{transform:rotate(225deg) translate(-1px,-1px)}
 .recovery{margin-block:1.35rem 0;padding-block-start:.45rem;border-block-start:1px solid var(--line)}
 .compact h1{font-size:clamp(2rem,6vw,2.875rem)}
 @media(max-width:39rem){.account-row{grid-template-columns:1fr;gap:.25rem}.rail{min-block-size:3.25rem}.rail .action{padding-inline:.25rem}}
-@media(prefers-color-scheme:dark){:root{--ink:#f8fafb;--paper:#0f1728;--muted:#b7c3d6;--accent:#ff8cc4;--accent-ink:#0f1728;--glass:#0f1728b3;--line:#4e5e77;--input:#18263c;--hover:#ff8cc419;--focus:#ff8cc4}.primary:hover{background:#ffb6d7}}
 @media(prefers-reduced-motion:reduce){main{animation:none}.action{transition:none}.action:hover{translate:none}}
 @media(forced-colors:active){.action,.product{border:1px solid ButtonText}.account-header{background:Canvas;backdrop-filter:none}}
 `;

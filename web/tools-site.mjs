@@ -109,7 +109,7 @@ function launchLink(long = false) {
 }
 
 function windowsLink(version, kind = 'secondary') {
-  if(['0.84.0','0.85.0','0.86.0','0.87.0','0.88.0','0.89.0'].includes(version)) return link(toolkitAsset(version,'Kulinna%20Toolkit%20Setup.exe'), 'Windows-Setup ' + version,'download',kind,' download="Kulinna Toolkit Setup.exe"');
+  if(['0.84.0','0.85.0','0.86.0','0.87.0','0.88.0','0.89.0','0.89.1'].includes(version)) return link(toolkitAsset(version,'Kulinna%20Toolkit%20Setup.exe'), 'Windows-Setup ' + version,'download',kind,' download="Kulinna Toolkit Setup.exe"');
   return link(toolkitAsset(version, `Kulinna-Toolkit-${version}-Setup-win-x64.exe`), 'Windows-Setup ' + version, 'download', kind);
 }
 
@@ -717,6 +717,7 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.89.1': () => `<p>Beim Export aller Appdaten siehst du den aktuellen Schritt, den Download des Windows-Setups und den Fortschritt der ZIP-Erstellung.</p>`,
   '0.89.0': () => `<p>Beim Gerätewechsel kannst du ein vorhandenes Profil nach Bestätigung ersetzen und den vorherigen Stand zurückholen. Die Seitenleiste bleibt bei kurzen Mausbewegungen offen. Die Befehlssuche führt zu Fundstellen in deinen Dokumenten.</p><a href="/#geraetewechsel">Gerätewechsel erklären lassen</a>`,
   '0.88.0': () => `<p>Speichere zusammengehörige Tabs als Gruppe. Übertrage Einstellungen und sichere deine Appdaten. Die Lineale passen sich dem Zoom an. Auf der Website kannst du jede App in einer eigenen Demo ausprobieren. Das Windows-Setup ist unsigniert. Windows kann einen unbekannten Herausgeber melden.</p>`,
   '0.87.0': () => `<p>Prüfe vor dem Update den Speicherstand deiner Dateien. Auf der Website öffnet ein Klick auf eine App ihre Bildschirmaufnahme. Über „App öffnen“ geht es in den Editor.</p>`,

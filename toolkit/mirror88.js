@@ -94,7 +94,15 @@ const mirror88=(()=>{
     }
   }
   const setupName='Kulinna Toolkit Setup.exe';
+  function report(step,label,percent){
+    const bar=id('progress');
+    bar.hidden=false;
+    if(percent==null)bar.removeAttribute('value');
+    else bar.value=percent;
+    status('Schritt '+step+' von 5 · '+label+(percent==null?'':' · '+percent+' %'));
+  }
   async function archive(signal){
+    report(1,'Sitzung sichern');
     await kL;
     await toolkitCheckpointForUpdate(hk);
     const Zip=Dhe(),zip=new Zip(),sizes={},seen=new Map();
@@ -116,17 +124,43 @@ const mirror88=(()=>{
     }
     // Hide download latency behind the local snapshot. Capture errors immediately
     // even if an unreadable external document prevents reaching the setup step.
+    report(2,'Appdaten lesen');
+    let waiting=false,received=0,total=0,lastPaint=-Infinity;
+    function downloadProgress(){
+      if(!waiting||signal.aborted)return;
+      const mib=n=>(n/1048576).toLocaleString('de-DE',{maximumFractionDigits:1});
+      report(3,'Windows-Setup laden · '+mib(received)+(total?' von '+mib(total):'')+' MiB',
+        total?Math.min(99,Math.floor(received*100/total)):null);
+    }
     const setup=fetch('https://tools.kulinna.art/toolkit/updates/v'+version+'/Kulinna%20Toolkit%20Setup.exe',
       {signal,credentials:'omit',redirect:'error'}).then(async response=>{
         if(!response.ok)throw Error('Setup nicht verfügbar. Prüfe deine Internetverbindung.');
-        return {exe:await response.blob(),response};
+        if(!response.body)return {exe:await response.blob(),response};
+        total=Number(response.headers.get('Content-Length'))||0;
+        const meter=new TransformStream({transform(chunk,stream){
+          received+=chunk.byteLength;
+          if(waiting&&performance.now()-lastPaint>=100){
+            lastPaint=performance.now();
+            downloadProgress();
+          }
+          stream.enqueue(chunk);
+        }});
+        const exe=await new Response(response.body.pipeThrough(meter,{signal})).blob();
+        return {exe,response};
       }).catch(error=>({error}));
     const tablesByName=await snapshot();
+    let finished=0;
+    const groups=Object.keys(tablesByName).length;
     for(const [name,tables] of Object.entries(tablesByName)){
       signal.throwIfAborted();
       if(tables.documents){
         const index=[];
+        let checked=0;
         for(const [key,doc] of tables.documents){
+          signal.throwIfAborted();
+          if(checked%50===0||doc?.nativeFileId||doc?.browserFileHandle)
+            report(2,'Dokumente prüfen · '+(checked+1)+' von '+tables.documents.length);
+          checked++;
           if(!doc||typeof doc!=='object')continue;
           if(doc.nativeFileId||doc.browserFileHandle){
             doc.blob=await toolkitArchivedDocumentFile(doc);
@@ -137,13 +171,15 @@ const mirror88=(()=>{
         zip.file('Index.json',JSON.stringify(index,null,2));
         data.documents=index.length;
       }
-      status('Sichere lokale Daten …');
+      report(2,'Appdaten sichern · Bereich '+(++finished)+' von '+groups);
       data.stores[name]=await encode(tables,add);
     }
     {
-      status('Lade das geprüfte Windows-Setup …');
+      waiting=true;downloadProgress();
       const {exe,response,error}=await setup;
       if(error)throw error;
+      waiting=false;signal.throwIfAborted();
+      report(3,'Windows-Setup prüfen');
       await add(exe,setupName);
       if(sizes[setupName][1]!==response.headers.get('X-Toolkit-SHA256') ||
           await exe.slice(0,2).text()!=='MZ')throw Error('Setup-Prüfsumme stimmt nicht. Bitte später erneut versuchen.');
@@ -153,12 +189,18 @@ const mirror88=(()=>{
     zip.file('Toolkit.json',manifest);
     zip.file('Toolkit.sha256',await sha(manifest));
     zip.file('Lies mich.txt','Kulinna Toolkit '+version+'\r\nÖffne Einstellungen → Konto und Updates → ZIP wiederherstellen. Wähle die unveränderte ZIP-Datei. Ab 0.89 kannst du nach Bestätigung lokale Appdaten ersetzen.\r\nDas Setup ist nur für Windows erforderlich. Externe Verknüpfungen müssen neu freigegeben werden. Konten und Passwörter werden nicht übertragen.\r\nDie Sicherung enthält private Daten und ist nicht verschlüsselt.');
-    let lastPercent=-1;
-    return zip.generateAsync({type:'blob',compression:'STORE'},progress=>{
-      signal.throwIfAborted();
-      const percent=Math.floor(progress.percent);
-      if(lastPercent!==percent)status('Erstelle ZIP · '+(lastPercent=percent)+' %');
-    });
+    report(4,'ZIP erstellen',0);
+    let lastPercent=0;
+    signal.throwIfAborted();
+    const stream=zip.generateInternalStream({type:'blob',compression:'STORE'});
+    const cancelled=new Promise((_,reject)=>signal.addEventListener('abort',()=>{
+      stream.pause();reject(signal.reason);
+    },{once:true}));
+    return Promise.race([cancelled,stream.accumulate(progress=>{
+      if(signal.aborted)return;
+      const percent=Math.min(99,Math.floor(progress.percent));
+      if(percent>lastPercent)report(4,'ZIP erstellen',lastPercent=percent);
+    })]);
   }
   // Only accept our STORE format. A compressed entry must not expand beyond its stated size.
   async function restore(file,signal,approve){
@@ -360,6 +402,7 @@ const mirror88=(()=>{
     const controller=busy=new AbortController();
     const signal=controller.signal;
     id('undo').disabled=id('export').disabled=id('import').disabled=true;
+    id('progress').hidden=true;
     id('cancel').hidden=false;
     try{
       if(toolkitIsWebsitePreview())throw Error('Öffne zuerst die vollständige App.');
@@ -372,13 +415,16 @@ const mirror88=(()=>{
           location.reload();
         }else status('Abgebrochen.');
       }else{
-        status('Sichere die aktuelle Sitzung …');
         const zip=await archive(signal);
         signal.throwIfAborted();
+        id('cancel').hidden=true;
+        report(5,'ZIP zum Speichern übergeben');
         const result=await xhe(zip,'Kulinna Toolkit '+version+' – Appdaten.zip',eh?'file':'browser');
-        status(result?'ZIP erstellt · '+(zip.size/1048576).toFixed(1)+' MiB':'Speichern abgebrochen.');
+        if(result)id('progress').value=100;
+        else id('progress').hidden=true;
+        status(result?'ZIP erstellt · 100 % · '+(zip.size/1048576).toFixed(1)+' MiB':'Speichern abgebrochen.');
       }
-    }catch(e){status(signal.aborted?'Abgebrochen.':'Vorgang gestoppt. '+e.message)}
+    }catch(e){id('progress').hidden=true;status(signal.aborted?'Abgebrochen.':'Vorgang gestoppt. '+e.message)}
     finally{controller.abort();busy=null;id('undo').disabled=id('export').disabled=id('import').disabled=false;id('cancel').hidden=true}
   }
   id('undo').onclick=()=>action('undo');

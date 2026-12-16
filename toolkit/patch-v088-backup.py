@@ -15,6 +15,7 @@ def apply(header,bundle):
         <button type="button" id="mirror-cancel88" hidden>Abbrechen</button>
         <input type="file" id="mirror-file88" accept=".zip" hidden>
       </div>
+      <progress hidden id="mirror-progress88" max="100" aria-label="Export aller Appdaten" aria-describedby="mirror-status88" style="width:100%;height:.65rem;accent-color:var(--studio-action)"></progress>
       <p id="mirror-status88" role="status">Nach Bestätigung ersetzt die ZIP die lokalen Appdaten. Der vorherige Stand bleibt bis zum nächsten Import auf diesem Gerät. Kontozugänge und externe Dateirechte bleiben auf diesem Gerät.</p>
     </fieldset>'''+slot)
     return header,bundle.replace(anchor,anchor+'\n'+Path(__file__).with_name('mirror88.js').read_text()+'\n')

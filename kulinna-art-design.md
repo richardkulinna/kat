@@ -84,3 +84,7 @@ Verknüpfe die Beschriftung als echtes Label mit dem Feld. Ein Beispielwert wie 
 **Kulinna Toolkit · App-Ordner**
 
 Alle App-Symbole in der Ordnerkachel und im geöffneten Ordner haben 70 % Deckkraft. Das gilt auch für selbst erstellte Ordner und standardmäßig für Boards, Notes und Flow in „Weitere“. Die Glasfläche hat ebenfalls 70 % Deckkraft. Beschriftungen und Fokusmarkierungen bleiben vollständig deckend. Transparenz nicht über Eltern und Kinder multiplizieren.
+
+### Toolkit-Menüs und App-Übersicht
+
+Pro Menü eine einzige Glasfläche mit 70 % Deckkraft. Gruppen und Buttons bleiben transparent, Auswahl und Tastaturfokus werden mit einer Kontur dargestellt. Alle App-Symbole in „Alle Apps“ haben die gleiche optische Größe und 70 % Deckkraft. Text bleibt voll lesbar. Die Systemfarben im erzwungenen Kontrastmodus haben Vorrang. Lineale gehören nur auf Arbeitsflächen mit räumlicher Ausrichtung. Die Teilung folgt dem Zoom.

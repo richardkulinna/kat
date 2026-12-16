@@ -6,6 +6,25 @@ import hashlib,sys,tempfile,zipfile,json
 url="https://tools.kulinna.art/toolkit/studio/"
 app=Path(sys.argv[1]).read_text().replace('return {archive,restore,rows};','window.test88={archive,restore,rows,open};return window.test88;')
 exe=Path(sys.argv[2]).read_bytes() if len(sys.argv)>2 else b'MZtest'
+if len(sys.argv)>2:
+    # Serve large files over HTTP to avoid the Playwright protocol's message limit.
+    import threading
+    from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            if self.path=='/':data=app.encode()
+            elif self.path.endswith('Setup.exe'):data=exe
+            else:return self.send_error(404)
+            self.send_response(200)
+            self.send_header('Content-Type','text/html;charset=UTF-8' if self.path=='/' else 'application/octet-stream')
+            self.send_header('Content-Length',str(len(data)))
+            self.send_header('X-Toolkit-SHA256',hashlib.sha256(exe).hexdigest())
+            self.end_headers()
+            self.wfile.write(data)
+    server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
+    threading.Thread(target=server.serve_forever,daemon=True).start()
+    url='http://127.0.0.1:'+str(server.server_port)+'/'
+    app=app.replace('https://tools.kulinna.art/toolkit/updates/',url+'toolkit/updates/')
 with sync_playwright() as pw,tempfile.TemporaryDirectory() as tmp:
     b=pw.chromium.launch(executable_path='/usr/bin/chromium')
     def page():
@@ -14,7 +33,7 @@ with sync_playwright() as pw,tempfile.TemporaryDirectory() as tmp:
             if r.request.url==url:r.fulfill(body=app,content_type='text/html;charset=UTF-8')
             elif r.request.url.endswith('Setup.exe'):r.fulfill(body=exe,headers={'X-Toolkit-SHA256':hashlib.sha256(exe).hexdigest()})
             else:r.abort()
-        p.route('**/*',route)
+        if len(sys.argv)==2:p.route('**/*',route)
         p.on('pageerror',lambda e: print('Page error',e))
         p.add_init_script('if(top===window)localStorage.setItem("kulinna-tour-v1","done")')
         p.goto(url)

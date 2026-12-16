@@ -1,6 +1,11 @@
 {
-  "version": "0.87.0",
-  "previous": "0.86.0",
+  "version": "0.88.0",
+  "previous": "0.87.0",
   "previousWindows": "0.86.0",
-  "windows": null
+  "windows": {
+    "commit": "5b2c148d0eca8d48a6aff17917697a492f402908",
+    "sha256": "1dfbe76b9efaa8fde9081f8e7c05a48073e9c20177215eb412e96891b09a9701",
+    "verificationRun": 49733324424,
+    "manualUnsignedException": "0.88.0"
+  }
 }

@@ -73,6 +73,7 @@ export async function rollOut({activate,restore,switchChannels,check}){
   }
 }
 async function publish(){
+  assert(!windows?.manualUnsignedException,'Unsigned exceptions require manual release');
   assert(process.env.CLOUDFLARE_API_TOKEN,'Set CLOUDFLARE_API_TOKEN first');
   const from=await active();
   console.log('Previous Worker',from);
@@ -110,17 +111,22 @@ async function publish(){
 function prepare(){
   const args=['toolkit/deploy/prepare.py','--version',version,'--previous',previous,'--out',scratch];
   if(windows){
-    for(const [id,path,commit] of [[windows.verificationRun,'verify-toolkit-',windows.commit],
-        [windows.signingRun,'toolkit-signed-windows.yml',windows.source]]){
+    const checks=[[windows.verificationRun,'verify-toolkit-',windows.commit]];
+    if(!windows.manualUnsignedException)checks.push([windows.signingRun,'toolkit-signed-windows.yml',windows.source]);
+    else assert(version==='0.88.0' && windows.manualUnsignedException===version &&
+      windows.verificationRun===49733324424 && windows.commit==='5b2c148d0eca8d48a6aff17917697a492f402908','Unknown unsigned test');
+    for(const [id,path,commit] of checks){
       assert(Number.isSafeInteger(id) && /^[a-f0-9]{40}$/.test(commit),'Invalid Windows proof');
       const result=JSON.parse(execFileSync('gh',['api','repos/richardkulinna/kat/actions/runs/'+id]));
       assert(result.head_sha===commit && result.conclusion==='success' &&
         result.path.startsWith('.github/workflows/'+path) && result.event!=='pull_request','Windows checks missing');
     }
-    const signed=join(scratch,'signed');
-    run('gh',['run','download',String(windows.signingRun),'-n','Kulinna-Toolkit-'+version+'-Signed-Windows','-D',signed]);
-    assert(sha(readFileSync(join(signed,'Kulinna-Toolkit-'+version+'-Setup-win-x64.exe')))===windows.sha256 &&
-       sha(readFileSync(join(signed,'kulinna-toolkit.html')))===sha(readFileSync(html)),'Signed artifacts differ');
+    if(!windows.manualUnsignedException){
+      const signed=join(scratch,'signed');
+      run('gh',['run','download',String(windows.signingRun),'-n','Kulinna-Toolkit-'+version+'-Signed-Windows','-D',signed]);
+      assert(sha(readFileSync(join(signed,'Kulinna-Toolkit-'+version+'-Setup-win-x64.exe')))===windows.sha256 &&
+         sha(readFileSync(join(signed,'kulinna-toolkit.html')))===sha(readFileSync(html)),'Signed artifacts differ');
+    }
     args.push('--windows-commit',windows.commit,'--setup-sha',windows.sha256);
   }
   run('python',args);

@@ -47,11 +47,11 @@ Geschwindigkeit bleibt Priorität 1. Jede Version liefert zusätzlich eine neue 
 Browser und Website sind auf tools.kulinna.art live. Windows-Test bestanden. Die Windows-Freigabe und das GitHub-Secret für die Automatisierung stehen aus. Siehe [Messungen und offene Prüfungen](verification/087.md).
 
 ### 0.88 · Gespeicherte Tabgruppen für wiederkehrende Aufgaben
-- [ ] **Neu** · Gespeicherte Tabgruppen für wiederkehrende Aufgaben
-- [ ] Aktives Dokument zuerst laden
-- [ ] Tabreihenfolge nach Neustart erhalten
-- [ ] Fehlende Dateien direkt neu zuordnen
-- [ ] **Website** · Startseite mit leichter Vorschau
+- [x] **Neu** · Gespeicherte Tabgruppen für wiederkehrende Aufgaben
+- [x] Aktives Dokument in unterstützten Write-Sitzungen zuerst laden
+- [x] Tabreihenfolge nach Neustart erhalten
+- [x] Fehlende Dateien direkt neu zuordnen
+- [x] **Website** · Startseite mit leichter Vorschau
 
 ### 0.89 · Appübergreifende Suche mit Sprung zur Fundstelle
 - [ ] **Neu** · Appübergreifende Suche mit Sprung zur Fundstelle
@@ -132,6 +132,8 @@ Browser und Website sind auf tools.kulinna.art live. Windows-Test bestanden. Die
 - [ ] **Tempo** · Nach einem Neustart zuerst das aktive Dokument bedienbar machen. Andere Tabs in der bisherigen Reihenfolge wiederherstellen und nach Bedarf laden. Ziel für die erste bestätigte Eingabe mit zehn Tabs mindestens 30 % schneller als 0.87.
 - [ ] **App** · Letzte Arbeitsstelle mit Cursor, Auswahl und Zoom wiederherstellen. Frühe Eingaben dürfen weder verloren gehen noch in einem anderen Tab landen. Getrennte App-Starts, Update und Absturz mit ungespeicherten Inhalten testen.
 - [ ] **Website** · Den ersten Bildschirm auf Browserstart, Windows-Download und eine echte Vorschau konzentrieren. Demo erst bei Interesse laden. Übertragene Daten vor der ersten Interaktion halbieren.
+
+[Abnahme 0.88](verification/088.md) · 23,6 % schneller bis zur Eingabe bei zehn Write-Entwürfen. Die Website lädt die App nur nach Klick. Datenmenge, Windows-Start und die Abnahme weiterer Editor-Sitzungen bleiben offen.
 
 ### 0.89 · In jedem Dokument direkt zur Fundstelle
 - [ ] **Tempo** · Dateinamen lokal indizieren, Volltext im Hintergrund ergänzen und überholte Suchen abbrechen. Bei 5.000 Dateien erste Namenstreffer in höchstens 100 ms anzeigen. Auch die Zeit bis zum vollständigen Ergebnis messen.

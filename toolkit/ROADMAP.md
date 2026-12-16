@@ -61,6 +61,7 @@ Browser und Website sind auf tools.kulinna.art live. Windows-Test bestanden. Die
 - [x] **Website** · Durchsuchbare Hilfe
 
 ### 0.90 · Present-Zeitleiste für parallele Effekte
+- [ ] Freigegebene Toolkit-Logos aus toolkit/approved/0.90 übernehmen (Toolkit-2D-v2.svg und Toolkit-3D.svg). Windows inklusive Taskleiste, Browser-App und tools.kulinna.art prüfen. Alle anderen Icons unverändert lassen.
 - [ ] **Neu** · Present-Zeitleiste für parallele Effekte
 - [ ] Dauer durch Ziehen ändern
 - [ ] Klickgruppen einzeln abspielen

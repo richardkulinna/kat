@@ -66,6 +66,20 @@ async function run() {
       return {context,page};
     }
 
+    if (bundle && +version.split('.')[1]>=89) {
+      const {page,context}=await open({viewport:{width:375,height:812}});
+      const query=page.locator('#help-query89');
+      await query.fill('Diagramm');
+      await query.fill('ZIP');
+      const result=page.locator('#help-results89 a[href="#geraetewechsel"]');
+      await result.click();
+      assert(await page.locator('#geraetewechsel').evaluate(e=>e.open));
+      await query.fill('Bildfluss');
+      assert.equal(await result.count(),0);
+      assert.equal(await page.locator('#help-results89 a').first().getAttribute('href'),'#bildfluss');
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      await context.close();
+    }
     if (bundle) {
       const {page,context} = await open({viewport:{width:1366,height:768},reducedMotion:'reduce'});
       await page.locator('[data-start-demo]').scrollIntoViewIfNeeded();

@@ -109,7 +109,7 @@ function launchLink(long = false) {
 }
 
 function windowsLink(version, kind = 'secondary') {
-  if(['0.84.0','0.85.0','0.86.0','0.87.0','0.88.0'].includes(version)) return link(toolkitAsset(version,'Kulinna%20Toolkit%20Setup.exe'), 'Windows-Setup ' + version,'download',kind,' download="Kulinna Toolkit Setup.exe"');
+  if(['0.84.0','0.85.0','0.86.0','0.87.0','0.88.0','0.89.0'].includes(version)) return link(toolkitAsset(version,'Kulinna%20Toolkit%20Setup.exe'), 'Windows-Setup ' + version,'download',kind,' download="Kulinna Toolkit Setup.exe"');
   return link(toolkitAsset(version, `Kulinna-Toolkit-${version}-Setup-win-x64.exe`), 'Windows-Setup ' + version, 'download', kind);
 }
 
@@ -717,6 +717,7 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.89.0': () => `<p>Beim Gerätewechsel kannst du ein vorhandenes Profil nach Bestätigung ersetzen und den vorherigen Stand zurückholen. Die Seitenleiste bleibt bei kurzen Mausbewegungen offen. Die Befehlssuche führt zu Fundstellen in deinen Dokumenten.</p><a href="/#geraetewechsel">Gerätewechsel erklären lassen</a>`,
   '0.88.0': () => `<p>Speichere zusammengehörige Tabs als Gruppe. Übertrage Einstellungen und sichere deine Appdaten. Die Lineale passen sich dem Zoom an. Auf der Website kannst du jede App in einer eigenen Demo ausprobieren. Das Windows-Setup ist unsigniert. Windows kann einen unbekannten Herausgeber melden.</p>`,
   '0.87.0': () => `<p>Prüfe vor dem Update den Speicherstand deiner Dateien. Auf der Website öffnet ein Klick auf eine App ihre Bildschirmaufnahme. Über „App öffnen“ geht es in den Editor.</p>`,
   '0.86.0': windows => `<p>Ordne Apps in eigenen Ordnern. Boards, Notes und Flow findest du unter „Weitere“. In Present zeigt die Galerie die Bewegungen vor dem Anwenden. In Write, Present und Data stellst du die Zellgröße direkt ein.</p>${windows==='0.86.0'?'<p>Für die neuen Windows-Taskleistensymbole brauchst du das Setup. Das unsignierte Paket kann eine Windows-Warnung auslösen.</p>':''}`,
@@ -828,7 +829,7 @@ function repairNotice(windows) {
 }
 
 function lesson(symbol, title, content) {
-  return `<details class="portal-lesson">
+  return `<details class="portal-lesson" id="beispiel-${symbol}">
     <summary>${icon(symbol)}<span>${title}</span></summary>
     ${content}
   </details>`;
@@ -868,6 +869,16 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
       <img alt="" src="${assetRoot}apps/${file}.svg?v=${assetRevision}" width="260" height="260"><i aria-hidden="true">${icon('arrow')}</i></a>`).join('')}
     </div>
   </section>` : ''}
+  <section class="help89" aria-label="Toolkit-Hilfe">
+    <label for="help-query89" hidden>Hilfe und Beispiele durchsuchen</label>
+    <input id="help-query89" type="search" aria-label="Hilfe und Beispiele durchsuchen" placeholder="Hilfe und Beispiele durchsuchen" hidden>
+    <div id="help-results89" role="status"></div>
+    <details class="portal-help" id="geraetewechsel"><summary>Wie übertrage ich meine Daten?</summary>
+      <p>Wähle unter Einstellungen → Konto und Updates → Gerätewechsel „ALLE Appdaten Exportieren“. Bewahre die unverschlüsselte ZIP sicher auf.</p>
+      <p>Schließe am Zielgerät weitere Toolkit-Fenster. Wähle „ZIP wiederherstellen“ und prüfe vor dem Ersetzen, ob du das richtige Archiv ausgewählt hast. Ab 0.89 kannst du den vorherigen Stand bis zum nächsten Import zurückholen.</p>
+    </details>
+    <details class="portal-help" id="bildfluss"><summary>Was hilft, wenn die App ruckelt?</summary><p>Unter Einstellungen → Oberfläche → Leistung kannst du ab 0.89 den Bildfluss messen. Wechsle zehn Sekunden zwischen Apps. Vergleiche die Werte auf beiden Geräten bei gleicher Fenstergröße und mit denselben Dokumenten.</p></details>
+  </section>
   <div class="portal-guidance">
     ${supportsStarterHelp(browser) ? starterHelp() : ''}
     ${current ? link(updateRoot + '#neu', 'Was ist neu in Toolkit ' + current + '?', 'arrow') : ''}

@@ -1,6 +1,6 @@
 {
-  "version": "0.88.0",
-  "sourceSha256": "25cb40a3d830cf36ca53245f480badd6dc78d3bb729f58daaebf4f87310b201e",
+  "version": "0.89.0",
+  "sourceSha256": "3c4d02a08fc5fd20213b1c3fb8edacdfacf5285f0d247aea45dfe20738b1496a",
   "width": 1920,
   "height": 1080,
   "images": {
@@ -17,24 +17,24 @@
       "bytes": 387040
     },
     "present": {
-      "sha256": "63bd9027f63a1bb71dd7cd5bc8c46b4694751e1ef905a8050c23e59e66d6ebcb",
-      "bytes": 335546
+      "sha256": "66cfb250d9f0c1c8c31dad59da6727d6baa116a4baac72edf49d9b4fc429e67d",
+      "bytes": 335474
     },
     "data": {
-      "sha256": "5b8fb8a95ddc7f92bb311d856a9744805eec7288001e9e6216042dd000b6feb6",
-      "bytes": 210332
+      "sha256": "9f25c47dc3274384c387e7dddd7b73b4f5f851ccb20c39ddbb8f51f0a5d5ea29",
+      "bytes": 210334
     },
     "design": {
-      "sha256": "5534c2bf8a5e65ae80419503df6c47dda78a1a480ad221dbc483c19dcca9ffbd",
-      "bytes": 458548
+      "sha256": "6a306b74c19eb75ee24a02ea7cf6273abef88a838f965b4a839515013646e413",
+      "bytes": 458530
     },
     "motion": {
       "sha256": "fe765caed77c041ef8f9c0d3ffce87392cfd3cbbee9b93e0860c4aa05eb4fe42",
       "bytes": 342928
     },
     "pdf": {
-      "sha256": "66ae53ef1f2b7500cc88cd58c17bb18ef5ac07588c42c0b87d964749fc40d1b0",
-      "bytes": 317796
+      "sha256": "7223e491236e136ba5e18d0dd4a4b02366d929440fae0921fd9a571e6b5d33d4",
+      "bytes": 317778
     },
     "code": {
       "sha256": "9e0ef0b073e2258e61f1e63b4403cc350b1c9b8b24395001a60477924e729e02",
@@ -49,12 +49,12 @@
       "bytes": 178484
     },
     "boards": {
-      "sha256": "bbcfe0185e8a796b36ec538f99ee360ee17a64140905afab81417693036da382",
-      "bytes": 368988
+      "sha256": "0958ece5fb12bd1d92b27640a338b9ac94a2bd1b0ff51bdd767ccd0717992238",
+      "bytes": 368976
     },
     "notes": {
-      "sha256": "f06793604664638c9cb64de059fa6345dd0f96a37731a2a8e1d71b6ec4f788ea",
-      "bytes": 133696
+      "sha256": "375e9bd1e487932793f6e3e5994c1a4cc3747fba8740952740023cf0e49184b6",
+      "bytes": 133688
     },
     "flow": {
       "sha256": "4bce672a4a15e41a67a0f10d9dc15b9ead62a3b62ef285afadcce2ac69dc33cf",

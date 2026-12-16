@@ -36,12 +36,9 @@ const mirror88=(()=>{
         tx.onabort=()=>reject(tx.error);
         tx.oncomplete=()=>resolve(result);
         for(const store of names){
-          const list=result[store]=[];
-          const req=tx.objectStore(store).openCursor();
-          req.onsuccess=()=>{
-            const cursor=req.result;
-            if(cursor){list.push([cursor.key,cursor.value]);cursor.continue()}
-          };
+          // One read pair per table, in the same transaction and primary-key order.
+          const table=tx.objectStore(store),keys=table.getAllKeys(),values=table.getAll();
+          values.onsuccess=()=>{result[store]=values.result.map((value,i)=>[keys.result[i],value])};
         }
       });
     }finally{db.close()}
@@ -88,9 +85,10 @@ const mirror88=(()=>{
         if(!blobs.has(v))bad();
         const data=blobs.get(v);
         if(kind==='b')return name==null?new Blob([data],{type:t}):new File([data],name,{type:t,lastModified:date});
-        if(kind==='a')return data.slice(0);
+        const buffer=data.slice().buffer;
+        if(kind==='a')return buffer;
         if(!Object.hasOwn(views,t))bad();
-        return new views[t](data.slice(0));
+        return new views[t](buffer);
       }
       default:bad();
     }
@@ -116,9 +114,16 @@ const mirror88=(()=>{
       sizes[path]=[bytes.byteLength,hash];
       return path;
     }
-    for(const name of Object.keys(schema)){
+    // Hide download latency behind the local snapshot. Capture errors immediately
+    // even if an unreadable external document prevents reaching the setup step.
+    const setup=fetch('https://tools.kulinna.art/toolkit/updates/v'+version+'/Kulinna%20Toolkit%20Setup.exe',
+      {signal,credentials:'omit',redirect:'error'}).then(async response=>{
+        if(!response.ok)throw Error('Setup nicht verfügbar. Prüfe deine Internetverbindung.');
+        return {exe:await response.blob(),response};
+      }).catch(error=>({error}));
+    const tablesByName=await snapshot();
+    for(const [name,tables] of Object.entries(tablesByName)){
       signal.throwIfAborted();
-      const tables=await rows(name);
       if(tables.documents){
         const index=[];
         for(const [key,doc] of tables.documents){
@@ -137,10 +142,8 @@ const mirror88=(()=>{
     }
     {
       status('Lade das geprüfte Windows-Setup …');
-      const response=await fetch('https://tools.kulinna.art/toolkit/updates/v'+version+'/Kulinna%20Toolkit%20Setup.exe',
-        {signal,credentials:'omit',redirect:'error'});
-      if(!response.ok)throw Error('Setup nicht verfügbar. Prüfe deine Internetverbindung.');
-      const exe=await response.blob();
+      const {exe,response,error}=await setup;
+      if(error)throw error;
       await add(exe,setupName);
       if(sizes[setupName][1]!==response.headers.get('X-Toolkit-SHA256') ||
           await exe.slice(0,2).text()!=='MZ')throw Error('Setup-Prüfsumme stimmt nicht. Bitte später erneut versuchen.');
@@ -149,10 +152,12 @@ const mirror88=(()=>{
     const manifest=new TextEncoder().encode(JSON.stringify(data));
     zip.file('Toolkit.json',manifest);
     zip.file('Toolkit.sha256',await sha(manifest));
-    zip.file('Lies mich.txt','Kulinna Toolkit '+version+'\r\nÖffne in einem leeren Toolkit-Profil Einstellungen → Konto und Updates → ZIP wiederherstellen. Wähle die unveränderte ZIP-Datei.\r\nDas Setup ist nur für Windows erforderlich. Externe Verknüpfungen müssen neu freigegeben werden. Konten und Passwörter werden nicht übertragen.\r\nDie Sicherung enthält private Daten und ist nicht verschlüsselt.');
+    zip.file('Lies mich.txt','Kulinna Toolkit '+version+'\r\nÖffne Einstellungen → Konto und Updates → ZIP wiederherstellen. Wähle die unveränderte ZIP-Datei. Ab 0.89 kannst du nach Bestätigung lokale Appdaten ersetzen.\r\nDas Setup ist nur für Windows erforderlich. Externe Verknüpfungen müssen neu freigegeben werden. Konten und Passwörter werden nicht übertragen.\r\nDie Sicherung enthält private Daten und ist nicht verschlüsselt.');
+    let lastPercent=-1;
     return zip.generateAsync({type:'blob',compression:'STORE'},progress=>{
       signal.throwIfAborted();
-      status('Erstelle ZIP · '+Math.floor(progress.percent)+' %');
+      const percent=Math.floor(progress.percent);
+      if(lastPercent!==percent)status('Erstelle ZIP · '+(lastPercent=percent)+' %');
     });
   }
   // Only accept our STORE format. A compressed entry must not expand beyond its stated size.
@@ -163,7 +168,13 @@ const mirror88=(()=>{
       const entry=zip.file(name);
       if(!entry||entry.unsafeOriginalName!==name||entry._data.compressedSize!==entry._data.uncompressedSize||
           entry._data.uncompressedSize>file.size)bad();
-      return entry.async('arraybuffer');
+      // A STORE entry is already a byte range of the original ZIP. Hash
+      // that exact view without allocating a second installer-sized buffer.
+      const content=entry._data.compressedContent;
+      if(entry._data.compression?.magic!=='\x00\x00')bad();
+      const bytes=content instanceof Uint8Array?content:await entry.async('uint8array');
+      if(bytes.byteLength!==entry._data.uncompressedSize)bad();
+      return bytes;
     };
     const manifest=await get('Toolkit.json');
     if(await sha(manifest)!==new TextDecoder().decode(await get('Toolkit.sha256')))bad();
@@ -171,14 +182,23 @@ const mirror88=(()=>{
     if(!meta.sizes?.[setupName]||meta.format!=='kulinna-mirror-1'||typeof meta.version!=='string'||!Array.isArray(meta.settings))bad();
     const blobs=new Map();
     let total=0;
-    for(const [path,[len,hash]] of Object.entries(meta.sizes)){
+    const entries=Object.entries(meta.sizes);
+    for(const [path,[len,hash]] of entries){
       signal.throwIfAborted();
       if(!Number.isSafeInteger(len)||len<0||(total+=len)>file.size)bad();
       if(path!==setupName && path!=='Daten/'+hash)bad();
-      const bytes=await get(path);
-      if(bytes.byteLength!==len||await sha(bytes)!==hash)bad();
-      if(path!==setupName)blobs.set(path,bytes);
     }
+    let next=0;
+    async function verify(){
+      while(next<entries.length){
+        signal.throwIfAborted();
+        const [path,[len,hash]]=entries[next++];
+        const bytes=await get(path);
+        if(bytes.byteLength!==len||await sha(bytes)!==hash)bad();
+        if(path!==setupName)blobs.set(path,bytes);
+      }
+    }
+    await Promise.all(Array.from({length:4},verify));
     const copy={};
     for(const name of Object.keys(schema)){
       copy[name]=decode(meta.stores[name],blobs);
@@ -189,88 +209,165 @@ const mirror88=(()=>{
       }
     }
     for(const [key,value] of meta.settings)if(typeof key!=='string'||!localKey(key)||typeof value!=='string')bad();
-    if(!approve('Nur eigene, vertrauenswürdige Sicherungen öffnen. '+copy['kulinna-toolkit'].documents.length+
-        ' Einträge und Einstellungen aus Toolkit '+meta.version+' übernehmen? Das Profil muss leer sein.'))return false;
-    const occupied=()=>Error('Hier sind schon Daten vorhanden. Verwende ein leeres Profil, um nichts zu überschreiben.');
-    if(Object.values(wh).some(app=>app.documents?.().length))throw occupied();
-    await kL;
-    await TG;
-    const emptyRow=(store,key,value)=>store==='decks' && key==='session17:list:main' &&
-      value?.slot==='main' && Array.isArray(value.rows) && value.rows.length===0;
-    for(const name of Object.keys(schema)){
-      const current=await rows(name);
-      if(Object.entries(current).some(([store,entries])=>entries.some(([key,value])=>!emptyRow(store,key,value))))throw occupied();
-    }
     signal.throwIfAborted();
-    id('cancel').hidden=true;
-    const written=[],prior=new Map();
-    // A single database transaction covers all stores of one application.
-    // Undo only the keys this import added if a later store exceeds quota.
-    async function apply(name,revert){
-      const db=await open(name);
-      try{
-        await new Promise((resolve,reject)=>{
-          const stores=Object.keys(schema[name][1]);
-          const tx=db.transaction(stores,'readwrite');
-          tx.oncomplete=resolve;
-          tx.onabort=()=>reject(tx.error||occupied());
-          try{
-            for(const store of stores){
-              const table=tx.objectStore(store);
-              for(const [key,value] of copy[name][store]){
-                if(revert)table.delete(key);
-                else if(store==='decks' && key==='session17:list:main'){
-                  const existing=table.get(key);
-                  existing.onsuccess=()=>{
-                    if(existing.result!==undefined && !emptyRow(store,key,existing.result))tx.abort();
-                    else table.put(value,key);
-                  };
-                }else if(table.keyPath==null)table.add(value,key);
-                else{
-                  const actual=Array.isArray(table.keyPath)?table.keyPath.map(k=>value[k]):value[table.keyPath];
-                  if(indexedDB.cmp(key,actual)!==0)bad();
-                  table.add(value);
-                }
+    const count=copy['kulinna-toolkit'].documents.length;
+    if(!approve('Nur eigene, vertrauenswürdige Sicherungen öffnen. '+count+(count===1?' Eintrag':' Einträge')+
+        ' und Einstellungen aus Toolkit '+meta.version+' übernehmen? Alle bisherigen lokalen Dokumente, Medien, Sitzungen und Einstellungen werden überschrieben. Der aktuelle Stand ersetzt die letzte Rücksicherung auf diesem Gerät.'))return false;
+    return replaceProfile(copy,meta.settings,signal);
+  }
+  const names=Object.keys(schema);
+  async function snapshot(){
+    return Object.fromEntries(await Promise.all(names.map(async name=>[name,await rows(name)])));
+  }
+  // Structured clones retain local file capabilities here only. This database
+  // is never in the portable schema. Commit the entire rollback point first.
+  async function recovery(mode,prior){
+    const db=await new Promise((resolve,reject)=>{
+      const req=indexedDB.open('kulinna-profile-recovery89',1);
+      req.onupgradeneeded=()=>req.result.createObjectStore('snapshot');
+      req.onerror=()=>reject(req.error);
+      req.onsuccess=()=>resolve(req.result);
+    });
+    try{
+      return await new Promise((resolve,reject)=>{
+        const tx=db.transaction('snapshot',mode==='read'?'readonly':'readwrite',{durability:'strict'});
+        const store=tx.objectStore('snapshot'),result={};
+        tx.oncomplete=()=>resolve(result);
+        tx.onabort=()=>reject(tx.error||Error('Lokale Rücksicherung fehlgeschlagen.'));
+        try{
+          if(mode==='save'){
+            store.clear();
+            store.put(prior.settings,'settings');
+            store.put(true,'pending');
+            for(const name of names)for(const [table,list] of Object.entries(prior.copy[name])){
+              for(const [key,value] of list)store.add(value,[name,table,key]);
+            }
+          }else if(mode==='commit')store.put(false,'pending');
+          else{
+            const pending=store.get('pending');
+            pending.onsuccess=()=>result.pending=pending.result;
+            if(prior){
+              const settings=store.get('settings');
+              settings.onsuccess=()=>result.settings=settings.result;
+              result.copy={};
+              for(const name of names){
+                result.copy[name]={};
+                for(const table of Object.keys(schema[name][1]))result.copy[name][table]=[];
+              }
+              const keys=store.getAllKeys(),values=store.getAll();
+              values.onsuccess=()=>keys.result.forEach((key,i)=>{
+                if(Array.isArray(key))result.copy[key[0]][key[1]].push([key[2],values.result[i]]);
+              });
+            }
+          }
+        }catch(error){tx.abort();reject(error)}
+      });
+    }finally{db.close()}
+  }
+  async function undo(signal,approve){
+    if(!approve('Den gesicherten Stand vor dem letzten Import wiederherstellen und alle aktuellen lokalen Änderungen überschreiben?'))return false;
+    const saved=await recovery('read',true);
+    if(!saved.settings)throw Error('Keine lokale Rücksicherung vorhanden.');
+    return replaceProfile(saved.copy,saved.settings,signal,true);
+  }
+  async function writeTables(name,tables){
+    const db=await open(name);
+    try{
+      await new Promise((resolve,reject)=>{
+        const stores=Object.keys(schema[name][1]);
+        const tx=db.transaction(stores,'readwrite',{durability:'strict'});
+        tx.oncomplete=resolve;
+        tx.onabort=()=>reject(tx.error||Error('Datenübernahme abgebrochen.'));
+        try{
+          for(const store of stores){
+            const table=tx.objectStore(store);
+            table.clear();
+            for(const [key,value] of tables[store]){
+              if(table.keyPath==null)table.add(value,key);
+              else{
+                const actual=Array.isArray(table.keyPath)?table.keyPath.map(k=>value[k]):value[table.keyPath];
+                if(indexedDB.cmp(key,actual)!==0)bad();
+                table.add(value);
               }
             }
-          }catch(error){tx.abort();reject(error)}
-        });
-      }finally{db.close()}
-    }
-    // Do not let the destination's empty session overwrite imported tabs at pagehide.
-    const ready=Swe;
-    Swe=false;
-    try{
-      await TG;
-      for(const name of Object.keys(schema)){
-        await apply(name,false);
-        written.push(name);
-      }
-      for(const [key,value] of meta.settings){
-        if(!prior.has(key))prior.set(key,localStorage.getItem(key));
-        localStorage.setItem(key,value);
-      }
-    }catch(error){
-      Swe=ready;
-      for(const [key,value] of prior)value===null?localStorage.removeItem(key):localStorage.setItem(key,value);
-      for(const name of written.reverse())await apply(name,true);
-      throw error;
-    }
-    return true;
+          }
+        }catch(error){tx.abort();reject(error)}
+      });
+    }finally{db.close()}
   }
+  function applySettings(settings){
+    for(const key of Object.keys(localStorage))if(localKey(key))localStorage.removeItem(key);
+    for(const [key,value] of settings)localStorage.setItem(key,value);
+  }
+  function requireSingleWindow(){
+    if(UF.size||Cwt().length||toolkitPeerWindowAreas.size)
+      throw Error('Schließe bitte die anderen Toolkit-Fenster und Tabs.');
+  }
+  async function replaceProfile(copy,settings,signal,undoing=false){
+    await kL;
+    if(!undoing&&(await recovery('read')).pending)throw Error('Der letzte Import wurde unterbrochen. Bitte zuerst den vorherigen Stand wiederherstellen.');
+    if(vC()||Object.values(wh).some(app=>app.documents?.().length))await toolkitCheckpointForUpdate(hk);
+    await TG;
+    signal.throwIfAborted();
+    requireSingleWindow();
+    id('cancel').hidden=true;
+    const ready=Swe,wasInert=document.body.inert;
+    const modal=document.querySelector('dialog:modal:not([inert])');
+    Swe=false;
+    document.body.inert=true;
+    if(modal)modal.inert=true;
+    try{
+      status('Sichere bisherigen Stand …');
+      const prior={copy:await snapshot(),settings:Object.keys(localStorage).filter(localKey).map(k=>[k,localStorage.getItem(k)])};
+      requireSingleWindow();
+      if(!undoing){
+        await recovery('save',prior);
+        id('undo').hidden=false;
+      }
+      status('Übernehme Daten …');
+      const written=[];
+      let changedSettings=false;
+      try{
+        for(const name of names){
+          requireSingleWindow();
+          if(Object.keys(schema[name][1]).every(table=>!prior.copy[name][table].length&&!copy[name][table].length))continue;
+          await writeTables(name,copy[name]);
+          written.push(name);
+        }
+        requireSingleWindow();
+        changedSettings=true;
+        applySettings(settings);
+        await recovery('commit');
+      }catch(error){
+        const errors=[];
+        if(changedSettings)try{applySettings(prior.settings)}catch(e){errors.push(e)}
+        for(const name of written.reverse())try{await writeTables(name,prior.copy[name])}catch(e){errors.push(e)}
+        if(errors.length)throw Error('Nicht vollständig zurückgesetzt. Bitte „Vorherigen Stand wiederherstellen“ wählen.');
+        if(!undoing)await recovery('commit');
+        throw error;
+      }
+      return true;
+    }catch(error){Swe=ready;throw error}
+    finally{document.body.inert=wasInert;if(modal)modal.inert=false}
+  }
+  recovery('read').then(({pending})=>{
+    if(pending!==undefined)id('undo').hidden=false;
+    if(pending)status('Import unterbrochen. Bitte den vorherigen Stand wiederherstellen.');
+  }).catch(()=>{});
   let busy;
   async function action(file){
     if(busy)return;
     const controller=busy=new AbortController();
     const signal=controller.signal;
-    id('export').disabled=id('import').disabled=true;
+    id('undo').disabled=id('export').disabled=id('import').disabled=true;
     id('cancel').hidden=false;
     try{
       if(toolkitIsWebsitePreview())throw Error('Öffne zuerst die vollständige App.');
-      if(UF.size)throw Error('Schließe bitte die anderen Toolkit-Fenster und Tabs.');
+      requireSingleWindow();
       if(file){
         status('Prüfe die Sicherung …');
-        if(await restore(file,signal,text=>window.confirm(text))){
+        const approve=text=>window.confirm(text);
+        if(await (file==='undo'?undo(signal,approve):restore(file,signal,approve))){
           status('Daten übernommen. Toolkit startet neu.');
           location.reload();
         }else status('Abgebrochen.');
@@ -282,8 +379,9 @@ const mirror88=(()=>{
         status(result?'ZIP erstellt · '+(zip.size/1048576).toFixed(1)+' MiB':'Speichern abgebrochen.');
       }
     }catch(e){status(signal.aborted?'Abgebrochen.':'Vorgang gestoppt. '+e.message)}
-    finally{busy=null;id('export').disabled=id('import').disabled=false;id('cancel').hidden=true}
+    finally{controller.abort();busy=null;id('undo').disabled=id('export').disabled=id('import').disabled=false;id('cancel').hidden=true}
   }
+  id('undo').onclick=()=>action('undo');
   id('export').onclick=()=>action();
   id('import').onclick=()=>id('file').click();
   id('cancel').onclick=()=>busy?.abort();

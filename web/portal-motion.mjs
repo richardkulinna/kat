@@ -933,3 +933,34 @@ if (document.querySelector('.portal-lessons')) {
   revealLesson();
   window.addEventListener('hashchange', revealLesson);
 }
+
+const helpQuery = document.getElementById('help-query89');
+if (helpQuery) {
+  const output = document.getElementById('help-results89');
+  const topics = [...document.querySelectorAll('.portal-help[id],.portal-lesson[id]')].map(section => ({
+    section, title: section.querySelector('summary').textContent.trim(),
+    text: section.textContent.toLocaleLowerCase('de')
+  }));
+  helpQuery.hidden = false;
+  helpQuery.addEventListener('input', () => {
+    output.replaceChildren();
+    const term = helpQuery.value.toLocaleLowerCase('de').trim();
+    if (!term) return;
+    const words = term.split(/\s+/);
+    for (const {section,title,text} of topics) {
+      if (!words.every(word => text.includes(word))) continue;
+      const link = document.createElement('a');
+      link.href = '#' + section.id;
+      link.textContent = title;
+      link.onclick = () => { section.open = true; section.querySelector('summary').focus(); };
+      output.append(link);
+    }
+    if (!output.childElementCount) output.textContent = 'Kein Treffer. Probiere „ZIP“ oder „Tabelle“.';
+  });
+  const reveal = () => {
+    const target = document.getElementById(location.hash.slice(1));
+    if (target?.matches('details.portal-help')) target.open = true;
+  };
+  reveal();
+  window.addEventListener('hashchange', reveal);
+}

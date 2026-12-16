@@ -11,9 +11,10 @@ def apply(header,bundle):
       <div class="kit-setting-links">
         <button type="button" id="mirror-export88">ALLE Appdaten Exportieren</button>
         <button type="button" id="mirror-import88">ZIP wiederherstellen</button>
+        <button type="button" id="mirror-undo88" hidden>Vorherigen Stand wiederherstellen</button>
         <button type="button" id="mirror-cancel88" hidden>Abbrechen</button>
         <input type="file" id="mirror-file88" accept=".zip" hidden>
       </div>
-      <p id="mirror-status88" role="status">Für ein leeres Profil. Kontozugänge und externe Dateirechte bleiben auf diesem Gerät.</p>
+      <p id="mirror-status88" role="status">Nach Bestätigung ersetzt die ZIP die lokalen Appdaten. Der vorherige Stand bleibt bis zum nächsten Import auf diesem Gerät. Kontozugänge und externe Dateirechte bleiben auf diesem Gerät.</p>
     </fieldset>'''+slot)
     return header,bundle.replace(anchor,anchor+'\n'+Path(__file__).with_name('mirror88.js').read_text()+'\n')

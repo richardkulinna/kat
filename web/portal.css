@@ -1032,3 +1032,7 @@ main .portal-hero{grid-template-columns:1fr auto;padding:32px 0 8px;gap:14px}
   #werkzeuge dialog, #werkzeuge dialog::backdrop, .portal-header {background:Canvas;backdrop-filter:none}
   .portal-header, .store-cards a, button, .portal-link {border:1px solid ButtonText}
 }
+.help89 {margin-block:2rem 0}
+#help-query89 {font:inherit;color:inherit;box-sizing:border-box;width:min(100%,32rem);padding:.75rem 1rem;border:1px solid var(--quiet);border-radius:1.5rem;background:transparent}
+#help-results89 a {display:block;padding:.5rem;color:var(--focus)}
+.portal-help[id],.portal-lesson[id] {scroll-margin-top:6rem}

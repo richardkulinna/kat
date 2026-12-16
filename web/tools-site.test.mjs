@@ -473,10 +473,22 @@ test('0.85 groups six examples below the preview and describes Windows only when
       assert.ok(page.includes('v'+windows+'/Kulinna%20Toolkit%20Setup.exe'));
       assert.ok(page.includes('download="Kulinna Toolkit Setup.exe"'));
     }
-    assert.equal(home.match(/<details class="portal-lesson">/g).length,6);
+    assert.equal(home.match(/<details class="portal-lesson" id="beispiel-[a-z]+">/g).length,6);
     assert.ok(home.indexOf('id="werkzeuge"') < home.indexOf('id="vorschau"'));
     assert.ok(home.indexOf('id="vorschau"') < home.indexOf('id="lessons-title"'));
     assert.match(updates,/Laufende Animationen spielen weiter/);
     assert.equal(updates.includes('SQLite-Index'),windows==='0.85.0');
+  }
+});
+
+test('0.89 exposes unique help links and preserves previous setup downloads',async()=>{
+  for (const windows of ['0.88.0','0.89.0']) {
+    const {portal}=worker({browser:'0.89.0',windows});
+    const home=await (await portal.fetch(request('/'))).text();
+    const updates=await (await portal.fetch(request('/toolkit/updates/'))).text();
+    assert.ok(home.includes('v'+windows+'/Kulinna%20Toolkit%20Setup.exe'));
+    assert.equal(new Set([...home.matchAll(/id="beispiel-([a-z]+)"/g)].map(x=>x[1])).size,6);
+    assert.ok(home.includes('id="help-query89"') && home.includes('id="geraetewechsel"'));
+    assert.match(updates,/Beim Gerätewechsel/);
   }
 });

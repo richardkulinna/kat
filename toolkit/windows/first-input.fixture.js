@@ -17,7 +17,7 @@ window.addEventListener("DOMContentLoaded", () => {
             report("InputDebug-" + stage);
         }
     }, 500);
-    let opened = false;
+    let opened = false, activated = false;
     function frame() {
         if (document.body.dataset.activeWorkspace !== "writer") {
             if(performance.now()<end) setTimeout(frame,40);
@@ -36,6 +36,16 @@ window.addEventListener("DOMContentLoaded", () => {
         const editor = editors.find(element => element.isContentEditable && element.getClientRects().length &&
             !element.closest("[inert]") && element.textContent.includes(marker));
         const modal = document.querySelector("dialog:modal");
+        // The native launch can leave the overview in front of a loaded document.
+        // Select the real tab as in taskbar-documents.fixture.js, then require a visible edit.
+        if (!editor && !modal && !activated && editors.some(e=>e.textContent.includes(marker))) {
+            const tab=[...document.querySelectorAll('#global-document-tabs button[role="tab"]')]
+                .find(e=>e.getClientRects().length && e.getAttribute('aria-label')?.includes('Input084'));
+            if (tab) {
+                activated=true;
+                tab.click();
+            }
+        }
         if (!editor || modal) {
             stage = modal ? "open modal " + modal.id : "editors " + editors.length + " " + editors.map(e=>[e.isContentEditable,e.getClientRects().length,e.textContent.includes(marker)]).join("/");
             requestAnimationFrame(frame);

@@ -22,7 +22,17 @@
     return scenes.get(area);
   }
   let expandTimer, closeTimer, previewTimer, target, selectingAcrossRail = false;
+  const hoverGrace = 350;
+  let gapTimer, displayed;
+  function crossGap() {
+    clearTimeout(previewTimer);
+    target?.removeAttribute("data-kt-pointed");
+    target = null;
+    if (!peek.hidden && !gapTimer) gapTimer = setTimeout(dismiss, hoverGrace);
+  }
   function dismiss() {
+    clearTimeout(gapTimer);
+    gapTimer = displayed = undefined;
     clearTimeout(previewTimer);
     target?.removeAttribute("data-kt-pointed");
     target = null;
@@ -30,6 +40,7 @@
     if (peek.firstChild) peek.replaceChildren();
   }
   function collapse() {
+    window.removeEventListener("pointermove", checkCapture, true);
     selectingAcrossRail = false;
     clearTimeout(expandTimer);
     expandTimer = undefined;
@@ -39,15 +50,16 @@
     rail.classList.remove("kt-expanded");
   }
   function leave() {
+    if (closeTimer) return;
     selectingAcrossRail = false;
     clearTimeout(expandTimer);
     expandTimer = undefined;
-    clearTimeout(closeTimer);
-    closeTimer = undefined;
-    dismiss();
-    closeTimer = setTimeout(collapse, 200);
+    crossGap();
+    closeTimer = setTimeout(collapse, hoverGrace);
   }
   function expand(keyboard = false) {
+    // No global hit testing while the sidebar is idle.
+    window.addEventListener("pointermove", checkCapture, {capture:true, passive:true});
     clearTimeout(closeTimer);
     closeTimer = undefined;
     clearTimeout(expandTimer);
@@ -58,18 +70,25 @@
     }
   }
   function preview(button) {
-    dismiss();
+    clearTimeout(closeTimer);
+    closeTimer = undefined;
+    clearTimeout(previewTimer);
+    clearTimeout(gapTimer);
+    gapTimer = undefined;
+    target?.removeAttribute("data-kt-pointed");
     target = button;
     button.setAttribute("data-kt-pointed", "");
+    if (displayed === button && !peek.hidden && button.dataset.at !== "home") return;
     previewTimer = setTimeout(() => {
-      if (!button.isConnected || button.hidden || !button.getClientRects().length || document.hidden) return;
+      if (!button.isConnected || button.hidden || !button.getClientRects().length || document.hidden) return dismiss();
       const zoom = Number(getComputedStyle(root).getPropertyValue("--toolkit-interface-scale")) || 1;
       const left = rail.getBoundingClientRect().right / zoom + 10;
       const top = button.getBoundingClientRect().top / zoom - 10;
       const available = innerWidth / zoom - left - 8;
-      if (available < 100) return;
+      if (available < 100) return dismiss();
       const title = document.createElement("strong");
       title.textContent = button.getAttribute("aria-label");
+      displayed = button;
       peek.replaceChildren(title, previewScene(button.dataset.at));
       peek.style.width = Math.min(320, available) + "px";
       peek.style.left = left + "px";
@@ -116,11 +135,11 @@
     if(!dragging)collapse();
   });
   // A captured pointer or a child removed by rerendering may swallow pointerleave.
-  window.addEventListener("pointermove", event => {
+  function checkCapture(event) {
     if (event.pointerType === "touch" || closeTimer || (!target && !expandTimer && !rail.classList.contains("kt-expanded"))) return;
     if (!rail.contains(event.target) || event.target.hasPointerCapture?.(event.pointerId) &&
         !rail.contains(document.elementFromPoint(event.clientX,event.clientY))) leave();
-  }, {capture:true, passive:true});
+  }
   rail.addEventListener("focusin", event => {
     if (!event.target.matches(":focus-visible")) return;
     expand(true);
@@ -134,7 +153,7 @@
   for (const button of rail.querySelectorAll("[data-at]")) {
     button.removeAttribute("title");
     button.addEventListener("pointerenter", event => { if (hover(event)) preview(button); });
-    button.addEventListener("pointerleave", () => { if (target === button) dismiss(); });
+    button.addEventListener("pointerleave", () => { if (target === button) crossGap(); });
   }
   // Focus can remain on the old tab after the pointer has crossed a monitor edge.
   window.addEventListener("blur", collapse);

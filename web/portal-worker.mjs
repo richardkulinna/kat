@@ -90,7 +90,8 @@ export default {
       ['0.85.0', 'c4e83cd5a4dbc4f68343f1731dd3ea3528fb74a4'],
       ['0.86.0', 'fcea5b4edfdb36df96a20248b8005ab648df8fef'],
       // 49733324424 · Windows setup, 0.86 component upgrade and restore.
-      ['0.88.0', '5b2c148d0eca8d48a6aff17917697a492f402908']
+      ['0.88.0', '5b2c148d0eca8d48a6aff17917697a492f402908'],
+      ['0.89.0', 'a2153fb21a28b2356c6ecc496e5ab3323ca7b33f']
     ];
     const build = builds.find(([version]) =>
       setupPath === `/toolkit/updates/v${version}/Kulinna%20Toolkit%20Setup.exe` ||
@@ -107,11 +108,11 @@ export default {
         'Cache-Control':'public, max-age=3600',
         'X-Content-Type-Options':'nosniff'
       });
-      if (build[0] === '0.88.0') {
+      if (build[0] === '0.88.0' || build[0] === '0.89.0') {
         // The WebView uses a local origin. Only the public installer is shared.
         headers.set('Access-Control-Allow-Origin','*');
         headers.set('Access-Control-Expose-Headers','X-Toolkit-SHA256');
-        headers.set('X-Toolkit-SHA256','1dfbe76b9efaa8fde9081f8e7c05a48073e9c20177215eb412e96891b09a9701');
+        headers.set('X-Toolkit-SHA256',build[0] === '0.89.0' ? '38f6323c9e9256ee991550607f49cf8bf21ac1e2e3097d9a135ef35593ccedb7' : '1dfbe76b9efaa8fde9081f8e7c05a48073e9c20177215eb412e96891b09a9701');
       }
       for(const field of ['Content-Range','Accept-Ranges','ETag','Content-Length'])
         if(file.headers.has(field)) headers.set(field,file.headers.get(field));

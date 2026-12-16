@@ -54,11 +54,11 @@ Browser und Website sind auf tools.kulinna.art live. Windows-Test bestanden. Die
 - [x] **Website** · Startseite mit leichter Vorschau
 
 ### 0.89 · Appübergreifende Suche mit Sprung zur Fundstelle
-- [ ] **Neu** · Appübergreifende Suche mit Sprung zur Fundstelle
-- [ ] Namenstreffer priorisieren
-- [ ] Suchkontext beim Zurückgehen behalten
-- [ ] Treffer nach App filtern
-- [ ] **Website** · Durchsuchbare Hilfe
+- [x] **Neu** · Appübergreifende Suche mit Sprung zur Fundstelle
+- [x] Namenstreffer priorisieren
+- [x] Suchkontext beim Zurückgehen behalten
+- [x] Treffer nach App filtern
+- [x] **Website** · Durchsuchbare Hilfe
 
 ### 0.90 · Present-Zeitleiste für parallele Effekte
 - [ ] **Neu** · Present-Zeitleiste für parallele Effekte
@@ -138,7 +138,9 @@ Browser und Website sind auf tools.kulinna.art live. Windows-Test bestanden. Die
 ### 0.89 · In jedem Dokument direkt zur Fundstelle
 - [ ] **Tempo** · Dateinamen lokal indizieren, Volltext im Hintergrund ergänzen und überholte Suchen abbrechen. Bei 5.000 Dateien erste Namenstreffer in höchstens 100 ms anzeigen. Auch die Zeit bis zum vollständigen Ergebnis messen.
 - [ ] **App** · Die vorhandene Befehlssuche findet zusätzlich Überschriften, Folien, Tabellenblätter und PDF-Kommentare. Enter öffnet die Stelle. Zurück stellt Suchbegriff, Auswahl und Scrollposition wieder her. Papierkorb und getrennte Konten testen.
-- [ ] **Website** · Eine schlanke Suche für Hilfe, Beispiele und Funktionen mit direkten Links zur passenden Stelle. Veraltete Suchergebnisse bei schneller Eingabe ausschließen.
+- [x] **Website** · Eine schlanke Suche für Hilfe, Beispiele und Funktionen mit direkten Links zur passenden Stelle. Veraltete Suchergebnisse bei schneller Eingabe ausschließen.
+
+[Abnahme 0.89](verification/089.md) · 11,8 ms bei vorbereitetem Namensindex. Erste Indizierung und vollständige Navigation mit Fremddokumenten offen.
 
 ### 0.90 · Present mit präziser Zeitsteuerung
 - [ ] **Tempo** · Die nächste Folie und benötigte Schriften vorbereiten. Bei 50 Objekten und zehn parallelen Effekten soll der nächste Klick innerhalb von 50 ms sichtbar reagieren. Bühne und Publikum getrennt messen.

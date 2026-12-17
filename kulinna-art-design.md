@@ -88,3 +88,9 @@ Alle App-Symbole in der Ordnerkachel und im geöffneten Ordner haben 70 % Deckkr
 ### Toolkit-Menüs und App-Übersicht
 
 Pro Menü eine einzige Glasfläche mit 70 % Deckkraft. Gruppen und Buttons bleiben transparent, Auswahl und Tastaturfokus werden mit einer Kontur dargestellt. Alle App-Symbole in „Alle Apps“ haben die gleiche optische Größe und 70 % Deckkraft. Text bleibt voll lesbar. Die Systemfarben im erzwungenen Kontrastmodus haben Vorrang. Lineale gehören nur auf Arbeitsflächen mit räumlicher Ausrichtung. Die Teilung folgt dem Zoom.
+
+## Zwei Skills für Logos und App-Icons
+
+Beginne mit [2D-Logos und Icons](https://app.notion.com/p/4392804dbc6981468a4fdc25df91f1fb?pvs=204) für Silhouette, Farbe und optische Mitte. Für die räumliche Fassung verwende danach [3D-Icons aus 2D-Vorlagen](https://app.notion.com/p/4392804dbc6981d7aebbdf896e2a92d4?pvs=204). Beide Fassungen teilen dasselbe Motiv. Übernimm die freigegebenen optischen Korrekturen je Variante. Die Deckkraft der App-Übersicht wird erst in der Oberfläche angewendet.
+
+Projekt-Skills für Codex · [kulinna-icons-2d](.agents/skills/kulinna-icons-2d/SKILL.md) · [kulinna-icons-3d](.agents/skills/kulinna-icons-3d/SKILL.md)

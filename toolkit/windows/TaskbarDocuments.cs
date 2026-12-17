@@ -37,7 +37,16 @@ internal sealed class TaskbarDocuments : IDisposable
             if (Handle == IntPtr.Zero) return;
             uint current = GetDpiForWindow(Handle);
             int Size(int index) => current == 0 ? GetSystemMetrics(index) : GetSystemMetricsForDpi(index, current);
-            if (path != iconPath || current != dpi)
+            // WPF can reset either HWND icon after initialization or a monitor change.
+            // Reattach the cached handles without decoding another ICO in that case.
+            if (path == iconPath && current == dpi)
+            {
+                if (SendIcon(Handle, 0x007F, IntPtr.Zero, IntPtr.Zero) != smallIcon)
+                    SendIcon(Handle, 0x0080, IntPtr.Zero, smallIcon);
+                if (SendIcon(Handle, 0x007F, new IntPtr(1), IntPtr.Zero) != largeIcon)
+                    SendIcon(Handle, 0x0080, new IntPtr(1), largeIcon);
+            }
+            else
             {
                 IntPtr small = LoadIconFile(IntPtr.Zero, path, 1, Size(49), Size(50), 0x0010);
                 IntPtr large = LoadIconFile(IntPtr.Zero, path, 1, Size(11), Size(12), 0x0010);
@@ -80,7 +89,7 @@ internal sealed class TaskbarDocuments : IDisposable
     private const int ForceIconicRepresentation = 7;
     private const int HasIconicBitmap = 10;
     private const int MaximumCapturedTabs = 48;
-    private static readonly uint TaskbarButtonCreated = RegisterWindowMessage("TaskbarButtonCreated");
+    internal static readonly uint TaskbarButtonCreated = RegisterWindowMessage("TaskbarButtonCreated");
     private static readonly Brush Background = Freeze(Color.FromRgb(15, 23, 40));
     private static readonly Brush Secondary = Freeze(Color.FromRgb(178, 191, 215));
     private static readonly Typeface Typeface = new Typeface("Segoe UI");
@@ -143,7 +152,7 @@ internal sealed class TaskbarDocuments : IDisposable
     {
         if (disposed || applicationId == id) return;
         applicationId = id;
-        if (id != TaskbarIdentity.ForWorkspace("documents")) UpdateWindows(Array.Empty<TaskbarDocuments>());
+        if (id != TaskbarIdentity.ForWorkspace("home")) UpdateWindows(Array.Empty<TaskbarDocuments>());
         foreach (var tab in ordered)
         {
             if (tab.Registered) shell?.UnregisterTab(tab.Handle);
@@ -174,8 +183,8 @@ internal sealed class TaskbarDocuments : IDisposable
         foreach (var target in targets)
         {
             if (!windowTabs.TryGetValue(target, out var tab))
-                windowTabs.Add(target, tab = new Tab(this, "documents", "", target));
-            tab.SetTitle(target == this ? "Documents" : target.windowTitle, target == this ? "" : target.group);
+                windowTabs.Add(target, tab = new Tab(this, "home", "", target));
+            tab.SetTitle(target == this ? "Toolkit" : target.windowTitle, target == this ? "" : target.group);
             next.Add(tab);
         }
         bool changed = !next.SequenceEqual(windowOrder);

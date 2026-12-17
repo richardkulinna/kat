@@ -74,7 +74,7 @@ def apply(source):
 	{
 		source.AddHook(delegate(IntPtr handle, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
 		{
-			if (!closing && !taskbarIconRefreshQueued && (message == 0x02E0 || AppIconPreference.IsChangeMessage(message)))
+			if (!closing && !taskbarIconRefreshQueued && (message == 0x02E0 || message == TaskbarDocuments.TaskbarButtonCreated || AppIconPreference.IsChangeMessage(message)))
 			{
 				taskbarIconRefreshQueued = true;
 				Dispatcher.BeginInvoke((Action)(() =>
@@ -114,7 +114,12 @@ def apply(source):
 		ApplyIcon(area);''',
          '''if (!initial && !refreshIcon && taskbarWorkspace == area) return;
 		string? previousIcon = appliedTaskbarIcon;
-		ApplyIcon(hubIconArea ?? area);
+		if (area != "home" && area != "documents" && hubIconArea != null)
+        {
+            hubIconArea = null;
+            taskbarDocuments?.SetHubIcon(null);
+        }
+        ApplyIcon(hubIconArea ?? area);
 		bool iconChanged = previousIcon != appliedTaskbarIcon;
 		if (appliedTaskbarIcon != null)
 			nativeIcons86.Apply(new WindowInteropHelper(this).Handle, appliedTaskbarIcon);

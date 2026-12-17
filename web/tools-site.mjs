@@ -109,7 +109,7 @@ function launchLink(long = false) {
 }
 
 function windowsLink(version, kind = 'secondary') {
-  if(['0.84.0','0.85.0','0.86.0','0.87.0','0.88.0','0.89.0','0.89.1'].includes(version)) return link(toolkitAsset(version,'Kulinna%20Toolkit%20Setup.exe'), 'Windows-Setup ' + version,'download',kind,' download="Kulinna Toolkit Setup.exe"');
+  if(['0.84.0','0.85.0','0.86.0','0.87.0','0.88.0','0.89.0','0.89.1','0.90.0'].includes(version)) return link(toolkitAsset(version,'Kulinna%20Toolkit%20Setup.exe'), 'Windows-Setup ' + version,'download',kind,' download="Kulinna Toolkit Setup.exe"');
   return link(toolkitAsset(version, `Kulinna-Toolkit-${version}-Setup-win-x64.exe`), 'Windows-Setup ' + version, 'download', kind);
 }
 
@@ -717,6 +717,7 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.90.0': () => `<p>Present bekommt eine Zeitleiste und eigene Vorlagen. Übertrage dein Profil offline mit einer .ktransfer-Datei. Die ZIP-Sicherung enthält zusätzlich einzeln lesbare Dokumentdateien. Installiere für die neue Fensterverwaltung und den Explorer-Zugriff einmal das Windows-Setup. Windows kann beim unsignierten Setup einen unbekannten Herausgeber melden.</p><a href="/#zeitsteuerung">Zwei Klicks in Present ausprobieren</a>`,
   '0.89.1': () => `<p>Beim Export aller Appdaten siehst du den aktuellen Schritt, den Download des Windows-Setups und den Fortschritt der ZIP-Erstellung.</p>`,
   '0.89.0': () => `<p>Beim Gerätewechsel kannst du ein vorhandenes Profil nach Bestätigung ersetzen und den vorherigen Stand zurückholen. Die Seitenleiste bleibt bei kurzen Mausbewegungen offen. Die Befehlssuche führt zu Fundstellen in deinen Dokumenten.</p><a href="/#geraetewechsel">Gerätewechsel erklären lassen</a>`,
   '0.88.0': () => `<p>Speichere zusammengehörige Tabs als Gruppe. Übertrage Einstellungen und sichere deine Appdaten. Die Lineale passen sich dem Zoom an. Auf der Website kannst du jede App in einer eigenen Demo ausprobieren. Das Windows-Setup ist unsigniert. Windows kann einen unbekannten Herausgeber melden.</p>`,
@@ -875,8 +876,8 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
     <input id="help-query89" type="search" aria-label="Hilfe und Beispiele durchsuchen" placeholder="Hilfe und Beispiele durchsuchen" hidden>
     <div id="help-results89" role="status"></div>
     <details class="portal-help" id="geraetewechsel"><summary>Wie übertrage ich meine Daten?</summary>
-      <p>Wähle unter Einstellungen → Konto und Updates → Gerätewechsel „ALLE Appdaten Exportieren“. Bewahre die unverschlüsselte ZIP sicher auf.</p>
-      <p>Schließe am Zielgerät weitere Toolkit-Fenster. Wähle „ZIP wiederherstellen“ und prüfe vor dem Ersetzen, ob du das richtige Archiv ausgewählt hast. Ab 0.89 kannst du den vorherigen Stand bis zum nächsten Import zurückholen.</p>
+      <p>Öffne Einstellungen → Konto und Updates → Gerätewechsel. „Direkttransfer (offline)“ erstellt eine .ktransfer-Datei. „ALLE Appdaten Exportieren“ erstellt eine ZIP mit zusätzlichem Windows-Setup. Bewahre beide Formate geschützt auf, sie sind unverschlüsselt.</p>
+      <p>Schließe am Zielgerät weitere Toolkit-Fenster. Wähle „Sicherung öffnen“ und die unveränderte .ktransfer-Datei oder ZIP und prüfe vor dem Ersetzen, ob du das richtige Archiv ausgewählt hast. Ab 0.89 kannst du den vorherigen Stand bis zum nächsten Import zurückholen.</p>
     </details>
     <details class="portal-help" id="bildfluss"><summary>Was hilft, wenn die App ruckelt?</summary><p>Unter Einstellungen → Oberfläche → Leistung kannst du ab 0.89 den Bildfluss messen. Wechsle zehn Sekunden zwischen Apps. Vergleiche die Werte auf beiden Geräten bei gleicher Fenstergröße und mit denselben Dokumenten.</p></details>
   </section>
@@ -886,6 +887,15 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
   </div>
   ${productPreview(browser, assetRevision)}
   ${team ? teamSection() : ''}
+  <section class="timing-demo" id="zeitsteuerung" aria-labelledby="timing-title">
+    <div><h2 id="timing-title">Present. Zwei Klicks auf einer Folie.</h2>
+      <p>Klicke zweimal schnell auf die Folie oder drücke zweimal die Leertaste, wenn sie ausgewählt ist. Beide Effekte laufen bis zum Ende.</p>
+      <button type="button" data-replay>Neu starten</button> <span role="status">0 von 2</span>
+      <p>In PowerPoint bleiben Folienübergänge wie Überblenden und Schieben erhalten. Morph fällt bei fehlender Unterstützung auf Überblenden zurück. Speichere als .kpresent, um Objektanimationen und ihr Klicktiming zu behalten.</p></div>
+    <button class="timing-slide" type="button" aria-label="Beispielfolie Umsatz, nächste Klickgruppe">
+      <strong>Umsatz im Frühjahr</strong><span>April · 42.000 €</span><span hidden>Mai · 56.000 €</span><span hidden>Juni · 68.000 €</span>
+    </button>
+  </section>
   <section class="portal-lessons" aria-labelledby="lessons-title">
     <h2 id="lessons-title">Beispiele zum Ausprobieren</h2>
     ${gallery ? lesson('play','Animationen vergleichen', animationGallery(assetRevision)) : ''}

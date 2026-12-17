@@ -56,6 +56,24 @@ internal sealed partial class DocumentFiles
         if (dialogOpen || !Program.IsEntry(view.Source)) { Reply(requestId, "cancelled"); return; }
         string fallback = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Toolkit", "Explorer");
         string path = WithRegistryLock(() => ReadRegistry<string>(AutosaveFolderFile).Find(Path.IsPathRooted) ?? fallback);
+        if (action == "open-documents-folder")
+        {
+            // Resolve the configured local directory here. Never accept a command or path from a WebView.
+            path = Path.GetFullPath(path);
+            Directory.CreateDirectory(path);
+            try
+            {
+                using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo {
+                    FileName = path, Verb = "open", UseShellExecute = true
+                });
+            }
+            catch (System.ComponentModel.Win32Exception error)
+            {
+                throw new IOException("Windows konnte den Toolkit-Ordner nicht öffnen.", error);
+            }
+            Reply(requestId, "folder", "", new[] { new { path } });
+            return;
+        }
         if (action == "autosave-choose")
         {
             using var picker = new System.Windows.Forms.FolderBrowserDialog {

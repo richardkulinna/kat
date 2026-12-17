@@ -88,8 +88,9 @@ def check_windows(version, commit, setup_sha):
     if not re.fullmatch("[a-f0-9]{40}", commit) or not re.fullmatch("[a-f0-9]{64}", setup_sha):
         raise ValueError("Windows requires both a full commit and SHA-256")
     worker = (WEB / "portal-worker.mjs").read_text(encoding="utf-8")
-    entries = re.findall(r"\[\s*['\"]" + re.escape(version) + r"['\"]\s*,\s*['\"]([a-f0-9]{40})['\"]\s*\]", worker)
-    if entries != [commit]:
+    entries = re.findall(r"""\[\s*['"]""" + re.escape(version) +
+                         r"""['"]\s*,\s*['"]([a-f0-9]{40})['"](?:\s*,\s*['"]([a-f0-9]{64})['"])?\s*\]""", worker)
+    if entries not in ([(commit, "")], [(commit, setup_sha)]):
         raise ValueError("Windows setup route does not match the candidate")
     setup = fetch(f"https://raw.githubusercontent.com/richardkulinna/kat/{commit}/release.exe", 256 * 1024**2)
     if not setup.startswith(b"MZ") or digest(setup) != setup_sha:

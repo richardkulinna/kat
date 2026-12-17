@@ -29,7 +29,7 @@ def apply(host_source, setup_source):
                         old.removed = true;
             current.path = target;'''),
         ("internal sealed class DocumentFiles", "internal sealed partial class DocumentFiles"),
-        ('if (action is "project-pick"', '''if (action is "autosave-create" or "autosave-folder" or "autosave-choose" or "autosave-reset")
+        ('if (action is "project-pick"', '''if (action is "autosave-create" or "autosave-folder" or "autosave-choose" or "autosave-reset" or "open-documents-folder")
             {
                 DiskAutosave(requestId, action, filename);
                 return;
@@ -53,9 +53,44 @@ def apply(host_source, setup_source):
         ('await SuiteWindow.StartDocuments();', 'await SuiteWindow.StartDocuments(area == "documents");'),
         ('if (area != null && area != "home")', 'if (area != null && area != "home" && area != "documents")'),
     ])
+    edit(host / "WindowFrame.cs", [
+        ('internal static void Flash(Window window, int rgb)', r'''
+    [DllImport("user32.dll", EntryPoint = "GetWindow")]
+    private static extern IntPtr Above90(IntPtr handle, uint command);
+    [DllImport("user32.dll", EntryPoint = "IsWindowVisible")]
+    private static extern bool Visible90(IntPtr handle);
+    [DllImport("user32.dll", EntryPoint = "IsIconic")]
+    private static extern bool Minimized90(IntPtr handle);
+    [DllImport("dwmapi.dll", EntryPoint = "DwmGetWindowAttribute")]
+    private static extern int Cloaked90(IntPtr handle, int attribute, out int value, int size);
+
+    // Check native z-order before Activate changes it. DWM bounds exclude invisible resize borders.
+    internal static bool Unobscured(Window window)
+    {
+        if (!window.IsVisible || window.WindowState == WindowState.Minimized) return false;
+        IntPtr handle = new WindowInteropHelper(window).Handle;
+        if (handle == IntPtr.Zero || DwmGetWindowAttribute(handle, 9, out var bounds, Marshal.SizeOf<NativeRect>()) < 0 ||
+            Cloaked90(handle, 14, out int hidden, sizeof(int)) < 0 || hidden != 0) return false;
+        // Bound traversal in case windows move or disappear while querying the shell.
+        for (int i = 0; i < 512; i++)
+        {
+            handle = Above90(handle, 3); // GW_HWNDPREV
+            if (handle == IntPtr.Zero) return true;
+            if (!Visible90(handle) || Minimized90(handle) ||
+                (Cloaked90(handle, 14, out int cloaked, sizeof(int)) >= 0 && cloaked != 0)) continue;
+            if (DwmGetWindowAttribute(handle, 9, out var other, Marshal.SizeOf<NativeRect>()) < 0 &&
+                !GetWindowRect(handle, out other)) continue;
+            if (other.Right > bounds.Left && other.Left < bounds.Right &&
+                other.Bottom > bounds.Top && other.Top < bounds.Bottom) return false;
+        }
+        return false;
+    }
+
+    internal static void Flash(Window window, int rgb)'''),
+    ])
     edit(host / "SuiteWindow.cs", [
         ('"invoice" => "Rechnungen", _ => "Documents"', '"invoice" => "Rechnungen", "home" => "Toolkit", _ => "Documents"'),
-        ('linkedFileRename = true,', 'linkedFileRename = true, diskAutosave = true, separateHubs = true,'),
+        ('linkedFileRename = true,', 'linkedFileRename = true, diskAutosave = true, openDocumentsFolder = true, separateHubs = true,'),
         ('if (text == "kulinna.close-empty")', '''if (text == "kulinna.hub")
             {
                 string requestedArea = Field("area");
@@ -70,7 +105,7 @@ def apply(host_source, setup_source):
                         if (launcher && taskbarWorkspace == "home" && documents.Count == 0 && !dirty &&
                             Windows().Any(w => w != this && w.taskbarWorkspace == requestedArea && w.IsVisible))
                         {
-                            if (documentsAnchor) Hide();
+                            if (documentsAnchor) { Hide(); PublishWindows(); }
                             else CloseConfirmed();
                         }
                     }
@@ -122,8 +157,9 @@ def apply(host_source, setup_source):
         var target = Windows().FirstOrDefault(w => w.taskbarWorkspace == area);
         if (target != null)
         {
-            if (!target.IsVisible) target.Show();
-            target.BringForward(flash: !target.IsActive);
+            bool wasVisible = target.IsVisible;
+            if (!wasVisible) { target.Show(); PublishWindows(); }
+            target.BringForward(flash: wasVisible && !target.IsActive);
         }
         else await OpenModule("home", instanceId: Guid.NewGuid().ToString("D"), documentsHub: documents);
     }'''),
@@ -131,10 +167,12 @@ def apply(host_source, setup_source):
         ('var editor = candidates.FirstOrDefault(w => !w.documentsAnchor && w != borrowed);',
          'var editor = candidates.FirstOrDefault(w => w != borrowed && (!w.documentsAnchor || IsEditor(w.taskbarWorkspace)));'),
         ('array.Where(w => w.taskbarWorkspace == "home" && w.taskbarDocuments != null)',
-         'array.Where(w => w.taskbarWorkspace == "documents" && w.taskbarDocuments != null)'),
+         'array.Where(w => w.IsVisible && w.taskbarWorkspace == "home" && w.taskbarDocuments != null)'),
         ('var appWindows = array.Where(w => w.taskbarWorkspace != "home")',
-         'var appWindows = array.Where(w => IsEditor(w.taskbarWorkspace))'),
-        ('if (receiver.taskbarWorkspace == "home")', 'if (receiver.taskbarWorkspace == "documents")'),
+         'var appWindows = array.Where(w => w.IsVisible && w != documentsOwner)'),
+        ('bool needsAttention = flash && (WindowState == WindowState.Minimized || !IsActive);',
+         'bool wasActive90 = IsActive;\n\t\tbool canPulse90 = flash && WindowFrame.Unobscured(this);\n\t\tbool needsAttention = canPulse90 && !wasActive90;'),
+        ('else if (flash && repeat)', 'else if (canPulse90 && repeat)'),
         ('if (documentsAnchor)\n\t\t{\n\t\t\targs.Cancel = true;', '''if (documentsAnchor && IsEditor(taskbarWorkspace) && !quittingSuite && Windows().Length > 1)
         {
             args.Cancel = true;

@@ -65,7 +65,7 @@ function gct() {
   function savedResult() {
     try {
       const value = JSON.parse(read("result"));
-      if (!value || value.state === "current") return value;
+      if (!value || value.state === "current" || value.state === "restart") return value;
       return newer(value.version) && Object.hasOwn(notices,value.state) ? value : null;
     } catch { return null; }
   }
@@ -81,8 +81,9 @@ function gct() {
   if (go) toolkitInstallStartupPreference();
 
   const cachedRelease = savedResult();
-  const verifyCachedRelease = go && navigator.onLine &&
-    ["available", "manual-available", "host"].includes(cachedRelease?.state);
+  // Cache is a hint. Never re-advertise an old download after a failed refresh.
+  // A staged package remains usable even with no connection.
+  const verifyCachedRelease = !!cachedRelease && !["current","staged"].includes(cachedRelease.state);
   let release = verifyCachedRelease ? null : cachedRelease;
   let busy = false;
   let saving = false;
@@ -151,6 +152,7 @@ function gct() {
     const checked = confirmedAt > 0 && confirmedAt < 8.64e15 ?
       "Zuletzt geprüft " + new Intl.DateTimeFormat("de", {dateStyle:"short", timeStyle:"short"}).format(confirmedAt) + "." : "";
     const status = offer ? "Version " + release.version + " ist verfügbar." :
+      state === "restart" ? "Version " + release.version + " ist installiert. Starte das Toolkit neu." :
       state === "current" ? "Version " + installed + " ist aktuell." : "";
     settingsStatus.textContent = [downloadError || noticeText || status, checked].filter(Boolean).join(" ");
     const requiresSetup = needsNewUpdater || ["manual-available", "host", "setup-available", "setup-saved"].includes(state);
@@ -239,14 +241,17 @@ function gct() {
       if (action === "check" && validVersion(result.version) && !newer(result.version) &&
           Object.hasOwn(notices, result.state)) result.state = "current";
       if (go && validVersion(result.current) && newer(result.current)) {
-        throw new Error(`Die Oberfläche zeigt ${installed}. Windows meldet ${result.current}. Starte das Toolkit neu.`);
+        // The native host already runs a newer release. Retire the obsolete
+        // offer in all windows, including when a previous check was cached.
+        result.state = "restart";
+        result.version = result.current;
       }
       if (saving && result.state === "activating") {
         restarting = true;
         noticeText = "Toolkit wird für das Update geschlossen …";
         return true;
       }
-      if (result.state !== "current" && (!validVersion(result.version) || !Object.hasOwn(notices, result.state))) {
+      if (result.state !== "current" && result.state !== "restart" && (!validVersion(result.version) || !Object.hasOwn(notices, result.state))) {
         throw new Error(result.message || "Die Update-Abfrage konnte nicht abgeschlossen werden.");
       }
       release = {state:result.state, version:result.version || installed};
@@ -274,8 +279,8 @@ function gct() {
     if (navigator.onLine && (!busy || remaining)) automaticTimer = window.setTimeout(automatic, Math.max(1000, remaining));
   }
 
-  async function automatic(setupCacheBefore = 0) {
-    const due = () => setupCacheBefore ? (Number(read("attempted")) || 0) < setupCacheBefore : !remainingTime();
+  async function automatic() {
+    const due = () => !remainingTime();
     try {
       if (busy || !navigator.onLine || !due()) return;
       if (!navigator.locks) return await request("check", false);
@@ -288,10 +293,14 @@ function gct() {
   }
 
   function openSetup() {
-    const version = release?.version;
-    const url = validVersion(version) && newer(version)
-      ? updatesPage + `v${version}/Kulinna-Toolkit-${version}-Setup-win-x64.exe` : updatesPage;
-    window.open(url, "_blank", "noopener");
+    const version = newer(release?.version) ? release.version : installed;
+    if (!validVersion(version)) return;
+    const link = document.createElement("a");
+    link.href = updatesPage + `v${version}/Kulinna-Toolkit-${version}-Setup-win-x64.exe`;
+    link.download = "Kulinna Toolkit Setup.exe";
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.click();
   }
 
   async function activate() {
@@ -363,8 +372,7 @@ function gct() {
   render();
   queueMicrotask(async () => {
     if (verifyCachedRelease) await request("check", false);
-    else await automatic(verifyCachedRelease ? Date.now() - 15000 : 0);
-    if (!release && verifyCachedRelease) { release = savedResult(); render(); }
+    else await automatic();
   });
 }
 

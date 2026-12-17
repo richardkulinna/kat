@@ -14,6 +14,10 @@ def apply(source: Path):
         path.write_text(content, encoding="utf-8", newline="\n")
 
     edit("UpdateService.cs", [
+        # Keep release.SetupName versioned for asset lookup. The directory
+        # already separates versions of the downloaded Windows installer.
+        ("Path.Combine(SetupDirectory(release.Version), release.SetupName)",
+         'Path.Combine(SetupDirectory(release.Version), "Kulinna Toolkit Setup.exe")'),
         ("internal sealed class UpdateService", "internal sealed partial class UpdateService"),
         ("CopyLimited(Stream input, Stream output, int limit, CancellationToken token)",
          "CopyLimited(Stream input, Stream output, int limit, CancellationToken token, Action<int>? progress = null)"),

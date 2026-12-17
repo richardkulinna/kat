@@ -78,7 +78,7 @@
     target?.removeAttribute("data-kt-pointed");
     target = button;
     button.setAttribute("data-kt-pointed", "");
-    if (displayed === button && !peek.hidden && button.dataset.at !== "home") return;
+    if (displayed === button && !peek.hidden && button.dataset.at && button.dataset.at !== "home") return;
     previewTimer = setTimeout(() => {
       if (!button.isConnected || button.hidden || !button.getClientRects().length || document.hidden) return dismiss();
       const zoom = Number(getComputedStyle(root).getPropertyValue("--toolkit-interface-scale")) || 1;
@@ -89,7 +89,8 @@
       const title = document.createElement("strong");
       title.textContent = button.getAttribute("aria-label");
       displayed = button;
-      peek.replaceChildren(title, previewScene(button.dataset.at));
+      peek.replaceChildren(title, button.matches(".at-logo") && window.ktWindowPreview90
+        ? window.ktWindowPreview90() : previewScene(button.dataset.at));
       peek.style.width = Math.min(320, available) + "px";
       peek.style.left = left + "px";
       peek.hidden = false;
@@ -117,7 +118,7 @@
     const element = document.elementFromPoint(event.clientX, event.clientY);
     if (!rail.contains(element)) return;
     expand();
-    const button = element.closest("[data-at]");
+    const button = element.closest("[data-at],.at-logo");
     if (button) preview(button);
   }, true);
   rail.addEventListener("pointerleave", leave);
@@ -143,14 +144,14 @@
   rail.addEventListener("focusin", event => {
     if (!event.target.matches(":focus-visible")) return;
     expand(true);
-    const button = event.target.closest("[data-at]");
+    const button = event.target.closest("[data-at],.at-logo");
     if (button) preview(button);
   });
   rail.addEventListener("focusout", event => {
     if (!rail.contains(event.relatedTarget) && !rail.matches(":hover")) collapse();
     else if (target === event.target) dismiss();
   });
-  for (const button of rail.querySelectorAll("[data-at]")) {
+  for (const button of rail.querySelectorAll("[data-at],.at-logo")) {
     button.removeAttribute("title");
     button.addEventListener("pointerenter", event => { if (hover(event)) preview(button); });
     button.addEventListener("pointerleave", () => { if (target === button) crossGap(); });

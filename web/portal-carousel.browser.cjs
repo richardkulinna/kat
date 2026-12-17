@@ -66,6 +66,19 @@ async function run() {
       return {context,page};
     }
 
+    for (const reducedMotion of ['reduce','no-preference']) {
+      const {page,context}=await open({viewport:{width:375,height:812}, reducedMotion});
+      const slide=page.locator('.timing-slide');
+      await slide.focus();
+      await page.keyboard.press('Space');
+      await page.keyboard.press('Enter');
+      assert.equal(await slide.locator('span:visible').count(),3);
+      assert.equal(await slide.evaluate(e=>e.getAnimations({subtree:true}).length),reducedMotion==='reduce'?0:2);
+      await page.locator('.timing-demo [data-replay]').click();
+      assert.equal(await slide.locator('span:visible').count(),1);
+      await context.close();
+    }
+
     if (bundle && +version.split('.')[1]>=89) {
       const {page,context}=await open({viewport:{width:375,height:812}});
       const query=page.locator('#help-query89');

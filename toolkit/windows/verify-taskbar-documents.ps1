@@ -280,30 +280,30 @@ $deadline = (Get-Date).AddSeconds(10)
 do {
     $current = @([ToolkitTaskbarProbe]::Read($window))
     $launcher = $current | Where-Object { $_.Visible -and $_.Handle -eq $Owner -and $_.Title -eq 'Kulinna Toolkit' }
-    $documentsId = if ($launcher) { 'Kulinna.Toolkit.documents' } else { 'Kulinna.Toolkit' }
+    $documentsId = 'Kulinna.Toolkit.documents'
     $documents = $current | Where-Object { $_.Visible -and $_.Title -eq 'Documents | Kulinna Toolkit' }
-    $documentsProxies = @($current | Where-Object {
-        !$_.Visible -and ($_.Title -eq 'Documents' -or $_.Title -match 'Fenster [0-9]+ . (Code|Write)') -and
-        [ToolkitTaskbarProbe]::AppId($_.Handle) -eq $documentsId
+    $toolkitProxies = @($current | Where-Object {
+        !$_.Visible -and ($_.Title -eq 'Toolkit' -or $_.Title -match 'Fenster [0-9]+ . (Code|Write|Documents)') -and
+        [ToolkitTaskbarProbe]::AppId($_.Handle) -eq 'Kulinna.Toolkit'
     })
-    if ($documents -and $documentsProxies.Count -eq 4) { break }
+    if ($launcher -and $documents -and $toolkitProxies.Count -eq 5) { break }
     Start-Sleep -Milliseconds 200
 } while ((Get-Date) -lt $deadline)
-if (!$documents -or [ToolkitTaskbarProbe]::AppId($documents.Handle) -ne $documentsId -or
-    $documentsProxies.Count -ne 4 -or !($documentsProxies.Title -contains 'Documents')) {
-    throw ('Expected Documents and three cross-workspace preview windows. Observed: ' + ($current.Title -join ', '))
+if (!$launcher -or !$documents -or [ToolkitTaskbarProbe]::AppId($documents.Handle) -ne $documentsId -or
+    $toolkitProxies.Count -ne 5 -or !($toolkitProxies.Title -contains 'Toolkit')) {
+    throw ('Expected Toolkit and four cross-workspace preview windows. Observed: ' + ($current.Title -join ', '))
 }
 if ($launcher -and ($documents.Handle -eq $Owner -or [ToolkitTaskbarProbe]::AppId($Owner) -ne 'Kulinna.Toolkit' -or
     [ToolkitTaskbarProbe]::RelaunchCommand($documents.Handle) -notlike '* --workspace documents' -or
     [ToolkitTaskbarProbe]::RelaunchIcon($documents.Handle) -notmatch 'documents\.ico"?,0$')) {
     throw 'Toolkit and Documents must have distinct HWNDs, shell groups, commands and icons.'
 }
-$detachedLink = $documentsProxies | Where-Object { $_.Title.EndsWith('Taskbar-Second-Window.txt') }
-if (!$detachedLink) { throw 'Documents did not provide a link to the detached Code window.' }
+$detachedLink = $toolkitProxies | Where-Object { $_.Title.EndsWith('Taskbar-Second-Window.txt') }
+if (!$detachedLink) { throw 'Toolkit did not provide a link to the detached Code window.' }
 [ToolkitTaskbarProbe]::Message($detachedLink.Handle, 0x0326, 0, 0)
 $detachedPeek = [ToolkitTaskbarProbe]::Bounds($detachedLink.Handle)
 if (($detachedPeek.Right - $detachedPeek.Left) -lt (($right.Right - $right.Left) * .8)) {
-    throw 'The Documents-linked preview did not use the target window viewport.'
+    throw 'The Toolkit-linked preview did not use the target window viewport.'
 }
 [void][ToolkitTaskbarProbe]::ShowWindow($detached.Handle, 6)
 if (![ToolkitTaskbarProbe]::IsIconic($detached.Handle)) { throw 'Fixture failed to minimize the detached Code window.' }
@@ -313,6 +313,6 @@ do {
     $highlight = [ToolkitTaskbarProbe]::Read($window) | Where-Object { $_.Visible -and $_.Title -eq 'Kulinna Toolkit Window Highlight' }
     if (!$highlight) { Start-Sleep -Milliseconds 30 }
 } while (!$highlight -and (Get-Date) -lt $deadline)
-if ([ToolkitTaskbarProbe]::IsIconic($detached.Handle)) { throw 'Activating the Documents-linked preview did not restore the detached Code window.' }
-if (!$highlight) { throw 'The restored Code window did not show the app-color highlight.' }
-Write-Host 'Documents exposes its own preview and mirrors of three real windows. The detached-window mirror uses the target viewport and restores and highlights its minimized window.'
+if ([ToolkitTaskbarProbe]::IsIconic($detached.Handle)) { throw 'Activating the Toolkit-linked preview did not restore the detached Code window.' }
+if ($highlight) { throw 'A previously minimized window must not flash.' }
+Write-Host 'Toolkit exposes itself, Documents and three editors. The detached-window mirror restores the minimized window without highlighting it.'

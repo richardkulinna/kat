@@ -101,23 +101,34 @@ const mirror88=(()=>{
     else bar.value=percent;
     status('Schritt '+step+' von 5 · '+label+(percent==null?'':' · '+percent+' %'));
   }
-  async function archive(signal){
+  // KTF1 = ASCII magic + 12 decimal bytes of manifest length + SHA256 hex,
+  // then the UTF-8 manifest and raw payloads in manifest order. No ZIP or network.
+  const readablePath=/^Dokumente\/[0-9]+ – [^<>:"/\\|?*\x00-\x1f]{1,140}$/u;
+  function portableName(doc,number){
+    const name=doc.filename||doc.blob.name||toolkitHomeName(doc,true)||doc.title||'Dokument';
+    const safe=String(name).replace(/[<>:"/\\|?*\x00-\x1f\u202a-\u202e\u2066-\u2069]/g,'_').replace(/[ .]+$/,'');
+    const leaf=Array.from(safe).slice(-140).join('')||'Dokument';
+    return 'Dokumente/'+number+' – '+leaf;
+  }
+  async function archive(signal,direct=false){
     report(1,'Sitzung sichern');
     await kL;
     await toolkitCheckpointForUpdate(hk);
-    const Zip=Dhe(),zip=new Zip(),sizes={},seen=new Map();
-    const data={format:'kulinna-mirror-1',version,created:new Date().toISOString(),settings:[],stores:{},sizes};
+    const Zip=Dhe(),zip=direct?null:new Zip(),sizes={},seen=new Map(),files=new WeakMap(),parts=[];
+    const data={format:direct?'kulinna-transfer-1':'kulinna-mirror-2',version,created:new Date().toISOString(),settings:[],stores:{},sizes};
     for(const k of Object.keys(localStorage))if(localKey(k))data.settings.push([k,localStorage.getItem(k)]);
     let size=0,count=0;
     async function add(blob,label){
       signal.throwIfAborted();
       if(blob.size>=2**32)throw Error('Ein Eintrag ist zu groß für ZIP.');
       const bytes=await blob.arrayBuffer(),hash=await sha(bytes);
+      label??=files.get(blob);
+      if(label&&Object.hasOwn(sizes,label))return label;
       if(!label&&seen.has(hash))return seen.get(hash);
       size+=bytes.byteLength;
-      if(++count>65000||size>3900000000)throw Error('Zu viele Daten für ein einzelnes ZIP. Es wurde nichts entfernt.');
+      if(!direct&&(++count>65000||size>3900000000))throw Error('Zu viele Daten für ein ZIP. Wähle den Direkttransfer.');
       const path=label||'Daten/'+hash;
-      zip.file(path,bytes);
+      if(direct)parts.push(blob);else zip.file(path,bytes,{createFolders:false});
       if(!label)seen.set(hash,path);
       sizes[path]=[bytes.byteLength,hash];
       return path;
@@ -132,7 +143,7 @@ const mirror88=(()=>{
       report(3,'Windows-Setup laden · '+mib(received)+(total?' von '+mib(total):'')+' MiB',
         total?Math.min(99,Math.floor(received*100/total)):null);
     }
-    const setup=fetch('https://tools.kulinna.art/toolkit/updates/v'+version+'/Kulinna%20Toolkit%20Setup.exe',
+    const setup=direct?null:fetch('https://tools.kulinna.art/toolkit/updates/v'+version+'/Kulinna%20Toolkit%20Setup.exe',
       {signal,credentials:'omit',redirect:'error'}).then(async response=>{
         if(!response.ok)throw Error('Setup nicht verfügbar. Prüfe deine Internetverbindung.');
         if(!response.body)return {exe:await response.blob(),response};
@@ -166,15 +177,17 @@ const mirror88=(()=>{
             doc.blob=await toolkitArchivedDocumentFile(doc);
             doc.browserArchivePreferred=true;
           }
-          index.push({id:key,name:doc.filename||doc.title,workspace:doc.workspace,folder:doc.folder??doc.folderId,modified:doc.modified});
+          const path=!direct&&doc.blob instanceof Blob?portableName(doc,checked):undefined;
+          if(path)files.set(doc.blob,path);
+          index.push({id:key,path,name:doc.filename||doc.title,workspace:doc.workspace,folder:doc.folder??doc.folderId,modified:doc.modified});
         }
-        zip.file('Index.json',JSON.stringify(index,null,2));
+        zip?.file('Index.json',JSON.stringify(index,null,2));
         data.documents=index.length;
       }
       report(2,'Appdaten sichern · Bereich '+(++finished)+' von '+groups);
       data.stores[name]=await encode(tables,add);
     }
-    {
+    if(!direct){
       waiting=true;downloadProgress();
       const {exe,response,error}=await setup;
       if(error)throw error;
@@ -186,9 +199,16 @@ const mirror88=(()=>{
     }
     signal.throwIfAborted();
     const manifest=new TextEncoder().encode(JSON.stringify(data));
+    if(direct){
+      report(3,'Prüfsumme berechnen');
+      const header='KTF1'+String(manifest.length).padStart(12,'0')+await sha(manifest);
+      report(4,'Transferdatei erstellen');
+      return new Blob([header,manifest,...parts],{type:'application/octet-stream'});
+    }
+    if(size+manifest.length>4000000000)throw Error('Zu viele Daten für ein ZIP. Wähle den Direkttransfer.');
     zip.file('Toolkit.json',manifest);
     zip.file('Toolkit.sha256',await sha(manifest));
-    zip.file('Lies mich.txt','Kulinna Toolkit '+version+'\r\nÖffne Einstellungen → Konto und Updates → ZIP wiederherstellen. Wähle die unveränderte ZIP-Datei. Ab 0.89 kannst du nach Bestätigung lokale Appdaten ersetzen.\r\nDas Setup ist nur für Windows erforderlich. Externe Verknüpfungen müssen neu freigegeben werden. Konten und Passwörter werden nicht übertragen.\r\nDie Sicherung enthält private Daten und ist nicht verschlüsselt.');
+    zip.file('Lies mich.txt','Kulinna Toolkit '+version+'\r\nÖffne Einstellungen → Konto und Updates → Sicherung öffnen. Wähle die unveränderte ZIP-Datei in Toolkit ab 0.90. Einzelne gespeicherte Dateien findest du unter Dokumente, auch aus dem Papierkorb.\r\nDas Setup ist nur für Windows erforderlich. Externe Verknüpfungen müssen neu freigegeben werden. Konten und Passwörter werden nicht übertragen.\r\nDie Sicherung enthält private Daten und ist nicht verschlüsselt.');
     report(4,'ZIP erstellen',0);
     let lastPercent=0;
     signal.throwIfAborted();
@@ -204,40 +224,64 @@ const mirror88=(()=>{
   }
   // Only accept our STORE format. A compressed entry must not expand beyond its stated size.
   async function restore(file,signal,approve){
-    const Zip=Dhe();
-    const zip=await Zip.loadAsync(file);
+    const header=await file.slice(0,80).text(),direct=header.startsWith('KTF1');
+    let manifest,checksum,zip,offset=0;
     const get=async name=>{
       const entry=zip.file(name);
-      if(!entry||entry.unsafeOriginalName!==name||entry._data.compressedSize!==entry._data.uncompressedSize||
-          entry._data.uncompressedSize>file.size)bad();
-      // A STORE entry is already a byte range of the original ZIP. Hash
-      // that exact view without allocating a second installer-sized buffer.
-      const content=entry._data.compressedContent;
-      if(entry._data.compression?.magic!=='\x00\x00')bad();
-      const bytes=content instanceof Uint8Array?content:await entry.async('uint8array');
-      if(bytes.byteLength!==entry._data.uncompressedSize)bad();
+      if(!entry||entry.unsafeOriginalName!==name)throw Error('ZIP-Eintrag fehlt oder hat einen ungültigen Pfad: '+name);
+      // JSZip normalizes zero-byte files to a Promise without compression metadata.
+      // Permit only an actual empty result. SHA and declared length are checked below.
+      if(entry._data instanceof Promise){
+        const empty=await entry.async('uint8array');
+        if(empty.byteLength===0)return empty;
+        bad();
+      }
+      const data=entry._data;
+      if(data.compression?.magic!=='\x00\x00'||data.compressedSize!==data.uncompressedSize||
+          data.uncompressedSize>file.size)throw Error('Wähle die ursprüngliche ZIP ohne erneutes Komprimieren.');
+      const bytes=data.compressedContent instanceof Uint8Array?data.compressedContent:await entry.async('uint8array');
+      if(bytes.byteLength!==data.uncompressedSize)bad();
       return bytes;
     };
-    const manifest=await get('Toolkit.json');
-    if(await sha(manifest)!==new TextDecoder().decode(await get('Toolkit.sha256')))bad();
-    const meta=JSON.parse(new TextDecoder().decode(manifest));
-    if(!meta.sizes?.[setupName]||meta.format!=='kulinna-mirror-1'||typeof meta.version!=='string'||!Array.isArray(meta.settings))bad();
-    const blobs=new Map();
-    let total=0;
-    const entries=Object.entries(meta.sizes);
-    for(const [path,[len,hash]] of entries){
-      signal.throwIfAborted();
-      if(!Number.isSafeInteger(len)||len<0||(total+=len)>file.size)bad();
-      if(path!==setupName && path!=='Daten/'+hash)bad();
+    if(direct){
+      if(!/^KTF1\d{12}[a-f0-9]{64}$/.test(header))throw Error('Transferdatei beschädigt. Bitte erneut übertragen.');
+      offset=80+Number(header.slice(4,16));
+      if(offset>file.size)throw Error('Transferdatei unvollständig. Bitte erneut übertragen.');
+      manifest=await file.slice(80,offset).arrayBuffer();
+      checksum=header.slice(16);
+    }else{
+      if(!header.startsWith('PK'))throw Error('Wähle eine .ktransfer-Datei oder die vollständige Appdaten-ZIP.');
+      try{zip=await Dhe().loadAsync(file)}
+      catch{throw Error('ZIP nicht lesbar. Prüfe, ob die Datei vollständig kopiert wurde.')}
+      if(!zip.file('Toolkit.json'))throw Error('Keine Appdaten-ZIP. Verwende „ALLE Appdaten Exportieren“ in den Einstellungen oder den Direkttransfer.');
+      manifest=await get('Toolkit.json');
+      checksum=new TextDecoder().decode(await get('Toolkit.sha256'));
     }
-    let next=0;
+    if(await sha(manifest)!==checksum)throw Error('Inhaltsverzeichnis beschädigt. Bitte die unveränderte Sicherung wählen.');
+    const meta=JSON.parse(new TextDecoder().decode(manifest));
+    if(direct?meta.format!=='kulinna-transfer-1':!['kulinna-mirror-1','kulinna-mirror-2'].includes(meta.format))
+      throw Error('Unbekannte Sicherungsversion. Prüfe, ob ein Toolkit-Update verfügbar ist.');
+    if(!meta.sizes||(!direct&&!meta.sizes[setupName])||typeof meta.version!=='string'||!Array.isArray(meta.settings))bad();
+    const blobs=new Map(),entries=[];
+    for(const [path,[len,hash]] of Object.entries(meta.sizes)){
+      signal.throwIfAborted();
+      if(!Number.isSafeInteger(len)||len<0||offset+len>file.size||!/^[a-f0-9]{64}$/.test(hash))
+        throw Error('Sicherung unvollständig oder beschädigt bei '+path);
+      if(path!=='Daten/'+hash && !(path===setupName&&!direct) &&
+          !(meta.format==='kulinna-mirror-2'&&readablePath.test(path)))bad();
+      entries.push({path,len,hash,start:offset});
+      offset+=len;
+    }
+    if(direct&&offset!==file.size)throw Error('Transferdatei hat eine unerwartete Länge.');
+    let next=0,done=0;
     async function verify(){
       while(next<entries.length){
         signal.throwIfAborted();
-        const [path,[len,hash]]=entries[next++];
-        const bytes=await get(path);
-        if(bytes.byteLength!==len||await sha(bytes)!==hash)bad();
+        const {path,len,hash,start}=entries[next++];
+        const bytes=direct?new Uint8Array(await file.slice(start,start+len).arrayBuffer()):await get(path);
+        if(bytes.byteLength!==len||await sha(bytes)!==hash)throw Error('Datei beschädigt: '+path);
         if(path!==setupName)blobs.set(path,bytes);
+        if(++done%20===0)status('Geprüft: '+done+' von '+entries.length+' Dateien');
       }
     }
     await Promise.all(Array.from({length:4},verify));
@@ -397,11 +441,11 @@ const mirror88=(()=>{
     if(pending)status('Import unterbrochen. Bitte den vorherigen Stand wiederherstellen.');
   }).catch(()=>{});
   let busy;
-  async function action(file){
+  async function action(file,direct=false){
     if(busy)return;
     const controller=busy=new AbortController();
     const signal=controller.signal;
-    id('undo').disabled=id('export').disabled=id('import').disabled=true;
+    id('direct').disabled=id('undo').disabled=id('export').disabled=id('import').disabled=true;
     id('progress').hidden=true;
     id('cancel').hidden=false;
     try{
@@ -415,19 +459,21 @@ const mirror88=(()=>{
           location.reload();
         }else status('Abgebrochen.');
       }else{
-        const zip=await archive(signal);
+        const zip=await archive(signal,direct);
         signal.throwIfAborted();
         id('cancel').hidden=true;
-        report(5,'ZIP zum Speichern übergeben');
-        const result=await xhe(zip,'Kulinna Toolkit '+version+' – Appdaten.zip',eh?'file':'browser');
+        const label=direct?'Transferdatei':'ZIP';
+        report(5,label+' zum Speichern übergeben');
+        const result=await xhe(zip,'Kulinna Toolkit '+version+' – Appdaten.'+(direct?'ktransfer':'zip'),eh?'file':'browser');
         if(result)id('progress').value=100;
         else id('progress').hidden=true;
-        status(result?'ZIP erstellt · 100 % · '+(zip.size/1048576).toFixed(1)+' MiB':'Speichern abgebrochen.');
+        status(result?label+' erstellt · 100 % · '+(zip.size/1048576).toFixed(1)+' MiB':'Speichern abgebrochen.');
       }
     }catch(e){id('progress').hidden=true;status(signal.aborted?'Abgebrochen.':'Vorgang gestoppt. '+e.message)}
-    finally{controller.abort();busy=null;id('undo').disabled=id('export').disabled=id('import').disabled=false;id('cancel').hidden=true}
+    finally{controller.abort();busy=null;id('direct').disabled=id('undo').disabled=id('export').disabled=id('import').disabled=false;id('cancel').hidden=true}
   }
   id('undo').onclick=()=>action('undo');
+  id('direct').onclick=()=>action(null,true);
   id('export').onclick=()=>action();
   id('import').onclick=()=>id('file').click();
   id('cancel').onclick=()=>busy?.abort();

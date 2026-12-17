@@ -964,3 +964,27 @@ if (helpQuery) {
   reveal();
   window.addEventListener('hashchange', reveal);
 }
+
+for (const demo of document.querySelectorAll('.timing-demo')) {
+  const slide = demo.querySelector('.timing-slide');
+  const bars = [...slide.querySelectorAll('[hidden]')];
+  const status = demo.querySelector('[role=status]');
+  let step = 0;
+  function resetSlide() {
+    step = 0;
+    for (const bar of bars) {
+      bar.getAnimations().forEach(animation => animation.cancel());
+      bar.hidden = true;
+    }
+    status.textContent = '0 von 2';
+  }
+  demo.querySelector('[data-replay]').addEventListener('click', resetSlide);
+  slide.addEventListener('click', () => {
+    if (step === bars.length) resetSlide();
+    const bar = bars[step++];
+    bar.hidden = false;
+    status.textContent = step + ' von 2 · ' + bar.textContent;
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches && bar.animate)
+      bar.animate([{transform:'translateX(-20%)',opacity:0},{transform:'translateX(0)',opacity:1}], {duration:1050,easing:'ease-out'});
+  });
+}

@@ -61,12 +61,14 @@ Browser und Website sind auf tools.kulinna.art live. Windows-Test bestanden. Die
 - [x] **Website** · Durchsuchbare Hilfe
 
 ### 0.90 · Present-Zeitleiste für parallele Effekte
-- [ ] Freigegebene Toolkit-Logos aus toolkit/approved/0.90 übernehmen (Toolkit-2D-v2.svg und Toolkit-3D.svg). Windows inklusive Taskleiste, Browser-App und tools.kulinna.art prüfen. Alle anderen Icons unverändert lassen.
-- [ ] **Neu** · Present-Zeitleiste für parallele Effekte
-- [ ] Dauer durch Ziehen ändern
-- [ ] Klickgruppen einzeln abspielen
-- [ ] Folienreihenfolge nach Layoutänderung neu berechnen
-- [ ] **Website** · Interaktive Animationsdemo
+- [x] Freigegebene Toolkit-Logos aus toolkit/approved/0.90 übernehmen (Toolkit-2D-v2.svg und Toolkit-3D.svg). Windows inklusive Taskleiste, Browser-App und tools.kulinna.art prüfen. Alle anderen Icons unverändert lassen.
+- [x] **Neu** · Present-Zeitleiste für parallele Effekte
+- [x] Dauer durch Ziehen ändern
+- [x] Klickgruppen einzeln abspielen
+- [x] Folienreihenfolge nach Layoutänderung neu berechnen
+- [x] **Website** · Interaktive Animationsdemo
+
+[Abnahme 0.90](verification/090.md) · Teilfreigabe mit offenem 50-ms-Ziel. Auch die Reihenfolge der Tabs beim Browser-Neustart nachprüfen.
 
 ### 0.91 · Abgabeprüfung für wissenschaftliche Texte
 - [ ] **Neu** · Abgabeprüfung für wissenschaftliche Texte
@@ -145,8 +147,10 @@ Browser und Website sind auf tools.kulinna.art live. Windows-Test bestanden. Die
 
 ### 0.90 · Present mit präziser Zeitsteuerung
 - [ ] **Tempo** · Die nächste Folie und benötigte Schriften vorbereiten. Bei 50 Objekten und zehn parallelen Effekten soll der nächste Klick innerhalb von 50 ms sichtbar reagieren. Bühne und Publikum getrennt messen.
-- [ ] **App** · Eine ausklappbare Zeitleiste zeigt Klickgruppen, Dauer und Überlappungen. Effekte durch Ziehen abstimmen, nur die aktuelle Gruppe abspielen und eigene Folienvorlagen speichern. Nach Layoutänderungen die sichtbare Reihenfolge auf Wunsch neu berechnen. Manuelles Timing schützen.
-- [ ] **Website** · Eine echte Beispielfolie mit zwei schnellen Klicks ausprobieren. Tastatur und reduzierte Bewegung unterstützen. Für PPTX klar zeigen, welche Effekte erhalten bleiben.
+- [x] **App** · Eine ausklappbare Zeitleiste zeigt Klickgruppen, Dauer und Überlappungen. Effekte durch Ziehen abstimmen, nur die aktuelle Gruppe abspielen und eigene Folienvorlagen speichern. Nach Layoutänderungen die sichtbare Reihenfolge auf Wunsch neu berechnen. Manuelles Timing schützen.
+- [x] **Website** · Eine echte Beispielfolie mit zwei schnellen Klicks ausprobieren. Tastatur und reduzierte Bewegung unterstützen. Für PPTX klar zeigen, welche Effekte erhalten bleiben.
+
+[Abnahme 0.90](verification/090.md) · Teilfreigabe mit offenem 50-ms-Ziel. Auch die Reihenfolge der Tabs beim Browser-Neustart nachprüfen.
 
 ### 0.91 · Write und References für lange Arbeiten
 - [ ] **Tempo** · Bei Änderungen nur betroffene Absätze, Seiten und Quellen neu berechnen. Ziel bei 150 Seiten und 300 Quellen höchstens 50 ms vom Tastendruck bis zum sichtbaren Zeichen am 95. Perzentil.

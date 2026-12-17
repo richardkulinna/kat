@@ -1,11 +1,11 @@
 {
-  "version": "0.89.1",
-  "previous": "0.89.0",
-  "previousWindows": "0.89.0",
+  "version": "0.90.0",
+  "previous": "0.89.1",
+  "previousWindows": "0.89.1",
   "windows": {
-    "commit": "bbb66e248257132bbb4037b4e1f396b4acbf8742",
-    "sha256": "b7829d03fe4a7390bc04791b1f29717758c5a363d16557610e7c0fa7c5672102",
-    "verificationRun": 49743918818,
-    "manualUnsignedException": "0.89.1"
+    "commit": "fa949527b07c7120331a38e282c7d32b0606ad55",
+    "sha256": "f41c3dbb4fb1f878d4328e9207606fd5ff66519d4b097a46583cce3fe6db988b",
+    "verificationRun": 50025639752,
+    "manualUnsignedException": "0.90.0"
   }
 }

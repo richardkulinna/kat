@@ -399,13 +399,7 @@ internal sealed class TaskbarDocuments : IDisposable
             context.DrawRectangle(Background, null, new Rect(0, 0, width, height));
             if ((tab.PreviewOwner?.windowPreview ?? tab.Preview) is byte[] pixels)
             {
-                using var screenshot = new MemoryStream(pixels, false);
-                var image = new BitmapImage();
-                image.BeginInit();
-                image.StreamSource = screenshot;
-                image.CacheOption = BitmapCacheOption.OnLoad;
-                image.DecodePixelWidth = width;
-                image.EndInit();
+                var image = tab.DecodePreview(pixels, width, live);
                 if (live) context.DrawImage(image, new Rect(0, 0, width, height));
                 else
                 {
@@ -511,7 +505,36 @@ internal sealed class TaskbarDocuments : IDisposable
         public string Group { get; private set; } = "";
         public bool Registered { get; set; }
         public bool Disposed { get; private set; }
-        public byte[]? Preview { get; set; }
+        private byte[]? preview;
+        private BitmapImage? thumbnail;
+        private int thumbnailWidth;
+        public byte[]? Preview
+        {
+            get => preview;
+            set { preview = value; thumbnail = null; }
+        }
+
+        // Repeated DWM requests should avoid JPEG decoding. Keep at most one
+        // small bitmap per captured tab, never a full live preview or a proxy.
+        public BitmapImage DecodePreview(byte[] pixels, int width, bool live)
+        {
+            bool cache = !live && PreviewOwner == null && ReferenceEquals(preview, pixels);
+            if (cache && thumbnail != null && thumbnailWidth == width) return thumbnail;
+            using var screenshot = new MemoryStream(pixels, false);
+            var image = new BitmapImage();
+            image.BeginInit();
+            image.StreamSource = screenshot;
+            image.CacheOption = BitmapCacheOption.OnLoad;
+            image.DecodePixelWidth = width;
+            image.EndInit();
+            if (cache && image.PixelHeight <= 640)
+            {
+                image.Freeze();
+                thumbnail = image;
+                thumbnailWidth = width;
+            }
+            return image;
+        }
         public DateTime Captured { get; set; }
         public string? FileIcon { get; private set; }
         private readonly WindowIcons icons = new();

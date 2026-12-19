@@ -169,19 +169,18 @@ function Assert-ColdStartup([Diagnostics.Process]$app, [string]$title, [string]$
         $writer = if ($writeTitle) {
             $windows | Where-Object { $_.Title.StartsWith($writeTitle) -and $_.Title.EndsWith('Write | Kulinna Toolkit') -and $_.AppId -eq 'Kulinna.Toolkit.writer' }
         }
-        if ($documents -and $editor -and (!$writeTitle -or $writer)) {
-            if ($documents.Handle -ne $first -or $documents.Handle -eq $editor.Handle) {
-                throw "$scenario reused the Documents HWND for Code."
+        if ($editor -and (!$writeTitle -or $writer)) {
+            if ($documents -or $first -in $windows.Handle) {
+                throw "$scenario left the startup launcher visible beside the editor."
             }
             if ($writeTitle) {
-                if ($windows.Count -ne 3 -or $writer.Handle -in @($editor.Handle, $documents.Handle)) {
+                if ($windows.Count -ne 2 -or $writer.Handle -in @($editor.Handle, $first)) {
                     throw "$scenario reused a window for Write or opened extra windows."
                 }
-                Write-Host "$scenario first showed Documents and opened $($writer.Title) and $($editor.Title) in their own HWNDs and taskbar groups."
-                return @($editor.Handle, $documents.Handle, $writer.Handle)
+                return @($editor.Handle, $first, $writer.Handle)
             }
-            Write-Host "$scenario first showed Documents, then opened $($editor.Title) in its own HWND and taskbar group."
-            return @($editor.Handle, $documents.Handle)
+            if ($windows.Count -ne 1) { throw "$scenario exposed extra taskbar windows." }
+            return @($editor.Handle, $first)
         }
         Start-Sleep -Milliseconds 20
     } while ((Get-Date) -lt $deadline)
@@ -255,16 +254,16 @@ try {
             $current = @([KulinnaStartupProbe]::Current($process.Id))
             $present = $current | Where-Object { $_.AppId -eq 'Kulinna.Toolkit.slides' -and $_.Title -eq 'Present | Kulinna Toolkit' }
             $documents = $current | Where-Object { $_.AppId -eq 'Kulinna.Toolkit' -and $_.Title -in @('Documents | Kulinna Toolkit','Kulinna Toolkit') }
-            if ($present -and $documents) { break }
+            if ($present -and !$documents) { break }
             Start-Sleep -Milliseconds 100
         } while ((Get-Date) -lt $deadline)
-        if (!$present -or !$documents -or $current.Count -ne 2) {
-            throw "The Present pin did not open exactly the shared Documents and Present windows. Found $($current.Title -join ', ')."
+        if (!$present -or $documents -or $current.Count -ne 1) {
+            throw "The Present pin did not open exactly one Present window. Found $($current.Title -join ', ')."
         }
         $relaunch = Start-Process -PassThru -FilePath $executable -ArgumentList '--workspace slides'
         if (!$relaunch.WaitForExit(15000) -or $relaunch.ExitCode -ne 0) { throw 'The warm shortcut did not forward to the integrated process.' }
         $current = @([KulinnaStartupProbe]::Current($process.Id))
-        if ($current.Count -ne 2 -or $present.Handle -notin $current.Handle -or $documents.Handle -notin $current.Handle) {
+        if ($current.Count -ne 1 -or $present.Handle -notin $current.Handle) {
             throw 'The warm Present pin duplicated or replaced a Toolkit window.'
         }
         Write-Host 'Present started within the integrated Toolkit with its own shell identity and reused the same workspace on relaunch.'
@@ -292,7 +291,7 @@ try {
                 } | Select-Object -First 1
                 if ($isolatedWindow) { $isolatedHandle = $isolatedWindow.Handle }
             }
-            if ($current.Count -eq 3 -and ($current | Where-Object { $_.Handle -ne $windows[0] -and $_.Title -eq 'Write | Kulinna Toolkit' -and $_.AppId -eq 'Kulinna.Toolkit.writer' })) {
+            if ($current.Count -eq 2 -and ($current | Where-Object { $_.Handle -ne $windows[0] -and $_.Title -eq 'Write | Kulinna Toolkit' -and $_.AppId -eq 'Kulinna.Toolkit.writer' })) {
                 $sawWriteOverview = $true
             }
             if (($current | Where-Object { $_.Handle -eq $windows[0] -and $_.Title.StartsWith($name) }) -and
@@ -335,15 +334,15 @@ try {
         [KulinnaStartupProbe]::MoveNormal($windows[2], ($work.Left + 40), ($work.Top + 48), 640, 480)
         Start-Sleep -Milliseconds 500
         $writeFrame = [KulinnaStartupProbe]::ReadFrame($windows[2])
-        Assert-SuiteClose $process $windows[1] 3
+        Assert-SuiteClose $process $windows[1] 2
 
         $elapsed = [Diagnostics.Stopwatch]::StartNew()
         $process = Start-Process -PassThru -FilePath $executable
         $windows = Assert-ColdStartup $process $name 'Cold Write and Code session restore' $writeTitle
         $elapsed.Stop()
         Write-Host "Cold Write and Code session restore took $($elapsed.ElapsedMilliseconds) ms to all expected window titles."
-        if (![KulinnaStartupProbe]::IsZoomed($windows[0]) -or ![KulinnaStartupProbe]::IsZoomed($windows[1])) {
-            throw 'The previously maximized Code or Documents window was not restored maximized.'
+        if (![KulinnaStartupProbe]::IsZoomed($windows[0])) {
+            throw 'The previously maximized Code window was not restored maximized.'
         }
         if ([KulinnaStartupProbe]::IsZoomed($windows[2]) -or [KulinnaStartupProbe]::ReadFrame($windows[2]) -ne $writeFrame) {
             throw "Write did not restore its normal-sized frame $writeFrame. Found $([KulinnaStartupProbe]::ReadFrame($windows[2]))."
@@ -352,21 +351,21 @@ try {
         $deadline = (Get-Date).AddSeconds(10)
         do {
             $remaining = @([KulinnaStartupProbe]::Current($process.Id))
-            if ($remaining.Count -eq 2 -and $windows[2] -notin $remaining.Handle) { break }
+            if ($remaining.Count -eq 1 -and $windows[2] -notin $remaining.Handle) { break }
             Start-Sleep -Milliseconds 50
         } while ((Get-Date) -lt $deadline)
-        if ($remaining.Count -ne 2 -or $windows[2] -in $remaining.Handle) { throw 'Closing Write did not remove its window.' }
-        Assert-SuiteClose $process $windows[1] 2
+        if ($remaining.Count -ne 1 -or $windows[2] -in $remaining.Handle) { throw 'Closing Write did not remove its window.' }
+        Assert-SuiteClose $process $windows[1] 1
         $process = Start-Process -PassThru -FilePath $executable
         $null = Assert-ColdStartup $process $name 'Cold session with previously closed Write'
         Start-Sleep -Milliseconds 1000
-        if (@([KulinnaStartupProbe]::Current($process.Id)).Count -ne 2) { throw 'An explicitly closed editor window returned at startup.' }
+        if (@([KulinnaStartupProbe]::Current($process.Id)).Count -ne 1) { throw 'An explicitly closed editor window returned at startup.' }
         Write-Host 'The confirmed exit preserved open documents, restored and maximized windows kept their monitor positions, and an explicitly closed editor stayed closed.'
         return
     }
     $process = Start-Process -PassThru -FilePath $executable -ArgumentList ('--open "' + $file + '"')
     $windows = Assert-ColdStartup $process $name 'Cold file launch'
-    Assert-SuiteClose $process $windows[1] 2
+    Assert-SuiteClose $process $windows[1] 1
 
     $process = Start-Process -PassThru -FilePath $executable
     $windows = Assert-ColdStartup $process $name 'Cold saved-session restore'
@@ -382,7 +381,7 @@ try {
         if ([KulinnaStartupProbe]::IsIconic($windows[0])) { throw 'Reopening the same physical file did not restore its editor.' }
         Start-Sleep -Milliseconds 600
         $current = @([KulinnaStartupProbe]::Current($process.Id))
-        if ($current.Count -ne 2 -or !($current | Where-Object { $_.Handle -eq $windows[0] -and $_.Title.StartsWith($name) }) -or
+        if ($current.Count -ne 1 -or !($current | Where-Object { $_.Handle -eq $windows[0] -and $_.Title.StartsWith($name) }) -or
             ($current | Where-Object { $_.Title.Contains($aliasName) })) { throw "The hard-link alias produced another editable document or target. Found $($current.Title -join ', ')." }
         Write-Host 'Reopening the hard-link alias restored the exact editor HWND and kept the original document active.'
     }
@@ -393,10 +392,10 @@ try {
         $standalone = Start-Process -PassThru -FilePath $executable -ArgumentList ('--isolated text --open "' + $isolatedFile + '"')
         $isolatedHandle = Assert-Standalone $standalone $isolatedName $name 'Standalone file launch'
         $integrated = @([KulinnaStartupProbe]::Current($process.Id))
-        if ($integrated.Count -ne 2 -or ($integrated | Where-Object { $_.Title.Contains($isolatedName) })) {
+        if ($integrated.Count -ne 1 -or ($integrated | Where-Object { $_.Title.Contains($isolatedName) })) {
             throw 'Isolated launch changed the integrated session.'
         }
-        Assert-SuiteClose $process $windows[1] 2
+        Assert-SuiteClose $process $windows[1] 1
         if ($standalone.HasExited) { throw 'The confirmed suite exit closed the standalone app.' }
         Start-Sleep -Milliseconds 1600
         [void][KulinnaStartupProbe]::PostMessage($isolatedHandle, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
@@ -407,7 +406,7 @@ try {
         if (Get-FixtureStandalone $process) { throw 'An explicitly closed standalone app reopened with the integrated app.' }
         $standalone = Start-Process -PassThru -FilePath $executable -ArgumentList '--isolated text'
         $null = Assert-Standalone $standalone $isolatedName $name 'Standalone saved-session restore'
-        Assert-SuiteClose $process $windows[1] 2
+        Assert-SuiteClose $process $windows[1] 1
         # Simulate the fixture's remaining Windows process disappearing on shutdown.
         Stop-Process -Id $standalone.Id -Force
         if (!$standalone.WaitForExit(10000)) { throw 'The standalone shutdown fixture did not end.' }

@@ -286,24 +286,23 @@ do {
         !$_.Visible -and ($_.Title -eq 'Toolkit' -or $_.Title -match 'Fenster [0-9]+ . (Code|Write|Documents)') -and
         [ToolkitTaskbarProbe]::AppId($_.Handle) -eq 'Kulinna.Toolkit'
     })
-    if ($launcher -and $documents -and $toolkitProxies.Count -eq 5) { break }
+    if (!$launcher -and $documents -and $toolkitProxies.Count -eq 0) { break }
     Start-Sleep -Milliseconds 200
 } while ((Get-Date) -lt $deadline)
-if (!$launcher -or !$documents -or [ToolkitTaskbarProbe]::AppId($documents.Handle) -ne $documentsId -or
-    $toolkitProxies.Count -ne 5 -or !($toolkitProxies.Title -contains 'Toolkit')) {
-    throw ('Expected Toolkit and four cross-workspace preview windows. Observed: ' + ($current.Title -join ', '))
+if ($launcher -or $toolkitProxies.Count -or ($current | Where-Object { $_.Visible -and [ToolkitTaskbarProbe]::AppId($_.Handle) -eq 'Kulinna.Toolkit' })) {
+    throw 'The startup launcher or its taskbar links survived after the editors opened.'
 }
-if ($launcher -and ($documents.Handle -eq $Owner -or [ToolkitTaskbarProbe]::AppId($Owner) -ne 'Kulinna.Toolkit' -or
+if (!$documents -or $documents.Handle -eq $Owner -or [ToolkitTaskbarProbe]::AppId($documents.Handle) -ne $documentsId -or
     [ToolkitTaskbarProbe]::RelaunchCommand($documents.Handle) -notlike '* --workspace documents' -or
-    [ToolkitTaskbarProbe]::RelaunchIcon($documents.Handle) -notmatch 'documents\.ico"?,0$')) {
-    throw 'Toolkit and Documents must have distinct HWNDs, shell groups, commands and icons.'
+    [ToolkitTaskbarProbe]::RelaunchIcon($documents.Handle) -notmatch 'documents\.ico"?,0$') {
+    throw 'Documents must have its own HWND, shell group, command and icon.'
 }
-$detachedLink = $toolkitProxies | Where-Object { $_.Title.EndsWith('Taskbar-Second-Window.txt') }
-if (!$detachedLink) { throw 'Toolkit did not provide a link to the detached Code window.' }
+$detachedLink = $proxies | Where-Object { $_.Title.EndsWith('Taskbar-Second-Window.txt') }
+if (!$detachedLink) { throw 'Code did not provide a preview of the detached window.' }
 [ToolkitTaskbarProbe]::Message($detachedLink.Handle, 0x0326, 0, 0)
 $detachedPeek = [ToolkitTaskbarProbe]::Bounds($detachedLink.Handle)
 if (($detachedPeek.Right - $detachedPeek.Left) -lt (($right.Right - $right.Left) * .8)) {
-    throw 'The Toolkit-linked preview did not use the target window viewport.'
+    throw 'The Code preview did not use the target window viewport.'
 }
 [void][ToolkitTaskbarProbe]::ShowWindow($detached.Handle, 6)
 if (![ToolkitTaskbarProbe]::IsIconic($detached.Handle)) { throw 'Fixture failed to minimize the detached Code window.' }
@@ -313,6 +312,6 @@ do {
     $highlight = [ToolkitTaskbarProbe]::Read($window) | Where-Object { $_.Visible -and $_.Title -eq 'Kulinna Toolkit Window Highlight' }
     if (!$highlight) { Start-Sleep -Milliseconds 30 }
 } while (!$highlight -and (Get-Date) -lt $deadline)
-if ([ToolkitTaskbarProbe]::IsIconic($detached.Handle)) { throw 'Activating the Toolkit-linked preview did not restore the detached Code window.' }
+if ([ToolkitTaskbarProbe]::IsIconic($detached.Handle)) { throw 'Activating the Code preview did not restore the detached Code window.' }
 if ($highlight) { throw 'A previously minimized window must not flash.' }
-Write-Host 'Toolkit exposes itself, Documents and three editors. The detached-window mirror restores the minimized window without highlighting it.'
+Write-Host 'Only Documents and three editors remain. The detached-window mirror restores the minimized window without highlighting it.'

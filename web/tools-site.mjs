@@ -109,7 +109,7 @@ function launchLink(long = false) {
 }
 
 function windowsLink(version, kind = 'secondary') {
-  if(['0.84.0','0.85.0','0.86.0','0.87.0','0.88.0','0.89.0','0.89.1','0.90.0'].includes(version)) return link(toolkitAsset(version,'Kulinna%20Toolkit%20Setup.exe'), 'Windows-Setup ' + version,'download',kind,' download="Kulinna Toolkit Setup.exe"');
+  if(['0.84.0','0.85.0','0.86.0','0.87.0','0.88.0','0.89.0','0.89.1','0.90.0','0.91.0'].includes(version)) return link(toolkitAsset(version,'Kulinna%20Toolkit%20Setup.exe'), 'Windows-Setup ' + version,'download',kind,' download="Kulinna Toolkit Setup.exe"');
   return link(toolkitAsset(version, `Kulinna-Toolkit-${version}-Setup-win-x64.exe`), 'Windows-Setup ' + version, 'download', kind);
 }
 
@@ -717,6 +717,7 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.91.0': () => `<p>Write prüft Verweise und Fußnoten vor der Abgabe. References führt doppelte Quellen zusammen. Die Lineale passen sich dem Zoom an. Für die neue Fensterverwaltung unter Windows installiere das vollständige Setup.</p><a href="/#arbeit91">Musterarbeit vergleichen</a>`,
   '0.90.0': () => `<p>Present bekommt eine Zeitleiste und eigene Vorlagen. Übertrage dein Profil offline mit einer .ktransfer-Datei. Die ZIP-Sicherung enthält zusätzlich einzeln lesbare Dokumentdateien. Installiere für die neue Fensterverwaltung und den Explorer-Zugriff einmal das Windows-Setup. Windows kann beim unsignierten Setup einen unbekannten Herausgeber melden.</p><a href="/#zeitsteuerung">Zwei Klicks in Present ausprobieren</a>`,
   '0.89.1': () => `<p>Beim Export aller Appdaten siehst du den aktuellen Schritt, den Download des Windows-Setups und den Fortschritt der ZIP-Erstellung.</p>`,
   '0.89.0': () => `<p>Beim Gerätewechsel kannst du ein vorhandenes Profil nach Bestätigung ersetzen und den vorherigen Stand zurückholen. Die Seitenleiste bleibt bei kurzen Mausbewegungen offen. Die Befehlssuche führt zu Fundstellen in deinen Dokumenten.</p><a href="/#geraetewechsel">Gerätewechsel erklären lassen</a>`,
@@ -887,6 +888,14 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
   </div>
   ${productPreview(browser, assetRevision)}
   ${team ? teamSection() : ''}
+  <section class="portal-lessons" id="arbeit91" aria-labelledby="arbeit-title91">
+    <h2 id="arbeit-title91">Vom Zitat zur fertigen Arbeit</h2>
+    <details class="portal-help"><summary>Platons Höhlengleichnis · zwei Seiten mit Fußnoten</summary>
+      <p>Importiere die Quelle in References. Füge in Write ein Zitat ein und gib als Fundstelle Buch VII, 514a–516b an. Ergänze das Literaturverzeichnis und wähle „Abgabe prüfen“. Kontrolliere vor dem Export, ob die Fundstelle deine Aussage tatsächlich stützt.</p>
+      <p><a href="/muster/platon.ris">Quelle für References</a> · <a href="/muster/platon.docx">Word-Datei</a> · <a href="/muster/platon.pdf">PDF</a></p>
+      <p>Vergleiche die Fußnoten beider Seiten. „Der Weg ins Freie“ beginnt nach dem manuellen Seitenumbruch auf Seite zwei.</p>
+    </details>
+  </section>
   <section class="timing-demo" id="zeitsteuerung" aria-labelledby="timing-title">
     <div><h2 id="timing-title">Present. Zwei Klicks auf einer Folie.</h2>
       <p>Klicke zweimal schnell auf die Folie oder drücke zweimal die Leertaste, wenn sie ausgewählt ist. Beide Effekte laufen bis zum Ende.</p>
@@ -1062,6 +1071,13 @@ export function withToolsSite(base, assets, {
   return { async fetch(request, env, ctx) {
     const { pathname, search } = new URL(request.url);
     const read = request.method === 'GET' || request.method === 'HEAD';
+    const sample = read && /^\/muster\/platon\.(docx|pdf|ris)$/.exec(pathname);
+    if (sample) {
+      const ext=sample[1];
+      const types={docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',pdf:'application/pdf',ris:'application/x-research-info-systems'};
+      const data=ext==='ris'?'TY  - BOOK\r\nAU  - Platon\r\nTI  - Politeia\r\nN1  - Buch VII, 514a–516b\r\nER  - \r\n':Uint8Array.from(atob(assets[ext+'91']),c=>c.charCodeAt(0));
+      return new Response(request.method==='HEAD'?null:data,{headers:{'Content-Type':types[ext],'Content-Disposition':'attachment; filename="Platon.'+ext+'"'}});
+    }
     if (read && pathname === '/favicon.ico') return portalAsset(request, assetRoot + 'toolkit-logo.svg', assets);
     if (read && pathname.startsWith(assetRoot)) return portalAsset(request, pathname, assets);
     if (read && pathname.startsWith(previewRoot)) {

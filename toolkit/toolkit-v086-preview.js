@@ -1,4 +1,14 @@
 // Use live editor models. A peek must not serialize every page to get the first page.
+// Only immutable ProseMirror and CodeMirror snapshots qualify. Avoid retaining
+// a document through a window ID, and never cache a live editor or PDF canvas.
+const firstChunks91 = new WeakMap();
+function firstPreview91(doc,make) {
+  const cached=firstChunks91.get(doc);
+  if(cached)return cached.cloneNode(true);
+  const chunk=make();
+  if(!chunk.querySelector?.("img,video,audio,iframe,canvas,object,embed,svg"))firstChunks91.set(doc,chunk.cloneNode(true));
+  return chunk;
+}
 function toolkitLazyPeek86(record, content, signal) {
   if (!record) return false;
   const {workspace:area,id}=record;
@@ -9,8 +19,8 @@ function toolkitLazyPeek86(record, content, signal) {
     count=Math.ceil(doc.content.size/1200);
     estimate=540;
     render=(i,slot)=>{
-      const part=doc.cut(i*1200,Math.min(doc.content.size,(i+1)*1200));
-      slot.append(fet(part.toJSON(),true));
+      const make=()=>fet(doc.cut(i*1200,Math.min(doc.content.size,(i+1)*1200)).toJSON(),true);
+      slot.append(i===0?firstPreview91(doc,make):make());
     };
   }else if(area==="slides"){
     const deck=Pc.get(id)?.deck;
@@ -25,7 +35,7 @@ function toolkitLazyPeek86(record, content, signal) {
     const doc=wi.find(d=>d.id===id)?.state.doc;
     if(!doc?.length)return false;
     count=Math.ceil(doc.length/1000);estimate=500;
-    render=(i,slot)=>slot.append(Po("pre",doc.sliceString(i*1000,Math.min(doc.length,(i+1)*1000))));
+    render=(i,slot)=>slot.append(i===0?firstPreview91(doc,()=>Po("pre",doc.sliceString(0,Math.min(doc.length,1000)))):Po("pre",doc.sliceString(i*1000,Math.min(doc.length,(i+1)*1000))));
   }else if(area==="data"){
     const sheet=ei.find(d=>d.id===id);
     if(!sheet?.cells.size)return false;

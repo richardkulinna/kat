@@ -5,6 +5,8 @@ import { portalCaptures as portalApps } from './portal-apps.mjs';
 const directory = new URL('./generated/', import.meta.url);
 await mkdir(directory, { recursive: true });
 const inputs = {
+  docx91: ['site-media/sample91.docx', 'base64'],
+  pdf91: ['site-media/sample91.pdf', 'base64'],
   css: ['portal.css', 'utf8'],
   motion: ['portal-motion.mjs', 'utf8'],
   preview: ['portal-preview.mjs', 'utf8'],

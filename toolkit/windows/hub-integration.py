@@ -97,7 +97,7 @@ def apply(host_source, setup_source):
                 if (Program.IsolatedArea == null && !quittingSuite)
                 {
                     if (requestedArea == "documents" || requestedArea == "toolkit")
-                        await ShowHub(requestedArea == "documents");
+                        await ShowHub(requestedArea == "documents", this);
                     else if (IsEditor(requestedArea))
                     {
                         bool launcher = taskbarWorkspace == "home" && documents.Count == 0 && !dirty;
@@ -116,10 +116,21 @@ def apply(host_source, setup_source):
         ('suiteWindow.view.Dispose();', '''suiteWindow.view.Dispose();
             if (!audience && !quittingSuite && !Program.RestartForUpdate &&
                 Windows() is var remainingHubWindows && remainingHubWindows.Length == 1 && remainingHubWindows[0].documentsAnchor && !remainingHubWindows[0].IsVisible)
-                remainingHubWindows[0].Show();'''),
+                {
+                var hub91 = remainingHubWindows[0];
+                if (!hub91.dirty && hub91.documents.Count == 0 && hub91.openingFiles.Count == 0 && !hub91.editorClosePending)
+                    hub91.Dispatcher.BeginInvoke((Action)(() => {
+                        if (!hub91.closing && !quittingSuite && !hub91.IsVisible && Windows().Length == 1 &&
+                            !hub91.dirty && hub91.documents.Count == 0 && hub91.openingFiles.Count == 0)
+                            hub91.CloseConfirmed();
+                    }));
+                else hub91.Show();
+            }'''),
         ('if (documentsAnchor) windowWorkspace = "home";',
          '''if (windowWorkspace == "home" && message.TryGetValue("documentsHub", out var isHub) && isHub is true)
-                        windowWorkspace = "documents";'''),
+                        windowWorkspace = "documents";
+                    else if (windowWorkspace == "home" && taskbarWorkspace != "home" && !documentsAnchor)
+                        windowWorkspace = taskbarWorkspace;'''),
         ('''if (documentsAnchor)
 					{
 						text3 = WorkspaceTitle("home");''',
@@ -133,6 +144,7 @@ def apply(host_source, setup_source):
         ('bool startup = false, bool restoring = false)', 'bool startup = false, bool restoring = false, bool documentsHub = false)'),
         ('child.Show();\n\t\t\tif (savedPlacement != null)', '''if (documentsHub) child.taskbarWorkspace = "documents";
             child.Show();
+            if (child.taskbarWorkspace != "home") ParkLauncher91();
             if (savedPlacement != null)'''),
         ('child.view.CoreWebView2.Navigate(entry);',
          '''if (documentsHub) entry += entry.Contains("#") ? "&app=documents" : "#app=documents";
@@ -150,9 +162,22 @@ def apply(host_source, setup_source):
 	}''',
          '''internal static Task ShowDocuments() => ShowHub(false);
 
-    private static async Task ShowHub(bool documents)
+    private static async Task ShowHub(bool documents, SuiteWindow? caller = null)
     {
         if (Program.IsolatedArea != null) return;
+        if (!documents)
+        {
+            var owner = caller is { IsVisible: true } && caller.taskbarWorkspace != "home" ? caller :
+                Windows().Where(w => w.IsVisible && w.taskbarWorkspace != "home")
+                    .OrderByDescending(w => w.IsActive).ThenByDescending(w => w.taskbarActivity).FirstOrDefault();
+            if (owner != null)
+            {
+                owner.BringForward();
+                if (owner.ready && owner.view.CoreWebView2 is { } web && Program.IsEntry(web.Source))
+                    await web.ExecuteScriptAsync("window.dispatchEvent(new Event('toolkit:open91'))");
+                return;
+            }
+        }
         string area = documents ? "documents" : "home";
         var target = Windows().FirstOrDefault(w => w.taskbarWorkspace == area);
         if (target != null)
@@ -284,4 +309,21 @@ def install_session_routing(edit, host):
             if (target.visibleTaskbarDocument == document)
                 target.BringForward(flash: !target.IsActive, area: document.Workspace);
             else target.TaskbarDocumentCommand(document.Workspace, document.Id, "select");'''),
+    ])
+    edit(host / "SuiteWindow.cs", [
+        ('private static void PublishWindows()', '''// Keep the session coordinator alive for restore, save and update.
+    // A hidden HWND owns no taskbar group or cross-workspace preview proxies.
+    private static void ParkLauncher91()
+    {
+        var launcher = Windows().FirstOrDefault(w => w.documentsAnchor && w.taskbarWorkspace == "home");
+        if (launcher == null || !launcher.IsVisible || launcher.dirty || launcher.documents.Count != 0) return;
+        launcher.taskbarDocuments?.UpdateWindows(Array.Empty<TaskbarDocuments>());
+        launcher.Hide();
+    }
+
+    private static void PublishWindows()'''),
+        ('SuiteWindow[] array = Windows();\n\t\tSuiteWindow? documentsOwner',
+         '''SuiteWindow[] array = Windows();
+        if (array.Any(w => w.IsVisible && w.taskbarWorkspace != "home")) ParkLauncher91();
+        SuiteWindow? documentsOwner'''),
     ])

@@ -327,3 +327,15 @@ def install_session_routing(edit, host):
         if (array.Any(w => w.IsVisible && w.taskbarWorkspace != "home")) ParkLauncher91();
         SuiteWindow? documentsOwner'''),
     ])
+    edit(host / "SuiteWindow.cs", [
+        ('if (confirm && !(await anchor.RequestAppClose(SuiteCloseArea, "confirm")).Closed) return;', '''
+            if (confirm)
+            {
+                // A parked WebView must never own an interactive quit dialog.
+                var prompt = anchor.IsVisible ? anchor : windows.Where(w => w.IsVisible && !w.closing)
+                    .OrderByDescending(w => w.IsActive).ThenByDescending(w => w.taskbarActivity).FirstOrDefault();
+                if (prompt == null) return;
+                prompt.BringForward();
+                if (!(await prompt.RequestAppClose(SuiteCloseArea, "confirm")).Closed) return;
+            }'''),
+    ])

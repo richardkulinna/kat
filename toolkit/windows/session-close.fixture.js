@@ -4,6 +4,19 @@ window.addEventListener("DOMContentLoaded", () => {
     const route = new URLSearchParams(location.hash.slice(1));
     // Since 0.65 merely viewing a file must not create a recovery entry.
     // Use the ordinary Save controls for the temporary samples only.
+    let cancelled = window.toolkitFixtureApproveExit === true;
+    const handled = new WeakSet();
+    new MutationObserver(() => {
+        const dialog = document.querySelector('dialog[open][aria-label="Toolkit beenden?"]');
+        if (!dialog || document.hidden || handled.has(dialog)) return;
+        handled.add(dialog);
+        if (!cancelled) {
+            cancelled = true;
+            dialog.querySelector('button[type="button"]').click();
+        } else {
+            dialog.querySelector('button[type="submit"]').click();
+        }
+    }).observe(document.body, {subtree: true, childList: true, attributes: true, attributeFilter: ["open"]});
     if (!route.has("documents-start")) {
         if (!window.toolkitSaveStartupSamples) return;
         const timer = setInterval(() => {
@@ -42,17 +55,4 @@ window.addEventListener("DOMContentLoaded", () => {
         setTimeout(() => clearInterval(timer), 12000);
         return;
     }
-    let cancelled = window.toolkitFixtureApproveExit === true;
-    const handled = new WeakSet();
-    new MutationObserver(() => {
-        const dialog = document.querySelector('dialog[open][aria-label="Toolkit beenden?"]');
-        if (!dialog || handled.has(dialog)) return;
-        handled.add(dialog);
-        if (!cancelled) {
-            cancelled = true;
-            dialog.querySelector('button[type="button"]').click();
-        } else {
-            dialog.querySelector('button[type="submit"]').click();
-        }
-    }).observe(document.body, {subtree: true, childList: true, attributes: true, attributeFilter: ["open"]});
 }, {once: true});

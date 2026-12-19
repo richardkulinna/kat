@@ -71,11 +71,13 @@ Browser und Website sind auf tools.kulinna.art live. Windows-Test bestanden. Die
 [Abnahme 0.90](verification/090.md) · Teilfreigabe mit offenem 50-ms-Ziel. Auch die Reihenfolge der Tabs beim Browser-Neustart nachprüfen.
 
 ### 0.91 · Abgabeprüfung für wissenschaftliche Texte
-- [ ] **Neu** · Abgabeprüfung für wissenschaftliche Texte
-- [ ] Vom Zitat zur Quelle springen
-- [ ] Mehrfach erfasste Quellen zusammenführen
-- [ ] Fußnoten beim DOCX-Export stabilisieren
-- [ ] **Website** · Vergleichbare Musterdateien
+- [x] **Neu** · Abgabeprüfung für wissenschaftliche Texte
+- [x] Vom Zitat zur Quelle springen
+- [x] Mehrfach erfasste Quellen zusammenführen
+- [x] Fußnoten beim DOCX-Export stabilisieren
+- [x] **Website** · Vergleichbare Musterdateien
+
+[Abnahme 0.91](verification/091.md) · Teilfreigabe mit offenem 50-ms-Ziel. Die Tab-Reihenfolge beim Neustart bleibt offen.
 
 ### 0.92 · PDF-Prüfliste für offene Kommentare
 - [ ] **Neu** · PDF-Prüfliste für offene Kommentare
@@ -154,8 +156,10 @@ Browser und Website sind auf tools.kulinna.art live. Windows-Test bestanden. Die
 
 ### 0.91 · Write und References für lange Arbeiten
 - [ ] **Tempo** · Bei Änderungen nur betroffene Absätze, Seiten und Quellen neu berechnen. Ziel bei 150 Seiten und 300 Quellen höchstens 50 ms vom Tastendruck bis zum sichtbaren Zeichen am 95. Perzentil.
-- [ ] **App** · Quellenstelle, Zitat und Literaturverzeichnis in beide Richtungen verknüpfen. Vor Abgabe fehlende Belege, leere Verweise und doppelte Quellen gesammelt zeigen. Änderungen einzeln rückgängig machen.
-- [ ] **Website** · Ein Beispiel vom Quellenimport bis zur fertigen Arbeit mit DOCX- und PDF-Muster. Seitenumbrüche und Fußnoten in unabhängigen Lesern vergleichen.
+- [x] **App** · Quellenstelle, Zitat und Literaturverzeichnis in beide Richtungen verknüpfen. Vor Abgabe fehlende Belege, leere Verweise und doppelte Quellen gesammelt zeigen. Änderungen einzeln rückgängig machen.
+- [x] **Website** · Ein Beispiel vom Quellenimport bis zur fertigen Arbeit mit DOCX- und PDF-Muster. Seitenumbrüche und Fußnoten in unabhängigen Lesern vergleichen.
+
+[Abnahme 0.91](verification/091.md) · Teilfreigabe mit offenem 50-ms-Ziel. Die Tab-Reihenfolge beim Neustart bleibt offen.
 
 ### 0.92 · PDF flüssig lesen und prüfen
 - [ ] **Tempo** · Seiten in Scrollrichtung vorladen, alte Renderaufträge abbrechen und Textpositionen wiederverwenden. Bei 300 Seiten und 200 % Zoom am 95. Perzentil höchstens 32 ms pro Bild. Leere Flächen und Speicher bei Richtungswechseln erfassen.

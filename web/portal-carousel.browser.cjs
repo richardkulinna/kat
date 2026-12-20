@@ -66,6 +66,44 @@ async function run() {
       return {context,page};
     }
 
+    for (const width of [320,390,1280]) {
+      const {page,context}=await open({viewport:{width,height:900},reducedMotion:'reduce'});
+      const section=page.locator('#projekte97');
+      for(const [i,name,value,expected] of [
+        [0,'Klassenbesuch.txt','9a','Liebe Klasse 9a,'],
+        [1,'Lesekarte.md','Licht und Schatten','Licht und Schatten'],
+        [2,'Kostenplan.csv','300','Rest;;;20,00']
+      ]){
+        const current = section.locator('.choose97 button').nth(i);
+        await current.click();
+        const active=page.locator('#case97-'+i);
+        const first=active.locator('input,textarea').first();
+        const button=active.locator('[data-export97]');
+        await first.fill('');
+        assert(await button.isDisabled());
+        await first.fill(value);
+        await active.locator('summary').first().click();
+        assert(await active.locator('[data-miss97]').isHidden());
+        await active.locator('.metrics97 summary').click();
+        await active.locator('[data-miss97]').click();
+        assert.equal(await section.evaluate(el=>el.scrollWidth<=el.clientWidth),true);
+        const download=page.waitForEvent('download');
+        await button.click();
+        const file=await download;
+        assert.equal(file.suggestedFilename(),name);
+        const data=await readFile(await file.path(),'utf8');
+        assert(data.includes(expected));
+        const metric=await active.locator('.metrics97 p').textContent();
+        await active.locator('.metrics97 summary').click();
+        await active.locator('summary').first().click();
+        assert.match(metric,/s · 1 Fehlklick · 1 Hinweis$/);
+        await current.click();
+        assert(await active.isHidden());
+      }
+      assert.deepEqual(errors,[]);
+      await context.close();
+    }
+
     for (const reducedMotion of ['reduce','no-preference']) {
       const {page,context}=await open({viewport:{width:375,height:812}, reducedMotion});
       const slide=page.locator('.timing-slide');

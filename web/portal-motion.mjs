@@ -1102,3 +1102,81 @@ for (const guide of document.querySelectorAll('#formate96')) {
   guide.querySelector('.filter96').hidden = false;
   filter();
 }
+
+for (const projects of document.querySelectorAll('#projekte97')) {
+  const chooser = projects.querySelector('.choose97');
+  const choices = [...chooser.querySelectorAll('button')];
+  const panels = [...projects.querySelectorAll('.case97')];
+  const money = cents => (cents / 100).toFixed(2).replace('.',',');
+  // Each project owns its inputs and timing. Taking another path pauses its timer.
+  const paths = choices.map((button, index) => {
+    const panel = panels[index];
+    const [one,two] = panel.querySelectorAll('input,textarea');
+    const metrics = panel.querySelector('.metrics97 p');
+    const paper = panel.querySelector('.paper97 div');
+    const warning = panel.querySelector('[role=alert]');
+    const status = panel.querySelector('[role=status]');
+    const save = panel.querySelector('[data-export97]');
+    let start, elapsed = 0, misses = 0, hints = 0;
+    function preview() {
+      const a = one.value.trim(), b = two.value.trim();
+      const price = /^(\d{1,5})(?:[,.](\d{1,2}))?$/.exec(b);
+      const invalidA = index === 2 ? !/^[1-9]\d{0,5}$/.test(a) : !a;
+      const invalidB = index === 2 ? !price : !b;
+      one.setAttribute('aria-invalid', String(invalidA));
+      two.setAttribute('aria-invalid', String(invalidB));
+      warning.hidden = !(invalidA || invalidB);
+      save.disabled = !warning.hidden;
+      paper.parentNode.hidden = !warning.hidden;
+      if (!warning.hidden) {
+        warning.textContent = index !== 2 ? 'Fülle beide Felder aus.' : invalidA
+          ? 'Gib eine Anzahl von 1 bis 999.999 ein.' : 'Gib einen Preis bis 99.999,99 € mit höchstens zwei Nachkommastellen ein.';
+        return;
+      }
+      if (index === 0) {
+        paper.textContent = `Liebe Klasse ${a},\n\nam 12. September besuchen wir die Sternwarte. Wir treffen uns um 19.45 Uhr am folgenden Ort.\n\n${b}\n\nUm 20 Uhr beginnt die Führung unter der Kuppel.`;
+        return ['Klassenbesuch.txt','text/plain',paper.textContent+'\n'];
+      }
+      if (index === 1) {
+        paper.textContent = `Platon, Politeia · Buch VII, 514a–516b\n\n${a}\n\nFrage fürs Seminar\n${b}`;
+        // Keep typed markup literal if opened in a Markdown renderer.
+        const literal = s => s.replace(/\s+/g," ").replace(/[&]/g,'&amp;').replace(/</g,'&lt;').replace(/[\\`*{}[\]()#+.!_~|>\-]/g,'\\$&');
+        return ['Lesekarte.md','text/markdown',`# Platons Höhlengleichnis\n\nPlaton, Politeia · Buch VII, 514a–516b\n\n${literal(a)}\n\n## Frage fürs Seminar\n\n${literal(b)}\n`];
+      }
+      const unit = Number(price[1])*100 + Number((price[2]||'').padEnd(2,'0'));
+      const print = Number(a)*unit;
+      const rest = 30000-print-2500;
+      paper.textContent = `Budget · 300,00 €\n\n${a} × ${money(unit)} € Druck\nVersand · 25,00 €\nGesamt · ${money(print+2500)} €\n\n${rest<0?'Überschreitung':'Übrig'} · ${money(Math.abs(rest))} €`;
+      paper.classList.toggle('over97',rest<0);
+      return ['Kostenplan.csv','text/csv',`\uFEFFPosten;Anzahl;Einzelpreis EUR;Betrag EUR\r\nBudget;;;300,00\r\nDruck;${a};${money(unit)};${money(print)}\r\nVersand;1;25,00;25,00\r\nGesamt;;;${money(print+2500)}\r\nRest;;;${money(rest)}\r\n`];
+    }
+    const counts = () => `${misses} Fehlklick${misses===1?'':'s'} · ${hints} Hinweis${hints===1?'':'e'}`;
+    const count = () => {metrics.textContent = counts()};
+    panel.addEventListener('input', () => {preview(); status.textContent=''; count()});
+    panel.querySelector('details').addEventListener('toggle', e => {if (e.target.open) {hints++; count()}});
+    panel.querySelector('[data-miss97]').addEventListener('click', () => {misses++; count()});
+    save.addEventListener('click', () => {
+      const result = preview();
+      if (!result) return;
+      const [name,type,data] = result;
+      const anchor = document.createElement('a');
+      anchor.download = name;
+      anchor.href = URL.createObjectURL(new Blob([data],{type:type+';charset=utf-8'}));
+      anchor.click();
+      setTimeout(()=>URL.revokeObjectURL(anchor.href),60000);
+      status.textContent = `${name} an den Browser übergeben.`;
+      metrics.textContent = `${((elapsed+performance.now()-start)/1000).toLocaleString('de-DE',{maximumFractionDigits:1})} s · ${counts()}`;
+    });
+    return selected => {
+      if (!panel.hidden && !selected) elapsed += performance.now()-start;
+      if (panel.hidden && selected) {start = performance.now(); preview()}
+      panel.hidden = !selected;
+      button.setAttribute('aria-expanded', String(selected));
+    };
+  });
+  choices.forEach((button,i) => button.addEventListener('click', () => {
+    const opening = panels[i].hidden;
+    paths.forEach((select,j) => select(opening && j===i));
+  }));
+  chooser.hidden = false;
+}

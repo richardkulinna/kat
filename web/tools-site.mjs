@@ -109,7 +109,7 @@ function launchLink(long = false) {
 }
 
 function windowsLink(version, kind = 'secondary') {
-  if(['0.84.0','0.85.0','0.86.0','0.87.0','0.88.0','0.89.0','0.89.1','0.90.0','0.91.0','0.92.0','0.93.0','0.94.0','0.95.0','0.96.0'].includes(version)) return link(toolkitAsset(version,'Kulinna%20Toolkit%20Setup.exe'), 'Windows-Setup ' + version,'download',kind,' download="Kulinna Toolkit Setup.exe"');
+  if(['0.84.0','0.85.0','0.86.0','0.87.0','0.88.0','0.89.0','0.89.1','0.90.0','0.91.0','0.92.0','0.93.0','0.94.0','0.95.0','0.96.0','0.97.0'].includes(version)) return link(toolkitAsset(version,'Kulinna%20Toolkit%20Setup.exe'), 'Windows-Setup ' + version,'download',kind,' download="Kulinna Toolkit Setup.exe"');
   return link(toolkitAsset(version, `Kulinna-Toolkit-${version}-Setup-win-x64.exe`), 'Windows-Setup ' + version, 'download', kind);
 }
 
@@ -717,6 +717,7 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.97.0': () => `<p>Projektpakete nehmen gespeicherte Dokumente, Unterordner und Projektkopien offline mit. Prüfe vor dem Wechsel fehlende Medien und löse Namenskonflikte einzeln. Write und Code behalten ihre Tab-Reihenfolge beim Neustart.</p>`,
   '0.96.0': () => `<p>Die Exportprüfung zeigt mögliche Probleme und führt zur betroffenen Stelle. Die Komplettsicherung lässt sich im Hintergrund abbrechen. Code aktualisiert geänderte Vorschauabschnitte. Der Formatvergleich zeigt, was beim Austausch erhalten bleibt.</p>`,
   '0.95.0': () => `<p>Projektvorlagen bringen Farben, Schrift und Bewegung in Design und Motion. Present und Write übernehmen passende Teile. Vor dem Anwenden kannst du die Änderungen prüfen und anschließend im aktuellen Dokument gemeinsam zurücknehmen.</p>`,
   '0.94.0': () => `<p>Aus einer Notiz wird eine verknüpfte Karte und daraus ein Flow-Schritt. Kopien bleiben unabhängig. Große Boards zeichnen gezielt den sichtbaren Ausschnitt und seine Umgebung.</p>`,
@@ -843,6 +844,45 @@ function lesson(symbol, title, content) {
   </details>`;
 }
 
+function projects97() {
+  const cases=[
+    ['Schule','write','Klassenbesuch','Schreibe eine Einladung für den Besuch der Sternwarte am 12. September. Ergänze die Klasse und den Treffpunkt.','Klasse','8b','Treffpunkt','Haupteingang der Sternwarte','Die Führung beginnt um 20 Uhr. Plane eine Viertelstunde für das Treffen vorab ein.','TXT'],
+    ['Studium','notes','Lesekarte','Erstelle eine Lesekarte zu Platons Höhlengleichnis. Halte den zentralen Gedanken und eine eigene Frage fest.','Eigene Zusammenfassung','Die Gefangenen halten die Schatten für die Wirklichkeit.','Frage fürs Seminar','Was lässt uns eine gewohnte Sicht auf die Welt ändern?','Formuliere in eigenen Worten. Buch und Abschnitt stehen bereits in der Karte.','MD'],
+    ['Verwaltung','grid','Kostenplan','Plane den Druck der Einladungen. Wie viel bleibt von 300 € nach Druck und 25 € Versand übrig?','Anzahl','250','Bruttopreis je Stück in €','0,85','Multipliziere Stückzahl und Preis. Der Versand fällt einmal an. Rote Zahlen bedeuten, dass das Budget überschritten ist.','CSV']
+  ];
+  return `<section class="portal-lessons" id="projekte97" aria-labelledby="cases-title97">
+    <h2 id="cases-title97">Drei Projekte zum Ausprobieren</h2>
+    <p>Ändere die Beispieldaten und nimm dein Ergebnis als Datei mit.</p>
+    <div class="choose97" hidden>
+      ${cases.map(([group,symbol,title],i)=>`<button type="button" aria-controls="case97-${i}" aria-expanded="false">${icon(symbol)}<span>${group}<strong class="name97">${title}</strong></span></button>`).join('')}
+    </div>
+    ${cases.map(([group,,title,description,label,a,label2,b,hint,ext],i)=>`
+      <div class="case97" id="case97-${i}" hidden>
+        <div>
+          <p>${description}</p>
+          ${i===1?'<a href="/muster/platon.pdf">Musterarbeit lesen (PDF)</a>':''}
+          ${[[label,a],[label2,b]].map(([key,value],k)=>`<label>${key}${i===1?`<textarea rows="3" maxlength="500" autocomplete="off">${value}</textarea>`:`<input autocomplete="off" maxlength="${i===2?(k?9:6):240}" value="${value}" ${i===2?(k?'inputmode="decimal"':'inputmode="numeric"'):''}>`}</label>`).join('')}
+          <details><summary>Hinweis zur Aufgabe</summary><p>${hint}</p></details>
+        </div>
+        <div>
+          <div class="paper97"><strong class="name97">${title}</strong><div></div></div>
+          <p role="alert" hidden></p>
+          <button type="button" data-export97>${icon('download')}Als ${ext} exportieren</button>
+          <p role="status"></p>
+          <details class="metrics97"><summary>Testdetails</summary>
+            <button type="button" data-miss97>${icon('add')}Fehlklick zählen</button>
+            <p aria-live="polite">Zeit und Hilfen siehst du nach dem Export.</p>
+          </details>
+        </div>
+      </div>`).join('')}
+    <noscript>Für die interaktiven Projekte brauchst du JavaScript. <a href="#formate96">Zu den Beispieldateien</a></noscript>
+    <details class="report97"><summary>Wie wurden die Aufgaben getestet?</summary>
+      <p>In der Browser-Simulation gelangen alle neun Exporte bei 320, 390 und 1.280 Pixeln Breite. Die geänderten Inhalte wurden in jeder Datei geprüft. Offen bleibt, wie gut die Aufgaben im Alltag ohne Hilfe gelingen. Es liegen noch keine Ergebnisse aus Tests mit Personen vor.</p>
+      <p>Deine Zeit läuft vom Öffnen bis zur Übergabe an den Browser. Hinweise zählen beim Öffnen, Fehlklicks markierst du selbst. Alle Angaben bleiben bis zum Neuladen auf dieser Seite. Ob du die Datei anschließend speicherst, kann die Seite nicht prüfen.</p>
+    </details>
+  </section>`;
+}
+
 function portalHome(request, { browser, windows }, assetRevision, captureVersion) {
   const [current] = portalReleases(browser, windows);
   const planning = supportsPlanning(browser);
@@ -877,12 +917,14 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
       <img alt="" src="${assetRoot}apps/${file}.svg?v=${assetRevision}" width="260" height="260"><i aria-hidden="true">${icon('arrow')}</i></a>`).join('')}
     </div>
   </section>` : ''}
+  ${projects97()}
   <section class="help89" aria-label="Toolkit-Hilfe">
     <label for="help-query89" hidden>Hilfe und Beispiele durchsuchen</label>
     <input id="help-query89" type="search" aria-label="Hilfe und Beispiele durchsuchen" placeholder="Hilfe und Beispiele durchsuchen" hidden>
     <div id="help-results89" role="status"></div>
     <details class="portal-help" id="geraetewechsel"><summary>Wie übertrage ich meine Daten?</summary>
-      <p>Öffne Einstellungen → Konto und Updates → Gerätewechsel. „Direkttransfer (offline)“ erstellt eine .ktransfer-Datei. „ALLE Appdaten Exportieren“ erstellt eine ZIP mit zusätzlichem Windows-Setup. Bewahre beide Formate geschützt auf, sie sind unverschlüsselt.</p>
+      <p>Für ein einzelnes Projekt öffne Documents → Projekte → Projektpaket exportieren. Über „Projektpaket importieren“ legst du am Ziel eine neue Kopie an. Externe Originale bleiben auf dem Quellgerät.</p>
+      <p>Für das ganze Profil öffne Einstellungen → Konto und Updates → Gerätewechsel. „Direkttransfer (offline)“ erstellt eine .ktransfer-Datei. „ALLE Appdaten Exportieren“ erstellt eine ZIP mit zusätzlichem Windows-Setup. Bewahre beide Formate geschützt auf, sie sind unverschlüsselt.</p>
       <p>Schließe am Zielgerät weitere Toolkit-Fenster. Wähle „Sicherung öffnen“ und die unveränderte .ktransfer-Datei oder ZIP und prüfe vor dem Ersetzen, ob du das richtige Archiv ausgewählt hast. Ab 0.89 kannst du den vorherigen Stand bis zum nächsten Import zurückholen.</p>
     </details>
     <details class="portal-help" id="setup96"><summary>Wann brauche ich das Windows-Setup?</summary>

@@ -1046,7 +1046,7 @@ function portalUpdates(request, { browser, windows }, assetRevision) {
   return page(request, 'updates', `<section class="portal-downloads">
     <h1>Kulinna Toolkit</h1>
     ${entries.length ? `<ul class="portal-release-list">${entries.join('')}</ul>` : '<p role="status">Die Downloads sind gerade nicht erreichbar.</p>'}
-    ${link('#formate96','Dateiformate vergleichen','file','quiet')}
+    ${link('/#formate96','Dateiformate vergleichen','file','quiet')}
     ${supportsStarterHelp(browser) ? starterHelp() : ''}
     ${portalReleases(browser, windows).map((version,index)=>portalReleaseNotes(version,index,browser,windows)).join('')}
   </section>`, assetRevision, entries.length ? 200 : 503);

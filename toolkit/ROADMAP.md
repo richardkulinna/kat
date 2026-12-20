@@ -116,11 +116,13 @@ Browser und Website sind auf tools.kulinna.art live. Windows-Test bestanden. Die
 [Abnahme 0.95](verification/095.md) · Messziele und Einschränkungen siehe Prüfbericht.
 
 ### 0.96 · Exportprüfung mit Sprung zur Fehlerstelle
-- [ ] **Neu** · Exportprüfung mit Sprung zur Fehlerstelle
-- [ ] Export im Hintergrund abbrechbar machen
-- [ ] Letzte intakte Sicherung schützen
-- [ ] Code-Vorschau nur teilweise erneuern
-- [ ] **Website** · Formatvergleich mit echten Dateien
+- [x] **Neu** · Exportprüfung mit Sprung zur Fehlerstelle
+- [x] Export im Hintergrund abbrechbar machen
+- [x] Letzte intakte Sicherung schützen
+- [x] Code-Vorschau nur teilweise erneuern
+- [x] **Website** · Formatvergleich mit echten Dateien
+
+[Abnahme 0.96](verification/096.md) · Messziele und Einschränkungen siehe Prüfbericht.
 
 ### 0.97 · Portables Offline-Projektpaket
 - [ ] **Neu** · Portables Offline-Projektpaket
@@ -199,8 +201,10 @@ Browser und Website sind auf tools.kulinna.art live. Windows-Test bestanden. Die
 
 ### 0.96 · Sicher speichern und professionell exportieren
 - [ ] **Tempo** · Speichern und Exportieren in abbrechbaren Hintergrundaufträgen ausführen. Beim Export eines großen Projekts innerhalb von 100 ms weiterarbeiten können. Gesamtdauer und Spitzenspeicher mitprotokollieren.
-- [ ] **App** · Vor dem Export fehlende Schriften, abgeschnittene Inhalte, unlesbare Medien und inkompatible Effekte mit Sprung zur Stelle anzeigen. In Code die Live-Vorschau nur für geänderte Bereiche erneuern. Bei Speicherfehlern Original und letzte intakte Sicherung bewahren. Erfolg erst nach bestätigtem Schreiben melden.
-- [ ] **Website** · Durchsuchbare Formatübersicht für Import, Bearbeitung und Export. Echte Vergleichsdateien und bekannte Verluste je Format anbieten. Windows-Setup und Oberflächenupdate klar unterscheiden.
+- [x] **App** · Vor dem Export fehlende Schriften, abgeschnittene Inhalte, unlesbare Medien und inkompatible Effekte mit Sprung zur Stelle anzeigen. In Code die Live-Vorschau nur für geänderte Bereiche erneuern. Bei Speicherfehlern Original und letzte intakte Sicherung bewahren. Erfolg erst nach bestätigtem Schreiben melden.
+- [x] **Website** · Durchsuchbare Formatübersicht für Import, Bearbeitung und Export. Echte Vergleichsdateien und bekannte Verluste je Format anbieten. Windows-Setup und Oberflächenupdate klar unterscheiden.
+
+[Abnahme 0.96](verification/096.md) · Messziele und Einschränkungen siehe Prüfbericht.
 
 ### 0.97 · Der komplette Arbeitsablauf im Test
 - [ ] **Tempo** · 0.85, 0.87, Vorversion und 0.97 mit gleichen Projekten vergleichen. Warme Wechsel am 95. Perzentil ≤ 100 ms anstreben. Windows nach Systemneustart, Browser mit leerem Cache, Wiederherstellung und Speicher nach einer Stunde getrennt ausweisen.

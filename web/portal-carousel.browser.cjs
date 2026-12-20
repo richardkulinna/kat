@@ -79,6 +79,29 @@ async function run() {
       await context.close();
     }
 
+    if (flow) {
+      const {page,context}=await open({viewport:{width:390,height:844}});
+      const sec=page.locator('#sternwarte94');
+      await sec.scrollIntoViewIfNeeded();
+      const note=sec.locator('#text94'),link=sec.locator('#linked94');
+      const card=sec.locator('[data-card94]'),step=sec.locator('[data-step94]');
+      await note.fill('Test A');
+      assert.equal(await card.textContent(),'Test A');
+      assert.equal(await step.textContent(),'Test A');
+      await link.uncheck();
+      await note.fill('Test B');
+      assert.equal(await card.textContent(),'Test A');
+      await link.check();
+      assert.equal(await step.textContent(),'Test B');
+      await sec.locator('[data-reset94]').click();
+      assert.match(await card.textContent(),/Eingang/);
+      assert.equal(await sec.evaluate(e=>e.scrollWidth<=e.clientWidth),true);
+      assert.deepEqual(await sec.locator('a').evaluateAll(as=>as.map(a=>a.hash)),['#app=notes','#app=boards','#app=flow']);
+      assert.deepEqual(errors,[]);
+      assert.equal(await page.locator('.portal-preview-screen iframe').getAttribute('src'),null);
+      await context.close();
+    }
+
     if (bundle && +version.split('.')[1]>=89) {
       const {page,context}=await open({viewport:{width:375,height:812}});
       const query=page.locator('#help-query89');

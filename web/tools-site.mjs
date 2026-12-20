@@ -109,7 +109,7 @@ function launchLink(long = false) {
 }
 
 function windowsLink(version, kind = 'secondary') {
-  if(['0.84.0','0.85.0','0.86.0','0.87.0','0.88.0','0.89.0','0.89.1','0.90.0','0.91.0','0.92.0','0.93.0'].includes(version)) return link(toolkitAsset(version,'Kulinna%20Toolkit%20Setup.exe'), 'Windows-Setup ' + version,'download',kind,' download="Kulinna Toolkit Setup.exe"');
+  if(['0.84.0','0.85.0','0.86.0','0.87.0','0.88.0','0.89.0','0.89.1','0.90.0','0.91.0','0.92.0','0.93.0','0.94.0'].includes(version)) return link(toolkitAsset(version,'Kulinna%20Toolkit%20Setup.exe'), 'Windows-Setup ' + version,'download',kind,' download="Kulinna Toolkit Setup.exe"');
   return link(toolkitAsset(version, `Kulinna-Toolkit-${version}-Setup-win-x64.exe`), 'Windows-Setup ' + version, 'download', kind);
 }
 
@@ -527,7 +527,7 @@ function projectPreview(flow, forms) {
 function miniBoard() {
   return `<section class="portal-plan" id="mini-board" aria-labelledby="plan-title">
     <h2 id="plan-title">Ein Sommerfest planen</h2>
-    <p>Probiere Boards und Notes ohne Konto aus. Deine Wechsle oben zwischen den Beispielen und kehre zu deinem Text zurück. Änderungen bleiben bis zum Neuladen auf dieser Seite.</p>
+    <p>Probiere Boards und Notes ohne Konto aus. Wechsle zwischen den Beispielen und kehre zu deinem Text zurück. Änderungen bleiben bis zum Neuladen auf dieser Seite.</p>
     <div class="portal-plan-tools" hidden>
       <form data-plan-create>
         <label><input name="task" type="text" required maxlength="100" placeholder=" " autocomplete="off"><span>Neue Aufgabe</span></label>
@@ -717,6 +717,7 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.94.0': () => `<p>Aus einer Notiz wird eine verknüpfte Karte und daraus ein Flow-Schritt. Kopien bleiben unabhängig. Große Boards zeichnen gezielt den sichtbaren Ausschnitt und seine Umgebung.</p>`,
   '0.93.0': () => `<p>Data erklärt Formelpfade und übergibt ausgewählte Zeilen an Rechnungen. Prüfe Centbeträge vor dem Export. Große CSV-Dateien haben eine eigene Analyseansicht.</p>`,
   '0.92.0': () => `<p>Offene PDF-Kommentare filtern, zur Markierung springen und erledigte Punkte wiederfinden. Die Vorschau der Sternwarte zeigt das Ergebnis direkt im Browser.</p>`,
   '0.91.0': () => `<p>Write prüft Verweise und Fußnoten vor der Abgabe. References führt doppelte Quellen zusammen. Die Lineale passen sich dem Zoom an. Für die neue Fensterverwaltung unter Windows installiere das vollständige Setup.</p><a href="/#arbeit91">Musterarbeit vergleichen</a>`,
@@ -890,6 +891,35 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
   </div>
   ${productPreview(browser, assetRevision)}
   ${team ? teamSection() : ''}
+  ${flow ? `<section class="portal-lessons" id="sternwarte94" aria-labelledby="project-title94">
+    <h2 id="project-title94">Ein Abend in der Sternwarte</h2>
+    <p>Diese Demo simuliert bei jeder Änderung eine neue Übergabe. In der App übernimmt jeder Schritt den Text einmal und behält auf Wunsch den Link zur Quelle.</p>
+    <ol class="project94">
+      <li id="notiz94">
+        <h3>01 · Notes</h3>
+        <label for="text94">Was fehlt auf der Einladung?</label>
+        <textarea id="text94" rows="2" maxlength="120" readonly>Den stufenlosen Weg zum Eingang einzeichnen</textarea>
+        ${link('/toolkit/studio/#app=notes','Notes öffnen','notes','quiet')}
+      </li>
+      <li id="karte94">
+        <h3>02 · Boards</h3>
+        <span>Aufgabe vor dem Druck</span>
+        <strong data-card94>Den stufenlosen Weg zum Eingang einzeichnen</strong>
+        ${link('/toolkit/studio/#app=boards','Boards öffnen','boards','quiet')}
+      </li>
+      <li id="ablauf94">
+        <h3>03 · Flow</h3>
+        <span>Nach der Textprüfung</span>
+        <strong data-step94>Den stufenlosen Weg zum Eingang einzeichnen</strong>
+        ${link('/toolkit/studio/#app=flow','Flow öffnen','flow','quiet')}
+      </li>
+    </ol>
+    <div class="project-controls94" hidden>
+      <label><input id="linked94" type="checkbox" checked> Mit der Notiz verknüpfen</label>
+      <button type="button" class="portal-link portal-link--quiet" data-reset94>${icon('clear')}Zurücksetzen</button>
+    </div>
+    <p role="status">Die Beispiele bleiben auf dieser Seite. Die Links öffnen jeweils die App.</p>
+  </section>` : ''}
   <section class="portal-lessons" id="kalkulation93" aria-labelledby="calc93-heading">
     <div>
       <h2 id="calc93-heading">Was kostet der Druck?</h2>

@@ -1023,3 +1023,31 @@ for (const sheet of document.querySelectorAll('.calc93-sheet')) {
   sheet.addEventListener('input',calculate);
   calculate();
 }
+
+for (const demo of document.querySelectorAll('#sternwarte94')) {
+  const note = demo.querySelector('#text94');
+  const linked = demo.querySelector('#linked94');
+  const targets = demo.querySelectorAll('[data-card94],[data-step94]');
+  const status = demo.querySelector('[role=status]');
+  function sync() {
+    if (!linked.checked) return;
+    for (const target of targets) target.textContent = note.value.trim() || 'Noch keine Aufgabe';
+  }
+  function changeMode() {
+    sync();
+    status.textContent = linked.checked
+      ? 'Karte und Schritt folgen der Notiz. Die App-Links öffnen deine eigene Arbeitsfläche.'
+      : 'Karte und Schritt behalten ihre Kopie. Du kannst die Notiz jetzt unabhängig ändern.';
+  }
+  note.readOnly = false;
+  demo.querySelector('.project-controls94').hidden = false;
+  note.addEventListener('input', sync);
+  linked.addEventListener('change', changeMode);
+  demo.querySelector('[data-reset94]').addEventListener('click', () => {
+    note.value = note.defaultValue;
+    linked.checked = true;
+    changeMode();
+    note.focus({preventScroll:true});
+  });
+  changeMode();
+}

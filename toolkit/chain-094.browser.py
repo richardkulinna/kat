@@ -1,0 +1,65 @@
+"""Offline flow across Notes, Boards and Flow, including undo and reopening."""
+from pathlib import Path
+import sys
+from playwright.sync_api import sync_playwright
+s=Path(sys.argv[1]).read_text()
+with sync_playwright() as pw:
+ b=pw.chromium.launch(executable_path='/usr/bin/chromium')
+ p=b.new_page(viewport=dict(width=1366,height=850))
+ p.set_default_timeout(4500)
+ p.set_default_navigation_timeout(30000)
+ errors=[]
+ p.on('pageerror',lambda e:errors.append(str(e)))
+ p.route('**/*',lambda r:r.fulfill(body=s,content_type='text/html; charset=utf-8') if r.request.url=='https://chain.test/' else r.abort())
+ p.add_init_script('if(window===top)localStorage.setItem("kulinna-tour-v1","done")')
+ p.goto('https://chain.test/#app=notes')
+ p.context.set_offline(True)
+ def screenshot(name):
+  p.wait_for_timeout(250)
+  p.screenshot(path='/tmp/chain94-'+name+'.png')
+ def board(name):
+  return p.locator('[data-b="'+name+'"]')
+ p.locator('.nt-body textarea').fill('Reiseplanung\n Oslo \n Oslo \n Bergen\n Ende')
+ p.locator('.nt-body textarea').evaluate('el=>el.setSelectionRange(13,34)')
+ selected=p.locator('.nt-body textarea').evaluate('el=>el.value.slice(13,34)')
+ screenshot('notes')
+ p.click('[data-nt=board]')
+ p.wait_for_selector('[data-card]')
+ board('edit').click()
+ assert board('body').input_value()==selected
+ screenshot('boards')
+ board('step94').click()
+ text=p.locator('textarea[name=text]')
+ assert text.input_value()==selected
+ p.wait_for_selector('select[name=cards94]')
+ p.check('[name=read]')
+ p.click('[data-flow=preview]')
+ p.wait_for_selector('.flow-result')
+ screenshot('flow')
+ p.click('[data-flow=back94]')
+ board('toggleNote94').click()
+ assert board('note').is_hidden()
+ board('undo').click()
+ board('edit').click()
+ assert board('note').is_visible()
+ board('toggleFlow94').click()
+ p.wait_for_timeout(300)
+ p.goto('https://chain.test/#app=boards')
+ p.reload()
+ p.wait_for_selector('[data-card]')
+ board('edit').click()
+ assert 'wieder' in board('toggleFlow94').inner_text()
+ board('toggleFlow94').click()
+ board('step94').click()
+ assert text.input_value()==selected
+ p.click('[data-flow=back94]')
+ board('note').click()
+ p.click('[data-nt=copy94]')
+ p.wait_for_selector('[data-card]')
+ board('edit').click()
+ assert board('note').is_hidden()
+ board('copy94').click()
+ text.wait_for()
+ assert p.locator('[data-flow=back94]').is_hidden()
+ assert not errors,errors
+ print('Notes → Boards → Flow OK')

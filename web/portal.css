@@ -1073,3 +1073,23 @@ main .portal-hero{grid-template-columns:1fr auto;padding:32px 0 8px;gap:14px}
 #totals93 dd {margin:0 0 0 auto;font-weight:650}
 #totals93 div:last-child {border-top:1px solid var(--line);font-size:clamp(1.125rem,2vw,1.5rem);color:var(--pink-ink);font-weight:750}
 .calc93-sheet small {color:var(--quiet)}
+
+#sternwarte94, .project94 li {scroll-margin-top:6rem}
+#sternwarte94 p {line-height:1.55}
+.project94 {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));list-style:none;padding:0;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(115deg,#3a2a27,#342338 45%,#202e45)}
+.project94 li {display:grid;grid-template-rows:auto auto 1fr auto;align-items:start;gap:var(--space-2);min-width:0;padding:var(--space-4);overflow-wrap:anywhere}
+.project94 li+li {border-inline-start:1px solid var(--line)}
+.project94 h3 {margin:0;color:#ffdb91}
+.project94 li:nth-child(2) h3 {color:#ffa1cd}
+.project94 li:last-child h3 {color:#a7e4ff}
+.project94 :is(span,label),#sternwarte94 p[role=status] {font-size:.92rem;color:#dbdce8}
+.project94 textarea,.project94 strong {font:600 1rem/1.5 system-ui;white-space:pre-wrap;overflow-wrap:anywhere}
+.project94 textarea {width:100%;padding:var(--space-2);color:inherit;background:transparent;resize:vertical;border:1px solid #ffffff66;border-radius:var(--radius)}
+.project94 a {justify-self:start}
+.project-controls94:not([hidden]) {display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center;justify-content:space-between}
+.project-controls94 label {display:flex;align-items:center;min-height:44px;gap:var(--space-2);cursor:pointer}
+.project-controls94 input {width:1.2rem;height:1.2rem;accent-color:var(--pink)}
+@media(max-width:54rem){
+ .project94 {grid-template-columns:minmax(0,1fr)}
+ .project94 li+li {border-inline-start:0;border-top:1px solid var(--line)}
+}

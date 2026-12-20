@@ -1051,3 +1051,27 @@ for (const demo of document.querySelectorAll('#sternwarte94')) {
   });
   changeMode();
 }
+
+for (const example of document.querySelectorAll('#vorlage95')) {
+  const stage = example.querySelector('.stage95');
+  const controls = example.querySelector('[role=group]');
+  const choices = controls.querySelectorAll('button');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  function stop() {
+    stage.getAnimations({subtree:true}).forEach(animation => animation.cancel());
+  }
+  reduced.addEventListener('change',stop);
+  controls.hidden = false;
+  for (const choice of choices) choice.addEventListener('click', () => {
+    stop();
+    for (const item of choices) item.setAttribute('aria-pressed',String(item===choice));
+    stage.dataset.current = choice.getAttribute('aria-controls');
+    if (reduced.matches || stage.dataset.current !== 'film95') return;
+    const film = stage.querySelector('#film95');
+    film.querySelector('[data-drift95]').animate([{transform:'translateX(42px)'},{transform:'translateX(0)'}],{duration:2800,easing:'ease-out'});
+    film.querySelector('[data-rise95]').animate(
+      [{transform:'translateY(180px)'},{transform:'translateY(186px)',offset:.08},{transform:'translateY(-5px)',offset:.84},{transform:'translateY(0)'}],
+      {duration:1850,easing:'ease-in-out'});
+    film.querySelector('[data-title95]').animate([{opacity:0},{opacity:1}],{delay:250,duration:650,fill:'backwards'});
+  });
+}

@@ -1093,3 +1093,28 @@ main .portal-hero{grid-template-columns:1fr auto;padding:32px 0 8px;gap:14px}
  .project94 {grid-template-columns:minmax(0,1fr)}
  .project94 li+li {border-inline-start:0;border-top:1px solid var(--line)}
 }
+
+#vorlage95 {display:grid;grid-template-columns:minmax(0,.88fr) minmax(0,1.3fr);gap:var(--space-4);align-items:center;scroll-margin-top:6rem}
+#vorlage95 p {line-height:1.55}
+#vorlage95 [role=group]:not([hidden]) {display:flex;flex-wrap:wrap;gap:var(--space-unit)}
+#vorlage95 button {display:inline-flex;align-items:center;gap:var(--space-unit);padding-inline:var(--space-2);min-height:44px;background:transparent;color:inherit;cursor:pointer;font:600 .94rem/1.2 system-ui;border-radius:var(--radius);border:1px solid transparent}
+#vorlage95 button:hover {border-color:var(--line)}
+#vorlage95 button[aria-pressed=true] {background:var(--pink-ink);color:#17111c}
+#vorlage95 button:focus-visible {outline:2px solid var(--focus);outline-offset:2px}
+#vorlage95 button svg {width:1.1em;height:1.1em}
+.stage95 {display:grid;place-items:center;aspect-ratio:16/9;overflow:hidden;border-radius:var(--radius);background:linear-gradient(120deg,#1d1c2a,#252032)}
+.stage95>* {display:none;grid-area:1/1;width:100%;height:100%;object-fit:contain;min-width:0;min-height:0}
+.stage95 #film95 {width:56.25%;overflow:hidden}
+.stage95[data-current=slide95] #slide95, .stage95[data-current=letter95] #letter95, .stage95[data-current=film95] #film95 {display:block}
+@media(max-width:58rem) {
+ #vorlage95 {grid-template-columns:minmax(0,1fr)}
+ #vorlage95 button {flex-grow:1;padding-inline:var(--space-unit);justify-content:center}
+}
+@media(max-width:24rem) {
+ #vorlage95 button {flex-direction:column;min-height:54px;font-size:.88rem}
+}
+
+.steps95 {display:flex;flex-wrap:wrap;column-gap:var(--space-3,1rem);margin-block:var(--space-unit)}
+.steps95 a {display:inline-flex;align-items:center;min-height:44px;color:var(--focus);text-underline-offset:.25em}
+.steps95 a:focus-visible {outline:2px solid currentColor;outline-offset:2px}
+:is(#notiz94,#vorlage95,#kalkulation93,#kommentare92) {scroll-margin-top:5rem}

@@ -109,7 +109,7 @@ function launchLink(long = false) {
 }
 
 function windowsLink(version, kind = 'secondary') {
-  if(['0.84.0','0.85.0','0.86.0','0.87.0','0.88.0','0.89.0','0.89.1','0.90.0','0.91.0','0.92.0','0.93.0','0.94.0'].includes(version)) return link(toolkitAsset(version,'Kulinna%20Toolkit%20Setup.exe'), 'Windows-Setup ' + version,'download',kind,' download="Kulinna Toolkit Setup.exe"');
+  if(['0.84.0','0.85.0','0.86.0','0.87.0','0.88.0','0.89.0','0.89.1','0.90.0','0.91.0','0.92.0','0.93.0','0.94.0','0.95.0'].includes(version)) return link(toolkitAsset(version,'Kulinna%20Toolkit%20Setup.exe'), 'Windows-Setup ' + version,'download',kind,' download="Kulinna Toolkit Setup.exe"');
   return link(toolkitAsset(version, `Kulinna-Toolkit-${version}-Setup-win-x64.exe`), 'Windows-Setup ' + version, 'download', kind);
 }
 
@@ -717,6 +717,7 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.95.0': () => `<p>Projektvorlagen bringen Farben, Schrift und Bewegung in Design und Motion. Present und Write übernehmen passende Teile. Vor dem Anwenden kannst du die Änderungen prüfen und anschließend im aktuellen Dokument gemeinsam zurücknehmen.</p>`,
   '0.94.0': () => `<p>Aus einer Notiz wird eine verknüpfte Karte und daraus ein Flow-Schritt. Kopien bleiben unabhängig. Große Boards zeichnen gezielt den sichtbaren Ausschnitt und seine Umgebung.</p>`,
   '0.93.0': () => `<p>Data erklärt Formelpfade und übergibt ausgewählte Zeilen an Rechnungen. Prüfe Centbeträge vor dem Export. Große CSV-Dateien haben eine eigene Analyseansicht.</p>`,
   '0.92.0': () => `<p>Offene PDF-Kommentare filtern, zur Markierung springen und erledigte Punkte wiederfinden. Die Vorschau der Sternwarte zeigt das Ergebnis direkt im Browser.</p>`,
@@ -893,6 +894,10 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
   ${team ? teamSection() : ''}
   ${flow ? `<section class="portal-lessons" id="sternwarte94" aria-labelledby="project-title94">
     <h2 id="project-title94">Ein Abend in der Sternwarte</h2>
+    <nav class="steps95" aria-label="Stationen des Sternwarte-Beispiels">
+      <a href="#notiz94">Planung</a><a href="#vorlage95">Gestaltung</a>
+      <a href="#kalkulation93">Druckkosten</a><a href="#kommentare92">Korrektur</a>
+    </nav>
     <p>Diese Demo simuliert bei jeder Änderung eine neue Übergabe. In der App übernimmt jeder Schritt den Text einmal und behält auf Wunsch den Link zur Quelle.</p>
     <ol class="project94">
       <li id="notiz94">
@@ -920,6 +925,22 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
     </div>
     <p role="status">Die Beispiele bleiben auf dieser Seite. Die Links öffnen jeweils die App.</p>
   </section>` : ''}
+  <section class="portal-lessons" id="vorlage95" aria-labelledby="format-title95">
+    <div>
+      <h2 id="format-title95">Ein Motiv, drei Formate</h2>
+      <p>Wie wirkt der Nachthimmel der Sternwarte auf der Leinwand, auf Papier und in Bewegung? Wechsle zwischen Present, Write und Motion.</p>
+      <div role="group" aria-label="Format der Vorschau" hidden>
+        <button type="button" aria-pressed="true" aria-controls="slide95">${icon('browser')}Folie</button>
+        <button type="button" aria-pressed="false" aria-controls="letter95">${icon('file')}Dokument</button>
+        <button type="button" aria-pressed="false" aria-controls="film95">${icon('play')}Animation</button>
+      </div>
+    </div>
+    <div class="stage95" data-current="slide95">
+      ${observatory95(false)}
+      <img id="letter95" width="1080" height="1320" loading="lazy" decoding="async" src="/muster/sternwarte-1.webp" alt="Einladung mit Nachthimmel, Treffpunkt und Programm der Sternwarte">
+      ${observatory95(true)}
+    </div>
+  </section>
   <section class="portal-lessons" id="kalkulation93" aria-labelledby="calc93-heading">
     <div>
       <h2 id="calc93-heading">Was kostet der Druck?</h2>
@@ -1132,6 +1153,47 @@ async function addVersionNote(response, env, loadRelease, pathname) {
   headers.delete('content-length');
   headers.delete('etag');
   return new Response(marked, { status: response.status, headers });
+}
+
+function observatory95(moving) {
+  const width = moving ? 540 : 960;
+  const name = moving ? 'film95' : 'slide95';
+  return `<svg id="${name}" viewBox="0 0 ${width} 540" role="img" aria-label="Unter den Sternen. Offene Nacht der Sternwarte am 12. September 2026. Über der Kuppel steht der Mond.">
+    <defs>
+      <linearGradient id="sky-${name}" x1=".2" y1=".1" x2=".8" y2="1">
+        <stop stop-color="#0e1626"/><stop offset=".44" stop-color="#3d2862"/><stop offset=".79" stop-color="#96225f"/><stop offset="1" stop-color="#ee697b"/>
+      </linearGradient>
+      <pattern id="stars-${name}" width="256" height="210" patternUnits="userSpaceOnUse">
+        <path stroke="#ffdef8" stroke-linecap="round" stroke-width="2.4" d="M37 38h0M122 28h0M212 8h0M179 121h0M59 139h0M94 192h0"/>
+        <path stroke="white" stroke-linecap="round" d="M70 46h0M141 107h0M181 76h0M102 95h0M148 33h0M217 203h0M211 31h0M20 78h0M139 13h0M6 197h0M208 68h0"/>
+      </pattern>
+    </defs>
+    <path fill="url(#sky-${name})" d="M0 0H960V540H0Z"/>
+    <path data-drift95 fill="url(#stars-${name})" d="M-70 0H960V540H-70Z"/>
+    <g transform="translate(${width-150} ${moving?285:159})">
+      <g data-rise95 fill="#fff9f6">
+        <circle r="102" opacity=".09"/><circle r="75" opacity=".15"/><circle r="52"/>
+      </g>
+    </g>
+    <g fill="#fff" font-family="Arial,sans-serif" transform="translate(${moving?32:64} ${moving?48:82})">
+      <text fill="#ffd7f1" font-size="${moving?16:21}" letter-spacing="1.5" font-weight="700">STERNWARTE / OFFENE NACHT</text>
+      <g data-title95 font-size="${moving?60:92}" font-weight="700" letter-spacing="-2">
+        <text y="${moving?72:120}">Unter den</text><text y="${moving?133:213}">Sternen</text>
+      </g>
+      <text y="${moving?188:279}" font-size="${moving?21:28}">12. September 2026</text>
+    </g>
+    <g transform="translate(${width-540} 0)">
+      <path fill="#44214f" d="M-420 458L-200 407 20 443 150 416 320 468 540 387V540H-420Z"/>
+      <path fill="#221a3e" d="M-420 408L-190 482 46 450 75 464 209 436 337 459 540 426V540H-420Z"/>
+      <g fill="#0e1626">
+        <path d="M-420 472Q-60 512 135 488T540 451V540H-420Z"/>
+        <path d="M249 490V416A66 66 0 0 1 381 416V490ZM241 415H389V424H241Z"/>
+        <path d="M301 380l61-51 9 10-63 54zM355 331l11-9 12 15-10 9z"/>
+      </g>
+      <path stroke="#ffc2be" stroke-width="6" d="M265 432v11M279 432v11M293 432v11"/>
+      <path stroke="#733f6d" stroke-width="2" fill="none" d="M248 414h135M269 414Q269 358 312 351"/>
+    </g>
+  </svg>`;
 }
 
 // Only allocate rows on download. The example uses German decimal separators.

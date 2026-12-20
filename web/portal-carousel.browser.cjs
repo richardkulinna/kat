@@ -79,6 +79,29 @@ async function run() {
       await context.close();
     }
 
+    for (const [width,reducedMotion] of [[390,'reduce'],[1280,'no-preference']]) {
+      const {page,context}=await open({viewport:{width,height:900},reducedMotion});
+      const sec=page.locator('#vorlage95');
+      if (flow) {
+        const nav=page.locator('.steps95');
+        assert.equal(await nav.evaluate(el=>el.scrollWidth<=el.clientWidth),true);
+        assert.equal(await nav.locator('a').evaluateAll(links=>links.filter(a=>document.getElementById(a.hash.slice(1))).length),4);
+      }
+      const stage=sec.locator('.stage95');
+      await sec.scrollIntoViewIfNeeded();
+      const bounds=await stage.boundingBox();
+      for(const name of ['letter95','film95','slide95']) {
+        await sec.locator('[aria-controls='+name+']').click();
+        assert.equal(await sec.locator('#'+name).isVisible(),true);
+        assert.equal(await stage.evaluate(e=>e.getAnimations({subtree:true}).length),reducedMotion==='reduce'||name!=='film95'?0:3);
+        assert.deepEqual(await stage.boundingBox(),bounds);
+        assert.equal(await sec.evaluate(e=>e.scrollWidth<=e.clientWidth),true);
+      }
+      assert.equal(await sec.locator('video').count(),0);
+      assert.deepEqual(errors,[]);
+      await context.close();
+    }
+
     if (flow) {
       const {page,context}=await open({viewport:{width:390,height:844}});
       const sec=page.locator('#sternwarte94');

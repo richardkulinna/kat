@@ -89,11 +89,13 @@ Browser und Website sind auf tools.kulinna.art live. Windows-Test bestanden. Die
 [Abnahme 0.92](verification/092.md) · Messziele und Einschränkungen siehe Prüfbericht.
 
 ### 0.93 · Formelpfade bis zu den Ausgangszellen anzeigen
-- [ ] **Neu** · Formelpfade bis zu den Ausgangszellen anzeigen
-- [ ] Filter bei großen Tabellen beschleunigen
-- [ ] Rundungen je Position erklären
-- [ ] Steuersummen vor Export prüfen
-- [ ] **Website** · Interaktiver Rechnungsrechner
+- [x] **Neu** · Formelpfade bis zu den Ausgangszellen anzeigen
+- [x] Filter bei großen Tabellen beschleunigen
+- [x] Rundungen je Position erklären
+- [x] Steuersummen vor Export prüfen
+- [x] **Website** · Interaktiver Rechnungsrechner
+
+[Abnahme 0.93](verification/093.md) · Messziele und Einschränkungen siehe Prüfbericht.
 
 ### 0.94 · Verknüpfte Kette aus Notiz, Karte und Flow-Schritt
 - [ ] **Neu** · Verknüpfte Kette aus Notiz, Karte und Flow-Schritt
@@ -172,8 +174,10 @@ Browser und Website sind auf tools.kulinna.art live. Windows-Test bestanden. Die
 
 ### 0.93 · Data und Rechnungen ohne Wartepausen
 - [ ] **Tempo** · Nur sichtbare Zellen zeichnen und abhängige Formeln neu berechnen. Bei 100.000 Zeilen innerhalb von 100 ms auf Filter und Sortierung reagieren. Zeit bis zur korrekten Endsumme gesondert messen.
-- [ ] **App** · Eine Ergebniszelle zeigt auf Wunsch, welche Werte sie bilden. Rechnungspositionen aus markierten Zeilen übernehmen, Rundung und Umsatzsteuer vor dem Export prüfen. Fehler mit einem Klick an der Quelle öffnen.
-- [ ] **Website** · Interaktives Kalkulationsbeispiel mit nachvollziehbarer Rechnung. Eine kleine Vorschau sofort anzeigen, die große Testtabelle nur auf Abruf laden.
+- [x] **App** · Eine Ergebniszelle zeigt auf Wunsch, welche Werte sie bilden. Rechnungspositionen aus markierten Zeilen übernehmen, Rundung und Umsatzsteuer vor dem Export prüfen. Fehler mit einem Klick an der Quelle öffnen.
+- [x] **Website** · Interaktives Kalkulationsbeispiel mit nachvollziehbarer Rechnung. Eine kleine Vorschau sofort anzeigen, die große Testtabelle nur auf Abruf laden.
+
+[Abnahme 0.93](verification/093.md) · Messziele und Einschränkungen siehe Prüfbericht.
 
 ### 0.94 · Boards, Notes und Flow verbinden
 - [ ] **Tempo** · Bei 2.000 Karten nur den sichtbaren Bereich und seine Umgebung zeichnen. Ziehen und Zoomen am 95. Perzentil unter 32 ms pro Bild halten. Verbindungen dürfen beim schnellen Schwenken nicht verschwinden.

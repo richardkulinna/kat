@@ -119,7 +119,7 @@ async function run() {
       await sec.locator('[data-reset94]').click();
       assert.match(await card.textContent(),/Eingang/);
       assert.equal(await sec.evaluate(e=>e.scrollWidth<=e.clientWidth),true);
-      assert.deepEqual(await sec.locator('a').evaluateAll(as=>as.map(a=>a.hash)),['#app=notes','#app=boards','#app=flow']);
+      assert.deepEqual(await sec.locator('a').evaluateAll(as=>as.map(a=>a.hash)),['#notiz94','#vorlage95','#kalkulation93','#kommentare92','#app=notes','#app=boards','#app=flow']);
       assert.deepEqual(errors,[]);
       assert.equal(await page.locator('.portal-preview-screen iframe').getAttribute('src'),null);
       await context.close();

@@ -107,11 +107,13 @@ Browser und Website sind auf tools.kulinna.art live. Windows-Test bestanden. Die
 [Abnahme 0.94](verification/094.md) · Messziele und Einschränkungen siehe Prüfbericht.
 
 ### 0.95 · Gemeinsame Projektvorlagen für Design und Bewegung
-- [ ] **Neu** · Gemeinsame Projektvorlagen für Design und Bewegung
-- [ ] Änderungen vorab anzeigen
-- [ ] Lokale Ausnahmen erhalten
-- [ ] Globale Änderungen gemeinsam zurücknehmen
-- [ ] **Website** · Eine Gestaltung in drei Formaten zeigen
+- [x] **Neu** · Gemeinsame Projektvorlagen für Design und Bewegung
+- [x] Änderungen vorab anzeigen
+- [x] Lokale Ausnahmen erhalten
+- [x] Globale Änderungen gemeinsam zurücknehmen
+- [x] **Website** · Eine Gestaltung in drei Formaten zeigen
+
+[Abnahme 0.95](verification/095.md) · Messziele und Einschränkungen siehe Prüfbericht.
 
 ### 0.96 · Exportprüfung mit Sprung zur Fehlerstelle
 - [ ] **Neu** · Exportprüfung mit Sprung zur Fehlerstelle
@@ -190,8 +192,10 @@ Browser und Website sind auf tools.kulinna.art live. Windows-Test bestanden. Die
 
 ### 0.95 · Design und Motion mit gemeinsamen Vorlagen
 - [ ] **Tempo** · Bilddekodierung und Vorschauberechnung aus der direkten Bedienung lösen. Beim Verschieben auf einer Fläche mit 100 Ebenen höchstens 32 ms pro Bild am 95. Perzentil. Volle Exportqualität beibehalten.
-- [ ] **App** · Farben, Schriftstile und Bewegungen als Projektvorlage speichern. In Present und Write passende Teile übernehmen. Vor einer globalen Änderung betroffene Stellen zeigen, lokale Ausnahmen erhalten und alles gemeinsam zurücknehmen.
-- [ ] **Website** · Dieselbe Gestaltung als Folie, Dokument und animierte Grafik zeigen. Die Vorschau wechselt ohne Layoutsprung und ohne automatischen Videodownload.
+- [x] **App** · Farben, Schriftstile und Bewegungen als Projektvorlage speichern. In Present und Write passende Teile übernehmen. Vor einer globalen Änderung betroffene Stellen zeigen, lokale Ausnahmen erhalten und alles gemeinsam zurücknehmen.
+- [x] **Website** · Dieselbe Gestaltung als Folie, Dokument und animierte Grafik zeigen. Die Vorschau wechselt ohne Layoutsprung und ohne automatischen Videodownload.
+
+[Abnahme 0.95](verification/095.md) · Messziele und Einschränkungen siehe Prüfbericht.
 
 ### 0.96 · Sicher speichern und professionell exportieren
 - [ ] **Tempo** · Speichern und Exportieren in abbrechbaren Hintergrundaufträgen ausführen. Beim Export eines großen Projekts innerhalb von 100 ms weiterarbeiten können. Gesamtdauer und Spitzenspeicher mitprotokollieren.

@@ -125,11 +125,13 @@ Browser und Website sind auf tools.kulinna.art live. Windows-Test bestanden. Die
 [Abnahme 0.96](verification/096.md) · Messziele und Einschränkungen siehe Prüfbericht.
 
 ### 0.97 · Portables Offline-Projektpaket
-- [ ] **Neu** · Portables Offline-Projektpaket
-- [ ] Fehlende Medien früh erkennen
-- [ ] Relative Verweise beim Umzug erhalten
-- [ ] Namenskonflikte beim Import einzeln lösen
-- [ ] **Website** · Drei vollständige Beispielprojekte
+- [x] **Neu** · Portables Offline-Projektpaket
+- [x] Fehlende Medien früh erkennen
+- [x] Relative Verweise beim Umzug erhalten
+- [x] Namenskonflikte beim Import einzeln lösen
+- [x] **Website** · Drei vollständige Beispielprojekte
+
+[Abnahme 0.97](verification/097.md) · Messziele und Einschränkungen siehe Prüfbericht.
 
 ## 0.88 bis 0.97 · Geschwindigkeit zuerst
 
@@ -208,8 +210,10 @@ Browser und Website sind auf tools.kulinna.art live. Windows-Test bestanden. Die
 
 ### 0.97 · Der komplette Arbeitsablauf im Test
 - [ ] **Tempo** · 0.85, 0.87, Vorversion und 0.97 mit gleichen Projekten vergleichen. Warme Wechsel am 95. Perzentil ≤ 100 ms anstreben. Windows nach Systemneustart, Browser mit leerem Cache, Wiederherstellung und Speicher nach einer Stunde getrennt ausweisen.
-- [ ] **App** · Ein Projekt mit verknüpften Dokumenten, Quellen und Medien als Paket mitnehmen. Auf einem zweiten Windows-Rechner und im Browser offline öffnen. Fehlende Dateien vorab melden. Keine externen Originale ungefragt einpacken.
-- [ ] **Website** · Drei vollständige Aufgaben für Schule, Studium und Verwaltung mit echten Projektbeispielen anbieten. Vom Einstieg bis zum exportierten Ergebnis Zeit, Fehlklicks und Hilfebedarf erfassen. Simulationen von echten Nutzertests trennen. Ergebnisse, Einschränkungen und offene Punkte verständlich veröffentlichen.
+- [x] **App** · Ein Projekt mit verknüpften Dokumenten, Quellen und Medien als Paket mitnehmen. Auf einem zweiten Windows-Rechner und im Browser offline öffnen. Fehlende Dateien vorab melden. Keine externen Originale ungefragt einpacken.
+- [x] **Website** · Drei vollständige Aufgaben für Schule, Studium und Verwaltung mit echten Projektbeispielen anbieten. Vom Einstieg bis zum exportierten Ergebnis Zeit, Fehlklicks und Hilfebedarf erfassen. Simulationen von echten Nutzertests trennen. Ergebnisse, Einschränkungen und offene Punkte verständlich veröffentlichen.
+
+[Abnahme 0.97](verification/097.md) · Messziele und Einschränkungen siehe Prüfbericht.
 
 ## Archiv bis 0.75
 

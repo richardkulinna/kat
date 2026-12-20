@@ -8,7 +8,11 @@ def apply(header, bundle):
     if "</head>" not in header:
         raise ValueError("Missing header for settings styles")
     header = header.replace("</head>", f"<style>{style}</style></head>", 1)
-    # The sandbox reuses the current runtime. Refresh its pristine DOM after
-    # all editor controls (including Present groups added in 0.90) exist.
+    return header, bundle
+
+
+def finalize(html):
+    # The practice sandbox runs the current editor JS. Pack after post-processing
+    # (including the frame meter) so it receives the matching pristine DOM.
     repack = runpy.run_path(str(Path(__file__).with_name("patch-v086-tourpack.py")))["apply"]
-    return repack(header, bundle)
+    return repack(html, "")[0]

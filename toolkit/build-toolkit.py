@@ -519,6 +519,7 @@ if "KULINNA_BUILD_PATCHES" not in os.environ:
 html = header + bundle + tail
 if "KULINNA_BUILD_PATCHES" not in os.environ:
     html = runpy.run_path(str(root / "patch-v089-performance.py"))["patch"](html)
+    html = runpy.run_path(str(root / "patch-v098-prefs.py"))["finalize"](html)
 (root / "kulinna-toolkit.html").write_text(html, encoding="utf-8", newline="\n")
 if os.environ.get("KULINNA_BUILD_CHECK"):
     (root / "updated-bundle.js").write_text(bundle, encoding="utf-8", newline="\n")

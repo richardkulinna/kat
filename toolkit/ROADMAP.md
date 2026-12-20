@@ -98,11 +98,13 @@ Browser und Website sind auf tools.kulinna.art live. Windows-Test bestanden. Die
 [Abnahme 0.93](verification/093.md) · Messziele und Einschränkungen siehe Prüfbericht.
 
 ### 0.94 · Verknüpfte Kette aus Notiz, Karte und Flow-Schritt
-- [ ] **Neu** · Verknüpfte Kette aus Notiz, Karte und Flow-Schritt
-- [ ] Kopien von Links unterscheiden
-- [ ] Verbindungen beim Zoomen sichtbar halten
-- [ ] Gelöschte Verknüpfungen wiederherstellen
-- [ ] **Website** · Durchgängiges Projektbeispiel
+- [x] **Neu** · Verknüpfte Kette aus Notiz, Karte und Flow-Schritt
+- [x] Kopien von Links unterscheiden
+- [x] Verbindungen beim Zoomen sichtbar halten
+- [x] Gelöschte Verknüpfungen wiederherstellen
+- [x] **Website** · Durchgängiges Projektbeispiel
+
+[Abnahme 0.94](verification/094.md) · Messziele und Einschränkungen siehe Prüfbericht.
 
 ### 0.95 · Gemeinsame Projektvorlagen für Design und Bewegung
 - [ ] **Neu** · Gemeinsame Projektvorlagen für Design und Bewegung
@@ -181,8 +183,10 @@ Browser und Website sind auf tools.kulinna.art live. Windows-Test bestanden. Die
 
 ### 0.94 · Boards, Notes und Flow verbinden
 - [ ] **Tempo** · Bei 2.000 Karten nur den sichtbaren Bereich und seine Umgebung zeichnen. Ziehen und Zoomen am 95. Perzentil unter 32 ms pro Bild halten. Verbindungen dürfen beim schnellen Schwenken nicht verschwinden.
-- [ ] **App** · Aus einer markierten Notiz eine Karte und daraus einen Flow-Schritt erstellen. Die Quelle bleibt verlinkt. Kopie und Verknüpfung klar unterscheiden. Löschen, Rückgängig, Offline-Nutzung und erneutes Öffnen testen.
-- [ ] **Website** · Einen gemeinsamen Ablauf von der ersten Idee bis zum Prozess zeigen. Jede Station direkt öffnen können, ohne die anderen Editoren zu laden.
+- [x] **App** · Aus einer markierten Notiz eine Karte und daraus einen Flow-Schritt erstellen. Die Quelle bleibt verlinkt. Kopie und Verknüpfung klar unterscheiden. Löschen, Rückgängig, Offline-Nutzung und erneutes Öffnen testen.
+- [x] **Website** · Einen gemeinsamen Ablauf von der ersten Idee bis zum Prozess zeigen. Jede Station direkt öffnen können, ohne die anderen Editoren zu laden.
+
+[Abnahme 0.94](verification/094.md) · Messziele und Einschränkungen siehe Prüfbericht.
 
 ### 0.95 · Design und Motion mit gemeinsamen Vorlagen
 - [ ] **Tempo** · Bilddekodierung und Vorschauberechnung aus der direkten Bedienung lösen. Beim Verschieben auf einer Fläche mit 100 Ebenen höchstens 32 ms pro Bild am 95. Perzentil. Volle Exportqualität beibehalten.

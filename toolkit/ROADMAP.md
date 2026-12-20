@@ -80,11 +80,13 @@ Browser und Website sind auf tools.kulinna.art live. Windows-Test bestanden. Die
 [Abnahme 0.91](verification/091.md) · Teilfreigabe mit offenem 50-ms-Ziel. Die Tab-Reihenfolge beim Neustart bleibt offen.
 
 ### 0.92 · PDF-Prüfliste für offene Kommentare
-- [ ] **Neu** · PDF-Prüfliste für offene Kommentare
-- [ ] Markierungen bei Rotation ausrichten
-- [ ] Kommentare direkt anspringen
-- [ ] Textauswahl über Spalten verbessern
-- [ ] **Website** · Kommentiertes Beispiel zum Download
+- [x] **Neu** · PDF-Prüfliste für offene Kommentare
+- [x] Markierungen bei Rotation ausrichten
+- [x] Kommentare direkt anspringen
+- [x] Textauswahl über Spalten verbessern
+- [x] **Website** · Kommentiertes Beispiel zum Download
+
+[Abnahme 0.92](verification/092.md) · Messziele und Einschränkungen siehe Prüfbericht.
 
 ### 0.93 · Formelpfade bis zu den Ausgangszellen anzeigen
 - [ ] **Neu** · Formelpfade bis zu den Ausgangszellen anzeigen
@@ -163,8 +165,10 @@ Browser und Website sind auf tools.kulinna.art live. Windows-Test bestanden. Die
 
 ### 0.92 · PDF flüssig lesen und prüfen
 - [ ] **Tempo** · Seiten in Scrollrichtung vorladen, alte Renderaufträge abbrechen und Textpositionen wiederverwenden. Bei 300 Seiten und 200 % Zoom am 95. Perzentil höchstens 32 ms pro Bild. Leere Flächen und Speicher bei Richtungswechseln erfassen.
-- [ ] **App** · Kommentar anklicken und sofort die verankerte Textstelle sehen. Kommentare nach offen und erledigt filtern. Markierungen bei Rotation, Zoom und mehrspaltigem Text prüfen. Export in zwei fremden PDF-Readern wieder öffnen.
-- [ ] **Website** · Ein kommentiertes Muster direkt ansehen und dieselbe Datei herunterladen. Die erste Seite lädt unabhängig vom Rest.
+- [x] **App** · Kommentar anklicken und sofort die verankerte Textstelle sehen. Kommentare nach offen und erledigt filtern. Markierungen bei Rotation, Zoom und mehrspaltigem Text prüfen. Export in zwei fremden PDF-Readern wieder öffnen.
+- [x] **Website** · Ein kommentiertes Muster direkt ansehen und dieselbe Datei herunterladen. Die erste Seite lädt unabhängig vom Rest.
+
+[Abnahme 0.92](verification/092.md) · Messziele und Einschränkungen siehe Prüfbericht.
 
 ### 0.93 · Data und Rechnungen ohne Wartepausen
 - [ ] **Tempo** · Nur sichtbare Zellen zeichnen und abhängige Formeln neu berechnen. Bei 100.000 Zeilen innerhalb von 100 ms auf Filter und Sortierung reagieren. Zeit bis zur korrekten Endsumme gesondert messen.

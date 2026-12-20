@@ -81,6 +81,22 @@ async function run() {
 
     for (const [width,reducedMotion] of [[390,'reduce'],[1280,'no-preference']]) {
       const {page,context}=await open({viewport:{width,height:900},reducedMotion});
+      const guide = page.locator('#formate96');
+      const search = guide.locator('input');
+      await search.waitFor();
+      assert.equal(await guide.locator('details:visible').count(),5);
+      assert.equal(await guide.evaluate(el=>el.scrollWidth<=el.clientWidth),true);
+      await search.fill(".CSV");
+      assert.equal(await guide.locator('details:visible').count(),1);
+      assert.equal(await guide.locator('details[open] b').textContent(),'CSV');
+      await search.fill('Write Word');
+      assert.equal(await guide.locator('details[open] b').textContent(),'DOCX');
+      await search.fill('unbekannt');
+      assert.equal(await guide.locator('details:visible').count(),0);
+      assert.match(await guide.locator('[role=status]').textContent(),/Kein Treffer/);
+      await search.fill('');
+      assert.equal(await guide.locator('details:visible').count(),5);
+      assert.deepEqual(errors,[]);
       const sec=page.locator('#vorlage95');
       if (flow) {
         const nav=page.locator('.steps95');

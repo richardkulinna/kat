@@ -109,7 +109,7 @@ function launchLink(long = false) {
 }
 
 function windowsLink(version, kind = 'secondary') {
-  if(['0.84.0','0.85.0','0.86.0','0.87.0','0.88.0','0.89.0','0.89.1','0.90.0','0.91.0','0.92.0','0.93.0','0.94.0','0.95.0'].includes(version)) return link(toolkitAsset(version,'Kulinna%20Toolkit%20Setup.exe'), 'Windows-Setup ' + version,'download',kind,' download="Kulinna Toolkit Setup.exe"');
+  if(['0.84.0','0.85.0','0.86.0','0.87.0','0.88.0','0.89.0','0.89.1','0.90.0','0.91.0','0.92.0','0.93.0','0.94.0','0.95.0','0.96.0'].includes(version)) return link(toolkitAsset(version,'Kulinna%20Toolkit%20Setup.exe'), 'Windows-Setup ' + version,'download',kind,' download="Kulinna Toolkit Setup.exe"');
   return link(toolkitAsset(version, `Kulinna-Toolkit-${version}-Setup-win-x64.exe`), 'Windows-Setup ' + version, 'download', kind);
 }
 
@@ -717,6 +717,7 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.96.0': () => `<p>Die Exportprüfung zeigt mögliche Probleme und führt zur betroffenen Stelle. Die Komplettsicherung lässt sich im Hintergrund abbrechen. Code aktualisiert geänderte Vorschauabschnitte. Der Formatvergleich zeigt, was beim Austausch erhalten bleibt.</p>`,
   '0.95.0': () => `<p>Projektvorlagen bringen Farben, Schrift und Bewegung in Design und Motion. Present und Write übernehmen passende Teile. Vor dem Anwenden kannst du die Änderungen prüfen und anschließend im aktuellen Dokument gemeinsam zurücknehmen.</p>`,
   '0.94.0': () => `<p>Aus einer Notiz wird eine verknüpfte Karte und daraus ein Flow-Schritt. Kopien bleiben unabhängig. Große Boards zeichnen gezielt den sichtbaren Ausschnitt und seine Umgebung.</p>`,
   '0.93.0': () => `<p>Data erklärt Formelpfade und übergibt ausgewählte Zeilen an Rechnungen. Prüfe Centbeträge vor dem Export. Große CSV-Dateien haben eine eigene Analyseansicht.</p>`,
@@ -884,9 +885,14 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
       <p>Öffne Einstellungen → Konto und Updates → Gerätewechsel. „Direkttransfer (offline)“ erstellt eine .ktransfer-Datei. „ALLE Appdaten Exportieren“ erstellt eine ZIP mit zusätzlichem Windows-Setup. Bewahre beide Formate geschützt auf, sie sind unverschlüsselt.</p>
       <p>Schließe am Zielgerät weitere Toolkit-Fenster. Wähle „Sicherung öffnen“ und die unveränderte .ktransfer-Datei oder ZIP und prüfe vor dem Ersetzen, ob du das richtige Archiv ausgewählt hast. Ab 0.89 kannst du den vorherigen Stand bis zum nächsten Import zurückholen.</p>
     </details>
+    <details class="portal-help" id="setup96"><summary>Wann brauche ich das Windows-Setup?</summary>
+      <p>Mit dem Windows-Setup installierst du Toolkit auf einem neuen PC oder erneuerst die Programmdateien für Fenster und Taskleiste. Das unsignierte Setup kann eine Windows-Warnung auslösen.</p>
+      <p>Ist Toolkit bereits installiert, wähle in den Einstellungen „Nach Updates suchen“. Auf kompatiblen Installationen lädt „Alles speichern und aktualisieren“ die neue Oberfläche. Ältere Windows-Versionen von Toolkit können dafür einmal das Setup brauchen. Im Browser genügt ein Neuladen nach dem Speichern.</p>
+    </details>
     <details class="portal-help" id="bildfluss"><summary>Was hilft, wenn die App ruckelt?</summary><p>Unter Einstellungen → Oberfläche → Leistung kannst du ab 0.89 den Bildfluss messen. Wechsle zehn Sekunden zwischen Apps. Vergleiche die Werte auf beiden Geräten bei gleicher Fenstergröße und mit denselben Dokumenten.</p></details>
   </section>
   <div class="portal-guidance">
+    ${link('#formate96','Dateiformate vergleichen','file','quiet')}
     ${supportsStarterHelp(browser) ? starterHelp() : ''}
     ${current ? link(updateRoot + '#neu', 'Was ist neu in Toolkit ' + current + '?', 'arrow') : ''}
   </div>
@@ -978,6 +984,7 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
       </div>
     </div>
   </section>
+  ${formatGuide96()}
   <section class="portal-lessons" id="arbeit91" aria-labelledby="arbeit-title91">
     <h2 id="arbeit-title91">Vom Zitat zur fertigen Arbeit</h2>
     <details class="portal-help"><summary>Platons Höhlengleichnis · zwei Seiten mit Fußnoten</summary>
@@ -1039,6 +1046,7 @@ function portalUpdates(request, { browser, windows }, assetRevision) {
   return page(request, 'updates', `<section class="portal-downloads">
     <h1>Kulinna Toolkit</h1>
     ${entries.length ? `<ul class="portal-release-list">${entries.join('')}</ul>` : '<p role="status">Die Downloads sind gerade nicht erreichbar.</p>'}
+    ${link('#formate96','Dateiformate vergleichen','file','quiet')}
     ${supportsStarterHelp(browser) ? starterHelp() : ''}
     ${portalReleases(browser, windows).map((version,index)=>portalReleaseNotes(version,index,browser,windows)).join('')}
   </section>`, assetRevision, entries.length ? 200 : 503);
@@ -1196,6 +1204,36 @@ function observatory95(moving) {
   </svg>`;
 }
 
+function formatGuide96(){
+  const rows=[
+    ['PDF','PDF','Einladung freigeben','Öffne die PDF und kommentiere den Treffpunkt.','Exportiere die PDF mit Kommentaren. Die Seite bleibt fest, Text fließt beim Bearbeiten nicht wie in Write um.','/muster/sternwarte.pdf?download=1','Einladung','/muster/platon.pdf','Musterarbeit'],
+    ['TXT','Code','Programm kopieren','Öffne den Programmtext und passe die Uhrzeiten an.','Speichere die Textdatei. Farben, Bilder und Kommentare aus der Einladung fehlen im reinen Text.','/muster/programm.txt','Programm'],
+    ['CSV','Data','Zeiten sortieren','Importiere die Tabelle mit Semikolon als Trennzeichen. Ändere im Editor eine Zeit oder sortiere die Programmpunkte.','Exportiere die Werte als CSV. Formeln, Zellfarben und weitere Tabellenblätter gehen verloren.','/muster/programm.csv','Programm'],
+    ['DOCX','Write','Musterarbeit überarbeiten','Öffne die Word-Datei und bearbeite den Text.','Exportiere als DOCX. Andere Schriften können Zeilen und Seiten verschieben. Vergleiche die Seiten mit der PDF.','/muster/platon.docx','Musterarbeit','/muster/platon.pdf','PDF zum Vergleich'],
+    ['RIS','References','Quellen austauschen','Importiere die Platon-Quelle und ergänze ihre Angaben.','Exportiere die Quellen als RIS. Die Gestaltung des Literaturverzeichnisses und die Position der Zitate im Text fehlen.','/muster/platon.ris','Platon-Quelle']
+  ];
+  return `<section class="portal-lessons" id="formate96" aria-labelledby="format-title96">
+    <h2 id="format-title96">Welches Dateiformat passt?</h2>
+    <p>Vergleiche das Programm der Sternwarte als PDF, Text und Tabelle. Bei der Musterarbeit kannst du die Word-Datei und die fertige PDF nebeneinander öffnen.</p>
+    <div class="filter96" hidden>
+      <label for="search96">Format, App oder Aufgabe</label>
+      <input id="search96" type="search" autocomplete="off" placeholder="z. B. .csv, Write oder Quellen">
+      <span role="status"></span>
+    </div>
+    ${rows.map(([ext,app,action,edit,save,url,label,extra,name],i)=>`<details ${i?'':'open'}>
+      <summary><b>${ext}</b> <span>${action}</span> <small>${app}</small></summary>
+      <div><p><strong>Import und Bearbeitung</strong>${edit}</p><p><strong>Export und Grenzen</strong>${save}</p></div>
+      <footer><a href="${url}">${label} (${ext}) ↓</a>${extra?`<a href="${extra}">${name}${ext==='PDF'?' (PDF)':''} ↓</a>`:''}</footer>
+    </details>`).join('')}
+  </section>`;
+}
+
+const schedule96 = [
+  ['20.00 Uhr','Einführung unter der Kuppel'],
+  ['20.30 Uhr','Sternbilder im Herbsthimmel'],
+  ['21.00 Uhr','Blick durch das Teleskop']
+];
+
 // Only allocate rows on download. The example uses German decimal separators.
 function printOrders93() {
   let index = 0;
@@ -1224,6 +1262,16 @@ export function withToolsSite(base, assets, {
   return { async fetch(request, env, ctx) {
     const { pathname, search } = new URL(request.url);
     const read = request.method === 'GET' || request.method === 'HEAD';
+    if (read && (pathname === '/muster/programm.csv' || pathname === '/muster/programm.txt')) {
+      const csv = pathname.endsWith('.csv');
+      const body = (csv ? '\uFEFFBeginn;Programmpunkt' : 'Sternwarte · Samstag, 12. September 2026')+'\r\n'
+        + schedule96.map(row=>row.join(csv?';':' · ')).join('\r\n')+'\r\n';
+      return new Response(request.method==='HEAD' ? null : body,{headers:{
+        'Content-Type':(csv?'text/csv':'text/plain')+'; charset=utf-8',
+        'Content-Disposition':'attachment; filename="'+pathname.slice(8)+'"',
+        'X-Content-Type-Options':'nosniff'
+      }});
+    }
     if (read && pathname === '/muster/druckauftraege.csv') {
       return new Response(request.method==='HEAD' ? null : printOrders93(),{headers:{
         'Content-Type':'text/csv; charset=utf-8',

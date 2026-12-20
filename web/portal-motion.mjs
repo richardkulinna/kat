@@ -1075,3 +1075,30 @@ for (const example of document.querySelectorAll('#vorlage95')) {
     film.querySelector('[data-title95]').animate([{opacity:0},{opacity:1}],{delay:250,duration:650,fill:'backwards'});
   });
 }
+
+for (const guide of document.querySelectorAll('#formate96')) {
+  const input = guide.querySelector('input');
+  const status = guide.querySelector('[role=status]');
+  const terms = value => value.toLocaleLowerCase('de').replace(/\./g,'').trim();
+  const formats = Array.from(guide.querySelectorAll('details'), row => ({
+    row, keywords:terms(row.textContent), expanded:row.open
+  }));
+  function filter() {
+    const words = terms(input.value).split(/\s+/).filter(Boolean);
+    let count = 0;
+    for (const {row,keywords} of formats) {
+      row.hidden = !words.every(word=>keywords.includes(word));
+      if (!row.hidden) count++;
+    }
+    for (const item of formats) {
+      item.row.open = words.length ? count===1 && !item.row.hidden : item.expanded;
+    }
+    status.textContent = count ? count===1?'1 Format':count+' Formate' : 'Kein Treffer. Probiere „PDF“ oder „Tabelle“.';
+  }
+  for(const item of formats) item.row.addEventListener('toggle',()=>{
+    if(!terms(input.value)) item.expanded = item.row.open;
+  });
+  input.addEventListener('input',filter);
+  guide.querySelector('.filter96').hidden = false;
+  filter();
+}

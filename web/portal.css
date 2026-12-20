@@ -1118,3 +1118,30 @@ main .portal-hero{grid-template-columns:1fr auto;padding:32px 0 8px;gap:14px}
 .steps95 a {display:inline-flex;align-items:center;min-height:44px;color:var(--focus);text-underline-offset:.25em}
 .steps95 a:focus-visible {outline:2px solid currentColor;outline-offset:2px}
 :is(#notiz94,#vorlage95,#kalkulation93,#kommentare92) {scroll-margin-top:5rem}
+
+#formate96 {scroll-margin-top:5rem}
+#formate96 > p {max-width:70ch;text-wrap:pretty}
+#formate96 .filter96:not([hidden]) {display:flex;gap:var(--space-2);align-items:center;flex-wrap:wrap;margin-block:var(--space-4)}
+#formate96 input {flex:1 1 16rem;min-width:0;width:100%;padding:var(--space-2);min-height:44px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);color:inherit;font:inherit}
+#formate96 input::placeholder,#formate96 [role=status],#formate96 small {color:var(--quiet)}
+#formate96 details {border-block-start:1px solid var(--line)}
+#formate96 details[open] {background:linear-gradient(115deg,#fb0c7f12,transparent 58%,#739aff16)}
+#formate96 summary {display:flex;align-items:center;gap:var(--space-2);padding:var(--space-2);cursor:pointer;min-height:52px;list-style:none}
+#formate96 summary::-webkit-details-marker {display:none}
+#formate96 summary b {color:var(--pink-ink);width:4em;flex-shrink:0}
+#formate96 summary small {margin-inline-start:auto}
+#formate96 summary::after {content:'+';text-align:center;width:1em;font-size:1.35rem}
+#formate96 [open] summary::after {content:'−'}
+#formate96 summary:hover,#formate96 a {color:var(--focus)}
+#formate96 details div {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:var(--space-4);padding:var(--space-2)}
+#formate96 strong {display:block;color:var(--ink);margin-bottom:var(--space-unit)}
+#formate96 details p {color:var(--quiet);margin:0}
+#formate96 details footer {display:flex;gap:var(--space-4);flex-wrap:wrap;padding:var(--space-2)}
+#formate96 a {display:inline-flex;align-items:center;min-height:44px;text-underline-offset:.2em}
+#formate96 :focus-visible {outline:2px solid var(--focus);outline-offset:2px}
+@media (max-width:34rem) {
+  #formate96 summary {display:grid;grid-template-columns:3.5em 1fr auto;row-gap:0}
+  #formate96 summary small {grid-column:2;grid-row:2;margin:0}
+  #formate96 summary::after {grid-column:3;grid-row:1/3}
+  #formate96 .filter96 label {width:100%}
+}

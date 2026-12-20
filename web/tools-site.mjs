@@ -109,7 +109,7 @@ function launchLink(long = false) {
 }
 
 function windowsLink(version, kind = 'secondary') {
-  if(['0.84.0','0.85.0','0.86.0','0.87.0','0.88.0','0.89.0','0.89.1','0.90.0','0.91.0'].includes(version)) return link(toolkitAsset(version,'Kulinna%20Toolkit%20Setup.exe'), 'Windows-Setup ' + version,'download',kind,' download="Kulinna Toolkit Setup.exe"');
+  if(['0.84.0','0.85.0','0.86.0','0.87.0','0.88.0','0.89.0','0.89.1','0.90.0','0.91.0','0.92.0'].includes(version)) return link(toolkitAsset(version,'Kulinna%20Toolkit%20Setup.exe'), 'Windows-Setup ' + version,'download',kind,' download="Kulinna Toolkit Setup.exe"');
   return link(toolkitAsset(version, `Kulinna-Toolkit-${version}-Setup-win-x64.exe`), 'Windows-Setup ' + version, 'download', kind);
 }
 
@@ -717,6 +717,7 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.92.0': () => `<p>Offene PDF-Kommentare filtern, zur Markierung springen und erledigte Punkte wiederfinden. Die Vorschau der Sternwarte zeigt das Ergebnis direkt im Browser.</p>`,
   '0.91.0': () => `<p>Write prüft Verweise und Fußnoten vor der Abgabe. References führt doppelte Quellen zusammen. Die Lineale passen sich dem Zoom an. Für die neue Fensterverwaltung unter Windows installiere das vollständige Setup.</p><a href="/#arbeit91">Musterarbeit vergleichen</a>`,
   '0.90.0': () => `<p>Present bekommt eine Zeitleiste und eigene Vorlagen. Übertrage dein Profil offline mit einer .ktransfer-Datei. Die ZIP-Sicherung enthält zusätzlich einzeln lesbare Dokumentdateien. Installiere für die neue Fensterverwaltung und den Explorer-Zugriff einmal das Windows-Setup. Windows kann beim unsignierten Setup einen unbekannten Herausgeber melden.</p><a href="/#zeitsteuerung">Zwei Klicks in Present ausprobieren</a>`,
   '0.89.1': () => `<p>Beim Export aller Appdaten siehst du den aktuellen Schritt, den Download des Windows-Setups und den Fortschritt der ZIP-Erstellung.</p>`,
@@ -888,6 +889,19 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
   </div>
   ${productPreview(browser, assetRevision)}
   ${team ? teamSection() : ''}
+  <section class="portal-lessons" id="kommentare92" aria-labelledby="review-title92">
+    <img width="1080" height="1320" src="/muster/sternwarte-1.webp" loading="lazy" decoding="async" alt="Seite 1 der Einladung Unter den Sternen. Der Treffpunkt am Haupteingang der Sternwarte ist blau markiert.">
+    <div>
+      <h2 id="review-title92">Eine Frage zum Treffpunkt</h2>
+      <p>Die Einladung zur Sternwarte ist fast fertig. Zum markierten Eingang gibt es noch eine Rückfrage.</p>
+      <blockquote>Ist der Haupteingang stufenlos erreichbar? Bitte den barrierefreien Weg ergänzen.</blockquote>
+      <p>Öffne die PDF und wähle die Markierung auf Seite 1. Der Kommentar bleibt auch in anderen PDF-Readern mit der Textstelle verbunden.</p>
+      <div class="review-actions92">
+        ${link('/muster/sternwarte.pdf', 'PDF ansehen', 'arrow', 'primary')}
+        ${link('/muster/sternwarte.pdf?download=1', 'PDF herunterladen', 'download', 'secondary')}
+      </div>
+    </div>
+  </section>
   <section class="portal-lessons" id="arbeit91" aria-labelledby="arbeit-title91">
     <h2 id="arbeit-title91">Vom Zitat zur fertigen Arbeit</h2>
     <details class="portal-help"><summary>Platons Höhlengleichnis · zwei Seiten mit Fußnoten</summary>
@@ -1071,6 +1085,17 @@ export function withToolsSite(base, assets, {
   return { async fetch(request, env, ctx) {
     const { pathname, search } = new URL(request.url);
     const read = request.method === 'GET' || request.method === 'HEAD';
+    if (read && (pathname === '/muster/sternwarte.pdf' || pathname === '/muster/sternwarte-1.webp')) {
+      const pdf = pathname.endsWith('.pdf');
+      const disposition = pdf && new URLSearchParams(search).get('download') === '1' ? 'attachment' : 'inline';
+      const encoded = assets[pdf ? 'review92' : 'firstPage92'];
+      if (!encoded) return new Response(null, {status:404});
+      return new Response(request.method==='HEAD' ? null : Uint8Array.from(atob(encoded),c=>c.charCodeAt(0)),{headers:{
+        'Content-Type':pdf ? 'application/pdf' : 'image/webp',
+        'Content-Disposition':disposition+'; filename="'+pathname.slice(8)+'"',
+        'X-Content-Type-Options':'nosniff'
+      }});
+    }
     const sample = read && /^\/muster\/platon\.(docx|pdf|ris)$/.exec(pathname);
     if (sample) {
       const ext=sample[1];

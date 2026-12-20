@@ -94,3 +94,11 @@ Pro Menü eine einzige Glasfläche mit 70 % Deckkraft. Gruppen und Buttons bleib
 Beginne mit [2D-Logos und Icons](https://app.notion.com/p/4392804dbc6981468a4fdc25df91f1fb?pvs=204) für Silhouette, Farbe und optische Mitte. Für die räumliche Fassung verwende danach [3D-Icons aus 2D-Vorlagen](https://app.notion.com/p/4392804dbc6981d7aebbdf896e2a92d4?pvs=204). Beide Fassungen teilen dasselbe Motiv. Übernimm die freigegebenen optischen Korrekturen je Variante. Die Deckkraft der App-Übersicht wird erst in der Oberfläche angewendet.
 
 Projekt-Skills für Codex · [kulinna-icons-2d](.agents/skills/kulinna-icons-2d/SKILL.md) · [kulinna-icons-3d](.agents/skills/kulinna-icons-3d/SKILL.md)
+
+## Verläufe und Liquid Glass im Layout
+
+Verläufe und Liquid Glass sind auch in normalen Dokumenten erlaubt. Nutze sie gezielt für Titel, Abschnittseinstiege oder eine einzelne hervorgehobene Aussage. Halte lange Textpassagen, Tabellen und Fußnoten ruhig. Lege vor der Farbe Satzspiegel, Spalten, Textbreiten und Seitenumbrüche fest. Bestehende Dokumente behalten ihre Gestaltung.
+
+Für Web und App beträgt der Boxenradius 0,6 % der kürzeren Seite der gesamten sichtbaren Arbeitsfläche. Im Web entspricht das 0,6 vmin ohne Mindestwert. Runde Funktionssymbole und Regler behalten ihre Form. Eine Glasfläche trägt die zugehörigen Bedienelemente. Prüfe Startseite, Unterseiten, Dialoge und Vorschauen auch bei 320 und 390 px Breite.
+
+Behandle dekorative Glasflächen im Dokument als Teil des Layouts. Die feste Deckkraft von 70 % gilt für überlagernde Menüs. Prüfe Schriftkontrast an der hellsten und dunkelsten Stelle des Verlaufs, Fokus und Auswahl. Bei reduzierter Transparenz und für Formate ohne Weichzeichnung nutze eine ruhige deckende Ersatzfarbe. Vergleiche Bildschirm, Druck, PDF und DOCX auf Umbruch, Lesbarkeit und unveränderte Textauswahl.

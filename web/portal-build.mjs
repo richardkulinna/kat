@@ -5,6 +5,8 @@ import { portalCaptures as portalApps } from './portal-apps.mjs';
 const directory = new URL('./generated/', import.meta.url);
 await mkdir(directory, { recursive: true });
 const inputs = {
+  review92: ['site-media/sternwarte.pdf', 'base64'],
+  firstPage92: ['site-media/sternwarte-1.webp', 'base64'],
   docx91: ['site-media/sample91.docx', 'base64'],
   pdf91: ['site-media/sample91.pdf', 'base64'],
   css: ['portal.css', 'utf8'],

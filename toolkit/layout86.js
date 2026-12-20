@@ -84,11 +84,14 @@ const layout86=(()=>{
    const def=defs[area],v=def&&(hub||document).querySelector(def[0]);
    const hide=()=>{root.hidden=true;signature=null;};
    if(!v||(!hub&&document.body.hasAttribute("data-overview"))||v.closest("[hidden],[inert]"))return hide();
-   const r=v.getBoundingClientRect();
+   const screenBox=v.getBoundingClientRect();
+   const scale=toolkitInterfaceScale();
+   const relative=box=>({left:box.left/scale,top:box.top/scale,width:box.width/scale,height:box.height/scale});
+   const r=relative(screenBox);
    if(r.width<60||r.height<60)return hide();
    let p=def[1]?v.querySelector(def[1]):v;
    if(area==="pdf"||area==="invoice"){
-     const center=document.elementFromPoint(r.left+r.width*.5,r.top+r.height*.5)?.closest(def[1]);
+     const center=document.elementFromPoint(screenBox.left+screenBox.width*.5,screenBox.top+screenBox.height*.5)?.closest(def[1]);
      p=center&&v.contains(center)?center:p;
    }
    if(!p)return hide();
@@ -96,7 +99,7 @@ const layout86=(()=>{
      resize.disconnect();resize.observe(v);resize.observe(p);
      view=v;page=p;
    }
-   const b=p.getBoundingClientRect();
+   const b=relative(p.getBoundingClientRect());
    let z=area==="motion"?b.width/p.width:area==="invoice"?b.width/595.28:area==="writer"||area==="boards"?b.width/p.offsetWidth:zoom(area);
    if(!Number.isFinite(z)||z<=0)z=1;
    const outer=["data","text","references","notes","flow"].includes(area)?14:0;

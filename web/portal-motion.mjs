@@ -988,3 +988,38 @@ for (const demo of document.querySelectorAll('.timing-demo')) {
       bar.animate([{transform:'translateX(-20%)',opacity:0},{transform:'translateX(0)',opacity:1}], {duration:1050,easing:'ease-out'});
   });
 }
+
+for (const sheet of document.querySelectorAll('.calc93-sheet')) {
+  const count = sheet.querySelector('#count93');
+  const price = sheet.querySelector('#price93');
+  const rate = sheet.querySelector('#rate93');
+  const totals = sheet.querySelector('#totals93');
+  const error = sheet.querySelector('#error93');
+  const euro = new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'});
+  const money = cents => euro.format(cents / 100);
+  function calculate() {
+    const quantity = count.value.trim();
+    const parts = /^(\d{1,5})(?:[,.](\d{1,2}))?$/.exec(price.value.trim());
+    const invalid = !/^\d{1,6}$/.test(quantity) || Number(quantity) === 0;
+    count.setAttribute('aria-invalid', String(invalid));
+    price.setAttribute('aria-invalid', String(!parts));
+    totals.hidden = invalid || !parts;
+    error.hidden = !totals.hidden;
+    if (totals.hidden) {
+      error.textContent = invalid ? 'Gib eine Stückzahl von 1 bis 999.999 ein.' : 'Gib einen Preis von 0 bis 99999,99 € mit höchstens zwei Nachkommastellen ein.';
+      return;
+    }
+    const unit = Number(parts[1]) * 100 + Number((parts[2] || '').padEnd(2,'0'));
+    const net = Number(quantity) * unit;
+    const tax = Math.floor((net * Number(rate.value) + 50) / 100);
+    const [formula,vat] = totals.querySelectorAll('dt');
+    const [subtotal,amount,total] = totals.querySelectorAll('dd');
+    formula.textContent = Number(quantity).toLocaleString('de-DE') + ' × ' + money(unit);
+    vat.textContent = rate.value + ' % auf ' + money(net);
+    subtotal.textContent = money(net);
+    amount.textContent = money(tax);
+    total.textContent = money(net + tax);
+  }
+  sheet.addEventListener('input',calculate);
+  calculate();
+}

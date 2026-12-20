@@ -109,7 +109,7 @@ function launchLink(long = false) {
 }
 
 function windowsLink(version, kind = 'secondary') {
-  if(['0.84.0','0.85.0','0.86.0','0.87.0','0.88.0','0.89.0','0.89.1','0.90.0','0.91.0','0.92.0'].includes(version)) return link(toolkitAsset(version,'Kulinna%20Toolkit%20Setup.exe'), 'Windows-Setup ' + version,'download',kind,' download="Kulinna Toolkit Setup.exe"');
+  if(['0.84.0','0.85.0','0.86.0','0.87.0','0.88.0','0.89.0','0.89.1','0.90.0','0.91.0','0.92.0','0.93.0'].includes(version)) return link(toolkitAsset(version,'Kulinna%20Toolkit%20Setup.exe'), 'Windows-Setup ' + version,'download',kind,' download="Kulinna Toolkit Setup.exe"');
   return link(toolkitAsset(version, `Kulinna-Toolkit-${version}-Setup-win-x64.exe`), 'Windows-Setup ' + version, 'download', kind);
 }
 
@@ -717,6 +717,7 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.93.0': () => `<p>Data erklärt Formelpfade und übergibt ausgewählte Zeilen an Rechnungen. Prüfe Centbeträge vor dem Export. Große CSV-Dateien haben eine eigene Analyseansicht.</p>`,
   '0.92.0': () => `<p>Offene PDF-Kommentare filtern, zur Markierung springen und erledigte Punkte wiederfinden. Die Vorschau der Sternwarte zeigt das Ergebnis direkt im Browser.</p>`,
   '0.91.0': () => `<p>Write prüft Verweise und Fußnoten vor der Abgabe. References führt doppelte Quellen zusammen. Die Lineale passen sich dem Zoom an. Für die neue Fensterverwaltung unter Windows installiere das vollständige Setup.</p><a href="/#arbeit91">Musterarbeit vergleichen</a>`,
   '0.90.0': () => `<p>Present bekommt eine Zeitleiste und eigene Vorlagen. Übertrage dein Profil offline mit einer .ktransfer-Datei. Die ZIP-Sicherung enthält zusätzlich einzeln lesbare Dokumentdateien. Installiere für die neue Fensterverwaltung und den Explorer-Zugriff einmal das Windows-Setup. Windows kann beim unsignierten Setup einen unbekannten Herausgeber melden.</p><a href="/#zeitsteuerung">Zwei Klicks in Present ausprobieren</a>`,
@@ -889,6 +890,30 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
   </div>
   ${productPreview(browser, assetRevision)}
   ${team ? teamSection() : ''}
+  <section class="portal-lessons" id="kalkulation93" aria-labelledby="calc93-heading">
+    <div>
+      <h2 id="calc93-heading">Was kostet der Druck?</h2>
+      <p>Für die Sternwarte druckst du 120 Einladungen. Ändere die Stückzahl oder den Nettopreis und prüfe, wie sich die Rechnung verändert.</p>
+      <p>In Data kannst du auch größere Aufträge vergleichen. Die Beispieltabelle enthält 100.000 Positionen mit Mengen, Preisen und Steuerbeträgen.</p>
+      ${link('/muster/druckauftraege.csv','Testtabelle herunterladen (CSV)','download','secondary')}
+    </div>
+    <div class="calc93-sheet">
+      <div class="calc93-fields">
+        <label>Stückzahl<input id="count93" inputmode="numeric" value="120" aria-describedby="error93" autocomplete="off"></label>
+        <label>Netto pro Stück in €<input id="price93" inputmode="decimal" value="1,35" aria-describedby="error93" autocomplete="off"></label>
+        <label>Umsatzsteuer<select id="rate93"><option value="19">19 %</option><option value="7">7 %</option><option value="0">0 %</option></select></label>
+      </div>
+      <div aria-live="polite" aria-atomic="true">
+        <p id="error93" hidden></p>
+        <dl id="totals93">
+          <div><dt>120 × 1,35 €</dt><dd>162,00 €</dd></div>
+          <div><dt>19 % auf 162,00 €</dt><dd>30,78 €</dd></div>
+          <div><dt>Gesamt</dt><dd>192,78 €</dd></div>
+        </dl>
+      </div>
+      <small>Die Umsatzsteuer wird je Position auf volle Cent gerundet.</small>
+    </div>
+  </section>
   <section class="portal-lessons" id="kommentare92" aria-labelledby="review-title92">
     <img width="1080" height="1320" src="/muster/sternwarte-1.webp" loading="lazy" decoding="async" alt="Seite 1 der Einladung Unter den Sternen. Der Treffpunkt am Haupteingang der Sternwarte ist blau markiert.">
     <div>
@@ -1079,12 +1104,41 @@ async function addVersionNote(response, env, loadRelease, pathname) {
   return new Response(marked, { status: response.status, headers });
 }
 
+// Only allocate rows on download. The example uses German decimal separators.
+function printOrders93() {
+  let index = 0;
+  const encoder = new TextEncoder();
+  const money = cents => (cents / 100).toFixed(2).replace('.', ',');
+  return new ReadableStream({
+    pull(controller) {
+      let chunk = index ? '' : '\uFEFFAuftrag;Stückzahl;Einzelpreis;Netto;USt (%);USt;Brutto\r\n';
+      const end = Math.min(index + 500, 100000);
+      while (index < end) {
+        const quantity = 120 + index % 151;
+        const unit = 135 - index % 41;
+        const net = quantity * unit;
+        const tax = Math.floor((net * 19 + 50) / 100);
+        chunk += [++index, quantity, money(unit), money(net), 19, money(tax), money(net + tax)].join(';') + '\r\n';
+      }
+      controller.enqueue(encoder.encode(chunk));
+      if (index === 100000) controller.close();
+    }
+  });
+}
+
 export function withToolsSite(base, assets, {
   loadRelease = (request, env) => base.fetch(request, env),
 } = {}) {
   return { async fetch(request, env, ctx) {
     const { pathname, search } = new URL(request.url);
     const read = request.method === 'GET' || request.method === 'HEAD';
+    if (read && pathname === '/muster/druckauftraege.csv') {
+      return new Response(request.method==='HEAD' ? null : printOrders93(),{headers:{
+        'Content-Type':'text/csv; charset=utf-8',
+        'Content-Disposition':'attachment; filename="Druckauftraege.csv"',
+        'X-Content-Type-Options':'nosniff'
+      }});
+    }
     if (read && (pathname === '/muster/sternwarte.pdf' || pathname === '/muster/sternwarte-1.webp')) {
       const pdf = pathname.endsWith('.pdf');
       const disposition = pdf && new URLSearchParams(search).get('download') === '1' ? 'attachment' : 'inline';

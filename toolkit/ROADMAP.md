@@ -6,9 +6,9 @@ Vor Beginn jeder Version alle zugesagten Aufgaben und messbaren Ziele einzeln au
 
 ## 0.98 bis 0.107 · Zehn nächste Versionen
 
-**Stand nach 0.97** · [Website](https://tools.kulinna.art/) · [Browser-App](https://tools.kulinna.art/toolkit/studio/) · [Windows-Setup](https://tools.kulinna.art/toolkit/updates/v0.97.0/Kulinna%20Toolkit%20Setup.exe) · [Windows-Prüfung](https://github.com/richardkulinna/kat/actions/runs/50637911821)
+**Stand nach 0.98** · [Website](https://tools.kulinna.art/) · [Browser-App](https://tools.kulinna.art/toolkit/studio/) · [Windows-Setup](https://tools.kulinna.art/toolkit/updates/v0.98.0/Kulinna%20Toolkit%20Setup.exe) · [Windows-Prüfung](https://github.com/richardkulinna/kat/actions/runs/50649745187)
 
-**Richards Vorgaben** · Geschwindigkeit zuerst. Bestehende Dokumente, Bedienwege und Funktionen erhalten. In 0.x entwickeln wir für Windows und Browser. Die Website gehört zu jedem Release. Die unveränderlichen Regeln gelten weiter. Die Freigabe für Ersatzprüfung, fehlende Signatur und offene Messziele bis 0.97 endet mit dieser Serie.
+**Richards Vorgaben** · Geschwindigkeit zuerst. Bestehende Dokumente, Bedienwege und Funktionen erhalten. In 0.x entwickeln wir für Windows und Browser. Die Website gehört zu jedem Release. Die unveränderlichen Regeln gelten weiter. Für 0.98 hat Richard die unabhängige Ersatzprüfung und bei fehlender Azure-ID die unsignierte Veröffentlichung nach bestandenem Funktions- und Windows-Test mit dokumentierten offenen Messzielen erlaubt. Die Ausnahme endet mit 0.98.
 
 **Mein Vorschlag für die Produktgestaltung** · Beim Wechsel bleibt das Dokument am gewohnten Ort. Neue Funktionen liegen an der Stelle, an der der Bedarf entsteht. Eine kleine, gut lesbare Vorschau zeigt die Wirkung vor dem Anwenden. Ich führe die Sternwarte als zusammenhängendes Beispiel auf der Website weiter. Inhalte der Kunden bleiben frei von Beispielmotiven. Die folgenden Aufgaben und Zielwerte sind Planung und können durch neue Rückmeldungen angepasst werden.
 
@@ -17,9 +17,11 @@ Vor Beginn jeder Version alle zugesagten Aufgaben und messbaren Ziele einzeln au
 ### 0.98 · Zwischen Dokumenten wechseln
 
 - [ ] **Tempo** · Write und Code mit bearbeitetem Text sowie zehn gemischte Tabs. Vom Klick bis zur möglichen Eingabe inklusive Folgeframe p95 höchstens 100 ms in Leiste und Sidebar. Layout, WebView-Aktivierung und Datenspeicherung getrennt protokollieren.
-- [ ] **Neu** · Beim Halten von Strg und Drücken von Tab die zuletzt aktiven Dokumente durchgehen. Loslassen öffnet das gewählte Dokument. Escape bleibt am Ausgangspunkt. Bestehende Kurzbefehle und Browserbelegung respektieren.
-- [ ] **Drei Verbesserungen** · Nur geänderte Tab-Titel zeichnen. Vorschauen erst nach dem Fokuswechsel erneuern. Cursor, Auswahl und Zoom nach Wechsel und Prozessneustart automatisch vergleichen.
-- [ ] **Website** · Den Einstieg auf Öffnen, Ausprobieren und Herunterladen kürzen. Große Beispiele erst beim Öffnen initialisieren. Direkte Links auf bisherige Abschnitte erhalten.
+- [x] **Neu** · Beim Halten von Strg und Drücken von Tab die zuletzt aktiven Dokumente durchgehen. Loslassen öffnet das gewählte Dokument. Escape bleibt am Ausgangspunkt. Bestehende Kurzbefehle und Browserbelegung respektieren.
+- [x] **Drei Verbesserungen** · Nur geänderte Tab-Titel zeichnen. Vorschauen erst nach dem Fokuswechsel erneuern. Cursor, Auswahl und Zoom nach Wechsel und Prozessneustart automatisch vergleichen.
+- [x] **Website** · Den Einstieg auf Öffnen, Ausprobieren und Herunterladen kürzen. Große Beispiele erst beim Öffnen initialisieren. Direkte Links auf bisherige Abschnitte erhalten.
+
+[Abnahme 0.98](verification/098.md) · Messziele und Einschränkungen siehe Prüfbericht.
 
 ### 0.99 · Start und Updates verlässlich machen
 

@@ -1,0 +1,86 @@
+/* One application colour links the active tab, the tools and the inspector.
+   Paint only the editor chrome. No filters, listeners or measurements. */
+@media screen and (forced-colors:none) {
+  html:root[data-theme] body[data-active-workspace] :is(#writer-workspace,#slides-workspace,#data-workspace,#design-workspace,#motion-workspace,#text-workspace,#pdf-workspace,#references-workspace,#invoice-workspace) {
+    --ed98-unit:clamp(5px,.6vmin,8px);
+    --ed98-key:var(--app-tint,#89a5ff);
+    --ed98-line:color-mix(in srgb,var(--at-line) 82%,var(--ed98-key));
+    --ed98-hint:color-mix(in srgb,var(--at-muted) 72%,var(--at-ink));
+    --ed98-focus:color-mix(in srgb,var(--ed98-key) 50%,var(--at-ink));
+    --ed98-tint:color-mix(in srgb,var(--ed98-key) 16%,var(--at-bg));
+    --ed98-surface:linear-gradient(112deg,color-mix(in srgb,var(--ed98-key) 6%,var(--at-bg)),var(--at-bg) 70%);
+
+    & :is(#data-ribbon,.app-ribbon-tabs,.slides-ribbon-tabs,.writer-sections,.invoice-workspace-tabs) {
+      background:var(--at-bg)!important;
+      box-shadow:inset 0 -1px var(--ed98-line)!important;
+      & > button[role=tab] {
+        color:var(--ed98-hint)!important;
+        border-radius:var(--ed98-unit) var(--ed98-unit) 0 0!important;
+        font-weight:550!important;
+      }
+      & > button[role=tab]:is([aria-selected=true],[aria-pressed=true],.active) {
+        background:linear-gradient(0deg,var(--ed98-tint),color-mix(in srgb,var(--ed98-key) 8%,var(--at-bg)))!important;
+        color:var(--at-ink)!important;
+        & svg {color:var(--ed98-focus)!important}
+      }
+      &[data-no-ink]::after {background:var(--ed98-focus)!important}
+    }
+    & :is(#refs-ribbon-files,#refs-ribbon-tools,.writer-tools,.slides-ribbon-panels,.motion-ribbon-panels,.data-ribbon,.design-ribbon-panels,.pdf-tools,.refs-ribbon-panels,.text-ribbon-tools,.data-formula-bar,.writer-tex-toolbar) {
+      background:var(--ed98-surface)!important;
+      border-color:var(--ed98-line)!important;
+      & :is(.writer-group,.present-command-group,.data-tools,.code-ribbon-group,.pdf-action-group,.slides-ribbon-group):not(:first-child) {
+        box-shadow:inset 1px 0 color-mix(in srgb,var(--ed98-line) 68%,transparent)!important;
+      }
+      & :is(.data-tools-label,.slides-ribbon-caption,.writer-group-label,.present-command-label), & .writer-group::after {
+        color:var(--ed98-hint)!important;
+        font-weight:550!important;
+        font-size:11px!important;
+        letter-spacing:.012em;
+      }
+      & :is(input[type=number],input[type=text],input[type=search],select,button[aria-haspopup]):not([style*=background],[class*=color],[class*=palette],[class*=swatch],[class*=preview],[aria-expanded=true],[aria-pressed=true],:hover,.active) {
+        box-shadow:inset 0 0 0 1px var(--ed98-line)!important;
+        border-radius:var(--ed98-unit)!important;
+      }
+      & button:enabled:not(.primary,[role=option],[class*=palette],[class*=sample],[class*=color],[class*=swatch],[class*=preview],[style*=background]) {
+        &:hover {background-color:color-mix(in srgb,var(--ed98-key) 10%,var(--at-white))!important}
+        &:is([aria-pressed=true],[aria-expanded=true],.active) {
+          background-color:var(--ed98-tint)!important;
+          color:var(--at-ink)!important;
+          box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ed98-key) 46%,var(--at-line))!important;
+        }
+      }
+    }
+
+    & :is(#writer-outline,#slides-inspector,#design-layers-panel,#design-properties-panel,#motion-inspector,#pdf-pages,#pdf-inspector,#refs-navigation,.refs-inspector,#data-chart-panel):is(aside,section,div) {
+      background:linear-gradient(to bottom,color-mix(in srgb,var(--ed98-key) 6%,var(--at-bg)),var(--at-bg) 126px)!important;
+      border-color:var(--ed98-line)!important;
+      & :is(h2,h3,legend) {letter-spacing:0;font-weight:650}
+      & :is(.slides-inspector-bar,.motion-inspector-heading,.pdf-inspector-heading,.data-chart-head) {
+        background:transparent!important;
+        border-color:var(--ed98-line)!important;
+      }
+      & :is(input[type=number],input[type=text],select) {
+        border-color:color-mix(in srgb,var(--at-line) 91%,var(--at-ink))!important;
+        font-variant-numeric:tabular-nums;
+      }
+    }
+    & :is(#writer-outline-items,#refs-navigation) button:enabled:is(:hover,:focus-visible) {
+      background:var(--ed98-tint)!important;
+      color:var(--at-ink)!important;
+    }
+    & :is(#toolkit-invoice-status,footer.suite-status,footer.status-bar,footer.writer-status) {
+      background:var(--ed98-surface)!important;
+      box-shadow:inset 0 1px var(--ed98-line)!important;
+      color:var(--ed98-hint)!important;
+      font-variant-numeric:tabular-nums;
+      & .toolkit-footer-zoom {
+        box-shadow:inset 0 0 0 1px var(--ed98-line)!important;
+        border-radius:var(--ed98-unit)!important;
+      }
+    }
+    & :is(#writer-outline,#slides-inspector,#design-layers-panel,#design-properties-panel,#motion-inspector,#pdf-pages,#pdf-inspector,#refs-navigation,.refs-inspector,#data-chart-panel,.app-ribbon-tabs,.slides-ribbon-tabs,.writer-sections,.invoice-workspace-tabs,#toolkit-invoice-status,footer.suite-status,footer.status-bar,footer.writer-status,[data-toolkit-editor-rail]) :is(button,input,select):focus-visible {
+      outline:2px solid var(--ed98-focus)!important;
+      outline-offset:-2px!important;
+    }
+  }
+}

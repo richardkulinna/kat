@@ -66,6 +66,29 @@ async function run() {
       return {context,page};
     }
 
+    {
+      const {page,context}=await open({viewport:{width:390,height:844},reducedMotion:'reduce'});
+      const frame=page.locator('.portal-preview-screen iframe');
+      assert.equal(await frame.getAttribute('src'),null);
+      assert.equal(await page.locator('[data-chart-total]').textContent(),'');
+      assert.equal(await page.locator('#marke').isVisible(),false);
+      assert.equal(await page.locator('#projekte97 [aria-invalid]').count(),0);
+      await page.locator('.portal-hero a[href="#vorschau"]').click();
+      assert.match(await frame.getAttribute('src'),/toolkit\/vorschau/);
+      await page.goto(origin+'/#diagramm');
+      const chart=page.locator('#diagramm');
+      await chart.locator('[data-chart-demo]').waitFor();
+      assert.notEqual(await chart.locator('[data-chart-total]').textContent(),'');
+      assert.equal(await page.locator('#marke').isVisible(),false);
+      const value=chart.getByRole('spinbutton',{name:'Freitag',exact:true});
+      await value.fill('57');
+      const summary=page.locator('#beispiel-grid > summary');
+      await summary.click();
+      await summary.click();
+      assert.equal(await value.inputValue(),'57');
+      await context.close();
+    }
+
     for (const width of [320,390,1280]) {
       const {page,context}=await open({viewport:{width,height:900},reducedMotion:'reduce'});
       const section=page.locator('#projekte97');

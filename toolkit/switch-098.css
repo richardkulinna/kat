@@ -1,0 +1,68 @@
+html:root body dialog#recent98 {
+  --u98:.6vmin;
+  --plate98:#14151e;
+  --select98:#ff98cb;
+  color:#fff;
+  background:color-mix(in srgb,var(--plate98) 70%,transparent);
+  backdrop-filter:blur(32px) saturate(125%);
+  border:0;border-radius:var(--u98);
+  box-shadow:0 12px 42px #0506193d;
+  padding:calc(3 * var(--u98));
+  margin:auto;
+  width:min(30rem,90vw);max-height:90dvh;
+  font:500 14px/1.45 Inter,system-ui,sans-serif;
+}
+html:root[data-theme=light] body dialog#recent98 {--plate98:#fff;--select98:#ae0051;color:#151629}
+#recent98::backdrop {background:#0b0c1a38}
+#recent98 .recent-header98 {display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--u98)}
+#recent98 h2 {margin:0;font:700 1.06rem/1.4 Montserrat,system-ui,sans-serif}
+#recent98 p {margin:calc(2 * var(--u98)) 0 0;font-size:12px}
+#recent98 .recent-list98 {overflow:auto;max-height:56dvh;overscroll-behavior:contain}
+#recent98 .recent-list98:focus {outline:0}
+#recent98 [role=option] {
+  display:flex;align-items:center;gap:calc(2 * var(--u98));
+  min-height:44px;padding:calc(2 * var(--u98));cursor:pointer;
+  border-radius:var(--u98);min-width:0;
+}
+#recent98 [role=option]>:first-child {width:26px;height:26px;flex:none}
+#recent98 [role=option]>span:nth-child(2) {flex:1;overflow-wrap:anywhere;min-width:0}
+#recent98 small {font-size:12px;flex:none}
+#recent98 [role=option]:hover {outline:1px solid currentColor;outline-offset:-1px}
+#recent98 [role=option][aria-selected=true] {outline:2px solid var(--select98);outline-offset:-2px}
+#recent98 button, #toolkit-open-documents-panel button.recent-trigger98:not([hidden]) {
+  display:flex;align-items:center;gap:1.2vmin;min-height:36px;
+  padding:.6vmin 1.2vmin;border-radius:.6vmin;
+  color:inherit;background:transparent;border:0;cursor:pointer;font:inherit;
+}
+#recent98 button:is(:hover,:focus-visible),#toolkit-open-documents-panel .recent-trigger98:is(:hover,:focus-visible) {
+  outline:1px solid currentColor;outline-offset:-2px
+}
+#toolkit-open-documents-panel button.recent-trigger98 kbd {margin-left:auto;font:inherit;white-space:nowrap}
+#toolkit-open-documents-panel button.recent-trigger98 svg {width:1rem;height:1rem}
+@media (prefers-reduced-transparency:reduce),(forced-colors:active){
+  html:root body dialog#recent98 {background:var(--plate98);backdrop-filter:none}
+}
+@supports not (backdrop-filter:blur(1px)){
+  html:root body dialog#recent98 {background:var(--plate98)}
+}
+/* One glass surface, including when legacy listbox themes are active. */
+html:root[data-theme] body dialog#recent98 #recent-options98[role=listbox],
+html:root[data-theme] body dialog#recent98 .recent-header98 button:not(:hover) {
+  background:transparent!important;box-shadow:none!important;
+  backdrop-filter:none!important;border-color:transparent!important;color:inherit!important
+}
+html:root[data-theme] body dialog#recent98 #recent-options98[role=listbox]:focus {
+  outline:0!important;
+}
+html:root[data-theme] body dialog#recent98 .recent-list98 [role=option][aria-selected=true] {
+  outline:2px solid var(--select98)!important;outline-offset:-2px!important
+}
+html:root[data-theme] body dialog#recent98 .recent-list98 [role=option],
+html:root[data-theme] body dialog#recent98 .recent-list98 [role=option]>:is(span,small),
+html:root[data-theme] body dialog#recent98 .recent-header98 button {
+  color:inherit!important
+}
+html:root[data-theme] body dialog#recent98 #recent-options98::before,
+html:root[data-theme] body dialog#recent98 #recent-options98::after {
+  content:none!important
+}

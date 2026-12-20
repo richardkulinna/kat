@@ -103,14 +103,20 @@ function toolkitAsset(version, name) {
   return `${updateRoot}v${version}/${name}`;
 }
 
-function launchLink(long = false) {
-  const text = long ? 'Toolkit im Browser öffnen' : 'Im Browser öffnen';
-  return link('/toolkit/studio/', text, 'browser', 'launch');
+function launchLink(compact = false) {
+  return link('/toolkit/studio/', compact ? 'Öffnen' : 'Im Browser öffnen', 'browser', 'launch',
+    compact ? ' aria-label="Öffnen im Browser"' : '');
 }
 
-function windowsLink(version, kind = 'secondary') {
-  if(['0.84.0','0.85.0','0.86.0','0.87.0','0.88.0','0.89.0','0.89.1','0.90.0','0.91.0','0.92.0','0.93.0','0.94.0','0.95.0','0.96.0','0.97.0'].includes(version)) return link(toolkitAsset(version,'Kulinna%20Toolkit%20Setup.exe'), 'Windows-Setup ' + version,'download',kind,' download="Kulinna Toolkit Setup.exe"');
-  return link(toolkitAsset(version, `Kulinna-Toolkit-${version}-Setup-win-x64.exe`), 'Windows-Setup ' + version, 'download', kind);
+function windowsLink(version, kind = 'secondary', compact = false) {
+  const title = 'Windows-Setup ' + version;
+  const label = compact ? 'Herunterladen' : title;
+  const context = compact ? ` aria-label="Herunterladen · ${title}" title="${title}"` : '';
+  if(['0.84.0','0.85.0','0.86.0','0.87.0','0.88.0','0.89.0','0.89.1','0.90.0','0.91.0','0.92.0','0.93.0','0.94.0','0.95.0','0.96.0','0.97.0','0.98.0'].includes(version)) {
+    return link(toolkitAsset(version,'Kulinna%20Toolkit%20Setup.exe'), label, 'download', kind,
+      ' download="Kulinna Toolkit Setup.exe"' + context);
+  }
+  return link(toolkitAsset(version, `Kulinna-Toolkit-${version}-Setup-win-x64.exe`), label, 'download', kind, context);
 }
 
 function supportsToolkitPreview(version) {
@@ -717,6 +723,7 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.98.0': () => `<p>Wechsle direkt zwischen den zuletzt bearbeiteten Dokumenten. Das neue Hauptmenü, klarer gruppierte Werkzeuge und einheitliche Einstellungen erleichtern die Orientierung.</p>`,
   '0.97.0': () => `<p>Projektpakete nehmen gespeicherte Dokumente, Unterordner und Projektkopien offline mit. Prüfe vor dem Wechsel fehlende Medien und löse Namenskonflikte einzeln. Write und Code behalten ihre Tab-Reihenfolge beim Neustart.</p>`,
   '0.96.0': () => `<p>Die Exportprüfung zeigt mögliche Probleme und führt zur betroffenen Stelle. Die Komplettsicherung lässt sich im Hintergrund abbrechen. Code aktualisiert geänderte Vorschauabschnitte. Der Formatvergleich zeigt, was beim Austausch erhalten bleibt.</p>`,
   '0.95.0': () => `<p>Projektvorlagen bringen Farben, Schrift und Bewegung in Design und Motion. Present und Write übernehmen passende Teile. Vor dem Anwenden kannst du die Änderungen prüfen und anschließend im aktuellen Dokument gemeinsam zurücknehmen.</p>`,
@@ -904,17 +911,18 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
     <img class="store-mark" src="${assetRoot}apps/documents.svg?v=${assetRevision}" alt="" width="134" height="134">
     <div class="portal-actions">
       ${launchLink(true)}
-      ${windows ? windowsLink(windows) : link(updateRoot, 'Downloads', 'download')}
+      ${link(supportsToolkitPreview(browser) ? '#vorschau' : '#werkzeuge', 'Ausprobieren', 'play', 'secondary')}
+      ${windows ? windowsLink(windows,'secondary',true) : link(updateRoot, 'Herunterladen', 'download')}
     </div>
   </section>
   ${repairNotice(windows)}
   ${toolFinder(assetRevision, captureVersion, planning, flow, forms)}
   ${planning ? `<section class="store-picks" aria-label="Empfehlungen">
-    <h2>Im Fokus. <span>Drei Ideen für dein nächstes Projekt.</span></h2>
+    <h2>Im Fokus</h2>
     <div class="store-cards">
       ${[['slides','Present','Folien in Bewegung.','present'],['notes','Notes','Gedanken verbinden.','notes'],['writer','Write','Texte mit Struktur.','write']].map(([key,title,copy,file])=>`<a href="/toolkit/studio/#app=${key}" data-shot="${title}">
       <strong>${title}</strong><span>${copy}</span>
-      <img alt="" src="${assetRoot}apps/${file}.svg?v=${assetRevision}" width="260" height="260"><i aria-hidden="true">${icon('arrow')}</i></a>`).join('')}
+      <img alt="" decoding="async" loading="lazy" src="${assetRoot}apps/${file}.svg?v=${assetRevision}" width="260" height="260"><i aria-hidden="true">${icon('arrow')}</i></a>`).join('')}
     </div>
   </section>` : ''}
   ${projects97()}

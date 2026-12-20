@@ -1,0 +1,132 @@
+/* A single glass frame. Keep the writing, planning and output surfaces opaque. */
+html:root[data-theme] body dialog#kt-hub70[open][data-area]:is([data-area=notes],[data-area=boards],[data-area=flow]) {
+  --x98s:clamp(4px,.6vmin,6px);
+  --pad98s:calc(4 * var(--x98s));
+  --quiet98s:color-mix(in srgb,var(--at-ink) 73%,var(--at-bg));
+  --line98s:color-mix(in srgb,var(--at-ink) 12%,transparent);
+  --ink98s:color-mix(in srgb,var(--studio81) 48%,var(--at-ink));
+  --danger98s:color-mix(in srgb,#f03962 63%,var(--at-ink));
+  & > header {
+    padding:calc(2 * var(--x98s)) var(--pad98s);
+    background-image:linear-gradient(115deg,color-mix(in srgb,var(--studio81) 16%,transparent),transparent 58%);
+    border-color:var(--line98s);
+  }
+  & > header h2 {letter-spacing:-.03em}
+  & > header small {color:var(--quiet98s)}
+  & :where(#kt-hub70-close,.nt-tools button,.nt-links button,.nt-list button:not([aria-current=true]),.b70-tools button:not([data-b=add],[aria-pressed=true]),[data-b=editor]>button,.kt-flow73 button:not(.flow-main),.kt-flow73 summary) {
+    background:transparent!important;border-color:transparent!important;box-shadow:none!important;
+  }
+  & button:not(.b70-card,.nt-primary,.flow-main,[data-b=add]):enabled:hover,
+  & summary:hover {background:var(--tint81)!important;box-shadow:none!important;color:var(--at-ink)!important}
+  & button:focus-visible:not(.b70-card), & summary:focus-visible {outline:2px solid var(--ink98s)!important;outline-offset:1px}
+  & :is([data-nt=delete],[data-b=delete],[data-flow=remove]):enabled {color:var(--danger98s)!important}
+  & :is(.kt-notes70,.kt-flow73) label:not(.flow-grant) {
+    color:var(--quiet98s);font-weight:550;border-color:var(--line98s);
+  }
+  & :is(.kt-notes70,.kt-flow73) label :is(input:not([type=checkbox],[name=title]),textarea,select) {font-weight:400}
+  & :is(.kt-notes70,.kt-flow73) label select {padding-inline-end:22px!important;text-overflow:ellipsis}
+  & :is(.kt-notes70,.kt-flow73) label:focus-within {border-color:var(--ink98s)!important}
+  & :is(.kt-notes70,.kt-flow73) aside, & :is(.kt-notes70,.kt-flow73) section, & [data-b=editor] {
+    scrollbar-width:thin;scrollbar-color:var(--line81) transparent;
+  }
+
+  /* Notes. One writing surface instead of stacked input panels. */
+  & .kt-notes70 {
+    --nt-accent:var(--tint81);
+    & section {gap:calc(2 * var(--x98s));border-color:var(--line98s)}
+    & aside {background:linear-gradient(165deg,color-mix(in srgb,var(--studio81) 4%,transparent),transparent 47%),color-mix(in srgb,var(--at-ink) 2%,transparent)}
+    & .nt-tools {border-bottom:1px solid var(--line98s);gap:2px;padding-bottom:calc(2 * var(--x98s))}
+    & .nt-tools button {padding-inline:6px!important}
+    & section label:not(.flow-grant) {
+      padding:0 calc(2 * var(--x98s));background:transparent!important;border:none!important;
+      box-shadow:none!important;gap:0;
+    }
+    & section label:focus-within {box-shadow:inset 2px 0 var(--ink98s)!important;border-radius:0}
+    & section input[name=title] {font-size:clamp(22px,2.1vw,30px)!important;font-weight:650;letter-spacing:-.03em;line-height:1.28}
+    & .nt-body textarea {line-height:1.65;font-size:16px}
+    & .nt-metrics {padding-top:calc(2 * var(--x98s));border-top:1px solid var(--line98s);font-variant-numeric:tabular-nums}
+    & :is(.nt-found,.nt-metrics,.nt-status,.nt-list small) {color:var(--quiet98s)}
+    & .nt-tags button {min-height:32px;background:var(--tint81)!important;border-color:transparent!important}
+    & .nt-tags button[aria-pressed=true] {border-color:var(--ink98s)!important}
+    & .nt-list button[aria-current=true] {background:var(--tint81)!important;box-shadow:inset 3px 0 var(--studio81)!important}
+    & .nt-links>div {border-bottom:1px solid var(--line98s)}
+    & .nt-graph svg {stroke:var(--ink98s);stroke-width:.55}
+    & .nt-graph:not(:has(button:nth-of-type(4))) button {width:79%;font-size:13px}
+    & .nt-graph button[aria-current=true] {background:var(--studio81)!important;color:#241903!important;font-weight:650}
+    & .nt-confirm[open] {padding:var(--pad98s);color:var(--at-ink)}
+    & .nt-confirm p {margin:0 0 var(--pad98s);font-size:17px;font-weight:550}
+    & .nt-confirm button+button {background:#b20b39!important;color:white!important}
+  }
+
+  /* Boards. Keep the 210 × 132 drag and snap geometry intact. */
+  & .boards70 {
+    & .b70-tools {gap:var(--x98s);border-color:var(--line98s)}
+    & .b70-tools [data-b=name] {font-size:16px;font-weight:620;letter-spacing:-.02em;background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+    & .b70-tools [data-b=name]:hover {border-color:var(--line81)!important}
+    & .b70-tools :is([data-b=undo],[data-b=redo]) {min-width:36px;font:600 19px/1 system-ui!important}
+    & .b70-lane {display:flex;align-items:center;gap:9px;border-bottom:none;letter-spacing:-.01em;--mark98s:#927bf7}
+    & .b70-lane[data-lane="1"] {--mark98s:#e8a73c}
+    & .b70-lane[data-lane="2"] {--mark98s:#32b697}
+    & .b70-lane::before {content:"";width:10px;height:10px;border-radius:50%;background:var(--mark98s)}
+    & .b70-card {background:linear-gradient(140deg,#ffffff65,transparent 76%),var(--paper,#dbd4ff)!important;box-shadow:0 3px 10px #0e10221f,inset 0 1px #fff6!important}
+    & .b70-card :is(strong,small) {flex:none}
+    & .b70-card span {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-height:17px;font-size:14px}
+    & .b70-card strong {letter-spacing:-.015em}
+    & .b70-card[aria-pressed=true] {outline:2px solid var(--ink98s);outline-offset:3px}
+    & .b70-row {position:sticky;top:-16px;z-index:1;background:var(--at-bg);padding:8px 0;border-bottom:1px solid var(--line98s);font-size:16px}
+    & [data-b=editor]>button {text-align:left;justify-content:flex-start;font-weight:550}
+    & [data-b=editor]>button+button {margin-top:-8px}
+    & [data-b=editor] textarea {line-height:1.55}
+    & [data-b=done] {background:var(--tint81)!important;font-size:14px}
+    & .b70-foot {color:var(--quiet98s)}
+  }
+  @media(min-width:851px) and (max-width:1120px) {
+    & .b70-tools :is(button,input,select) {font-size:13px;padding-inline:7px}
+    & .b70-tools [data-b=name] {flex-basis:104px}
+  }
+  @media(max-width:850px) {
+    & .kt-notes70 aside:first-child {max-height:340px}
+    & .kt-notes70 section {min-height:450px}
+  }
+  @media(max-width:720px),(max-height:520px) {
+    & .b70-main>aside:not([hidden]) {padding:24px 20px 16px 26px}
+    & .boards70 .b70-row {top:-24px;padding-top:22px;margin-top:-22px}
+  }
+
+  /* Flow. A scrolled column keeps its step name, even after the preview action. */
+  & .kt-flow73 {
+    & :is(section,aside) {background:var(--at-bg);border-color:var(--line98s)}
+    & .flow-step {
+      margin:-16px -16px 12px;padding:14px 16px;letter-spacing:-.02em;
+      background:linear-gradient(112deg,var(--tint81),var(--at-bg) 85%);
+    }
+    & .flow-step span {width:28px;height:28px;font-size:14px;border:0;background:var(--ink98s);color:var(--at-bg);border-radius:50%}
+    & ol {gap:0}
+    & li {display:flex;align-items:center;padding:8px 4px;position:relative;background:transparent}
+    & li::before {
+      content:counter(flowstep);display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;
+      color:var(--ink98s);background:var(--tint81);font-size:12px;
+    }
+    & li:not(:last-child)::after {content:"";position:absolute;inset:calc(50% + 12px) auto auto 15px;height:16px;border-inline-start:2px solid var(--line81)}
+    & summary {padding-inline:4px;line-height:1.6}
+    & details {border-block:1px solid var(--line98s);margin-block:12px}
+    & details[open] summary {color:var(--ink98s)}
+    & :is(small,p) {font-size:13px;color:var(--quiet98s)}
+    & .flow-status {background:none;padding:0 0 10px;font-weight:550}
+    &[data-stage=result] .flow-status {color:color-mix(in srgb,#1fa78b 50%,var(--at-ink))}
+    & label.flow-grant {border-color:transparent;background:transparent;padding-inline:0}
+    & label.flow-grant:has(input:checked) {font-weight:560}
+    & textarea[name=script] {line-height:1.6;tab-size:2}
+    & input[type=file]::file-selector-button {color:var(--at-ink);background:var(--tint81);border:none;border-radius:8px;padding:8px 10px;cursor:pointer}
+    @media(min-width:851px) {
+      & .flow-step {position:sticky;top:-16px;z-index:1}
+      & :is(aside,section) {scroll-padding-top:64px}
+    }
+    @media(max-width:850px) {
+      & .flow-step {margin:-13px -13px 10px}
+    }
+  }
+  @media(max-width:680px) {
+    & > header {padding:6px 10px}
+  }
+}

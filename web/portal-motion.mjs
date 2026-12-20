@@ -49,7 +49,8 @@ if (screen) {
   };
   start?.addEventListener('click', startPreview);
   if(location.hash==='#vorschau')startPreview();
-  document.querySelector('[data-portal-demo-nav]')?.addEventListener('click', startPreview);
+  document.querySelectorAll('a[href="#vorschau"]').forEach(link => link.addEventListener('click', startPreview));
+  window.addEventListener('hashchange', () => { if (location.hash === '#vorschau') startPreview(); });
   frame.addEventListener('focus', startPreview);
   const examples = document.querySelector('.portal-examples');
   if (examples) {
@@ -336,8 +337,32 @@ if (finder) {
   filter();
 }
 
+// Keep text and deep links in the document. Defer canvas, examples and listeners
+// until the corresponding disclosure opens, then preserve edits across reopens.
+const pendingLessons = new WeakMap();
+function onLessonOpen(root, initialize) {
+  if (!root) return;
+  const row = root.closest('.portal-lesson');
+  if (!row || row.open) return initialize();
+  const summary = row.querySelector('summary');
+  function mount() {
+    summary.removeEventListener('click', mount);
+    row.removeEventListener('toggle', onToggle);
+    pendingLessons.delete(row);
+    initialize();
+  }
+  function onToggle() { if (row.open) mount(); }
+  pendingLessons.set(row, mount);
+  summary.addEventListener('click', mount);
+  row.addEventListener('toggle', onToggle);
+}
+
 const brand = document.querySelector('.portal-brand-lab');
 if (brand) {
+  brand.hidden = false;
+  document.querySelector('[data-brand-nav]').hidden = false;
+}
+onLessonOpen(brand, () => {
   const form = brand.querySelector('form');
   const {template, category} = form.elements;
   const templates = [...template.options];
@@ -380,12 +405,10 @@ if (brand) {
   form.addEventListener('reset', () => setTimeout(filterTemplates, 0));
   form.addEventListener('submit', event => event.preventDefault());
   filterTemplates();
-  brand.hidden = false;
-  document.querySelector('[data-brand-nav]').hidden = false;
-}
+});
 
 const chart = document.querySelector('.portal-chart');
-if (chart) {
+onLessonOpen(chart, () => {
   const sources = [...chart.querySelectorAll('.portal-counts input')];
   const rows = [...chart.querySelectorAll('li')];
   const copies = rows.map(row => row.querySelector('input'));
@@ -438,10 +461,10 @@ if (chart) {
   });
   draw();
   chart.querySelector('[data-chart-demo]').hidden = false;
-}
+});
 
 const plan = document.querySelector('.portal-plan');
-if (plan) {
+onLessonOpen(plan, () => {
   const lanes = [...plan.querySelectorAll('[data-stage]')];
   const names = lanes.map(lane=>lane.querySelector('h3').textContent);
   const initial = lanes.map(lane=>lane.querySelector('li span').textContent);
@@ -539,10 +562,10 @@ if (plan) {
   note.readOnly=false;
   copy.hidden=false;
   plan.querySelector('.portal-plan-tools').hidden=false;
-}
+});
 
 const study = document.querySelector('.portal-study');
-if (study) {
+onLessonOpen(study, () => {
   const navigation = study.querySelector('nav');
   const choices = [...navigation.querySelectorAll('button')];
   const steps = choices.map(button=>document.getElementById(button.getAttribute('aria-controls')));
@@ -579,10 +602,10 @@ if (study) {
   navigation.hidden = false;
   controls.hidden = false;
   showStep(0,false);
-}
+});
 
 const gallery = document.querySelector('.portal-gallery');
-if (gallery) {
+onLessonOpen(gallery, () => {
   const find = selector => gallery.querySelector(selector);
   const links = [...gallery.querySelectorAll('[data-scene]')];
   const poster = find('img');
@@ -745,10 +768,10 @@ if (gallery) {
   setStills();
   render();
   find('.portal-player').hidden = false;
-}
+});
 
 const flowLab = document.querySelector('[data-flow-lab]');
-if (flowLab) {
+onLessonOpen(flowLab, () => {
   const find = selector => flowLab.querySelector(selector);
   const input = find('textarea');
   const output = find('pre');
@@ -834,7 +857,7 @@ if (flowLab) {
   });
   selectRecipe('list');
   flowLab.hidden = false;
-}
+});
 
 const team = document.querySelector('.portal-team');
 if (team) {
@@ -926,6 +949,7 @@ function revealLesson() {
   const lesson = section?.closest('.portal-lesson');
   if (lesson) {
     lesson.open = true;
+    pendingLessons.get(lesson)?.();
     section.scrollIntoView();
   }
 }
@@ -1109,7 +1133,7 @@ for (const projects of document.querySelectorAll('#projekte97')) {
   const panels = [...projects.querySelectorAll('.case97')];
   const money = cents => (cents / 100).toFixed(2).replace('.',',');
   // Each project owns its inputs and timing. Taking another path pauses its timer.
-  const paths = choices.map((button, index) => {
+  function createPath(button, index) {
     const panel = panels[index];
     const [one,two] = panel.querySelectorAll('input,textarea');
     const metrics = panel.querySelector('.metrics97 p');
@@ -1173,9 +1197,11 @@ for (const projects of document.querySelectorAll('#projekte97')) {
       panel.hidden = !selected;
       button.setAttribute('aria-expanded', String(selected));
     };
-  });
+  }
+  const paths = [];
   choices.forEach((button,i) => button.addEventListener('click', () => {
     const opening = panels[i].hidden;
+    paths[i] ??= createPath(button, i);
     paths.forEach((select,j) => select(opening && j===i));
   }));
   chooser.hidden = false;

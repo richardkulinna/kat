@@ -1,0 +1,119 @@
+/* 0.98 · Shared controls. Keep the dialog as the only translucent surface. */
+@media screen {
+  :root {
+    --prefs-x:clamp(4px,.6vmin,7px);
+    --prefs-rule:color-mix(in srgb,currentColor 16%,transparent);
+    --prefs-accent:#ff89bf;
+  }
+  :root[data-theme=light] {--prefs-accent:#b00859}
+  html:root[data-theme] body #toolkit-preferences #toolkit-preferences-form {
+    .toolkit-settings-header {gap:calc(2 * var(--prefs-x))!important}
+    .toolkit-settings-header h1 {padding-inline-start:calc(2 * var(--prefs-x))!important}
+    .toolkit-settings-header h1 .toolkit-depth-face {text-shadow:none!important}
+    #toolkit-pref-tabs [role=tab] .toolkit-settings-nav-icon {
+      background:transparent!important;box-shadow:none!important;border-color:transparent!important
+    }
+    #toolkit-pref-tabs [role=tab][aria-selected=true] .toolkit-settings-nav-icon {color:var(--prefs-accent)}
+    [role=tabpanel], #toolkit-settings-results {
+      scrollbar-gutter:stable;overscroll-behavior:contain;scroll-padding-block:calc(3 * var(--prefs-x))
+    }
+    [role=tabpanel] > fieldset > legend {color:var(--prefs-accent)!important;font-size:.95rem!important}
+    [role=tabpanel] > fieldset + fieldset {margin-block-start:calc(4 * var(--prefs-x))!important}
+    [role=tabpanel] label:has(> input[role=switch]):not([hidden]) {
+      display:flex!important;flex-flow:row nowrap!important;justify-content:space-between!important;
+      align-items:center!important;gap:calc(3 * var(--prefs-x))!important;min-height:36px;
+      overflow-wrap:anywhere;cursor:pointer
+    }
+    [role=tabpanel] label > input[role=switch] {order:1;flex:none;margin:0!important}
+    .toolkit-settings-group-rows a[data-ui-icon] {
+      display:inline-flex;align-items:center;gap:var(--prefs-x);width:fit-content
+    }
+    [role=tabpanel] .toolkit-settings-group-rows > details:not([open]) {
+      background:transparent!important;border:0!important;box-shadow:none!important
+    }
+    [role=tabpanel] .toolkit-settings-group-rows > details > summary {
+      cursor:pointer;padding-block:var(--prefs-x);min-height:32px
+    }
+    .dialog-actions {border-top:1px solid var(--prefs-rule)!important;padding-top:calc(2 * var(--prefs-x))!important}
+    .dialog-actions button:not(.primary):not(:hover,:focus-visible) {
+      background:transparent!important;box-shadow:none!important;border-color:transparent!important
+    }
+  }
+  /* Popover UA styles center the menu despite the calculated pointer coordinates. */
+  html:root[data-theme] body .toolkit-context-menu[popover=manual] {
+    margin:0!important;right:auto!important;bottom:auto!important
+  }
+  html:root[data-theme] body dialog.folder-editor86 {
+    width:min(28rem,calc(100vw - 2rem));max-height:calc(100dvh - 2rem);overflow:auto;
+    .folder-list86 {overscroll-behavior:contain}
+    .folder-list86 label {justify-content:flex-start!important;gap:calc(2 * var(--prefs-x));cursor:pointer}
+    .folder-list86 input {accent-color:#cb0966}
+    > button:not(:last-child,:hover,:focus-visible) {
+      background:transparent!important;box-shadow:none!important;border-color:transparent!important
+    }
+    > button > svg.lucide-square-mouse-pointer {display:none!important}
+  }
+  html:root[data-theme] body dialog#kt-tour {
+    .tour-row86 {gap:var(--prefs-x);min-height:36px!important}
+    .tour-row86 label {
+      justify-content:flex-start!important;text-align:start!important;cursor:pointer;
+      background:transparent!important;box-shadow:none!important;border:0!important;
+      padding-inline:var(--prefs-x)!important;gap:calc(2 * var(--prefs-x))!important
+    }
+    .tour-row86 label input {margin:0!important;accent-color:#d5096b}
+    .tour-row86 button {min-width:36px!important;min-height:36px!important;font-size:1.1rem!important}
+    .tour-row86 button > svg.toolkit-added-icon, button:not(.kt-primary) > svg.lucide-square-mouse-pointer {display:none!important}
+    .tour-row86:first-child button:first-of-type, .tour-row86:last-child button:last-child {opacity:.45;cursor:default}
+    .kt-grid.tour86 {overscroll-behavior:contain;scroll-padding:var(--prefs-x)}
+    .tour-row86 label > span {inline-size:24px;text-align:center}
+    header button, footer button:not(.kt-primary), .tour-row86 button {
+      background:transparent!important;box-shadow:none!important;border:0!important
+    }
+    .tour-row86 label:hover, button:enabled:hover:not(.kt-primary) {
+      outline:1px solid var(--prefs-rule);outline-offset:-1px
+    }
+    .tour-row86 label:focus-within {outline:2px solid currentColor;outline-offset:-2px}
+    .tour-row86:has(input[value^="separator"]) {border-block:1px solid var(--prefs-rule)}
+    main {overscroll-behavior:contain;scroll-padding:calc(2 * var(--prefs-x))}
+  }
+  html:root[data-theme] body dialog#command-palette {
+    .command-field, .command-footer, #command-results, #command-query, #command-dismiss {
+      background:transparent!important;box-shadow:none!important;backdrop-filter:none!important
+    }
+    #command-query {border-color:transparent!important}
+    .command-field {border-block-end:1px solid var(--prefs-rule)!important}
+    .command-footer {border-block-start:1px solid var(--prefs-rule)!important}
+    #command-results {padding:var(--prefs-x);overscroll-behavior:contain;scroll-padding:var(--prefs-x)}
+    #command-results [role=option] {
+      border-radius:var(--prefs-x)!important;min-height:38px;cursor:pointer;gap:calc(2 * var(--prefs-x));
+      padding:var(--prefs-x) calc(2 * var(--prefs-x))!important
+    }
+    #command-results [aria-selected=true] {
+      outline:1px solid var(--prefs-rule)!important;outline-offset:-1px!important;
+      box-shadow:inset 3px 0 var(--prefs-accent)!important
+    }
+    #command-results [role=option] > span {min-width:0;overflow-wrap:anywhere}
+  }
+  html:root[data-theme] body :is(#kt-all-apps,#kt-new-document,#folder-menu86,.toolkit-context-menu,.workspace-menu,.toolkit-view-popover) {
+    overscroll-behavior:contain;scroll-padding:var(--prefs-x);
+    > button:not([hidden]) {min-height:36px;gap:calc(2 * var(--prefs-x));border-radius:var(--prefs-x)!important}
+    > button:enabled:hover:not(:focus-visible) {outline:1px solid color-mix(in srgb,var(--item,currentColor) 58%,transparent)!important;outline-offset:-2px}
+    > button:focus-visible {outline:2px solid currentColor!important;outline-offset:-2px}
+  }
+  html:root[data-theme] body dialog.toolkit-export-dialog {
+    width:min(30rem,calc(100vw - 2rem));max-height:calc(100dvh - 2rem);overscroll-behavior:contain;
+    .dialog-actions button[data-toolkit-form-cancel]:not(:hover,:focus-visible) {
+      background:transparent!important;box-shadow:none!important;border-color:transparent!important
+    }
+    .toolkit-export-check {box-shadow:none!important;background:transparent!important}
+    .toolkit-export-check summary {cursor:pointer}
+  }
+}
+@media screen and (forced-colors:none) {
+  html:root[data-theme] body #toolkit-preferences #toolkit-preferences-form .dialog-actions button.primary:enabled,
+  html:root[data-theme] body dialog.folder-editor86 > button[data-toolkit-control]:last-child:enabled,
+  html:root[data-theme] body dialog:is(#kt-tour,.toolkit-export-dialog) :is(footer,.dialog-actions) button:is(.kt-primary,.primary):enabled:not(.danger,[data-danger]) {
+    background:#cb0966!important;color:white!important;border-color:transparent!important;box-shadow:none!important;
+    &:hover {background:#af0959!important}
+  }
+}

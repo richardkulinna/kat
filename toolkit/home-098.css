@@ -1,0 +1,160 @@
+@media screen and (forced-colors:none){
+/* The document surfaces and their embedded miniatures inherit no layout rules. */
+html:root[data-theme] body :is(#home-workspace,#app-overview) {
+  --x98:clamp(4px,.6vmin,6px);
+  --r98:calc(2 * var(--x98));
+  --s98:clamp(36px,7.2vmin,40px);
+  --line98:color-mix(in srgb,var(--at-ink) 11%,transparent);
+  --sub98:color-mix(in srgb,var(--at-ink) 72%,transparent);
+  --rose98:#ff83bc;
+}
+html:root[data-theme=light] body :is(#home-workspace,#app-overview) {--rose98:#af0053}
+html:root[data-theme]:not([data-toolkit-workspace-light=off]) body :is(#home-workspace,#app-overview) {
+  background-image:
+    radial-gradient(ellipse 65% 70% at 0 -18%,color-mix(in srgb,#fb0c7f var(--kt83-wash),transparent),transparent),
+    radial-gradient(ellipse 62% 65% at 90% -12%,color-mix(in srgb,#8070ff var(--kt83-wash),transparent),transparent),
+    radial-gradient(ellipse 50% 70% at 106% 100%,#0c7ffb0e,transparent)!important;
+}
+html:root[data-theme] body :is(#home-workspace:has(#docs-template) .home-heading,#app-overview .overview-header){
+  align-items:center!important;gap:calc(3 * var(--x98))!important;
+  min-height:0!important;justify-content:space-between!important;
+}
+html:root[data-theme] body #home-workspace:has(#docs-template) #at-actions {
+  flex:0 1 auto!important;width:auto!important;justify-content:flex-end!important;
+  gap:calc(2 * var(--x98))!important;margin:0!important
+}
+html:root[data-theme] body :is(#home-workspace:has(#docs-template) #at-actions,.overview-header .overview-actions)>button {
+  border-radius:var(--r98)!important;height:var(--s98)!important;
+  padding-inline:calc(2.5 * var(--x98))!important;font-weight:580!important;justify-content:center!important;
+}
+html:root[data-theme] body #home-workspace:has(#docs-template) #at-actions button[data-go=home-create-toggle]:enabled{
+  background-color:#d00766!important;color:white!important;
+}
+html:root[data-theme] body #home-workspace:has(#docs-template) #at-actions :is(#home-publish-zip,#toolkit-resume82) {order:-1}
+html:root[data-theme] body #home-workspace:has(#docs-template) #at-covers {
+  gap:calc(4 * var(--x98))!important;margin-bottom:calc(6 * var(--x98))!important
+}
+html:root[data-theme] body #home-workspace:has(#docs-template) #at-covers button>div {
+  border-radius:calc(3 * var(--x98))!important;
+  box-shadow:0 1px 2px #0e102115,0 6px 16px #0e102121!important
+}
+html:root[data-theme] body #home-workspace:has(#docs-template) #at-covers button>span {
+  margin-top:calc(2 * var(--x98))!important;gap:calc(2 * var(--x98))!important;
+  font-weight:590!important;letter-spacing:-.02em!important;
+}
+html:root[data-theme] body #home-workspace:has(#docs-template) #at-covers button>span:after{
+  content:"";width:6px;height:6px;border:solid currentColor;border-width:1.6px 1.6px 0 0;
+  transform:rotate(45deg);opacity:.5
+}
+html:root[data-theme] body #home-workspace:has(#docs-template) #at-bar {
+  align-items:center!important;row-gap:calc(2 * var(--x98))!important;
+  margin-bottom:calc(3 * var(--x98))!important;
+}
+html:root[data-theme] body #home-workspace:has(#docs-template) .home-library #at-bar .home-list-filter {
+  max-width:none!important;inline-size:auto!important;flex:1 1 540px!important;margin-inline:0!important;justify-content:flex-end!important;
+  gap:calc(2 * var(--x98))!important
+}
+html:root[data-theme] body #home-workspace:has(#docs-template) #at-bar .home-list-filter .home-search {
+  flex:1 1 150px!important;min-width:132px!important;max-width:none!important;width:auto!important
+}
+html:root[data-theme] body #home-workspace:has(#docs-template) #at-bar .home-list-filter #home-filter {
+  width:100%!important;max-width:none!important;min-width:0!important;
+}
+html:root[data-theme] body #home-workspace:has(#docs-template) #at-bar :is(button,input,select):not([hidden]) {
+  border-radius:var(--r98)!important;height:var(--s98)!important;
+}
+html:root[data-theme] body #home-workspace:has(#docs-template) #at-bar :is(#home-library-tabs button,#at-demo) {
+  color:var(--sub98)!important;font-weight:520!important
+}
+html:root[data-theme] body #home-workspace:has(#docs-template) .home-library.at-demo #at-bar #at-demo,
+html:root[data-theme] body #home-workspace:has(#docs-template) .home-library:not(.at-demo) #at-bar #home-library-tabs button[aria-selected=true],
+html:root[data-theme] body #app-overview .overview-tabs button[aria-selected=true]{
+  background:color-mix(in srgb,var(--rose98) 13%,transparent)!important;
+  border-color:transparent!important;box-shadow:none!important;
+  color:var(--rose98)!important;font-weight:650!important
+}
+html:root[data-theme] body #home-workspace:has(#docs-template) #at-samples>:is(button:not([hidden]),div) {
+  grid-template-columns:minmax(0,1.8fr) minmax(136px,1fr) minmax(86px,.45fr)!important;
+  border-color:var(--line98)!important;
+}
+html:root[data-theme] body #home-workspace:has(#docs-template) #at-samples>button:not([hidden]){
+  height:clamp(44px,5.6vh,52px)!important
+}
+html:root[data-theme] body #home-workspace:has(#docs-template) #at-samples>button:enabled:hover {
+  border-radius:var(--r98)!important;background-color:color-mix(in srgb,var(--at-ink) 5%,transparent)!important
+}
+html:root[data-theme] body #home-workspace:has(#docs-template) #at-samples>button>span:not(:first-child) {color:var(--sub98)!important}
+html:root[data-theme] body #home-workspace:has(#docs-template) :is(.toolkit-documents-explorer-pane,.docs-shortcuts button,.docs-quick button,.toolkit-documents-folder-actions select,.toolkit-documents-breadcrumb button,.toolkit-project-actions button,.toolkit-documents-tree-name){
+  border-radius:var(--r98)!important
+}
+html:root[data-theme] body #home-workspace:has(#docs-template) .home-columns .toolkit-documents-explorer-pane{
+  border-radius:calc(3 * var(--x98))!important;padding:calc(3 * var(--x98))!important
+}
+html:root[data-theme] body #home-workspace:has(#docs-template) .docs-smart>strong {color:var(--sub98)!important;padding-left:9px!important}
+html:root[data-theme] body #home-workspace:has(#docs-template) .toolkit-project-workspace .toolkit-project-bar h2{font-size:18px!important}
+html:root[data-theme] body #at-rail.atelier:not(.kt-expanded) nav button[aria-current=true]::before{
+  width:3px!important;left:0!important;height:52%!important;top:24%!important
+}
+@media (max-width:1000px){
+  html:root[data-theme] body :is(#home-workspace:has(#docs-template) .home-heading,#app-overview .overview-header){
+    align-items:flex-start!important;flex-direction:column!important
+  }
+  html:root[data-theme] body #home-workspace:has(#docs-template) #at-actions{justify-content:flex-start!important}
+  html:root[data-theme] body #home-workspace:has(#docs-template) #at-actions :is(#home-publish-zip,#toolkit-resume82) {order:10}
+}
+@media (max-width:740px) {
+  html:root[data-theme] body #home-workspace:has(#docs-template) #at-bar .home-list-filter {justify-content:flex-start!important}
+  html:root[data-theme] body #home-workspace:has(#docs-template) #at-samples>:is(button:not([hidden]),div) {grid-template-columns:minmax(0,1fr) 98px!important}
+  html:root[data-theme] body #home-workspace:has(#docs-template) #at-samples>*>span:last-child {display:none!important}
+  html:root[data-theme] body #home-workspace:has(#docs-template) #at-covers {gap:12px!important}
+  html:root[data-theme] body #home-workspace:has(#docs-template) #at-covers button>span:after {display:none}
+}
+@media (max-width:590px) {
+  html:root[data-theme] body #home-workspace:has(#docs-template) .home-heading #at-actions,
+  html:root[data-theme] body #home-workspace:has(#docs-template) .home-library #at-bar .home-list-filter {
+    display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    width:100%!important;gap:8px!important
+  }
+  html:root[data-theme] body #home-workspace:has(#docs-template) #at-bar .home-list-filter .home-search{grid-column:1/-1}
+  html:root[data-theme] body #home-workspace:has(#docs-template) :is(#at-bar .home-list-filter,#at-actions)>:is(button,select,#at-explorer,#docs-back,#home-format):not([hidden]){
+    width:100%!important;inline-size:100%!important;min-width:0!important;max-width:none!important;justify-content:center!important;padding-inline:5px!important;font-size:12px!important
+  }
+  html:root[data-theme] body #home-workspace:has(#docs-template) #at-bar .home-list-filter #home-delivery-status {grid-column:1/-1}
+  html:root[data-theme] body #home-workspace:has(#docs-template) #at-bar #home-library-tabs {display:contents!important}
+}
+
+}
+@media screen and (forced-colors:none) {
+  html:root[data-theme=light] body .document-strip,
+  html:root[data-theme=light] body .document-strip :is(#toolkit-open-documents,#toolkit-new-window) {
+    background:#eef0f7!important;color:#182135!important
+  }
+  html:root[data-theme=light] body .document-strip :is(#toolkit-open-documents,#toolkit-new-window):hover {
+    background:#dbe4f7!important
+  }
+  html:root[data-theme] body .document-strip #toolkit-document-rail #global-document-tabs .global-document-tab:hover {
+    background:color-mix(in srgb,var(--at-ink) 8%,transparent)!important
+  }
+  html:root[data-theme=light] body .document-strip #toolkit-document-rail #global-document-tabs .global-document-tab {
+    color:#182135!important;background:transparent!important
+  }
+}
+@media screen and (max-width:350px) {
+  html:root[data-theme] body #home-workspace:has(#docs-template) #at-actions [data-go=home-create-toggle] svg {
+    display:none!important
+  }
+  html:root[data-theme] body #home-workspace:has(#docs-template) #at-covers button>span {gap:4px!important;font-size:12px!important}
+}
+/* Position the menu at its own trigger, even when Resume and ZIP swap places. */
+@media screen and (min-width:500px){
+  html:root[data-theme] body #home-workspace #at-actions [data-go=home-create-toggle] {
+    anchor-name:--create98
+  }
+  html:root[data-theme] body #home-workspace .home-heading .home-heading-actions {
+    position-anchor:--create98;
+    right:max(0px,calc(anchor(left, 240px) - 240px))!important
+  }
+  html:root[data-theme] body #home-workspace .home-heading #home-create-grid:not([hidden]){
+    width:240px!important
+  }
+}

@@ -1,8 +1,88 @@
-# Kulinna Toolkit · Roadmap 0.77–0.97 · Tempo und Bedienung
+# Kulinna Toolkit · Roadmap 0.77–0.107 · Tempo und Bedienung
 
 ## Verbindliche Abnahme ab 0.81
 
 Vor Beginn jeder Version alle zugesagten Aufgaben und messbaren Ziele einzeln auflisten. Vor der Veröffentlichung jeden Punkt vollständig umsetzen, testen und mit Ergebnis dokumentieren. Bei offenen Aufgaben, verfehlten Zielen oder fehlenden Nachweisen bleibt die Version in Arbeit. Keine Teilfreigabe und kein Verschieben ohne Richards ausdrückliche Zustimmung. Erst nach erfolgreicher Live-Prüfung aller Kanäle abhaken und die nächste Version beginnen.
+
+## 0.98 bis 0.107 · Zehn nächste Versionen
+
+**Stand nach 0.97** · [Website](https://tools.kulinna.art/) · [Browser-App](https://tools.kulinna.art/toolkit/studio/) · [Windows-Setup](https://tools.kulinna.art/toolkit/updates/v0.97.0/Kulinna%20Toolkit%20Setup.exe) · [Windows-Prüfung](https://github.com/richardkulinna/kat/actions/runs/50637911821)
+
+**Richards Vorgaben** · Geschwindigkeit zuerst. Bestehende Dokumente, Bedienwege und Funktionen erhalten. In 0.x entwickeln wir für Windows und Browser. Die Website gehört zu jedem Release. Die unveränderlichen Regeln gelten weiter. Die Freigabe für Ersatzprüfung, fehlende Signatur und offene Messziele bis 0.97 endet mit dieser Serie.
+
+**Mein Vorschlag für die Produktgestaltung** · Beim Wechsel bleibt das Dokument am gewohnten Ort. Neue Funktionen liegen an der Stelle, an der der Bedarf entsteht. Eine kleine, gut lesbare Vorschau zeigt die Wirkung vor dem Anwenden. Ich führe die Sternwarte als zusammenhängendes Beispiel auf der Website weiter. Inhalte der Kunden bleiben frei von Beispielmotiven. Die folgenden Aufgaben und Zielwerte sind Planung und können durch neue Rückmeldungen angepasst werden.
+
+**Abnahme je Runde** · Dieselben synthetischen Projekte vorher und nachher in drei Durchläufen mit wechselnder Reihenfolge testen. Start, erste mögliche Eingabe und sichtbares Ergebnis getrennt messen. Pro Bedienweg mindestens 20 Messungen je Durchlauf. Median, p95, längster Aussetzer und Speicher festhalten. Ein p95 von 100 ms bedeutet, dass mindestens 95 von 100 gemessenen Wechseln höchstens 100 ms dauern. Unter Last und ohne Parallellast getrennt berichten. Bei Rückschritten die Ursache untersuchen und das Ziel offen lassen. Vorher und nachher Desktop, schmale Fenster, Tastatur, 125 % Zoom, reduzierte Bewegung und Druck prüfen. Nach dem unabhängigen Review die öffentliche Website, Browser-App, Windows-Installation, Wiederherstellung und alle kompatiblen Updates einschließlich Ersatzpaket verifizieren.
+
+### 0.98 · Zwischen Dokumenten wechseln
+
+- [ ] **Tempo** · Write und Code mit bearbeitetem Text sowie zehn gemischte Tabs. Vom Klick bis zur möglichen Eingabe inklusive Folgeframe p95 höchstens 100 ms in Leiste und Sidebar. Layout, WebView-Aktivierung und Datenspeicherung getrennt protokollieren.
+- [ ] **Neu** · Beim Halten von Strg und Drücken von Tab die zuletzt aktiven Dokumente durchgehen. Loslassen öffnet das gewählte Dokument. Escape bleibt am Ausgangspunkt. Bestehende Kurzbefehle und Browserbelegung respektieren.
+- [ ] **Drei Verbesserungen** · Nur geänderte Tab-Titel zeichnen. Vorschauen erst nach dem Fokuswechsel erneuern. Cursor, Auswahl und Zoom nach Wechsel und Prozessneustart automatisch vergleichen.
+- [ ] **Website** · Den Einstieg auf Öffnen, Ausprobieren und Herunterladen kürzen. Große Beispiele erst beim Öffnen initialisieren. Direkte Links auf bisherige Abschnitte erhalten.
+
+### 0.99 · Start und Updates verlässlich machen
+
+- [ ] **Tempo** · Frisches Browserprofil und Wiederanlauf mit zwei und zehn Dokumenten jeweils mindestens 20 % schneller als 0.97. Zeit nach echtem Windows-Systemstart separat messen. Nur den aktiven Editor im ersten Bild aufbauen.
+- [ ] **Neu** · Beim Start nach einem abgebrochenen Update eine lokale Wiederanlaufhilfe mit letztem intaktem Stand anbieten.
+- [ ] **Drei Verbesserungen** · Host und Oberfläche mit Versionsnummer getrennt anzeigen. Die letzte geprüfte Updateantwort bei Versionswechsel verwerfen. Einmalige Setups für alte Hosts verständlich erklären und den signierten Updatepfad mit einer echten Testsignatur prüfen.
+- [ ] **Website** · Auf der Downloadseite Version, Herausgeber, Signaturstatus und kompatible Updatewege aus den geprüften Release-Daten ableiten. Beschädigtes Delta, übersprungene Versionen und Neustart im Prüflauf abdecken.
+
+### 0.100 · PDF lesen und kommentieren
+
+- [ ] **Tempo** · 300 Seiten bei 200 % Zoom, schnelles Scrollen in beide Richtungen. P95 höchstens 32 ms pro Bild, keine leere sichtbare Seitenmitte. Renderarbeit außerhalb des Zielbereichs früh abbrechen.
+- [ ] **Neu** · Eine Prüfrunde aus ausgewählten Kommentaren speichern und zur ersten offenen Stelle zurückkehren.
+- [ ] **Drei Verbesserungen** · Markierung bei Drehung und Spaltenwechsel stabil halten. Erledigte Kommentare mit einem Schritt wieder öffnen. Beim Export Autor, Bezug und Text in zwei unabhängigen Readern prüfen.
+- [ ] **Website** · Am kommentierten Sternwarte-PDF die Auswahl im Dokument mit der Kommentaransicht verbinden. Die einzelne Beispielseite und den Download getrennt laden.
+
+### 0.101 · Write und References für lange Arbeiten
+
+- [ ] **Tempo** · 150 Seiten, 300 Quellen. Eingabe bis zum sichtbaren Ergebnis p95 höchstens 50 ms. Nur die betroffenen Absätze und Quellennummern neu berechnen.
+- [ ] **Neu** · Eine Quellenliste mit fehlenden Angaben und Sprung zu allen Zitaten derselben Quelle anbieten.
+- [ ] **Drei Verbesserungen** · Einträge aus RIS und BibTeX anhand nachvollziehbarer Kriterien zusammenführen. Manuelle Korrekturen bei Aktualisierungen schützen. Seitenumbrüche und Fußnoten beim DOCX- und PDF-Austausch prüfen.
+- [ ] **Website** · Eine kurze Arbeit mit zwei echten Quellen zeigen. Überarbeitbare Word-Datei, fertige PDF und Quellenliste nebeneinander anbieten und Unterschiede direkt am Beispiel benennen.
+
+### 0.102 · Data und Rechnungen
+
+- [ ] **Tempo** · Eine 100.000-Zeilen-Tabelle in Abschnitten bearbeiten. Filter und verlässliche Summe in je höchstens 100 ms am p95, erste sichtbare Zeilen innerhalb einer Sekunde im Referenztest.
+- [ ] **Neu** · Die große CSV-Analyse um eine editierbare Arbeitskopie mit Vergleich vor dem Zurückschreiben erweitern.
+- [ ] **Drei Verbesserungen** · Zeilenhöhen und Spaltenbreiten bei Teilladung erhalten. Formelabhängigkeiten nur für geänderte Werte nachziehen. In Rechnungen Übernahme, Rundung und Steuer für jede Position nachvollziehbar zeigen.
+- [ ] **Website** · Druckkosten und Einnahmen aus derselben Beispieltabelle vergleichen. Einen absichtlichen Rundungsfehler zeigen und die korrigierte Datei direkt exportieren.
+
+### 0.103 · Gestalten über mehrere Formate
+
+- [ ] **Tempo** · In Design und Motion bei 100 Ebenen Verschieben und Skalieren mit p95 höchstens 32 ms pro Bild. Decodierung und hochauflösende Ausgabe getrennt messen.
+- [ ] **Neu** · In der Projektvorlage einen Vergleich von Folie, Brief und animierter Grafik vor dem Übernehmen anbieten.
+- [ ] **Drei Verbesserungen** · Kontrast auf dem tatsächlichen Bildhintergrund prüfen. Bewusst gesetzte lokale Stile explizit sperren. Verläufe und Glasflächen mit stabiler Ersatzfarbe in Druck und Export übertragen.
+- [ ] **Website** · Dasselbe Motiv mit drei Arbeitsflächen, heller und dunkler Kulisse sowie Druckansicht demonstrieren. Bedienleiste und Seitenverhältnis beim Umschalten stabil halten.
+
+### 0.104 · Present und Motion vor Publikum
+
+- [ ] **Tempo** · 50 Objekte und zehn parallele Effekte. Erste sichtbare Bewegung nach Klick p95 höchstens 50 ms für Bühne und Publikum getrennt.
+- [ ] **Neu** · Eine einzelne Klickgruppe mit ihren Überschneidungen in Zeitlupe prüfen und am selben Punkt fortsetzen.
+- [ ] **Drei Verbesserungen** · Laufende Effekte beim nächsten Klick erhalten. Lesereihenfolge am sichtbaren Textanfang ausrichten. Zeitleiste, Vorschau und Export auf dieselben Startzeiten abgleichen.
+- [ ] **Website** · Eine kurze Präsentation mit zwei schnell folgenden Klicks und reduzierter Bewegung anbieten. Im Formatvergleich erklären, welche Effekte bei PowerPoint entfallen.
+
+### 0.105 · Notes, Boards und Flow
+
+- [ ] **Tempo** · Bei 2.000 Karten Schwenken, Ziehen und Zoom p95 höchstens 32 ms pro Bild. Verbindungen über den sichtbaren Rand und Tastaturfokus auch nach schnellem Richtungswechsel erhalten.
+- [ ] **Neu** · Bei verknüpften Karten die Quelle mit der übernommenen Fassung vergleichen und ausgewählte Änderungen übernehmen.
+- [ ] **Drei Verbesserungen** · Verwaiste Verweise reparieren. Kopien eindeutig kennzeichnen. Flow vor dem erneuten Ausführen die betroffenen Eingaben zeigen und die bisherige Ausgabe bis zum Erfolg bewahren.
+- [ ] **Website** · Den Unterschied zwischen einer Kopie und einer aktualisierbaren Verknüpfung am Ablauf der Sternwarte ausprobieren lassen. Zurücksetzen ohne Seitenneustart.
+
+### 0.106 · Documents, Code und Datentransfer
+
+- [ ] **Tempo** · Ein Projekt mit 1.000 Dateien und 500 MiB während des Exports weiterbearbeiten. P95 unter 100 ms bis zur Eingabe, Abbruch bis zur Rückmeldung unter 100 ms. Worker, Renderer und nativen Speicher getrennt messen.
+- [ ] **Neu** · Vor dem Umzug fehlende Dateien einmalig neu zuordnen und die korrigierten relativen Verweise in einer neuen Projektkopie speichern.
+- [ ] **Drei Verbesserungen** · Große Textquellen abschnittsweise auf Verweise prüfen. In Code nur geänderte Blöcke neu parsen und isoliert anzeigen. Bei fehlendem Speicherplatz Original und letzten intakten Stand mit gezieltem Fehlertest auf Windows erhalten.
+- [ ] **Website** · Bei der Wahl zwischen Projektpaket, Direkttransfer und vollständigem Archiv helfen. Eine beschädigte Testdatei und ein intaktes Gegenstück mit klarer Wiederherstellungsanleitung anbieten.
+
+### 0.107 · Gemeinsame Bedienung und Abschlussprüfung
+
+- [ ] **Tempo** · Die identischen Projekte gegen 0.97, 0.98 und 0.106 messen. Kalter Start, Wechsel, Wiederherstellung, Speicher nach einer Stunde und Hauptthread-Pausen veröffentlichen. Offene Grenzwerte je App einzeln ausweisen.
+- [ ] **Neu** · Eine lokale Bedienprüfung anbieten, die im aktuellen Dokument zu schwer erreichbaren Bedienelementen und kontrastarmen Stellen führt. Änderungen bleiben freiwillig und einzeln rückgängig zu machen.
+- [ ] **Drei Verbesserungen** · Fokus nach Dialogschluss zum Auslöser zurückführen. Radien, Abstände und Glasflächen aus gemeinsamen Gestaltungsvorgaben ableiten. Tastaturwege, Bildschirmleser und reduzierte Bewegung über alle Editoren prüfen.
+- [ ] **Website** · Die drei Aufgaben für Schule, Studium und Verwaltung mit freiwilligen Testpersonen evaluieren. Einwilligung einholen, Ergebnisse anonymisieren und getrennt von automatisierten Läufen zeigen. Ohne Teilnehmende die Lücke ausdrücklich ausweisen.
 
 ## Architektur und Bedienung · neue Reihenfolge ab 0.79
 

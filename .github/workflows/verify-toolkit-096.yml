@@ -1,0 +1,50 @@
+name: Verify published Toolkit 0.96.0
+on:
+  push:
+    branches: ['ci/verify-toolkit-096']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Verify SQLite migration on Windows
+        run: dotnet run --project toolkit/windows/index-test/IndexTest.csproj -c Release
+      - name: Fetch and verify exact published artifacts
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Get-VerifiedFile($Url,$File,$Sha) {
+            curl.exe -fsSL --retry 3 $Url -o $File
+            if ($LASTEXITCODE -ne 0 -or (Get-FileHash $File).Hash -ne $Sha) { throw "Download or checksum failure for $File" }
+          }
+          $root = "https://tools.kulinna.art/toolkit/updates"
+          Get-VerifiedFile "$root/v0.95.0/Kulinna-Toolkit-0.95.0-Setup-win-x64.exe" baseline.exe 4b78527ee6a750e108914092039ace90e205d8c6e8b5494462236feced765d86
+          if ((Get-FileHash release.exe).Hash -ne 'fce7084e4bda38fb909be26bdbd9ef84a9d8714a7a3de95c96ddc4b33a45e463') {throw 'Setup hash mismatch'}
+      - name: Install to temporary directory and wait for real WebView2 startup
+        shell: powershell
+        run: |
+          ./toolkit/windows/verify.ps1 -Setup release.exe -AppHtml release.html -Version 0.96.0 -NativeV8 -FileIconCheck -TaskbarTabs
+      - name: Exercise previous Windows host with component update
+        if: always()
+        shell: powershell
+        run: |
+          if ((Get-FileHash release.html).Hash -ne '2c571ac05c3655ad7b8178767212892c58a13d431c23f38717448b3319a99bfd') {throw 'HTML hash mismatch'}
+          ./toolkit/windows/verify-component-update.ps1 -BaselineSetup baseline.exe -BaselineSetupSha256 4b78527ee6a750e108914092039ace90e205d8c6e8b5494462236feced765d86 -TargetHtml release.html -Version 0.95.0 -Bridge 5
+
+
+      - name: Verify native multi-window restore on the candidate
+        shell: powershell
+        run: |
+          $assembly = [Reflection.Assembly]::LoadFrom((Resolve-Path release.exe))
+          $stream = $assembly.GetManifestResourceStream('Kulinna.Portable.zip')
+          $zip = [IO.File]::Create("$PWD/portable.zip")
+          try { $stream.CopyTo($zip) } finally { $zip.Dispose(); $stream.Dispose() }
+          Expand-Archive portable.zip -DestinationPath fixture
+          ./toolkit/windows/verify-desktop10.ps1 -Root fixture
+          ./toolkit/windows/verify-startup.ps1 -HostExe fixture/Kulinna.Toolkit.exe -MultipleWindows
+          ./toolkit/windows/verify-linked-file-moves.ps1 -HostAssembly fixture/Kulinna.Toolkit.exe

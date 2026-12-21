@@ -1076,6 +1076,32 @@ for (const demo of document.querySelectorAll('#sternwarte94')) {
   changeMode();
 }
 
+// Keep both ends of this PDF annotation on screen when possible. The links
+// also work without scripts and allow direct navigation to either endpoint.
+for (const demo of document.querySelectorAll('#kommentare92')) {
+  const page = demo.querySelector('img');
+  const mark = demo.querySelector('#treffpunkt100');
+  const note = demo.querySelector('#frage100');
+  if (!mark || !note || !page) continue;
+  function fallback() {
+    page.hidden = true;
+    demo.classList.add('review-text100');
+  }
+  page.addEventListener('error', fallback, {once:true});
+  if (page.complete && !page.naturalWidth) fallback();
+  function visit(target) {
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:'nearest', behavior:'instant'});
+  }
+  for (const [source, target] of [[mark, note], [note, mark]]) {
+    source.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || event.button) return;
+      event.preventDefault();
+      visit(target);
+    });
+  }
+}
+
 for (const example of document.querySelectorAll('#vorlage95')) {
   const stage = example.querySelector('.stage95');
   const controls = example.querySelector('[role=group]');

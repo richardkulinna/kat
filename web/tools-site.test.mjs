@@ -105,6 +105,34 @@ test('0.99 download guide verifies the Windows manifest independently of the bro
   assert.match(staged, /Windows-Setup 0\.98\.0/);
 });
 
+test('0.100 links to the PDF review and only advertises all 20 verified Bridge 5 paths', async () => {
+  const hash = 'b'.repeat(64);
+  const patches = ['0.89.1', ...Array.from({ length: 19 }, (_, i) => '0.' + (81 + i) + '.0')]
+    .map(from => ({ from, baseSha: hash, sha: hash, size: 12 }));
+  const version = '0.100.0';
+  const site = withToolsSite({fetch(input) {
+    const {pathname} = new URL(input.url);
+    if (pathname === '/toolkit/components/v0.100.0/manifest.json') {
+      return Response.json({version, bridge:5, patches, htmlSha:hash, htmlSize:880, fullSha:hash, fullSize:400});
+    }
+    return Response.json({version});
+  }}, views);
+  const downloads = async () => (await site.fetch(request('/toolkit/updates/'))).text();
+  const live = await downloads();
+  assert.match(live, /Signatur · Nicht signiert/);
+  assert.match(live, /Bridge 5.*20 Versionen ab 0\.81/);
+  assert.match(live, /v0\.100\.0\/Kulinna%20Toolkit%20Setup\.exe/);
+  assert.match(live, /Prüfrunde speichern/);
+  assert.match(live, /href="\/#kommentare92"/);
+  patches.pop();
+  assert.match(await downloads(), /gerade nicht prüfen/);
+  const html = await (await site.fetch(request('/'))).text();
+  assert.match(html, /id="treffpunkt100" href="#frage100"/);
+  assert.match(html, /id="frage100" href="#treffpunkt100"/);
+  assert.match(html, /src="\/muster\/sternwarte-1.webp" loading="lazy"/);
+  assert.doesNotMatch(html, /src="[^"]*sternwarte\.pdf/);
+});
+
 test('CSS and images load publicly and HEAD returns metadata only', async () => {
   const { portal } = worker();
   const css = await portal.fetch(request('/assets/tools-portal/portal.css'), {});

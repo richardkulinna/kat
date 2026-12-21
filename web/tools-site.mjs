@@ -6,6 +6,7 @@ const assetRoot = '/assets/tools-portal/';
 const previewRoot = '/toolkit/vorschau/';
 const releaseVersion = /^(\d{1,5}\.\d{1,5}\.\d{1,5})$/;
 const productIcon = {
+  comment: '<path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-6 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM8 9h8m-8 4h5"/>',
   play: '<path d="M6 4v16l13-8z"/>',
   pause: '<path d="M7 4v16M17 4v16" stroke-width="4"/>',
   rewind: '<path d="M4 5v14M19 5v14L8 12z"/>',
@@ -112,7 +113,7 @@ function windowsLink(version, kind = 'secondary', compact = false) {
   const title = 'Windows-Setup ' + version;
   const label = compact ? 'Herunterladen' : title;
   const context = compact ? ` aria-label="Herunterladen · ${title}" title="${title}"` : '';
-  if(['0.84.0','0.85.0','0.86.0','0.87.0','0.88.0','0.89.0','0.89.1','0.90.0','0.91.0','0.92.0','0.93.0','0.94.0','0.95.0','0.96.0','0.97.0','0.98.0','0.99.0'].includes(version)) {
+  if(['0.84.0','0.85.0','0.86.0','0.87.0','0.88.0','0.89.0','0.89.1','0.90.0','0.91.0','0.92.0','0.93.0','0.94.0','0.95.0','0.96.0','0.97.0','0.98.0','0.99.0','0.100.0'].includes(version)) {
     return link(toolkitAsset(version,'Kulinna%20Toolkit%20Setup.exe'), label, 'download', kind,
       ' download="Kulinna Toolkit Setup.exe"' + context);
   }
@@ -723,6 +724,8 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.100.0': () => `<p>In PDF kannst du ausgewählte Kommentare als Prüfrunde speichern und beim ersten offenen Punkt weitermachen. Erledigte Kommentare lassen sich wieder öffnen.</p>
+    <a href="/#kommentare92">Kommentar in der Einladung zur Sternwarte ausprobieren</a>`,
   '0.99.0': windows => `<p>Das Hauptmenü bündelt den Einstieg in deine Dokumente. Die Starthilfe führt dich direkt zum passenden Werkzeug.</p>
     ${windows === '0.99.0' ? '<p>Nach einem unterbrochenen Update hilft dir Toolkit beim Neustart. Die Einstellungen zeigen die Versionen der Windows-App und der Oberfläche getrennt.</p>' : ''}`,
   '0.98.0': () => `<p>Wechsle direkt zwischen den zuletzt bearbeiteten Dokumenten. Das neue Hauptmenü, klarer gruppierte Werkzeuge und einheitliche Einstellungen erleichtern die Orientierung.</p>`,
@@ -1025,12 +1028,24 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
     </div>
   </section>
   <section class="portal-lessons" id="kommentare92" aria-labelledby="review-title92">
-    <img width="1080" height="1320" src="/muster/sternwarte-1.webp" loading="lazy" decoding="async" alt="Seite 1 der Einladung Unter den Sternen. Der Treffpunkt am Haupteingang der Sternwarte ist blau markiert.">
-    <div>
+    <div class="review-page100">
+      <img width="1080" height="1320" src="/muster/sternwarte-1.webp" loading="lazy" decoding="async" alt="Seite 1 von 2. Einladung „Unter den Sternen“ am 12. September 2026.">
+      <a id="treffpunkt100" href="#frage100" aria-label="Haupteingang der Sternwarte · Zum Kommentar auf Seite 1">
+        <span>Haupteingang der Sternwarte</span>
+        <i aria-hidden="true">${icon('comment')}</i>
+      </a>
+    </div>
+    <div class="review-intro100">
       <h2 id="review-title92">Eine Frage zum Treffpunkt</h2>
-      <p>Die Einladung zur Sternwarte ist fast fertig. Zum markierten Eingang gibt es noch eine Rückfrage.</p>
-      <blockquote>Ist der Haupteingang stufenlos erreichbar? Bitte den barrierefreien Weg ergänzen.</blockquote>
-      <p>Öffne die PDF und wähle die Markierung auf Seite 1. Der Kommentar bleibt auch in anderen PDF-Readern mit der Textstelle verbunden.</p>
+      <p>Wähle die blaue Markierung auf der Einladung. Sie führt dich zum Kommentar und von dort zurück zur Textstelle.</p>
+    </div>
+    <div class="review-body100">
+      <a id="frage100" href="#treffpunkt100">
+        <span>${icon('comment')} Kulinna Toolkit · Seite 1</span>
+        <blockquote>Ist der Haupteingang stufenlos erreichbar? Bitte den barrierefreien Weg ergänzen.</blockquote>
+        <span>${icon('enter')} Zur Markierung</span>
+      </a>
+      <p>Die PDF enthält beide Seiten und den Kommentar.</p>
       <div class="review-actions92">
         ${link('/muster/sternwarte.pdf', 'PDF ansehen', 'arrow', 'primary')}
         ${link('/muster/sternwarte.pdf?download=1', 'PDF herunterladen', 'download', 'secondary')}
@@ -1093,6 +1108,7 @@ function portalReleaseNotes(version, index, browser, windows) {
 // Installer facts apply to these exact releases only. The site switches its
 // Windows and browser feeds independently, including during a staged rollout.
 const installerFacts = new Map([
+  ['0.100.0', {signed:false, bridge:5, publisher:null}],
   ['0.99.0', {signed:false, bridge:5, publisher:null}],
 ]);
 
@@ -1115,7 +1131,7 @@ async function updatePackageInfo(base, env, version) {
       sources.add(patch.from);
     }
     // A missing patch anywhere in this release must not be presented as coverage.
-    const expected = ['0.89.1', ...Array.from({length:18},(_,i) => '0.' + (81+i) + '.0')];
+    const expected = ['0.89.1', ...Array.from({length:Number(version.split('.')[1])-81},(_,i) => '0.' + (81+i) + '.0')];
     if (sources.size !== expected.length || !expected.every(v => sources.has(v))) return null;
     return {count:sources.size, bridge:m.bridge};
   } catch {

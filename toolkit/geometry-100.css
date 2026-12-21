@@ -1,0 +1,33 @@
+/* PDF.js computes an unrotated layer with CSS round(). Without the round
+   increments its inline dimensions are invalid and inset:0 stretches it. */
+.refs-pdf-sheet > .textLayer[data-main-rotation] {
+  --scale-round-x: .01px;
+  --scale-round-y: .01px;
+  transform-origin: 0 0;
+}
+.refs-pdf-sheet > .textLayer[data-main-rotation="90"] {transform:rotate(90deg) translateY(-100%)}
+.refs-pdf-sheet > .textLayer[data-main-rotation="180"] {transform:rotate(180deg) translate(-100%,-100%)}
+.refs-pdf-sheet > .textLayer[data-main-rotation="270"] {transform:rotate(270deg) translateX(-100%)}
+html:root body .toolkit-comment-card .pdf-author100 {
+  display:flex;
+  align-items:center;
+  gap:.6vmin;
+  color:inherit;
+  font-size:inherit;
+}
+html:root body .toolkit-comment-card .pdf-author100 input {
+  min-inline-size:0;
+  inline-size:0;
+  flex:1;
+  background:transparent!important;
+  color:inherit;
+  border:0;
+  border-bottom:1px solid currentColor;
+  border-radius:0;
+  padding:.6vmin;
+  font:inherit;
+}
+html:root body .toolkit-comment-card .pdf-author100 input:focus-visible {
+  outline:2px solid currentColor;
+  outline-offset:1px;
+}

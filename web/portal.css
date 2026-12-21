@@ -1083,11 +1083,75 @@ main .portal-hero{grid-template-columns:1fr auto;padding:32px 0 8px;gap:14px}
 .timing-slide span:nth-of-type(2) {width:82%;background:#c9bdff}
 .timing-slide span:last-child {width:100%;background:#a7e4ff}
 
-#kommentare92 {display:grid;grid-template-columns:minmax(0, .85fr) minmax(0, 1fr);align-items:center;gap:var(--space-4);scroll-margin-top:6rem;line-height:1.55}
-#kommentare92 img {width:100%;height:auto;border-radius:var(--radius)}
-#kommentare92 blockquote {margin:var(--space-4) 0;padding-inline-start:var(--space-2);border-inline-start:3px solid var(--primary);font-weight:700}
+#kommentare92 {
+  display:grid;
+  grid-template-columns:minmax(0,.85fr) minmax(0,1fr);
+  grid-template-rows:auto auto;
+  gap:var(--space-4) calc(2 * var(--space-4));
+  line-height:1.55;
+  --review-accent:#a7d6ff;
+}
+.review-page100 {position:relative;grid-row:1/3;align-self:center}
+.review-page100 img {display:block;width:100%;height:auto;border-radius:var(--radius)}
+.review-page100 img[hidden] {display:none}
+.review-intro100 {align-self:end}
+#kommentare92 h2 {margin-bottom:var(--space-4);text-wrap:balance}
+#kommentare92 p {max-width:52ch;margin:0;text-wrap:pretty}
+#kommentare92 .review-body100 p {margin-block:var(--space-4) var(--space-2);color:var(--quiet)}
 #kommentare92 .review-actions92 {display:flex;flex-wrap:wrap;gap:var(--space-2)}
-@media (max-width:48rem){#kommentare92 {grid-template-columns:minmax(0,1fr)}}
+.review-actions92 .portal-link {white-space:normal;text-align:center;max-width:100%;overflow-wrap:anywhere}
+.review-actions92 .portal-link--primary {background:var(--pink-ink)}
+.review-actions92 .portal-link--primary:hover {background:var(--focus)}
+#treffpunkt100,#frage100 {scroll-margin-block:6rem var(--space-4);text-decoration:none;border-radius:var(--radius)}
+/* First-page QuadPoints are x 36–258, y 359–376 on the 540 × 660 pt page.
+   The target follows the image at every size and keeps a 44px touch area. */
+#treffpunkt100 {
+  position:absolute;left:6.667%;right:6.667%;top:55.7%;transform:translateY(-50%);
+  display:flex;align-items:center;color:#0f1728;min-height:44px;
+}
+#treffpunkt100 span {width:47.44%;aspect-ratio:222/17;font-size:0}
+#treffpunkt100::before {content:'';order:1;flex:1;margin-inline:var(--space-2);border-block-start:1px dashed #396caa}
+#treffpunkt100 i {
+  order:2;display:grid;place-items:center;width:36px;height:36px;
+  color:#fff;background:#0f1728;border-radius:50%;box-shadow:0 3px 8px #0f172833;
+}
+#treffpunkt100 svg {width:20px;height:20px}
+@supports (backdrop-filter:blur(8px)) {
+  #treffpunkt100 i {background:rgb(15 23 40 / 70%);backdrop-filter:blur(8px)}
+}
+@media (prefers-reduced-transparency:reduce) {#treffpunkt100 i {background:#0f1728;backdrop-filter:none}}
+#kommentare92.review-text100 #treffpunkt100 {
+  position:static;transform:none;padding:var(--space-4);background:#f8fafb;
+}
+#kommentare92.review-text100 #treffpunkt100 span {
+  width:auto;aspect-ratio:auto;font-size:1rem;color:#0f1728;background:#acd5ff;
+}
+#frage100 {display:block;border-inline-start:3px solid var(--review-accent);padding:var(--space-2) var(--space-4)}
+#frage100 span {display:flex;align-items:center;gap:var(--space-2);font-size:.92rem;color:var(--review-accent)}
+#frage100 svg {width:1.1em;height:1.1em;flex:none}
+#frage100 span:last-child {font-weight:700}
+#frage100 span:last-child svg {transform:scaleX(-1)}
+#frage100 blockquote {margin:var(--space-2) 0;color:var(--ink);font-size:clamp(1.05rem,1.55vw,1.3rem);line-height:1.45;text-wrap:pretty}
+#frage100:is(:hover,:focus) {background:linear-gradient(100deg,#0c7ffb26,transparent)}
+#frage100:focus {outline:2px solid var(--review-accent);outline-offset:-2px}
+#treffpunkt100:focus {outline:none} /* Ring on the pin and text to avoid adjacent lines. */
+#treffpunkt100:focus i {outline:2px solid #0f1728;outline-offset:2px}
+#treffpunkt100:is(:hover,:focus) span,#kommentare92:has(#frage100:is(:focus,:hover)) #treffpunkt100 span {
+  outline:2px solid #0656aa;outline-offset:2px;
+}
+@media (prefers-reduced-motion:no-preference) {
+  #frage100:focus span:first-child,#treffpunkt100:focus i {animation:review-arrive100 .28s ease-out}
+  @keyframes review-arrive100 {15%{translate:-1px 0}65%{translate:3px 0}100%{translate:0 0}}
+}
+@media (max-width:56rem) {
+  #kommentare92 {grid-template-columns:minmax(0,1fr);grid-template-rows:auto}
+  .review-page100 {grid-row:2;max-width:min(24rem,440px);justify-self:center}
+  .review-actions92 .portal-link {flex:auto}
+}
+@media (forced-colors:active) {
+  #treffpunkt100:focus i,#treffpunkt100:focus span,#frage100:focus {outline-color:Highlight}
+  #treffpunkt100 i {border:1px solid LinkText}
+}
 
 #kalkulation93 {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,25rem),1fr));align-items:center;gap:var(--space-4);scroll-margin-top:6rem}
 #kalkulation93 p {line-height:1.55}

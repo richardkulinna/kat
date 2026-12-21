@@ -1,0 +1,110 @@
+/* One glass surface, shared with the checklist. All controls sit on it directly. */
+html:root body #toolkit-comment-review[data-pdf-review92] {
+  --rg100: max(.375rem,.6vmin);
+  inline-size: min(36rem,calc(var(--toolkit-interface-width,100vw) - 24px));
+  max-block-size: min(85dvh,42rem);
+  border-radius: .6vmin!important;
+  container-type:inline-size;
+  overflow-wrap: anywhere;
+}
+html:root body #toolkit-comment-review .round100[hidden],
+html:root body #toolkit-comment-review .round100 [hidden] {display:none!important}
+#toolkit-comment-review .round100 {
+  margin-block: var(--rg100) calc(2 * var(--rg100));
+}
+#toolkit-comment-review .round100 p {
+  margin: 0 0 var(--rg100);
+  font-weight:650;
+  font-size:.875rem;
+}
+#toolkit-comment-review .round100 div {
+  display:flex;
+  align-items:center;
+  gap: var(--rg100);
+  flex-wrap:wrap;
+}
+html:root body #toolkit-comment-review[data-pdf-review92] :is(.round100 button,#round100-reopen) {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:var(--rg100);
+  font-size:.8125rem;
+  font-weight:560;
+  min-block-size:36px;
+  min-inline-size:0;
+  white-space: normal;
+  padding:var(--rg100);
+}
+html:root body #toolkit-comment-review[data-pdf-review92] :is(.round100 button,#round100-reopen) svg {
+  flex-shrink:0;
+}
+html:root body #toolkit-comment-review[data-pdf-review92] :is(.round100 button,#round100-reopen):focus-visible {
+  outline:2px solid currentColor!important;
+  outline-offset:-2px;
+}
+html:root body #toolkit-comment-review[data-pdf-review92] :is(#round100-continue,#round100-save):enabled {
+  font-weight:700;
+  box-shadow:inset 0 0 0 1px var(--studio-action)!important;
+}
+html:root body #toolkit-comment-review[data-pdf-review92] li:has(.round100-pick) {
+  grid-template-columns:minmax(0,1fr);
+}
+#toolkit-comment-review .round100-pick {
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr);
+  gap:var(--rg100) calc(2 * var(--rg100));
+  align-items:center;
+  text-align:start;
+  min-block-size:44px;
+  padding: var(--rg100) calc(2 * var(--rg100));
+  cursor:pointer;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  font-size:.86rem;
+}
+#toolkit-comment-review .round100-pick strong {
+  font-size:.78rem;
+  color:var(--studio-muted);
+}
+html:root body #toolkit-comment-review .round100-pick input {
+  grid-row:1 / span 2;
+  margin:0;
+  inline-size:18px;
+  block-size:18px;
+  accent-color:var(--studio-action);
+}
+#toolkit-comment-review .round100-pick:focus-within {
+  outline:2px solid var(--studio-ink);
+  outline-offset:-1px;
+}
+@container(max-width: 24rem) {
+  #toolkit-comment-review .round100 div {gap:var(--rg100)}
+  html:root body #toolkit-comment-review[data-pdf-review92] :is(.round100 button,#round100-reopen) {
+    min-block-size:44px;
+  }
+  html:root body #toolkit-comment-review[data-pdf-review92] .toolkit-comment-review-filters label {
+    padding-inline:var(--rg100);
+    font-size:.8rem;
+  }
+}
+@media (forced-colors:none) {
+  html:root body #toolkit-comment-review[data-pdf-review92] input#round100-search {
+    border:0!important;
+    border-bottom:1px solid currentColor!important;
+    border-radius:0!important;
+    background:transparent!important;
+    box-shadow:none!important;
+    color:inherit!important;
+  }
+  html:root body #toolkit-comment-review[data-pdf-review92] #round100-search::placeholder {
+    color:inherit!important;
+    opacity:1;
+  }
+  html:root body #toolkit-comment-review[data-pdf-review92] #round100-search:focus-visible {
+    outline:2px solid currentColor!important;
+    outline-offset:-2px;
+  }
+  html:root body #toolkit-comment-review[data-pdf-review92] :is(.toolkit-comment-review-document,.round100-pick strong,.toolkit-comment-review-jump strong) {
+    color:inherit!important;
+  }
+}

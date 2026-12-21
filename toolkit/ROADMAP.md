@@ -39,6 +39,8 @@ Vor Beginn jeder Version alle zugesagten Aufgaben und messbaren Ziele einzeln au
 - [ ] **Drei Verbesserungen** · Markierung bei Drehung und Spaltenwechsel stabil halten. Erledigte Kommentare mit einem Schritt wieder öffnen. Beim Export Autor, Bezug und Text in zwei unabhängigen Readern prüfen.
 - [ ] **Website** · Am kommentierten Sternwarte-PDF die Auswahl im Dokument mit der Kommentaransicht verbinden. Die einzelne Beispielseite und den Download getrennt laden.
 
+[Prüfstand 0.100](verification/100.md) · Browser-App und Website geprüft. Der vollständige PDF-Durchlauf erreicht 16,8 ms p95 in beide Richtungen. Der kurze Rückweg liegt bei 33,4 ms. Windows-Abnahme und Veröffentlichung stehen aus.
+
 ### 0.101 · Write und References für lange Arbeiten
 
 - [ ] **Tempo** · 150 Seiten, 300 Quellen. Eingabe bis zum sichtbaren Ergebnis p95 höchstens 50 ms. Nur die betroffenen Absätze und Quellennummern neu berechnen.

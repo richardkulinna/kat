@@ -1,0 +1,6 @@
+{"round": 1, "sha256": "1267c2859ad11de95ef1a653c32c68621c30dcd3f46416f5e05dacfde8c34e9d", "ms0": 1705, "heap0": 18641188, "ms2": 3972, "heap2": 20856220, "ms10": 3943, "heap10": 22053076}
+{"round": 1, "sha256": "39b30f49eb6466fa79eb56d9d4e227ffc8ebc5240bae6970dcaf49050ce328ae", "ms0": 1749, "heap0": 18452928, "ms2": 3981, "heap2": 20669232, "ms10": 3335, "heap10": 22058924}
+{"round": 2, "sha256": "39b30f49eb6466fa79eb56d9d4e227ffc8ebc5240bae6970dcaf49050ce328ae", "ms0": 1934, "heap0": 18453088, "ms2": 2417, "heap2": 20690520, "ms10": 2530, "heap10": 22067160}
+{"round": 2, "sha256": "1267c2859ad11de95ef1a653c32c68621c30dcd3f46416f5e05dacfde8c34e9d", "ms0": 2142, "heap0": 18635416, "ms2": 4494, "heap2": 20824084, "ms10": 3950, "heap10": 22057620}
+{"round": 3, "sha256": "1267c2859ad11de95ef1a653c32c68621c30dcd3f46416f5e05dacfde8c34e9d", "ms0": 1786, "heap0": 18622132, "ms2": 2068, "heap2": 20830252, "ms10": 3920, "heap10": 22067968}
+{"round": 3, "sha256": "39b30f49eb6466fa79eb56d9d4e227ffc8ebc5240bae6970dcaf49050ce328ae", "ms0": 2078, "heap0": 18466152, "ms2": 2590, "heap2": 20699984, "ms10": 2755, "heap10": 22032624}

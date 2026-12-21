@@ -6,9 +6,9 @@ Vor Beginn jeder Version alle zugesagten Aufgaben und messbaren Ziele einzeln au
 
 ## 0.98 bis 0.107 · Zehn nächste Versionen
 
-**Stand nach 0.98** · [Website](https://tools.kulinna.art/) · [Browser-App](https://tools.kulinna.art/toolkit/studio/) · [Windows-Setup](https://tools.kulinna.art/toolkit/updates/v0.98.0/Kulinna%20Toolkit%20Setup.exe) · [Windows-Prüfung](https://github.com/richardkulinna/kat/actions/runs/50649745187)
+**Stand nach 0.99** · [Website](https://tools.kulinna.art/) · [Browser-App](https://tools.kulinna.art/toolkit/studio/) · [Windows-Setup](https://tools.kulinna.art/toolkit/updates/v0.99.0/Kulinna%20Toolkit%20Setup.exe) · [Windows-Prüfung](https://github.com/richardkulinna/kat/actions/runs/50841711124)
 
-**Richards Vorgaben** · Geschwindigkeit zuerst. Bestehende Dokumente, Bedienwege und Funktionen erhalten. In 0.x entwickeln wir für Windows und Browser. Die Website gehört zu jedem Release. Die unveränderlichen Regeln gelten weiter. Für 0.98 hat Richard die unabhängige Ersatzprüfung und bei fehlender Azure-ID die unsignierte Veröffentlichung nach bestandenem Funktions- und Windows-Test mit dokumentierten offenen Messzielen erlaubt. Die Ausnahme endet mit 0.98.
+**Richards Vorgaben** · Geschwindigkeit zuerst. Bestehende Dokumente, Bedienwege und Funktionen erhalten. In 0.x entwickeln wir für Windows und Browser. Die Website gehört zu jedem Release. Die unveränderlichen Regeln gelten weiter. Für 0.98 hat Richard die unabhängige Ersatzprüfung und bei fehlender Azure-ID die unsignierte Veröffentlichung nach bestandenem Funktions- und Windows-Test mit dokumentierten offenen Messzielen erlaubt. Die Ausnahme endet mit 0.98. Für 0.99 hat Richard die unabhängige Prüfung und bei fehlender Signatur die unsignierte Veröffentlichung nach bestandenen Funktions- und Windows-Tests mit dokumentierten offenen Messzielen und Signaturtests separat erlaubt.
 
 **Mein Vorschlag für die Produktgestaltung** · Beim Wechsel bleibt das Dokument am gewohnten Ort. Neue Funktionen liegen an der Stelle, an der der Bedarf entsteht. Eine kleine, gut lesbare Vorschau zeigt die Wirkung vor dem Anwenden. Ich führe die Sternwarte als zusammenhängendes Beispiel auf der Website weiter. Inhalte der Kunden bleiben frei von Beispielmotiven. Die folgenden Aufgaben und Zielwerte sind Planung und können durch neue Rückmeldungen angepasst werden.
 
@@ -26,9 +26,11 @@ Vor Beginn jeder Version alle zugesagten Aufgaben und messbaren Ziele einzeln au
 ### 0.99 · Start und Updates verlässlich machen
 
 - [ ] **Tempo** · Frisches Browserprofil und Wiederanlauf mit zwei und zehn Dokumenten jeweils mindestens 20 % schneller als 0.97. Zeit nach echtem Windows-Systemstart separat messen. Nur den aktiven Editor im ersten Bild aufbauen.
-- [ ] **Neu** · Beim Start nach einem abgebrochenen Update eine lokale Wiederanlaufhilfe mit letztem intaktem Stand anbieten.
+- [x] **Neu** · Beim Start nach einem abgebrochenen Update eine lokale Wiederanlaufhilfe mit letztem intaktem Stand anbieten.
 - [ ] **Drei Verbesserungen** · Host und Oberfläche mit Versionsnummer getrennt anzeigen. Die letzte geprüfte Updateantwort bei Versionswechsel verwerfen. Einmalige Setups für alte Hosts verständlich erklären und den signierten Updatepfad mit einer echten Testsignatur prüfen.
-- [ ] **Website** · Auf der Downloadseite Version, Herausgeber, Signaturstatus und kompatible Updatewege aus den geprüften Release-Daten ableiten. Beschädigtes Delta, übersprungene Versionen und Neustart im Prüflauf abdecken.
+- [x] **Website** · Auf der Downloadseite Version, Herausgeber, Signaturstatus und kompatible Updatewege aus den geprüften Release-Daten ableiten. Beschädigtes Delta, übersprungene Versionen und Neustart im Prüflauf abdecken.
+
+[Abnahme 0.99](verification/099.md) · Wiederanlauf schneller, frisches Profil langsamer. Windows-Kaltstart und positiver Signaturtest bleiben offen.
 
 ### 0.100 · PDF lesen und kommentieren
 

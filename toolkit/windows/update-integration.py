@@ -121,6 +121,7 @@ def apply(source: Path):
 			if (text == "kulinna.default-apps")'''),
         ("linkedFileRename = true,", """linkedFileRename = true,
 							restartForUpdate = true,
+							hostVersion = typeof(SuiteWindow).Assembly.GetName().Version!.ToString(3),
 							closedUpdate = true,
 							updateFailure = Program.UpdateFailure,"""),
         ("&& Windows().Length == 0)\n\t\t\t\tWindowSessionLayout.MarkStandaloneClosed(isolated);",

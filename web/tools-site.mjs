@@ -112,7 +112,7 @@ function windowsLink(version, kind = 'secondary', compact = false) {
   const title = 'Windows-Setup ' + version;
   const label = compact ? 'Herunterladen' : title;
   const context = compact ? ` aria-label="Herunterladen · ${title}" title="${title}"` : '';
-  if(['0.84.0','0.85.0','0.86.0','0.87.0','0.88.0','0.89.0','0.89.1','0.90.0','0.91.0','0.92.0','0.93.0','0.94.0','0.95.0','0.96.0','0.97.0','0.98.0'].includes(version)) {
+  if(['0.84.0','0.85.0','0.86.0','0.87.0','0.88.0','0.89.0','0.89.1','0.90.0','0.91.0','0.92.0','0.93.0','0.94.0','0.95.0','0.96.0','0.97.0','0.98.0','0.99.0'].includes(version)) {
     return link(toolkitAsset(version,'Kulinna%20Toolkit%20Setup.exe'), label, 'download', kind,
       ' download="Kulinna Toolkit Setup.exe"' + context);
   }
@@ -723,6 +723,8 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.99.0': windows => `<p>Das Hauptmenü bündelt den Einstieg in deine Dokumente. Die Starthilfe führt dich direkt zum passenden Werkzeug.</p>
+    ${windows === '0.99.0' ? '<p>Nach einem unterbrochenen Update hilft dir Toolkit beim Neustart. Die Einstellungen zeigen die Versionen der Windows-App und der Oberfläche getrennt.</p>' : ''}`,
   '0.98.0': () => `<p>Wechsle direkt zwischen den zuletzt bearbeiteten Dokumenten. Das neue Hauptmenü, klarer gruppierte Werkzeuge und einheitliche Einstellungen erleichtern die Orientierung.</p>`,
   '0.97.0': () => `<p>Projektpakete nehmen gespeicherte Dokumente, Unterordner und Projektkopien offline mit. Prüfe vor dem Wechsel fehlende Medien und löse Namenskonflikte einzeln. Write und Code behalten ihre Tab-Reihenfolge beim Neustart.</p>`,
   '0.96.0': () => `<p>Die Exportprüfung zeigt mögliche Probleme und führt zur betroffenen Stelle. Die Komplettsicherung lässt sich im Hintergrund abbrechen. Code aktualisiert geänderte Vorschauabschnitte. Der Formatvergleich zeigt, was beim Austausch erhalten bleibt.</p>`,
@@ -907,6 +909,7 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
   <section class="portal-hero" aria-labelledby="toolkit-title">
     <div class="portal-hero-heading">
       <h1 id="toolkit-title">Kulinna <em>Toolkit</em></h1>
+      <p class="toolkit-intro">Schreiben, präsentieren und rechnen. Im Browser oder unter Windows.</p>
     </div>
     <img class="store-mark" src="${assetRoot}apps/documents.svg?v=${assetRevision}" alt="" width="134" height="134">
     <div class="portal-actions">
@@ -918,9 +921,9 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
   ${repairNotice(windows)}
   ${toolFinder(assetRevision, captureVersion, planning, flow, forms)}
   ${planning ? `<section class="store-picks" aria-label="Empfehlungen">
-    <h2>Im Fokus</h2>
+    <h2>Ein Blick in die Apps</h2>
     <div class="store-cards">
-      ${[['slides','Present','Folien in Bewegung.','present'],['notes','Notes','Gedanken verbinden.','notes'],['writer','Write','Texte mit Struktur.','write']].map(([key,title,copy,file])=>`<a href="/toolkit/studio/#app=${key}" data-shot="${title}">
+      ${[['slides','Present','Eine Folie animieren','present'],['notes','Notes','Notizen verknüpfen','notes'],['writer','Write','Einen Bericht gestalten','write']].map(([key,title,copy,file])=>`<a href="/toolkit/studio/#app=${key}" data-shot="${title}">
       <strong>${title}</strong><span>${copy}</span>
       <img alt="" decoding="async" loading="lazy" src="${assetRoot}apps/${file}.svg?v=${assetRevision}" width="260" height="260"><i aria-hidden="true">${icon('arrow')}</i></a>`).join('')}
     </div>
@@ -1087,15 +1090,72 @@ function portalReleaseNotes(version, index, browser, windows) {
   </section>`;
 }
 
-function portalUpdates(request, { browser, windows }, assetRevision) {
+// Installer facts apply to these exact releases only. The site switches its
+// Windows and browser feeds independently, including during a staged rollout.
+const installerFacts = new Map([
+  ['0.99.0', {signed:false, bridge:5, publisher:null}],
+]);
+
+async function updatePackageInfo(base, env, version) {
+  const facts = installerFacts.get(version);
+  if (!facts) return null;
+  try {
+    const response = await base.fetch(new Request(canonical + '/toolkit/components/v' + version + '/manifest.json'), env);
+    if (!response.ok) return null;
+    const m = await response.json();
+    const hash = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
+    const size = value => Number.isSafeInteger(value) && value > 0;
+    if (m.version !== version || m.bridge !== facts.bridge || !Array.isArray(m.patches) ||
+        !hash(m.htmlSha) || !hash(m.fullSha) || !size(m.fullSize) || m.fullSize > 40 * 1024 ** 2 ||
+        !size(m.htmlSize) || m.htmlSize > 80 * 1024 ** 2) return null;
+    const sources = new Set();
+    for (const patch of m.patches) {
+      if (!releaseVersion.test(patch.from) || !hash(patch.sha) || !hash(patch.baseSha) ||
+          !size(patch.size) || patch.size >= m.fullSize || sources.has(patch.from)) return null;
+      sources.add(patch.from);
+    }
+    // A missing patch anywhere in this release must not be presented as coverage.
+    const expected = ['0.89.1', ...Array.from({length:18},(_,i) => '0.' + (81+i) + '.0')];
+    if (sources.size !== expected.length || !expected.every(v => sources.has(v))) return null;
+    return {count:sources.size, bridge:m.bridge};
+  } catch {
+    // Keep both downloads usable when the manifest is temporarily unavailable.
+    return null;
+  }
+}
+
+function updateGuide(info) {
+  return `<section class="update-guide" aria-labelledby="update-heading">
+    <h2 id="update-heading">Toolkit schon installiert?</h2>
+    <p>Öffne in den Einstellungen „Konto und Updates“.</p>
+    <ol class="update-route">
+      <li><span>Nach Updates suchen</span>${icon('arrow')}</li>
+      <li><span>Speichern &amp; Updaten</span>${icon('arrow')}</li>
+      <li><span>Weiterarbeiten</span></li>
+    </ol>
+    ${info ? `<p>Mit Bridge ${info.bridge} kannst du von ${info.count} Versionen ab 0.81 direkt aktualisieren. Bei einem beschädigten Update lädt Toolkit das vollständige Ersatzpaket.</p>`
+       : '<p>Welche Versionen sich direkt aktualisieren lassen, können wir gerade nicht prüfen.</p>'}
+    <p>Verlangt Toolkit ein Setup? Dann braucht deine Windows-App einmalig das neue Setup, auch wenn die Oberfläche schon aktuell ist.</p>
+  </section>`;
+}
+
+function portalUpdates(request, { browser, windows }, assetRevision, info) {
+  const installer = installerFacts.get(windows);
+  const winDetails = installer
+    ? `<p>Windows x64 · Version ${windows}</p>
+       <p>Signatur · ${installer.signed ? 'Signiert' : 'Nicht signiert'}</p>
+       <p>Herausgeber · ${installer.publisher || 'Für Windows unbekannt'}</p>`
+    : repairNotice(windows) || '<p>Setup für Windows mit x64-Prozessor. Für ein Oberflächenupdate wähle in „Konto und Updates“ zuerst „Nach Updates suchen“, dann „Speichern &amp; Updaten“. Das Setup brauchst du für die erste Installation und neue Windows-Funktionen. Windows kann beim unsignierten Setup einen unbekannten Herausgeber melden.</p>';
   const entries = [
-    windows && `<li><div><h2>Windows</h2>${repairNotice(windows) || '<p>Setup für Windows mit x64-Prozessor. Für ein Oberflächenupdate wähle in „Konto und Updates“ zuerst „Nach Updates suchen“, dann „Speichern &amp; Updaten“. Das Setup brauchst du für die erste Installation und neue Windows-Funktionen. Windows kann beim unsignierten Setup einen unbekannten Herausgeber melden.</p>'}</div>${windowsLink(windows, 'primary')}</li>`,
+    windows && `<li><div><h2>Windows</h2>${winDetails}</div>${windowsLink(windows, 'primary')}</li>`,
     browser && `<li><div><h2>Browser</h2><p>Öffne das Toolkit direkt im Browser. Für eine lokale Kopie lade die HTML-Datei herunter.</p></div>
       <div class="portal-actions">${launchLink()}${link(toolkitAsset(browser, 'kulinna-toolkit.html'), 'HTML-Datei ' + browser, 'file', 'secondary', ' download')}</div></li>`,
   ].filter(Boolean);
   return page(request, 'updates', `<section class="portal-downloads">
-    <h1>Kulinna Toolkit</h1>
+    <div class="downloads-title"><h1>Downloads</h1>
+      ${portalReleases(browser,windows).length ? link('#neu','Was ist neu?', 'arrow') : ''}</div>
     ${entries.length ? `<ul class="portal-release-list">${entries.join('')}</ul>` : '<p role="status">Die Downloads sind gerade nicht erreichbar.</p>'}
+    ${installer ? updateGuide(info) : ''}
     ${link('/#formate96','Dateiformate vergleichen','file','quiet')}
     ${supportsStarterHelp(browser) ? starterHelp() : ''}
     ${portalReleases(browser, windows).map((version,index)=>portalReleaseNotes(version,index,browser,windows)).join('')}
@@ -1363,6 +1423,6 @@ export function withToolsSite(base, assets, {
       currentVersion(loadRelease, env, 'browser'),
       currentVersion(loadRelease, env, 'windows'),
     ]);
-    return home ? portalHome(request, { browser, windows }, assets.revision, assets.captureVersion) : portalUpdates(request, { browser, windows }, assets.revision);
+    return home ? portalHome(request, { browser, windows }, assets.revision, assets.captureVersion) : portalUpdates(request, { browser, windows }, assets.revision, await updatePackageInfo(base, env, windows));
   } };
 }

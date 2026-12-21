@@ -1,0 +1,31 @@
+@media screen {
+  html:root body #toolkit-preferences #desktop-update-settings .version-row99 {
+    display:flex!important;flex-wrap:wrap!important;gap:max(8px,1.2vmin)!important;
+    align-items:baseline!important;justify-content:space-between!important
+  }
+  #host-version99 {font-size:13px;font-variant-numeric:tabular-nums}
+  html:root[data-theme] body #resume99:popover-open {
+    --pad99:clamp(16px,2.4vmin,26px);
+    inset:auto var(--pad99) var(--pad99) auto;margin:0;
+    width:min(392px,calc(100% - var(--pad99)*2));box-sizing:border-box;
+    display:flex;flex-wrap:wrap;gap:clamp(8px,1.2vmin,14px);
+    background:rgb(15 23 40 / .70)!important;color:#f8fafb;
+    backdrop-filter:blur(24px) saturate(130%);padding:var(--pad99);
+    border:none;border-radius:.6vmin;box-shadow:0 12px 32px #0002;
+    font:500 14px/1.45 var(--at-font,system-ui)
+  }
+  html:root[data-theme=light] body #resume99:popover-open {background:rgb(248 250 251 / .70)!important;color:#0f1728}
+  #resume99 strong {font-size:18px;letter-spacing:-.02em}
+  #resume99 p {margin:0;width:100%}
+  html:root[data-theme] body #resume99 button {
+    background:transparent!important;color:inherit!important;min-height:44px;
+    flex:1 1 124px;padding:8px 12px;white-space:normal;
+    border:0!important;box-shadow:none!important;border-radius:.6vmin
+  }
+  html:root[data-theme] body #resume99 button:first-of-type {background:#b40759!important;color:white!important}
+  html:root[data-theme] body #resume99 button:focus-visible {outline:2px solid currentColor!important;outline-offset:2px}
+  html:root[data-theme] body #resume99 button:hover {text-decoration:underline}
+}
+@media (prefers-reduced-transparency:reduce) {
+  html:root[data-theme] body #resume99:popover-open {background:var(--at-bg,#0f1728)!important;backdrop-filter:none}
+}

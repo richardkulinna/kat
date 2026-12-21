@@ -1,0 +1,100 @@
+/* The stage, embedded documents and cover artwork keep their own typography. */
+@media screen {
+  html:root[data-theme] body :is(#home-workspace,#app-overview,#at-rail.atelier) {
+    --r98:.6vmin;
+    --main-focus99:#ff96c6;
+  }
+  html:root[data-theme=light] body :is(#home-workspace,#app-overview,#at-rail.atelier) {
+    --main-focus99:#940049;
+  }
+  html:root[data-theme] body #home-workspace:has(#docs-template) {
+    --sub98:color-mix(in srgb,var(--at-ink) 82%,transparent);
+  }
+  html:root[data-theme] body #home-workspace:has(#docs-template) :is(#at-covers button>div,.home-columns .toolkit-documents-explorer-pane),
+  html:root[data-theme] body #at-rail.atelier button:is(.at-logo,[aria-current]) {
+    border-radius:.6vmin!important
+  }
+  html:root[data-theme] body #home-workspace:has(#docs-template) #at-covers button>span:after {
+    opacity:.8;
+    transition:transform .14s ease-out
+  }
+  html:root[data-theme] body #home-workspace:has(#docs-template) #at-covers button:is(:hover,:focus-visible)>span:after {
+    transform:translateX(.6vmin) rotate(45deg)
+  }
+  html:root[data-theme] body #home-workspace:has(#docs-template) :is(#at-actions,#at-covers,#at-samples,#at-bar,.toolkit-documents-explorer-pane) :is(button,input,select):focus-visible,
+  html:root[data-theme] body #at-rail.atelier button:focus-visible {
+    outline:2px solid var(--main-focus99)!important;
+    outline-offset:2px!important
+  }
+  html:root[data-theme] body #home-workspace:has(#docs-template) #at-samples>button:focus-visible,
+  html:root[data-theme] body #at-rail.atelier nav button:focus-visible {
+    outline-offset:-2px!important;
+  }
+  html:root[data-theme] body #home-workspace:has(#docs-template) .home-library #at-bar .home-list-filter .home-search {
+    position:relative!important;display:flex!important;align-items:center!important;
+    min-inline-size:min(100%,160px)!important;
+    height:var(--s98)!important
+  }
+  html:root[data-theme] body #home-workspace:has(#docs-template) .home-library #at-bar .home-search>span {
+    display:flex!important;align-items:center!important;position:absolute!important;
+    inset:auto!important;left:10px!important;z-index:1!important;pointer-events:none;
+    color:var(--sub98)!important
+  }
+  html:root[data-theme] body #home-workspace:has(#docs-template) .home-library #at-bar .home-search>span svg {
+    display:block!important;width:16px!important;height:16px!important;
+  }
+  html:root[data-theme] body #home-workspace:has(#docs-template) .home-library #at-bar .home-search>span.caption99 {
+    left:34px!important;white-space:nowrap!important;font:inherit!important;
+    font-size:13px!important;line-height:1!important;transform-origin:left center;
+    transition:transform .12s ease-out
+  }
+  html:root[data-theme] body #home-workspace:has(#docs-template) .home-library #at-bar .home-search:has(input:is(:focus,:not(:placeholder-shown)))>span.caption99 {
+    transform:translateY(-9px) scale(.8)!important;
+  }
+  html:root[data-theme] body #home-workspace:has(#docs-template) .home-library #at-bar .home-list-filter #home-filter {
+    padding:12px 8px 0 34px!important;font-size:13px!important;
+    line-height:1.2!important;
+    box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--at-ink) 24%,transparent)!important;
+  }
+  html:root[data-theme] body #home-workspace:has(#docs-template) #at-bar .home-list-filter #home-filter::placeholder {
+    color:transparent!important;opacity:0!important;
+  }
+  html:root[data-theme] body #home-workspace:has(#docs-template) .home-library #at-bar :is(#home-library-tabs button,#at-demo):hover {
+    color:var(--at-ink)!important;
+    background-color:color-mix(in srgb,var(--at-ink) 7%,transparent)!important;
+  }
+  html:root[data-theme] body #home-workspace:has(#docs-template) .home-library #at-bar .home-list-filter #home-delivery-status {
+    border-radius:.6vmin!important
+  }
+  @media(max-width:590px) {
+    html:root[data-theme] body #home-workspace:has(#docs-template) .toolkit-home-work-area .home-columns {
+      margin-inline:0!important;
+    }
+    html:root[data-theme] body #home-workspace:has(#docs-template) .home-library #at-bar {
+      display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+      gap:4px!important;
+    }
+    html:root[data-theme] body #home-workspace:has(#docs-template) .home-library #at-bar .home-list-filter {
+      grid-column:1/-1!important;margin-top:8px!important;
+    }
+    html:root[data-theme] body #home-workspace:has(#docs-template) .home-library #at-bar :is(#home-library-tabs button,#at-demo) {
+      width:100%!important;min-width:0!important;padding-inline:0!important;font-size:12px!important;
+      justify-content:center!important;
+    }
+    html:root[data-theme] body #home-workspace:has(#docs-template) #at-samples>:is(button:not([hidden]),div) {
+      grid-template-columns:minmax(0,1fr) 92px!important;
+      padding-inline:4px!important;gap:6px!important;
+    }
+  }
+  @media(max-width:388px) {
+    html:root[data-theme] body #home-workspace:has(#docs-template) .home-library #at-bar {
+      grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    }
+  }
+  @media(prefers-reduced-motion:reduce) {
+    html:root[data-theme] body #home-workspace:has(#docs-template) #at-covers button>span:after,
+    html:root[data-theme] body #home-workspace:has(#docs-template) .home-library #at-bar .home-search>span.caption99 {
+      transition:none!important
+    }
+  }
+}

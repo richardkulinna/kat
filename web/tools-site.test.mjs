@@ -67,6 +67,44 @@ test('invalid release metadata cannot enter the markup or construct download URL
   assert.equal(unknown.status, 503);
 });
 
+test('0.99 download guide verifies the Windows manifest independently of the browser version', async () => {
+  const hash = 'a'.repeat(64);
+  const sources = ['0.89.1', ...Array.from({ length: 18 }, (_, i) => '0.' + (81 + i) + '.0')];
+  const patches = sources.map(from => ({ from, baseSha: hash, sha: hash, size: 12 }));
+  const manifest = { version: '0.99.0', bridge: 5, patches, htmlSha: hash, htmlSize: 880, fullSha: hash, fullSize: 400 };
+  const downloads = async (data, windows = '0.99.0') => {
+    const calls = [];
+    const site = withToolsSite({ fetch(input) {
+      const {pathname} = new URL(input.url);
+      if (pathname === '/toolkit/updates/windows.json') return Response.json({ version: windows });
+      if (pathname === '/toolkit/updates/browser.json') return Response.json({ version: '0.99.0' });
+      calls.push(pathname);
+      return data ? Response.json(data) : new Response(null, {status: 503});
+    } }, views);
+    const response = await site.fetch(request('/toolkit/updates/'));
+    assert.equal(response.status, 200);
+    assert.deepEqual(calls, windows === '0.99.0' ? ['/toolkit/components/v0.99.0/manifest.json'] : []);
+    return response.text();
+  };
+  const detail = await downloads(manifest);
+  assert.match(detail, /Signatur · Nicht signiert/);
+  assert.match(detail, /Herausgeber · Für Windows unbekannt/);
+  assert.match(detail, /Bridge 5.*19 Versionen ab 0\.81.*Ersatzpaket/);
+  assert.match(detail, /href="#neu"/);
+  assert.match(detail, /id="neu"/);
+  for (const data of [null, { ...manifest, bridge: 4 }, { ...manifest, fullSha: 'broken' },
+      { ...manifest, htmlSize: 0 }, { ...manifest, fullSize: 12 },
+      { ...manifest, patches: patches.slice(1) }, { ...manifest, patches: [patches[1], ...patches.slice(1)] }]) {
+    const html = await downloads(data);
+    assert.doesNotMatch(html, /19 Versionen/);
+    assert.match(html, /gerade nicht prüfen/);
+    assert.match(html, /Windows-Setup 0\.99\.0/);
+  }
+  const staged = await downloads(null, '0.98.0');
+  assert.doesNotMatch(staged, /19 Versionen|Nach einem unterbrochenen Update|id="update-heading"/);
+  assert.match(staged, /Windows-Setup 0\.98\.0/);
+});
+
 test('CSS and images load publicly and HEAD returns metadata only', async () => {
   const { portal } = worker();
   const css = await portal.fetch(request('/assets/tools-portal/portal.css'), {});

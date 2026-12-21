@@ -1210,3 +1210,79 @@ main .portal-hero{grid-template-columns:1fr auto;padding:32px 0 8px;gap:14px}
 #projekte97 .metrics97 {display:inline-block;margin-left:var(--space-2)}
 #projekte97 [role=status]:empty {display:none}
 #projekte97 .metrics97[open] {display:block;margin-left:0}
+
+/* Toolkit 0.99 · Share an axis between platform, action and update path. */
+.toolkit-intro {
+  max-width:39ch;
+  margin:var(--space-2) 0 0;
+  color:var(--quiet);
+  font-size:clamp(1rem,1.2vw,1.125rem);
+  text-wrap:pretty;
+}
+.portal-downloads .downloads-title {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:var(--space-2);
+}
+.downloads-title .portal-link {color:var(--pink-ink);padding-inline:0;min-height:44px}
+.downloads-title svg {transform:rotate(90deg)}
+.portal-downloads .portal-release-list > li {padding-inline:0;gap:var(--space-4)}
+.portal-downloads .portal-release-list .portal-actions {gap:var(--space-2)}
+.portal-downloads .portal-release-list .portal-link {min-height:44px}
+.portal-downloads .portal-release-list h2 {font-family:inherit;letter-spacing:-.025em}
+.portal-downloads .update-guide {
+  max-width:none;
+  margin:calc(6 * var(--space-unit)) 0 var(--space-2);
+  padding-bottom:var(--space-4);
+  border-bottom:1px solid var(--line);
+}
+.portal-downloads .update-guide h2 {margin:0;font-family:inherit;font-weight:700;font-size:clamp(1.3rem,2.4vw,1.65rem);letter-spacing:-.025em}
+.portal-downloads .update-guide p {color:var(--quiet);margin:var(--space-2) 0 0;max-width:76ch;text-wrap:pretty}
+.update-route {
+  display:flex;
+  gap:var(--space-4);
+  align-items:center;
+  margin:var(--space-4) 0;
+  padding:0;
+  list-style:none;
+  counter-reset:step;
+}
+.update-route li {
+  display:flex;
+  flex:1 0 auto;
+  align-items:center;
+  gap:var(--space-2);
+  counter-increment:step;
+  font-weight:600;
+}
+.update-route li:last-child {flex:0 0 auto}
+.update-route li::before {
+  content:counter(step);
+  display:grid;
+  place-items:center;
+  width:2rem;
+  height:2rem;
+  flex:none;
+  border-radius:50%;
+  font-variant-numeric:tabular-nums;
+  background:var(--wash);
+  color:var(--focus);
+}
+.update-route li svg {flex:auto;height:1.35rem;color:var(--pink-ink)}
+.portal-downloads :is(#neu,[id^=neu-]) {scroll-margin-top:6rem;text-wrap:balance}
+@media (max-width:54rem) {
+  .update-route {flex-direction:column;align-items:start;gap:var(--space-unit)}
+  .update-route li {display:grid;grid-template-columns:2rem 1fr;row-gap:var(--space-unit)}
+  .update-route li svg {grid-column:1;justify-self:center;transform:rotate(90deg)}
+}
+@media (max-width:760px) {
+  .portal-hero .portal-hero-heading {display:contents}
+  .portal-hero h1#toolkit-title {font-size:clamp(1.8rem,9vw,2.875rem)}
+  .portal-hero .toolkit-intro {grid-column:1/-1;grid-row:2;margin:0;max-width:44ch}
+  .portal-hero .store-mark {grid-row:1;grid-column:2;width:clamp(54px,16vw,76px)}
+  .portal-header nav .portal-link {min-width:44px;min-height:44px}
+  .portal-downloads .downloads-title h1 {font-size:clamp(1.7rem,7.8vw,3rem)}
+  .portal-downloads .portal-release-list {margin-top:var(--space-4)}
+}

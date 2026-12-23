@@ -6,7 +6,7 @@ Vor Beginn jeder Version alle zugesagten Aufgaben und messbaren Ziele einzeln au
 
 ## 0.98 bis 0.107 · Zehn nächste Versionen
 
-**Stand nach 0.99** · [Website](https://tools.kulinna.art/) · [Browser-App](https://tools.kulinna.art/toolkit/studio/) · [Windows-Setup](https://tools.kulinna.art/toolkit/updates/v0.99.0/Kulinna%20Toolkit%20Setup.exe) · [Windows-Prüfung](https://github.com/richardkulinna/kat/actions/runs/50841711124)
+**Stand nach 0.101** · [Website](https://tools.kulinna.art/) · [Browser-App](https://tools.kulinna.art/toolkit/studio/) · [Windows-Setup](https://tools.kulinna.art/toolkit/updates/v0.101.0/Kulinna%20Toolkit%20Setup.exe) · [Windows-Prüfung](https://github.com/richardkulinna/kat/actions/runs/51287714008)
 
 **Richards Vorgaben** · Geschwindigkeit zuerst. Bestehende Dokumente, Bedienwege und Funktionen erhalten. In 0.x entwickeln wir für Windows und Browser. Die Website gehört zu jedem Release. Die unveränderlichen Regeln gelten weiter. Für 0.98 hat Richard die unabhängige Ersatzprüfung und bei fehlender Azure-ID die unsignierte Veröffentlichung nach bestandenem Funktions- und Windows-Test mit dokumentierten offenen Messzielen erlaubt. Die Ausnahme endet mit 0.98. Für 0.99 hat Richard die unabhängige Prüfung und bei fehlender Signatur die unsignierte Veröffentlichung nach bestandenen Funktions- und Windows-Tests mit dokumentierten offenen Messzielen und Signaturtests separat erlaubt.
 
@@ -32,21 +32,25 @@ Vor Beginn jeder Version alle zugesagten Aufgaben und messbaren Ziele einzeln au
 
 [Abnahme 0.99](verification/099.md) · Wiederanlauf schneller, frisches Profil langsamer. Windows-Kaltstart und positiver Signaturtest bleiben offen.
 
+**0.101** · Richard erlaubt für diese Ausgabe einschließlich 0.100 die unabhängige Ersatzprüfung, bei fehlender Signatur das unsignierte Setup und die Veröffentlichung nach bestandenen Funktions- und Windows-Tests mit dokumentierten offenen Messzielen.
+
 ### 0.100 · PDF lesen und kommentieren
 
 - [ ] **Tempo** · 300 Seiten bei 200 % Zoom, schnelles Scrollen in beide Richtungen. P95 höchstens 32 ms pro Bild, keine leere sichtbare Seitenmitte. Renderarbeit außerhalb des Zielbereichs früh abbrechen.
-- [ ] **Neu** · Eine Prüfrunde aus ausgewählten Kommentaren speichern und zur ersten offenen Stelle zurückkehren.
-- [ ] **Drei Verbesserungen** · Markierung bei Drehung und Spaltenwechsel stabil halten. Erledigte Kommentare mit einem Schritt wieder öffnen. Beim Export Autor, Bezug und Text in zwei unabhängigen Readern prüfen.
-- [ ] **Website** · Am kommentierten Sternwarte-PDF die Auswahl im Dokument mit der Kommentaransicht verbinden. Die einzelne Beispielseite und den Download getrennt laden.
+- [x] **Neu** · Eine Prüfrunde aus ausgewählten Kommentaren speichern und zur ersten offenen Stelle zurückkehren.
+- [x] **Drei Verbesserungen** · Markierung bei Drehung und Spaltenwechsel stabil halten. Erledigte Kommentare mit einem Schritt wieder öffnen. Beim Export Autor, Bezug und Text in zwei unabhängigen Readern prüfen.
+- [x] **Website** · Am kommentierten Sternwarte-PDF die Auswahl im Dokument mit der Kommentaransicht verbinden. Die einzelne Beispielseite und den Download getrennt laden.
 
-[Prüfstand 0.100](verification/100.md) · Browser-App und Website geprüft. Der vollständige PDF-Durchlauf erreicht 16,8 ms p95 in beide Richtungen. Der kurze Rückweg liegt bei 33,4 ms. Windows-Abnahme und Veröffentlichung stehen aus.
+[Prüfstand 0.100](verification/100.md) · Browser-App und Website geprüft. Der vollständige PDF-Durchlauf erreicht 16,8 ms p95 in beide Richtungen. Der kurze Rückweg liegt bei 33,4 ms. Mit 0.101 für Windows geprüft und gemeinsam veröffentlicht.
 
 ### 0.101 · Write und References für lange Arbeiten
 
-- [ ] **Tempo** · 150 Seiten, 300 Quellen. Eingabe bis zum sichtbaren Ergebnis p95 höchstens 50 ms. Nur die betroffenen Absätze und Quellennummern neu berechnen.
-- [ ] **Neu** · Eine Quellenliste mit fehlenden Angaben und Sprung zu allen Zitaten derselben Quelle anbieten.
-- [ ] **Drei Verbesserungen** · Einträge aus RIS und BibTeX anhand nachvollziehbarer Kriterien zusammenführen. Manuelle Korrekturen bei Aktualisierungen schützen. Seitenumbrüche und Fußnoten beim DOCX- und PDF-Austausch prüfen.
-- [ ] **Website** · Eine kurze Arbeit mit zwei echten Quellen zeigen. Überarbeitbare Word-Datei, fertige PDF und Quellenliste nebeneinander anbieten und Unterschiede direkt am Beispiel benennen.
+- [x] **Tempo** · 150 Seiten, 300 Quellen. Eingabe bis zum sichtbaren Ergebnis p95 höchstens 50 ms. Nur die betroffenen Absätze und Quellennummern neu berechnen.
+- [x] **Neu** · Eine Quellenliste mit fehlenden Angaben und Sprung zu allen Zitaten derselben Quelle anbieten.
+- [x] **Drei Verbesserungen** · Einträge aus RIS und BibTeX anhand nachvollziehbarer Kriterien zusammenführen. Manuelle Korrekturen bei Aktualisierungen schützen. Seitenumbrüche und Fußnoten beim DOCX- und PDF-Austausch prüfen.
+- [x] **Website** · Eine kurze Arbeit mit zwei echten Quellen zeigen. Überarbeitbare Word-Datei, fertige PDF und Quellenliste nebeneinander anbieten und Unterschiede direkt am Beispiel benennen.
+
+[Abnahme 0.101](verification/101.md) · Write 42,2 ms p95 im Median über drei Durchläufe. Unter Last bleiben Ausreißer. Neustart mit Dokumenten langsamer. Die nächste Runde behandelt Data und Rechnungen.
 
 ### 0.102 · Data und Rechnungen
 

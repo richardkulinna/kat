@@ -6,7 +6,7 @@ Vor Beginn jeder Version alle zugesagten Aufgaben und messbaren Ziele einzeln au
 
 ## 0.98 bis 0.107 · Zehn nächste Versionen
 
-**Stand nach 0.101** · [Website](https://tools.kulinna.art/) · [Browser-App](https://tools.kulinna.art/toolkit/studio/) · [Windows-Setup](https://tools.kulinna.art/toolkit/updates/v0.101.0/Kulinna%20Toolkit%20Setup.exe) · [Windows-Prüfung](https://github.com/richardkulinna/kat/actions/runs/51287714008)
+**Stand nach 0.102** · [Website](https://tools.kulinna.art/) · [Browser-App](https://tools.kulinna.art/toolkit/studio/) · [Windows-Setup](https://tools.kulinna.art/toolkit/updates/v0.102.0/Kulinna%20Toolkit%20Setup.exe) · [Windows-Prüfung](https://github.com/richardkulinna/kat/actions/runs/51374455290)
 
 **Richards Vorgaben** · Geschwindigkeit zuerst. Bestehende Dokumente, Bedienwege und Funktionen erhalten. In 0.x entwickeln wir für Windows und Browser. Die Website gehört zu jedem Release. Die unveränderlichen Regeln gelten weiter. Für 0.98 hat Richard die unabhängige Ersatzprüfung und bei fehlender Azure-ID die unsignierte Veröffentlichung nach bestandenem Funktions- und Windows-Test mit dokumentierten offenen Messzielen erlaubt. Die Ausnahme endet mit 0.98. Für 0.99 hat Richard die unabhängige Prüfung und bei fehlender Signatur die unsignierte Veröffentlichung nach bestandenen Funktions- und Windows-Tests mit dokumentierten offenen Messzielen und Signaturtests separat erlaubt.
 
@@ -54,10 +54,12 @@ Vor Beginn jeder Version alle zugesagten Aufgaben und messbaren Ziele einzeln au
 
 ### 0.102 · Data und Rechnungen
 
-- [ ] **Tempo** · Eine 100.000-Zeilen-Tabelle in Abschnitten bearbeiten. Filter und verlässliche Summe in je höchstens 100 ms am p95, erste sichtbare Zeilen innerhalb einer Sekunde im Referenztest.
-- [ ] **Neu** · Die große CSV-Analyse um eine editierbare Arbeitskopie mit Vergleich vor dem Zurückschreiben erweitern.
-- [ ] **Drei Verbesserungen** · Zeilenhöhen und Spaltenbreiten bei Teilladung erhalten. Formelabhängigkeiten nur für geänderte Werte nachziehen. In Rechnungen Übernahme, Rundung und Steuer für jede Position nachvollziehbar zeigen.
-- [ ] **Website** · Druckkosten und Einnahmen aus derselben Beispieltabelle vergleichen. Einen absichtlichen Rundungsfehler zeigen und die korrigierte Datei direkt exportieren.
+- [x] **Tempo** · Eine 100.000-Zeilen-Tabelle in Abschnitten bearbeiten. Filter und verlässliche Summe in je höchstens 100 ms am p95, erste sichtbare Zeilen innerhalb einer Sekunde im Referenztest.
+- [x] **Neu** · Die große CSV-Analyse um eine editierbare Arbeitskopie mit Vergleich vor dem Zurückschreiben erweitern.
+- [x] **Drei Verbesserungen** · Zeilenhöhen und Spaltenbreiten bei Teilladung erhalten. Formelabhängigkeiten nur für geänderte Werte nachziehen. In Rechnungen Übernahme, Rundung und Steuer für jede Position nachvollziehbar zeigen.
+- [x] **Website** · Druckkosten und Einnahmen aus derselben Beispieltabelle vergleichen. Einen absichtlichen Rundungsfehler zeigen und die korrigierte Datei direkt exportieren.
+
+[Abnahme 0.102](verification/102.md) · Eigenständige Prüfung, Windows-Test und Veröffentlichung gemäß Freigabe mit unsigniertem Setup. Unternehmensvorgaben für KRech, Palette, neues Fenstermaß x und Taskleistenkorrektur. 100.000 Zeilen nach 129,1 ms im Median, Filter und exakte Summe zusammen 80,6 ms p95 im Median. Browserstart mit frischem Profil von 1888 auf 1906 ms, Wiederherstellung von 2564 auf 2600 ms. Der Windows-Kaltstart auf dem Zielgerät bleibt offen.
 
 ### 0.103 · Gestalten über mehrere Formate
 

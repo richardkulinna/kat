@@ -127,7 +127,25 @@ with sync_playwright() as pw:
     action('write')
     p.wait_for_function("()=>document.querySelector('#csv93 [role=alert]').textContent.includes('geänderte Datei')")
     assert not p.evaluate('window.written102')
-    p.evaluate('sourceBytes[8]--')
+    p.evaluate("""()=>{
+      sourceBytes[8]--;
+      window.retry102=window.showOpenFilePicker;
+      window.showOpenFilePicker=async()=>{throw new DOMException('Cancel','AbortError')};
+    }""")
+    action('write')
+    p.wait_for_function("()=>document.querySelector('#csv93 [role=alert]').textContent.includes('Speichern abgebrochen')")
+    assert not p.evaluate('window.written102')
+    p.evaluate("""()=>{
+      window.showOpenFilePicker=async()=>[{
+        getFile: async()=>new File([sourceBytes],'test.csv'),
+        createWritable:async()=>({write:async()=>{throw Error('Kein Speicherplatz')},abort:async()=>{window.didAbort102=true}})
+      }];
+    }""")
+    action('write')
+    p.wait_for_function("()=>window.didAbort102 && document.querySelector('#csv93 [role=alert]').textContent.includes('Kein Speicherplatz')")
+    assert not p.evaluate('window.written102')
+    p.evaluate('window.showOpenFilePicker=window.retry102')
+    print('Cancelled picker and aborted partial write retained the working copy')
     action('write')
     p.wait_for_function("()=>document.querySelector('#csv93 [role=alert]').textContent.includes('Original aktualisiert')")
     assert bytes(p.evaluate('window.written102'))==sample.replace(b'Test',b'"Neu;""Text"""')

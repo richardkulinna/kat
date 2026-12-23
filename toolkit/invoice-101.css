@@ -1,0 +1,163 @@
+/* Keep the paper separate from the editor. Only the editor uses responsive spacing. */
+@media screen {
+  html:root body #invoice-workspace {
+    --inv-gap101:max(.375rem,.6vmin);
+    --inv-step101:calc(2 * var(--inv-gap101));
+  }
+  html:root body #invoice-editor .invoice-draft-section-nav {
+    grid-template-columns:repeat(5,minmax(0,1fr));
+    border:0;
+    gap:0;
+  }
+  html:root body #invoice-editor .invoice-draft-section-nav button {
+    overflow:hidden;
+    white-space:nowrap;
+  }
+  html:root body #invoice-workspace .invoice-draft-header h2 {
+    flex:1 1 11rem;
+    min-inline-size:0;
+    overflow-wrap:anywhere;
+  }
+  html:root body #invoice-editor .invoice-draft-body > section {
+    min-inline-size:0;
+    margin:0;
+    padding-block-start:var(--inv-step101);
+  }
+  html:root body #invoice-editor .invoice-draft-body .invoice-basics101,
+  html:root body #invoice-editor .invoice-draft-body .invoice-profiles101 .invoice-draft-selectors {
+    margin-block-start:var(--inv-step101);
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    align-items:start;
+    gap:var(--inv-step101);
+  }
+  html:root body #invoice-editor .invoice-draft-body .invoice-profiles101 .invoice-draft-selectors > label {
+    grid-column:auto;
+  }
+  html:root body #invoice-editor .invoice-basics101 > label {
+    display:grid;
+    gap:var(--inv-gap101);
+    min-inline-size:0;
+  }
+  html:root body #invoice-editor .invoice-basics101 :is(input,textarea,select) {
+    min-inline-size:0;
+    inline-size:100%;
+  }
+  html:root body #invoice-editor .invoice-basics101 textarea {
+    min-block-size:3.25rem;
+    max-block-size:12rem;
+    resize:vertical;
+  }
+  html:root body #invoice-editor :is(.invoice-hint101,.invoice-advice101,.invoice-checks101) {
+    margin-block:var(--inv-step101) 0;
+    color:var(--studio-muted);
+    font-size:.84rem;
+    line-height:1.55;
+  }
+  #invoice-editor :is(.invoice-advice101,.invoice-checks101):empty {display:none}
+  #invoice-editor .invoice-checks101 button {
+    display:block;
+    width:100%;
+    margin-block:3px;
+    height:auto;
+    white-space:normal;
+    text-align:start;
+    color:var(--studio-action);
+    font-size:inherit;
+    background:transparent;
+    border:0;
+  }
+  html:root body #invoice-editor .tax101 {
+    display:grid;
+    margin-block:var(--inv-step101);
+    gap:var(--inv-gap101);
+  }
+  #invoice-editor .tax101 .kit-setting-inline {
+    display:flex;
+    align-items:center;
+    gap:var(--inv-gap101);
+    line-height:1.35;
+    font-size:.85rem;
+    cursor:pointer;
+    min-block-size:2rem;
+  }
+  #invoice-editor .tax101 textarea {min-height:6rem;width:100%}
+  #invoice-editor .tax101[data-exempt=true] {border-inline-start:2px solid var(--studio-action);padding-inline-start:var(--inv-step101)}
+  html:root body #invoice-editor .invoice-line-tax-reason:not([hidden]) {
+    display:grid;
+    grid-column:1/-1;
+    grid-template-columns:minmax(0,1fr);
+    gap:var(--inv-gap101);
+  }
+  #invoice-editor .invoice-line-tax-reason select {width:100%;text-overflow:ellipsis}
+  #invoice-workspace .invoice-editorial-global > summary {font-weight:650;line-height:1.35}
+  html:root body #invoice-workspace .invoice-editorial-global .invoice-editorial-fields:has([name=headerFill]){
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:var(--inv-step101);
+  }
+  #invoice-workspace .invoice-editorial-global .invoice-editorial-fields > :not(label),
+  #invoice-workspace .invoice-editorial-global .invoice-editorial-fields > label:not(:has(input[type=color])) {
+    grid-column:1/-1;
+  }
+  html:root body #invoice-workspace .invoice-editorial-fields input[type=color] {
+    min-height:2.4rem;
+    width:100%;
+    padding:3px;
+    border-radius:.6vmin;
+    cursor:pointer;
+  }
+  html:root body #invoice-workspace .invoice-editorial-fields input[type=color]::-webkit-color-swatch {
+    border:0;border-radius:.6vmin;
+  }
+  html:root body #invoice-workspace .invoice-master-group-fields [data-invoice-master-field]:is([data-invoice-master-field=registry],[data-invoice-master-field=extraLegal],[data-invoice-master-field=chair],[data-invoice-master-field=owner]) {
+    grid-column:1/-1;
+  }
+  html:root body #invoice-workspace .invoice-master-group-fields [data-invoice-master-field=legalForm] select {
+    inline-size:100%;min-width:0;
+  }
+  @container invoice-ingredients (max-width:29rem){
+    html:root body #invoice-editor .invoice-draft-section-nav button svg {display:none}
+  }
+  @container invoice-ingredients (max-width:23rem){
+    html:root body #invoice-editor .invoice-draft-body .invoice-basics101,
+    html:root body #invoice-editor .invoice-draft-body .invoice-profiles101 .invoice-draft-selectors {
+      grid-template-columns: minmax(0,1fr);
+    }
+    html:root body #invoice-editor .invoice-draft-section-nav button svg {display:inline}
+    html:root body #invoice-editor .invoice-draft-section-nav button span:not([aria-hidden=true]) {
+      position:absolute;inline-size:1px;block-size:1px;clip-path:inset(50%);overflow:hidden;
+    }
+  }
+  @media (prefers-reduced-motion:no-preference) {
+    #invoice-editor .invoice-draft-section-nav button {transition:background .12s,color .12s}
+  }
+}
+@media screen {
+  html:root body #invoice-editor .invoice-basics101 textarea,
+  html:root body #invoice-editor .tax101 textarea {font-family:inherit}
+  html:root body #invoice-editor .invoice-draft-header h2 {
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  @container invoice-draft (max-width:48rem) {
+    html:root body #invoice-editor .invoice-draft-header {gap:var(--inv-gap101)}
+    html:root body #invoice-editor .invoice-draft-header .toolkit-inline-actions {
+      display:flex;flex-wrap:nowrap;justify-content:space-between;
+      width:100%;gap:var(--inv-gap101);
+    }
+    html:root body #invoice-editor .invoice-draft-header .invoice-icon-action {
+      min-width:2rem;padding-inline:.35rem;
+    }
+    html:root body #invoice-editor .invoice-draft-header .invoice-icon-action:not(.primary) .invoice-action-label {
+      position:absolute;inline-size:1px;block-size:1px;clip-path:inset(50%);overflow:hidden;
+    }
+    html:root body #invoice-editor .invoice-draft-header .invoice-icon-action.primary {
+      font-size:.8rem;margin-inline-start:auto;
+    }
+  }
+  @container invoice-draft (max-width:18rem) {
+    html:root body #invoice-editor .invoice-draft-header .invoice-icon-action.primary .invoice-action-label {
+      position:absolute;inline-size:1px;block-size:1px;clip-path:inset(50%);overflow:hidden;
+    }
+    html:root body #invoice-editor .invoice-draft-header .invoice-icon-action.primary::after {content:"Ausstellen"}
+  }
+}

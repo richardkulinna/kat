@@ -1,0 +1,54 @@
+/* Only style the shell. Pages, canvases and exported documents own their typography. */
+@media screen and (forced-colors:none) {
+  html:root[data-theme] body[data-active-workspace] {
+    --edge101:color-mix(in srgb,var(--at-ink) 19%,transparent);
+    --quiet101:color-mix(in srgb,var(--at-ink) 78%,var(--at-bg));
+    --heading101:color-mix(in srgb,var(--app-tint,#89a5ff) 45%,var(--at-ink));
+    & #toolkit-document-rail #global-document-tabs [role=tab][aria-selected=true] {
+      color:var(--at-ink)!important;
+      font-weight:650!important;
+      box-shadow:inset 0 2px var(--app-tint,#89a5ff)!important;
+    }
+    & :is(#data-ribbon,.app-ribbon-tabs,.slides-ribbon-tabs,.writer-sections,.invoice-workspace-tabs) > button[role=tab][aria-selected=true] {
+      font-weight:720!important;
+      box-shadow:inset 0 -2px var(--ed98-focus,var(--heading101))!important;
+    }
+    & :is(#writer-outline,#slides-inspector,#design-layers-panel,#design-properties-panel,#motion-inspector,#pdf-pages,#pdf-inspector,#refs-navigation,.refs-inspector,#data-chart-panel,.invoice-draft-body,.invoice-editorial-inspector) {
+      border-color:var(--edge101)!important;
+      & :is(h2,h3,legend,.slides-inspector-bar strong,.motion-inspector-heading strong,.pdf-inspector-heading strong) {
+        color:var(--at-ink)!important;
+        font-weight:700!important;
+        letter-spacing:-.012em;
+        line-height:1.28;
+      }
+      & :is(h3,legend) {color:var(--ed98-focus,var(--heading101))!important}
+      & :is(fieldset,section) + :is(fieldset,section) {
+        border-block-start:1px solid var(--edge101)!important;
+        margin-block-start:clamp(7px,1.2vmin,14px);
+        padding-block-start:clamp(7px,1.2vmin,14px);
+      }
+      & label:not(:has(>input[type=color])) {color:var(--quiet101)}
+    }
+    & :is(#writer-outline,#slides-thumbnails,#design-layers-panel,#pdf-pages,#refs-navigation) {
+      box-shadow:inset -1px 0 var(--edge101)!important;
+    }
+    & :is(#slides-inspector,#pdf-inspector,#motion-inspector,#design-properties-panel,.refs-inspector,.invoice-draft-body) {
+      box-shadow:inset 1px 0 var(--edge101)!important;
+    }
+    & :is(.slides-ribbon-panels,.motion-ribbon-panels,.design-ribbon-panels,.data-ribbon,.writer-tools,.pdf-tools,.refs-ribbon-panels,.text-ribbon-tools) {
+      box-shadow:inset 0 -1px var(--edge101)!important;
+    }
+    & :is(#toolkit-preferences,#app-overview,#home-workspace) :is(h2,h3,legend) {
+      font-weight:700;
+      letter-spacing:-.015em;
+    }
+    & #toolkit-preferences :is(h3,legend) {color:var(--heading101)}
+    & #toolkit-preferences :is(section,fieldset) + :is(section,fieldset) {
+      border-block-start:1px solid var(--edge101);
+      padding-block-start:clamp(12px,2.4vmin,24px);
+    }
+    & :is(#writer-outline-items,#pdf-page-list,#slides-thumbnails,#refs-navigation) button[aria-current]:not([aria-current=false]) {
+      box-shadow:inset 3px 0 var(--ed98-focus,var(--heading101))!important;
+    }
+  }
+}

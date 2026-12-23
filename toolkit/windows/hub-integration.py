@@ -339,3 +339,28 @@ def install_session_routing(edit, host):
                 if (!(await prompt.RequestAppClose(SuiteCloseArea, "confirm")).Closed) return;
             }'''),
     ])
+    # The main WebView can also own an editor. Closing its final tab should
+    # never turn it into a visible empty Toolkit window or close another editor.
+    edit(host / "SuiteWindow.cs", [
+        ('separateHubs = true,', 'separateHubs = true, closeAnchor101 = true,'),
+        ('if (!documentsAnchor && !quittingSuite && appCloseRequest == null && documents.Count == 0 && !dirty)\n\t\t\t\t\t\tCloseConfirmed();',
+         'if (appCloseRequest == null) RetireEmpty101();'),
+        ('if (result.Closed && result.Empty) ReturnToDocuments();',
+         'if (result.Closed && result.Empty) RetireEmpty101();'),
+        ('if (target.CloseWindow && result.Empty) target.Window.CloseConfirmed();',
+         '''if (result.Empty && (target.CloseWindow || target.Window.documentsAnchor && target.Window.taskbarWorkspace == area))
+                    target.Window.RetireEmpty101();'''),
+        ('private static void ParkLauncher91()', '''private void RetireEmpty101()
+    {
+        if (closing || quittingSuite || Program.RestartForUpdate || dirty ||
+            documents.Count != 0 || openingFiles.Count != 0 || filePickerOpen) return;
+        if (!documentsAnchor || Windows().Length == 1) { CloseConfirmed(); return; }
+        // Keep the session coordinator only while another editor owns a window.
+        taskbarDocuments?.UpdateWindows(Array.Empty<TaskbarDocuments>());
+        Hide();
+        ApplyTaskbarWorkspace("home");
+        PublishWindows();
+    }
+
+    private static void ParkLauncher91()'''),
+    ])

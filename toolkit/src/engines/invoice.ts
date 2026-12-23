@@ -9,6 +9,7 @@ type Operation={x:number;y:number;width:number;height:number;transform?:Transfor
  | {kind:"text";text:string;size:number;bold:boolean;font:string;color:string}
  | {kind:"rule";deltaY?:number;thickness:number;dash?:number[];color:string}
  | {kind:"cell-fill";color:string}
+ | {kind:"art";image:unknown;opacity:number}
  | {kind:"watermark"|"logo"}
 );
 export function paint(pdf:{addPage(size:number[]):Page},plan:{pages:Operation[][]},faces:Record<string,{bold:unknown;normal:unknown}>,companyLogo:unknown,watermark:unknown,rgb:unknown,degrees:(degrees:number)=>unknown,toolkitInvoicePage:{width:number;height:number},toolkitInvoicePoint:(x:number,y:number,t?:Transform)=>[number,number],toolkitInvoicePdfColor:(rgb:unknown,color:string)=>unknown) {
@@ -31,9 +32,10 @@ export function paint(pdf:{addPage(size:number[]):Page},plan:{pages:Operation[][
         const [boxX,boxY] = toolkitInvoicePoint(x,y + height,transform);
         page.drawRectangle({x:boxX,y:pageHeight - boxY,width,height,rotate,color:toolkitInvoicePdfColor(rgb,operation.color)});
       } else {
-        const image = operation.kind === "watermark" ? watermark : companyLogo;
+        const image = operation.kind === "art" ? operation.image : operation.kind === "watermark" ? watermark : companyLogo;
         const [imageX, imageY] = toolkitInvoicePoint(x, y + height, transform);
-        page.drawImage(image, {x: imageX, y: pageHeight - imageY, width, height, rotate});
+        page.drawImage(image, {x: imageX, y: pageHeight - imageY, width, height, rotate,
+          ...(operation.kind === "art" && {opacity:operation.opacity})});
       }
     }
   }

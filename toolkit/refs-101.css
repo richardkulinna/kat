@@ -1,0 +1,59 @@
+html:root body dialog#refs-audit-dialog[open] {
+  --x101:.6vmin;
+  border:none;
+  border-radius:var(--x101);
+  background:var(--toolkit-overlay-glass,var(--studio-sheet));
+}
+#refs-audit-dialog #sources101 .sources-tools101 {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(10rem,auto);
+  gap:max(6px,var(--x101));
+  align-items:center;
+}
+#refs-audit-dialog #sources101 :is(input,select) {
+  min-width:0;
+  width:100%;
+  margin:0;
+  min-height:38px;
+  font:inherit;
+  font-size:14px;
+}
+#refs-audit-dialog #sources101 ul {
+  margin:0;
+  padding:0;
+  list-style:none;
+}
+#refs-audit-dialog #sources101 li {
+  border-top:1px solid var(--studio-rule);
+  padding-block:max(8px,2 * var(--x101));
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:var(--x101);
+}
+#refs-audit-dialog #sources101 li>div:first-child {flex:1 1 16rem;min-width:0}
+#refs-audit-dialog #sources101 li :is(button,small){margin:0}
+#refs-audit-dialog #sources101 li span {display:block;font-size:.84rem;font-weight:550}
+#refs-audit-dialog #sources101 li button {
+  background:transparent!important;
+  box-shadow:none!important;
+  border:0;
+  padding:var(--x101);
+  font-weight:600;
+  min-height:36px;
+  text-decoration:underline;
+  text-decoration-color:var(--studio-rule);
+  text-underline-offset:.25em;
+}
+#refs-audit-dialog #sources101 li>div:first-child button {padding-inline-start:0}
+#refs-audit-dialog #sources101 li button:hover {text-decoration-color:currentColor}
+#refs-audit-dialog #sources101 .citations101 {
+  display:flex;gap:var(--x101);flex-wrap:wrap;max-width:100%;
+}
+#refs-audit-dialog #sources101 :focus-visible {outline:2px solid currentColor!important;outline-offset:1px}
+#refs-audit-dialog #sources101 .sources-more101[hidden]{display:none!important}
+@media (max-width:560px){
+  #refs-audit-dialog #sources101 .sources-tools101 { grid-template-columns: minmax(0,1fr) }
+  #refs-audit-dialog #sources101 li>div:first-child{flex-basis:100%}
+}

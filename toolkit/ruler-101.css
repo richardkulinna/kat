@@ -1,0 +1,84 @@
+@media screen {
+  html:root body :is(#design-ruler-x,#design-ruler-y,#slides-stage .slide-layout-guide) {display:none!important}
+  html:root body #layout86 {
+    --guide-ink101: #27c7ed;
+    --pointer-ink101: #ff459a;
+    background:none!important;
+    box-shadow:none!important;
+    border:0!important;
+  }
+  html:root[data-theme=light] body #layout86 {--guide-ink101:#007993; --pointer-ink101:#bc0061}
+  html:root body #layout86 :is(canvas,.axis101,.corner86){
+    border:0!important;outline:0;background:none!important;
+    border-radius:0!important;box-shadow:none!important;
+    opacity:.77;
+  }
+  html:root body #layout86 [hidden]{display:none!important}
+  html:root body #layout86 canvas{
+    pointer-events:auto;touch-action:none;left:0;top:0;z-index:2;
+    cursor:ns-resize;
+  }
+  html:root body #layout86 canvas[data-ruler101=left]{cursor:ew-resize}
+  html:root body #layout86 .corner86 {
+    z-index:5;min-width:0!important;min-height:0!important;
+    width:15px!important;height:15px!important;padding:0!important;font-size:12px;
+    color:var(--at-ink,CanvasText);opacity:.68;
+  }
+  html:root body #layout86 .corner86:focus-visible {outline:1px solid currentColor;outline-offset:-1px}
+  html:root body #layout86 .axis101 {
+    pointer-events:none;position:absolute;inset:0 auto auto 0;
+    width:100%;height:14px;color:var(--at-ink,CanvasText)!important;
+  }
+  html:root body #layout86 .axis101:is(.design-ruler-y,.slide-ruler-y){width:14px;height:100%}
+  html:root body #layout86 .axis101 span{
+    font:500 10px/1 system-ui;font-variant-numeric:tabular-nums;
+    color:inherit!important;position:absolute;inset:2px auto auto 0;
+    border:0!important;padding:0!important;width:auto;height:auto;
+    transform:translateX(-50%);white-space:nowrap;
+  }
+  html:root body #layout86 .axis101:is(.design-ruler-y,.slide-ruler-y) span{
+    transform:translateY(-50%);writing-mode:vertical-rl;left:2px;right:auto;
+  }
+  /* At high zoom a white page can be directly behind a dark-theme ruler.
+     Use the pixels below the ruler for contrast without adding a background. */
+  html:root body #layout86.adaptive101 {mix-blend-mode:difference}
+  html:root body #layout86.adaptive101 :is(.corner86,.axis101){color:white!important}
+  #layout86 :is(.guides101,.tracking101,.ghost101,.badge101){
+    position:absolute;inset:0;pointer-events:none;z-index:3;user-select:none;
+  }
+  #layout86 .guides101 i,#layout86 .tracking101 i,#layout86 .ghost101{
+    position:absolute;top:0;left:0;width:1px;height:100%;background:var(--guide-ink101);
+  }
+  #layout86 .guides101 i[data-axis=y],#layout86 .ghost101[data-axis=y]{width:100%;height:1px}
+  #layout86 .tracking101 i{height:14px;background:var(--pointer-ink101)}
+  #layout86 .tracking101 i+i{height:1px;width:14px}
+  #layout86 .badge101{
+    inset:auto;width:max-content;height:auto;padding:3px 6px;border-radius:.6vmin;
+    background:Canvas;color:CanvasText;font:500 12px/1.35 system-ui;font-variant-numeric:tabular-nums;
+  }
+  html:root[data-theme] body #ruler-actions101 {
+    position:fixed;inset:auto;margin:0;padding:max(4px,.6vmin);
+    border:0;border-radius:.6vmin;color:var(--at-ink,CanvasText);
+    background:var(--toolkit-overlay-tint,Canvas);box-shadow:0 6px 26px #0002;
+    font:inherit;
+  }
+  html:root[data-theme] body #ruler-actions101 button {
+    background:none!important;color:inherit;min-height:34px;
+    padding:0 max(12px,1.2vmin);cursor:pointer;border:none;
+  }
+  html:root[data-theme] body #ruler-actions101 button:is(:hover,:focus-visible){outline:1px solid currentColor;outline-offset:-2px}
+  @supports (backdrop-filter:blur(1px)) {
+    @media (prefers-reduced-transparency:no-preference) and (forced-colors:none) {
+      html:root[data-theme] body #ruler-actions101, #layout86 .badge101 {
+        background:color-mix(in srgb,var(--toolkit-overlay-tint,Canvas) 70%,transparent)!important;
+        backdrop-filter:blur(24px) saturate(135%)!important;
+      }
+    }
+  }
+}
+@media (forced-colors:active){
+  html:root body #layout86 :is(.guides101 i,.tracking101 i,.ghost101){
+    forced-color-adjust:none;background:Highlight;
+  }
+}
+@media print{#ruler-actions101{display:none!important}}

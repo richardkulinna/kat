@@ -113,7 +113,7 @@ function windowsLink(version, kind = 'secondary', compact = false) {
   const title = 'Windows-Setup ' + version;
   const label = compact ? 'Herunterladen' : title;
   const context = compact ? ` aria-label="Herunterladen · ${title}" title="${title}"` : '';
-  if(['0.84.0','0.85.0','0.86.0','0.87.0','0.88.0','0.89.0','0.89.1','0.90.0','0.91.0','0.92.0','0.93.0','0.94.0','0.95.0','0.96.0','0.97.0','0.98.0','0.99.0','0.100.0'].includes(version)) {
+  if(['0.84.0','0.85.0','0.86.0','0.87.0','0.88.0','0.89.0','0.89.1','0.90.0','0.91.0','0.92.0','0.93.0','0.94.0','0.95.0','0.96.0','0.97.0','0.98.0','0.99.0','0.100.0','0.101.0'].includes(version)) {
     return link(toolkitAsset(version,'Kulinna%20Toolkit%20Setup.exe'), label, 'download', kind,
       ' download="Kulinna Toolkit Setup.exe"' + context);
   }
@@ -277,8 +277,8 @@ const researchPapers = [
   },
 ];
 
-function researchLibrary(request) {
-  const ris = researchPapers.map(paper => [
+function researchLibrary(request, papers=researchPapers) {
+  const ris = papers.map(paper => [
     'TY  - JOUR', ...paper.authors.map(author=>'AU  - '+author),
     'TI  - '+paper.title, 'PY  - '+paper.year, 'JO  - '+paper.journal,
     'VL  - '+paper.volume, 'IS  - '+paper.issue, 'SP  - '+paper.pages[0], 'EP  - '+paper.pages[1],
@@ -724,6 +724,7 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.101.0': windows => `<p>Gestalte Rechnungen mit eigenem Briefpapier aus Design. Richte Objekte an Hilfslinien aus und springe in Write von einer Quelle zu allen Zitaten. PDF speichert Prüfrunden und öffnet den ersten offenen Kommentar.</p>${windows?'<p>Für die neue Fenstersteuerung in Windows installiere einmal das Setup. Das inkrementelle Update bringt die Oberfläche auf den neuesten Stand.</p>':''}`,
   '0.100.0': () => `<p>In PDF kannst du ausgewählte Kommentare als Prüfrunde speichern und beim ersten offenen Punkt weitermachen. Erledigte Kommentare lassen sich wieder öffnen.</p>
     <a href="/#kommentare92">Kommentar in der Einladung zur Sternwarte ausprobieren</a>`,
   '0.99.0': windows => `<p>Das Hauptmenü bündelt den Einstieg in deine Dokumente. Die Starthilfe führt dich direkt zum passenden Werkzeug.</p>
@@ -1055,6 +1056,15 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
   ${formatGuide96()}
   <section class="portal-lessons" id="arbeit91" aria-labelledby="arbeit-title91">
     <h2 id="arbeit-title91">Vom Zitat zur fertigen Arbeit</h2>
+    <article class="paper101">
+      <h3>Was bleibt nach einer Woche?</h3>
+      <p>Nach fünf Minuten half es, den Text erneut zu lesen. Nach einer Woche lag vorn, wer ihn aus dem Gedächtnis wiedergegeben hatte. In der Musterarbeit erfährst du, wie Roediger und Karpicke das untersucht haben.</p>
+      <div>
+        <a href="/muster/lernen.docx">Word-Datei <small>DOCX</small><span>Formuliere die Lernübung um. Der Seitenumbruch kann sich dabei verschieben.</span></a>
+        <a href="/muster/lernen.pdf">Fertige Arbeit <small>PDF</small><span>Vergleiche den festen Umbruch. Beide Literaturangaben stehen auf derselben Seite wie der Text.</span></a>
+        <a href="/muster/lernen.ris">Quellenliste <small>RIS</small><span>Öffne beide Studien in References. Hier findest du die DOI und die Zeitschrift zu jeder Quelle.</span></a>
+      </div>
+    </article>
     <details class="portal-help"><summary>Platons Höhlengleichnis · zwei Seiten mit Fußnoten</summary>
       <p>Importiere die Quelle in References. Füge in Write ein Zitat ein und gib als Fundstelle Buch VII, 514a–516b an. Ergänze das Literaturverzeichnis und wähle „Abgabe prüfen“. Kontrolliere vor dem Export, ob die Fundstelle deine Aussage tatsächlich stützt.</p>
       <p><a href="/muster/platon.ris">Quelle für References</a> · <a href="/muster/platon.docx">Word-Datei</a> · <a href="/muster/platon.pdf">PDF</a></p>
@@ -1108,6 +1118,7 @@ function portalReleaseNotes(version, index, browser, windows) {
 // Installer facts apply to these exact releases only. The site switches its
 // Windows and browser feeds independently, including during a staged rollout.
 const installerFacts = new Map([
+  ['0.101.0', {signed:false, bridge:5, publisher:null}],
   ['0.100.0', {signed:false, bridge:5, publisher:null}],
   ['0.99.0', {signed:false, bridge:5, publisher:null}],
 ]);
@@ -1414,6 +1425,19 @@ export function withToolsSite(base, assets, {
         'Content-Type':pdf ? 'application/pdf' : 'image/webp',
         'Content-Disposition':disposition+'; filename="'+pathname.slice(8)+'"',
         'X-Content-Type-Options':'nosniff'
+      }});
+    }
+    const work101 = read && /^\/muster\/lernen\.(docx|pdf|ris)$/.exec(pathname);
+    if (work101) {
+      const ext=work101[1];
+      if (ext==='ris') {
+        const res=researchLibrary(request,researchPapers.slice(0,2));
+        res.headers.set('content-disposition','attachment; filename="Lernen.ris"');
+        return res;
+      }
+      const type=ext==='pdf'?'application/pdf':'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+      return new Response(request.method==='HEAD'?null:Uint8Array.from(atob(assets[ext+'101']),c=>c.charCodeAt(0)),{headers:{
+        'Content-Type':type, 'Content-Disposition':'attachment; filename="Lernen.'+ext+'"'
       }});
     }
     const sample = read && /^\/muster\/platon\.(docx|pdf|ris)$/.exec(pathname);

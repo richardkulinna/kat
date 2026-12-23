@@ -1350,3 +1350,12 @@ main .portal-hero{grid-template-columns:1fr auto;padding:32px 0 8px;gap:14px}
   .portal-downloads .downloads-title h1 {font-size:clamp(1.7rem,7.8vw,3rem)}
   .portal-downloads .portal-release-list {margin-top:var(--space-4)}
 }
+
+.paper101 { margin-block:clamp(20px,4vmin,40px); }
+.paper101 h3 { font-size:clamp(20px,3vmin,28px); letter-spacing:-.025em; margin:0; }
+.paper101 p { max-width:72ch; line-height:1.55; }
+.paper101 > div { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr)); gap:clamp(12px,2.4vmin,24px); }
+.paper101 a { display:block; padding-block:16px; border-block-start:1px solid #ffffff36; font-weight:650; text-decoration:none; }
+.paper101 a:hover,.paper101 a:focus-visible { border-color:currentColor; }
+.paper101 small { font-size:.75em; margin-inline-start:.35em; }
+.paper101 span { display:block; font-size:15px; line-height:1.5; font-weight:400; margin-top:8px; color:#d5d6e0; }

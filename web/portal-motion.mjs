@@ -1021,29 +1021,58 @@ for (const sheet of document.querySelectorAll('.calc93-sheet')) {
   const error = sheet.querySelector('#error93');
   const euro = new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'});
   const money = cents => euro.format(cents / 100);
+  const sale = sheet.querySelector('#sale102');
+  const comparison = sheet.querySelector('#compare102');
+  const cents = field => {
+    const match = /^(\d{1,5})(?:[,.](\d{1,2}))?$/.exec(field.value.trim());
+    field.setAttribute('aria-invalid', String(!match));
+    return match ? Number(match[1]) * 100 + Number((match[2] || '').padEnd(2,'0')) : null;
+  };
+  const decimal = value => (value / 100).toFixed(2).replace('.',',');
+  // Price and tax stay in integer cents. The wrong per-card value is only
+  // used in the example, never in the totals or downloaded data.
   function calculate() {
     const quantity = count.value.trim();
-    const parts = /^(\d{1,5})(?:[,.](\d{1,2}))?$/.exec(price.value.trim());
     const invalid = !/^\d{1,6}$/.test(quantity) || Number(quantity) === 0;
+    const unit = cents(price), sold = cents(sale);
     count.setAttribute('aria-invalid', String(invalid));
-    price.setAttribute('aria-invalid', String(!parts));
-    totals.hidden = invalid || !parts;
+    comparison.hidden = totals.hidden = invalid || unit===null || sold===null;
     error.hidden = !totals.hidden;
     if (totals.hidden) {
-      error.textContent = invalid ? 'Gib eine Stückzahl von 1 bis 999.999 ein.' : 'Gib einen Preis von 0 bis 99999,99 € mit höchstens zwei Nachkommastellen ein.';
+      error.textContent = invalid ? 'Gib eine Stückzahl von 1 bis 999.999 ein.' :
+        'Gib für den '+(unit===null?'Druck':'Verkauf')+' einen Preis von 0 bis 99.999,99 € mit höchstens zwei Nachkommastellen ein.';
       return;
     }
-    const unit = Number(parts[1]) * 100 + Number((parts[2] || '').padEnd(2,'0'));
-    const net = Number(quantity) * unit;
-    const tax = Math.floor((net * Number(rate.value) + 50) / 100);
+    const n = Number(quantity), net = n * unit, income = n * sold;
+    const vatOn = value => Math.floor((value * Number(rate.value) + 50) / 100);
+    const tax = vatOn(net), roundedEarly = n * vatOn(unit);
     const [formula,vat] = totals.querySelectorAll('dt');
     const [subtotal,amount,total] = totals.querySelectorAll('dd');
-    formula.textContent = Number(quantity).toLocaleString('de-DE') + ' × ' + money(unit);
+    formula.textContent = n.toLocaleString('de-DE') + ' × ' + money(unit);
     vat.textContent = rate.value + ' % auf ' + money(net);
     subtotal.textContent = money(net);
     amount.textContent = money(tax);
     total.textContent = money(net + tax);
+    sheet.querySelector('#sales102').textContent = money(income);
+    sheet.querySelector('#cost102').textContent = money(net);
+    sheet.querySelector('#delta102').textContent = money(income - net);
+    sheet.querySelector('#round102').textContent = roundedEarly===tax
+      ? 'Hier ergibt sich kein Rundungsunterschied. Probiere 120 Karten zu 1,35 € Druckkosten und 19 % Umsatzsteuer.'
+      : 'Wer die Steuer für jede Karte vorab rundet, kommt auf '+money(roundedEarly)+'. Auf die gesamte Druckposition fallen '+money(tax)+' an. Das sind '+money(Math.abs(roundedEarly-tax))+(roundedEarly>tax?' weniger.':' mehr.');
+    const row = (label,value) => [label,n,decimal(value),decimal(n*value),rate.value,decimal(vatOn(n*value)),decimal(n*value+vatOn(n*value))];
+    return [['Position','Stückzahl','Einzelpreis netto EUR','Netto EUR','Steuer %','Steuer EUR','Brutto EUR'],
+      row('Druckkosten',unit), row('Einnahmen',sold),['Differenz','','',decimal(income-net),'',decimal(vatOn(income)-tax),decimal(income-net+vatOn(income)-tax)]];
   }
+  sheet.querySelector('#save102').addEventListener('click',()=>{
+    const rows = calculate();
+    if (!rows) return;
+    const csv = '\ufeff' + rows.map(row=>row.join(';')).join('\r\n')+'\r\n';
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+    link.download='Sternwarte-Druckvergleich.csv';
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+  });
   sheet.addEventListener('input',calculate);
   calculate();
 }

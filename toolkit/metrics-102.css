@@ -1,0 +1,33 @@
+/* Scale the UI, never the geometry of the open file. */
+@media screen {
+  :root {
+    --x:calc(1.6vh * tan(atan2(100vw, 100vw + 100vh)));
+    --hairline102:max(1px,calc(.125 * var(--x)));
+    --focus102:max(2px,calc(.375 * var(--x)));
+    --compact102:max(32px, min(5 * var(--x), 2.75rem));
+  }
+  html:root[data-theme] body[data-active-workspace] {
+    & :is(#toolkit-preferences,#app-overview,#at-actions,#at-bar,#invoice-workspace,
+          .toolkit-settings-group-rows,.toolkit-inline-actions,.dialog-actions,dialog)
+      :is(button,input:not([type=range],[type=radio],[type=checkbox],[type=color]),select,textarea):not([role=switch],[role=slider],.toolkit-window-button) {
+      border-radius:var(--x)!important;
+    }
+    & :is(.global-document-tab,dialog,.toolkit-dropdown,.toolkit-popover,.toolkit-menu,[role=menu],[role=listbox]) {
+      border-radius:var(--x)!important;
+    }
+    & :is(#toolkit-preferences,#at-actions,#invoice-workspace,.dialog-actions) :is(button,input,select):focus-visible {
+      outline-width:var(--focus102)!important;
+    }
+    & #toolkit-preferences #toolkit-pref-tabs [role=tab] {
+      padding-block:calc(.5 * var(--x))!important;
+      min-height:var(--compact102)!important;
+    }
+    & #home-workspace:has(#docs-template) #at-actions {flex-wrap:wrap;gap:var(--x)!important}
+    & #home-workspace:has(#docs-template) #at-actions button {gap:var(--x)!important}
+  }
+  @media (max-width:640px) {
+    html:root[data-theme] body #toolkit-preferences {
+      padding-inline:calc(2 * var(--x))!important;
+    }
+  }
+}

@@ -113,7 +113,7 @@ function windowsLink(version, kind = 'secondary', compact = false) {
   const title = 'Windows-Setup ' + version;
   const label = compact ? 'Herunterladen' : title;
   const context = compact ? ` aria-label="Herunterladen · ${title}" title="${title}"` : '';
-  if(['0.84.0','0.85.0','0.86.0','0.87.0','0.88.0','0.89.0','0.89.1','0.90.0','0.91.0','0.92.0','0.93.0','0.94.0','0.95.0','0.96.0','0.97.0','0.98.0','0.99.0','0.100.0','0.101.0'].includes(version)) {
+  if(['0.84.0','0.85.0','0.86.0','0.87.0','0.88.0','0.89.0','0.89.1','0.90.0','0.91.0','0.92.0','0.93.0','0.94.0','0.95.0','0.96.0','0.97.0','0.98.0','0.99.0','0.100.0','0.101.0','0.102.0'].includes(version)) {
     return link(toolkitAsset(version,'Kulinna%20Toolkit%20Setup.exe'), label, 'download', kind,
       ' download="Kulinna Toolkit Setup.exe"' + context);
   }
@@ -724,6 +724,7 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.102.0': windows => `<p>Bearbeite große CSV-Dateien in einer Arbeitskopie und prüfe deine Änderungen vor dem Speichern. Rechnungen übernehmen Farben und Schriften aus deinem Standard. Lege die Steuerregel beim Unternehmen fest und ändere sie bei Bedarf auf der einzelnen Rechnung.</p>${windows==='0.102.0'?'<p>Das neue Windows-Setup räumt beim Wiederherstellen der App-Fenster das zusätzliche Toolkit-Symbol aus der Taskleiste.</p>':''}`,
   '0.101.0': windows => `<p>Gestalte Rechnungen mit eigenem Briefpapier aus Design. Richte Objekte an Hilfslinien aus und springe in Write von einer Quelle zu allen Zitaten. PDF speichert Prüfrunden und öffnet den ersten offenen Kommentar.</p>${windows?'<p>Für die neue Fenstersteuerung in Windows installiere einmal das Setup. Das inkrementelle Update bringt die Oberfläche auf den neuesten Stand.</p>':''}`,
   '0.100.0': () => `<p>In PDF kannst du ausgewählte Kommentare als Prüfrunde speichern und beim ersten offenen Punkt weitermachen. Erledigte Kommentare lassen sich wieder öffnen.</p>
     <a href="/#kommentare92">Kommentar in der Einladung zur Sternwarte ausprobieren</a>`,
@@ -1007,14 +1008,17 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
   <section class="portal-lessons" id="kalkulation93" aria-labelledby="calc93-heading">
     <div>
       <h2 id="calc93-heading">Was kostet der Druck?</h2>
-      <p>Für die Sternwarte druckst du 120 Einladungen. Ändere die Stückzahl oder den Nettopreis und prüfe, wie sich die Rechnung verändert.</p>
+      <p>Die Sternwarte verkauft gedruckte Karten. Ändere Auflage und Stückpreise. Wie viel bleibt nach dem Druck, wenn alle Karten verkauft werden?</p>
       <p>In Data kannst du auch größere Aufträge vergleichen. Die Beispieltabelle enthält 100.000 Positionen mit Mengen, Preisen und Steuerbeträgen.</p>
       ${link('/muster/druckauftraege.csv','Testtabelle herunterladen (CSV)','download','secondary')}
     </div>
     <div class="calc93-sheet">
       <div class="calc93-fields">
         <label>Stückzahl<input id="count93" inputmode="numeric" value="120" aria-describedby="error93" autocomplete="off"></label>
-        <label>Netto pro Stück in €<input id="price93" inputmode="decimal" value="1,35" aria-describedby="error93" autocomplete="off"></label>
+        <label>Druck netto je Karte in €<input id="price93" inputmode="decimal" value="1,35" aria-describedby="error93" autocomplete="off"></label>
+        <label class="sale102">Verkauf netto je Karte in €
+        <input id="sale102" inputmode="decimal" value="2,00" aria-describedby="error93" autocomplete="off">
+      </label>
         <label>Umsatzsteuer<select id="rate93"><option value="19">19 %</option><option value="7">7 %</option><option value="0">0 %</option></select></label>
       </div>
       <div aria-live="polite" aria-atomic="true">
@@ -1022,9 +1026,19 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
         <dl id="totals93">
           <div><dt>120 × 1,35 €</dt><dd>162,00 €</dd></div>
           <div><dt>19 % auf 162,00 €</dt><dd>30,78 €</dd></div>
-          <div><dt>Gesamt</dt><dd>192,78 €</dd></div>
+          <div><dt>Druckkosten brutto</dt><dd>192,78 €</dd></div>
         </dl>
       </div>
+      <section id="compare102" hidden aria-labelledby="breakdown102">
+        <h3 id="breakdown102">Was bleibt vom Verkauf?</h3>
+        <dl>
+          <div><dt>Einnahmen netto</dt><dd id="sales102"></dd></div>
+          <div><dt>Druckkosten netto</dt><dd id="cost102"></dd></div>
+          <div><dt>Überschuss vor weiteren Kosten</dt><dd id="delta102"></dd></div>
+        </dl>
+        <p id="round102"></p>
+        <button type="button" id="save102">Korrigierte CSV herunterladen</button>
+      </section>
       <small>Die Umsatzsteuer wird je Position auf volle Cent gerundet.</small>
     </div>
   </section>
@@ -1118,6 +1132,7 @@ function portalReleaseNotes(version, index, browser, windows) {
 // Installer facts apply to these exact releases only. The site switches its
 // Windows and browser feeds independently, including during a staged rollout.
 const installerFacts = new Map([
+  ['0.102.0', {signed:false, bridge:5, publisher:null}],
   ['0.101.0', {signed:false, bridge:5, publisher:null}],
   ['0.100.0', {signed:false, bridge:5, publisher:null}],
   ['0.99.0', {signed:false, bridge:5, publisher:null}],

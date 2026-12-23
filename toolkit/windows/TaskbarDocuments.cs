@@ -148,6 +148,21 @@ internal sealed class TaskbarDocuments : IDisposable
         owner.AddHook(OwnerMessage);
     }
 
+    // Hide the coordinator without leaving a preview HWND or a taskbar group.
+    // A later identity change must not call AddTab for this invisible owner.
+    public void Suspend()
+    {
+        if (disposed) return;
+        captureTimer.Stop();
+        UpdateWindows(Array.Empty<TaskbarDocuments>());
+        foreach (var tab in ordered)
+        {
+            if (tab.Registered) shell?.UnregisterTab(tab.Handle);
+            tab.Registered = false;
+        }
+        shell?.DeleteTab(owner.Handle);
+    }
+
     public void ChangeApplicationId(string id)
     {
         if (disposed || applicationId == id) return;
@@ -159,7 +174,7 @@ internal sealed class TaskbarDocuments : IDisposable
             tab.Registered = false;
             tab.ApplyGroup(id);
         }
-        if (shell != null)
+        if (shell != null && window.IsVisible && window.ShowInTaskbar)
         {
             // Refresh the Shell button after the owner has changed its window property.
             shell.DeleteTab(owner.Handle);
@@ -215,7 +230,7 @@ internal sealed class TaskbarDocuments : IDisposable
         foreach (var tab in ordered.Concat(windowOrder).Concat(linkedPreviews).Distinct()) tab.RefreshIcon();
         // Windows retains its grouped icon while the AppUserModelID stays the same.
         // Re-register only after a real preference change, never on tab switches.
-        if (!styleChanged || shell == null || !window.IsVisible) return;
+        if (!styleChanged || shell == null || !window.IsVisible || !window.ShowInTaskbar) return;
         foreach (var tab in windowOrder.Concat(ordered))
         {
             if (tab.Registered) shell.UnregisterTab(tab.Handle);
@@ -279,7 +294,7 @@ internal sealed class TaskbarDocuments : IDisposable
 
     private bool RegisterTabs()
     {
-        if (ordered.Count + windowOrder.Count == 0 || disposed) return false;
+        if (ordered.Count + windowOrder.Count == 0 || disposed || !window.IsVisible || !window.ShowInTaskbar) return false;
         if (shell == null)
         {
             try

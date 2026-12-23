@@ -9,9 +9,11 @@
 
 ### Abstände in Apps und Web
 
-- Leite die Abstände aus derselben Einheit wie den Boxenradius ab. x entspricht 0,6 % der kürzeren Seite der gesamten sichtbaren Arbeitsfläche. Im Web gilt `--x: 0.6vmin`. In nativen Apps zählt die kürzere Seite des Fensterinhalts in logischen Einheiten. Berechne x bei Größenänderungen für das ganze Fenster. Alle Komponenten verwenden denselben Wert.
-- Verwende für die Oberfläche die Abstandsskala 1x, 2x, 3x, 4x, 6x und 8x. Richte Hauptkanten am 2x-Raster aus. Nutze 1x und 3x für feinere Abstufungen in kompakten Bedienelementen. Runde erst bei der Ausgabe.
-- Wähle pro zusammenhängendem Bereich möglichst zwei bis drei Stufen. In einer Werkzeugleiste können 1x zwischen Symbol und Text, 2x zwischen verwandten Befehlen und 4x zwischen Gruppen liegen. Gleiche Beziehungen erhalten den gleichen Abstand. Lesbarkeit, sichtbarer Fokus und Mindesttrefferflächen haben Vorrang. Dokumentformatierung bleibt unabhängig vom Fensterraster.
+- Berechne die gemeinsame Einheit x einmal pro Gestaltungsfläche aus dem harmonischen Mittel von Breite B und Höhe H. Es gilt `x = 0,016 × B × H / (B + H)`. Im Web zählt der Layout-Viewport in CSS-Pixeln, in der App der Fensterinhalt in logischen Einheiten. Bei Größenänderung neu berechnen. Dialoge und Gruppen erben dasselbe x. Keine globale Begrenzung, erst bei der Ausgabe runden.
+- Verwende 1x für die Ecken abgerundeter Rechtecke. Kreise, funktionale Sonderformen und Logos behalten ihre Form. Nutze 0,5x für Details, 1x zwischen Symbol und Text, 1,5x für eng Zusammengehöriges, 2x für normale Innenabstände, 3x zwischen Gruppen, 5x zwischen Abschnitten, 8x für Freiraum und 13x als Richtwert für großzügige Außenränder. Wähle je Bereich möglichst zwei bis drei Stufen.
+- Haarlinien 0,125x, Konturen 0,25x, Fokus 0,375x, starke Linien 0,5x. Symbole 2x, 3x oder 5x. Kompakte, normale und große Bedienelemente beginnen bei 5x, 6x und 8x Höhe. Schatten bei Bedarf mit 0,5x Versatz nach unten und 2x Weichzeichnung. Gefüllte Inhaltsflächen bleiben konturlos.
+- Bei Platzmangel umbrechen oder Abstände lokal reduzieren. Lesbarkeit, Fokus und Mindesttrefferflächen erhalten. Bei 390 × 844 gilt 4,27 px, bei 1920 × 1080 gilt 11,06 px. Für das Endformat einer neuen Druckseite, Folie oder Zeichenfläche gilt ein eigenes x. A4 ergibt 1,97 mm. Dokumentinhalte, Code-Einzüge und verbindliche Layouts nicht mit dem Fenster skalieren.
+- Die Umstellung ab Toolkit 0.102 ersetzt die alte Regel von 0,6 Prozent der kürzeren Seite. Quelle ist der [Kernstandard](https://app.notion.com/p/3f42804dbc6981c4a8bee4d156b71a46).
 
 ### Schaltflächen
 
@@ -99,6 +101,6 @@ Projekt-Skills für Codex · [kulinna-icons-2d](.agents/skills/kulinna-icons-2d/
 
 Verläufe und Liquid Glass sind auch in normalen Dokumenten erlaubt. Nutze sie gezielt für Titel, Abschnittseinstiege oder eine einzelne hervorgehobene Aussage. Halte lange Textpassagen, Tabellen und Fußnoten ruhig. Lege vor der Farbe Satzspiegel, Spalten, Textbreiten und Seitenumbrüche fest. Bestehende Dokumente behalten ihre Gestaltung.
 
-Für Web und App beträgt der Boxenradius 0,6 % der kürzeren Seite der gesamten sichtbaren Arbeitsfläche. Im Web entspricht das 0,6 vmin ohne Mindestwert. Runde Funktionssymbole und Regler behalten ihre Form. Eine Glasfläche trägt die zugehörigen Bedienelemente. Prüfe Startseite, Unterseiten, Dialoge und Vorschauen auch bei 320 und 390 px Breite.
+Für Web und App beträgt der Boxenradius 1x aus dem gemeinsamen Fenstermaß. Runde Funktionssymbole und Regler behalten ihre Form. Eine Glasfläche trägt die zugehörigen Bedienelemente. Prüfe Startseite, Unterseiten, Dialoge und Vorschauen auch bei 320 und 390 px Breite.
 
 Behandle dekorative Glasflächen im Dokument als Teil des Layouts. Die feste Deckkraft von 70 % gilt für überlagernde Menüs. Prüfe Schriftkontrast an der hellsten und dunkelsten Stelle des Verlaufs, Fokus und Auswahl. Bei reduzierter Transparenz und für Formate ohne Weichzeichnung nutze eine ruhige deckende Ersatzfarbe. Vergleiche Bildschirm, Druck, PDF und DOCX auf Umbruch, Lesbarkeit und unveränderte Textauswahl.

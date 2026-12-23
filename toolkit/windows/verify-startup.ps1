@@ -38,6 +38,15 @@ public static class KulinnaStartupProbe
     [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindow callback, IntPtr context);
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out int process);
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr window);
+    [DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr window, uint command);
+    [DllImport("user32.dll")] private static extern int GetWindowLong(IntPtr window, int index);
+    public static bool TaskbarEligible(IntPtr handle)
+    {
+        if (!IsWindowVisible(handle)) return false;
+        int style = GetWindowLong(handle, -20); // GWL_EXSTYLE
+        return (style & 0x40000) != 0 || // WS_EX_APPWINDOW
+            ((style & 0x80) == 0 && GetWindow(handle, 4) == IntPtr.Zero); // !WS_EX_TOOLWINDOW && !GW_OWNER
+    }
     [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr window);
     [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr window);
     [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int command);
@@ -161,6 +170,12 @@ function Assert-ColdStartup([Diagnostics.Process]$app, [string]$title, [string]$
             }
             $first = $windows[0].Handle
         }
+        if ($first -and [KulinnaStartupProbe]::TaskbarEligible($first)) {
+            throw "$scenario advertised a Toolkit taskbar button while launching an editor."
+        }
+        if ($windows.Count -gt 1 -and $first -in $windows.Handle) {
+            throw "$scenario exposed the launcher and an editor at the same time."
+        }
         $documents = $windows | Where-Object { $_.Title -in @('Documents | Kulinna Toolkit','Kulinna Toolkit') -and $_.AppId -eq 'Kulinna.Toolkit' }
         $editor = $windows | Where-Object { $_.Title.StartsWith($title) -and $_.Title.EndsWith('Code | Kulinna Toolkit') -and $_.AppId -eq 'Kulinna.Toolkit.text' }
         if ($windows | Where-Object { !$_.Title -or $_.Title -match '(Unbekanntes Fenster|Unknown Window)' }) {
@@ -172,6 +187,10 @@ function Assert-ColdStartup([Diagnostics.Process]$app, [string]$title, [string]$
         if ($editor -and (!$writeTitle -or $writer)) {
             if ($documents -or $first -in $windows.Handle) {
                 throw "$scenario left the startup launcher visible beside the editor."
+            }
+            if (![KulinnaStartupProbe]::TaskbarEligible($editor.Handle) -or
+                ($writer -and ![KulinnaStartupProbe]::TaskbarEligible($writer.Handle))) {
+                throw "$scenario lost an editor's taskbar button."
             }
             if ($writeTitle) {
                 if ($windows.Count -ne 2 -or $writer.Handle -in @($editor.Handle, $first)) {

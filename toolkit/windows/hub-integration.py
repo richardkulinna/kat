@@ -105,7 +105,7 @@ def apply(host_source, setup_source):
                         if (launcher && taskbarWorkspace == "home" && documents.Count == 0 && !dirty &&
                             Windows().Any(w => w != this && w.taskbarWorkspace == requestedArea && w.IsVisible))
                         {
-                            if (documentsAnchor) { Hide(); PublishWindows(); }
+                            if (documentsAnchor) { ParkTaskbar102(); PublishWindows(); }
                             else CloseConfirmed();
                         }
                     }
@@ -124,7 +124,7 @@ def apply(host_source, setup_source):
                             !hub91.dirty && hub91.documents.Count == 0 && hub91.openingFiles.Count == 0)
                             hub91.CloseConfirmed();
                     }));
-                else hub91.Show();
+                else hub91.RevealTaskbar102();
             }'''),
         ('if (documentsAnchor) windowWorkspace = "home";',
          '''if (windowWorkspace == "home" && message.TryGetValue("documentsHub", out var isHub) && isHub is true)
@@ -143,8 +143,11 @@ def apply(host_source, setup_source):
          'internal static Task StartDocuments(bool documents = false) => OpenModule("home", startup: true, documentsHub: documents);'),
         ('bool startup = false, bool restoring = false)', 'bool startup = false, bool restoring = false, bool documentsHub = false)'),
         ('child.Show();\n\t\t\tif (savedPlacement != null)', '''if (documentsHub) child.taskbarWorkspace = "documents";
-            child.Show();
+            // The branded startup view may paint while IndexedDB supplies the
+            // restore plan. Don't create a Toolkit button for this temporary view.
+            if (startup && !documentsHub) child.ShowInTaskbar = false;
             if (child.taskbarWorkspace != "home") ParkLauncher91();
+            child.Show();
             if (savedPlacement != null)'''),
         ('child.view.CoreWebView2.Navigate(entry);',
          '''if (documentsHub) entry += entry.Contains("#") ? "&app=documents" : "#app=documents";
@@ -183,7 +186,7 @@ def apply(host_source, setup_source):
         if (target != null)
         {
             bool wasVisible = target.IsVisible;
-            if (!wasVisible) { target.Show(); PublishWindows(); }
+            if (!wasVisible) { target.RevealTaskbar102(); PublishWindows(); }
             target.BringForward(flash: wasVisible && !target.IsActive);
         }
         else await OpenModule("home", instanceId: Guid.NewGuid().ToString("D"), documentsHub: documents);
@@ -226,6 +229,8 @@ def apply(host_source, setup_source):
 def install_session_routing(edit, host):
     """Distinguish a shell shortcut from a switch between existing windows."""
     edit(host / "Program.cs", [
+        ('initialWindows.TrySetResult(true);',
+         'if (IsolatedArea == null) SuiteWindow.FinishLauncherStartup102();\n                        initialWindows.TrySetResult(true);'),
         ('await SuiteWindow.StartDocuments(area == "documents");',
          'await SuiteWindow.StartDocuments(area);'),
         ('await SuiteWindow.ShowRecentDocument(workspace);',
@@ -313,12 +318,38 @@ def install_session_routing(edit, host):
     edit(host / "SuiteWindow.cs", [
         ('private static void PublishWindows()', '''// Keep the session coordinator alive for restore, save and update.
     // A hidden HWND owns no taskbar group or cross-workspace preview proxies.
+    private void ParkTaskbar102()
+    {
+        taskbarDocuments?.Suspend();
+        Hide();
+        ShowInTaskbar = false;
+    }
+
+    private void RevealTaskbar102()
+    {
+        ShowInTaskbar = true;
+        if (!IsVisible) Show();
+    }
+
+    // Only the final idle or in-place editor surface needs its own button.
+    // Wait for explicit files and workspace pins as well as session restore.
+    internal static void FinishLauncherStartup102()
+    {
+        var windows = Windows();
+        var launcher = windows.FirstOrDefault(w => w.documentsAnchor);
+        if (launcher == null || quittingSuite) return;
+        if (windows.Any(w => w != launcher && w.IsVisible && w.taskbarWorkspace != "home"))
+            ParkLauncher91();
+        if (launcher.IsVisible || !windows.Any(w => w != launcher && w.IsVisible))
+            launcher.RevealTaskbar102();
+    }
+
     private static void ParkLauncher91()
     {
         var launcher = Windows().FirstOrDefault(w => w.documentsAnchor && w.taskbarWorkspace == "home");
-        if (launcher == null || !launcher.IsVisible || launcher.dirty || launcher.documents.Count != 0) return;
-        launcher.taskbarDocuments?.UpdateWindows(Array.Empty<TaskbarDocuments>());
-        launcher.Hide();
+        if (launcher == null || !launcher.IsVisible || launcher.dirty || launcher.documents.Count != 0 ||
+            launcher.openingFiles.Count != 0 || launcher.filePickerOpen) return;
+        launcher.ParkTaskbar102();
     }
 
     private static void PublishWindows()'''),
@@ -342,7 +373,7 @@ def install_session_routing(edit, host):
     # The main WebView can also own an editor. Closing its final tab should
     # never turn it into a visible empty Toolkit window or close another editor.
     edit(host / "SuiteWindow.cs", [
-        ('separateHubs = true,', 'separateHubs = true, closeAnchor101 = true,'),
+        ('separateHubs = true,', 'separateHubs = true, closeAnchor101 = true, parkLauncher102 = true,'),
         ('if (!documentsAnchor && !quittingSuite && appCloseRequest == null && documents.Count == 0 && !dirty)\n\t\t\t\t\t\tCloseConfirmed();',
          'if (appCloseRequest == null) RetireEmpty101();'),
         ('if (result.Closed && result.Empty) ReturnToDocuments();',
@@ -356,8 +387,7 @@ def install_session_routing(edit, host):
             documents.Count != 0 || openingFiles.Count != 0 || filePickerOpen) return;
         if (!documentsAnchor || Windows().Length == 1) { CloseConfirmed(); return; }
         // Keep the session coordinator only while another editor owns a window.
-        taskbarDocuments?.UpdateWindows(Array.Empty<TaskbarDocuments>());
-        Hide();
+        ParkTaskbar102();
         ApplyTaskbarWorkspace("home");
         PublishWindows();
     }

@@ -24,6 +24,8 @@ const inputs = {
 const assets = Object.fromEntries(await Promise.all(Object.entries(inputs).map(async ([key, [path, encoding]]) => [
   key, await readFile(new URL(path, import.meta.url), encoding),
 ])));
+const viewport = await readFile(new URL('../toolkit/viewport-102.js', import.meta.url), 'utf8');
+assets.motion = viewport + '\n' + assets.motion;
 const capture = JSON.parse(await readFile(new URL('site-media/apps/manifest.json', import.meta.url), 'utf8'));
 if (!/^\d+\.\d+\.\d+$/.test(capture.version)) throw new Error('Ungültige Version der Bildschirmaufnahmen.');
 if (process.env.KULINNA_VERIFY_CAPTURE) {

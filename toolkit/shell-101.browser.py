@@ -16,7 +16,8 @@ window.qa101={
 };''')
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path='/usr/bin/chromium')
-    for modern in [True,False]:
+    for version in [102,101,99]:
+        modern=version>=102
         p=b.new_page(bypass_csp=True,viewport={"width":1260,"height":780})
         errors=[]
         p.on("pageerror",lambda e: errors.append(e.message))
@@ -28,11 +29,11 @@ with sync_playwright() as pw:
         bridge.postMessage=m=>{
           commands.push(m);
           if(m.type==='kulinna.ready')queueMicrotask(()=>bridge.dispatchEvent(new MessageEvent('message',{data:{
-              type:"kulinna.features",separateHubs:true,closeAnchor101:MODERN,hostVersion:"0.101.0"
+              type:"kulinna.features",separateHubs:true,closeAnchor101:CLOSE101,parkLauncher102:MODERN,hostVersion:"0.RELEASE.0"
           }})));
         };
         window.chrome.webview=bridge;
-        }""".replace('MODERN',str(modern).lower()))
+        }""".replace('MODERN',str(modern).lower()).replace('CLOSE101',str(version>=101).lower()).replace('RELEASE',str(version)))
         p.goto(origin+'#neu=home&boot=1&documents-start=1')
         p.set_default_timeout(12000)
         p.wait_for_function('window.qa101&&qa101.info()[2]')
@@ -40,7 +41,11 @@ with sync_playwright() as pw:
         print(p.evaluate('qa101.info()'),errors,flush=True)
         assert not p.evaluate('commands.some(x=>x.type==="kulinna.close-empty")')
         assert p.evaluate('qa101.needs()')!=modern
-        if modern:
+        if not modern:
+            assert p.evaluate('toolkitNativeHub("writer")')
+            assert p.evaluate('commands.some(m=>m.type==="kulinna.hub" && m.area==="writer")')
+            assert p.evaluate('qa101.count()===0')
+        else:
             p.evaluate('qa101.create()')
             p.wait_for_function('qa101.count()===1')
             p.wait_for_function('commands.some(m=>m.type==="kulinna.window"&&m.windowWorkspace==="text"&&m.documents.length===1)')

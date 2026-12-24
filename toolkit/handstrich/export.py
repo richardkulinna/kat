@@ -2,6 +2,7 @@
 from pathlib import Path
 import json
 import sys
+import runpy
 import zipfile
 import xml.etree.ElementTree as ET
 
@@ -25,7 +26,18 @@ def sync(write):
     path = root.parents[1] / 'web' / 'tools-site.mjs'
     code = path.read_text()
     start, end = code.index('const productIcon = '), code.index('function icon(name)')
-    symbols = {k:icons[v].replace('<svg ',f'<svg aria-hidden="true" focusable="false" data-handstrich="{v}" ') for k,v in portal.items()}
+    # The website follows the default action style. Still export Handstrich
+    # unchanged to ZIP. The same renderer supplies both the app and portal.
+    source = root.parent / 'updated-bundle.js'
+    if not source.exists():
+        source = root.parent / 'kulinna-toolkit.html'
+    if not source.exists():
+        sys.exit("Build Toolkit before synchronizing website icons")
+    _, classic = runpy.run_path(str(root.parent/'patch-v105-icons.py'))['classic_icons'](source.read_text())
+    symbols = {}
+    for key,name in portal.items():
+        opening = icons[name].split('>',1)[0].replace('<svg ',f'<svg aria-hidden="true" focusable="false" data-action105="{name}" ')
+        symbols[key] = opening + '>' + classic(name) + '</svg>'
     new = code[:start]+'const productIcon = '+json.dumps(symbols,indent=2)+';\n\n'+code[end:]
     if write:
         path.write_text(new)

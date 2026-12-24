@@ -1473,3 +1473,14 @@ main .store-cards a:nth-child(3){--tile:#241c43;--glow:#6451c9}
 .compare105 strong {overflow-wrap:anywhere;white-space:pre-wrap;line-height:1.55}
 .compare105 [data-changed] {color:#ffa1cd}
 #sternwarte94 button:disabled {opacity:.65;cursor:default}
+#sternwarte94 .project-controls94 button {
+  appearance:none;
+  color:inherit;
+  background:transparent;
+  border-color:var(--line);
+  cursor:pointer;
+}
+#sternwarte94 .project-controls94 button:enabled:hover {background:var(--wash)}
+#sternwarte94 .project-controls94 button:disabled {cursor:default}
+#sternwarte94 .project-controls94 [data-edit105] {color:var(--primary-text);background:var(--primary);border-color:transparent}
+#sternwarte94 .project-controls94 [data-edit105]:hover {background:var(--primary-hover)}

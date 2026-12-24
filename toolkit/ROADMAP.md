@@ -6,7 +6,7 @@ Vor Beginn jeder Version alle zugesagten Aufgaben und messbaren Ziele einzeln au
 
 ## 0.98 bis 0.107 · Zehn nächste Versionen
 
-**Stand nach 0.104** · [Website](https://tools.kulinna.art/) · [Browser-App](https://tools.kulinna.art/toolkit/studio/) · [Windows-Setup](https://tools.kulinna.art/toolkit/updates/v0.104.0/Kulinna%20Toolkit%20Setup.exe) · [Windows-Prüfung](https://github.com/richardkulinna/kat/actions/runs/51576138665)
+**Stand nach 0.105** · [Website](https://tools.kulinna.art/) · [Browser-App](https://tools.kulinna.art/toolkit/studio/) · [Windows-Setup](https://tools.kulinna.art/toolkit/updates/v0.105.0/Kulinna%20Toolkit%20Setup.exe) · [Windows-Prüfung](https://github.com/richardkulinna/kat/actions/runs/51579641306)
 
 **Richards Vorgaben** · Geschwindigkeit zuerst. Bestehende Dokumente, Bedienwege und Funktionen erhalten. In 0.x entwickeln wir für Windows und Browser. Die Website gehört zu jedem Release. Die unveränderlichen Regeln gelten weiter. Für 0.98 hat Richard die unabhängige Ersatzprüfung und bei fehlender Azure-ID die unsignierte Veröffentlichung nach bestandenem Funktions- und Windows-Test mit dokumentierten offenen Messzielen erlaubt. Die Ausnahme endet mit 0.98. Für 0.99 hat Richard die unabhängige Prüfung und bei fehlender Signatur die unsignierte Veröffentlichung nach bestandenen Funktions- und Windows-Tests mit dokumentierten offenen Messzielen und Signaturtests separat erlaubt.
 
@@ -86,9 +86,13 @@ Offen bleiben 50 ms für Bühne und Publikum. Im Einzeltest mit fünf Klicks lag
 ### 0.105 · Notes, Boards und Flow
 
 - [ ] **Tempo** · Bei 2.000 Karten Schwenken, Ziehen und Zoom p95 höchstens 32 ms pro Bild. Verbindungen über den sichtbaren Rand und Tastaturfokus auch nach schnellem Richtungswechsel erhalten.
-- [ ] **Neu** · Bei verknüpften Karten die Quelle mit der übernommenen Fassung vergleichen und ausgewählte Änderungen übernehmen.
-- [ ] **Drei Verbesserungen** · Verwaiste Verweise reparieren. Kopien eindeutig kennzeichnen. Flow vor dem erneuten Ausführen die betroffenen Eingaben zeigen und die bisherige Ausgabe bis zum Erfolg bewahren.
-- [ ] **Website** · Den Unterschied zwischen einer Kopie und einer aktualisierbaren Verknüpfung am Ablauf der Sternwarte ausprobieren lassen. Zurücksetzen ohne Seitenneustart.
+- [x] **Neu** · Bei verknüpften Karten die Quelle mit der übernommenen Fassung vergleichen und ausgewählte Änderungen übernehmen.
+- [x] **Drei Verbesserungen** · Verwaiste Verweise reparieren. Kopien eindeutig kennzeichnen. Flow vor dem erneuten Ausführen die betroffenen Eingaben zeigen und die bisherige Ausgabe bis zum Erfolg bewahren.
+- [x] **Website** · Den Unterschied zwischen einer Kopie und einer aktualisierbaren Verknüpfung am Ablauf der Sternwarte ausprobieren lassen. Zurücksetzen ohne Seitenneustart.
+
+[Abnahme 0.105](verification/105.md) · Klassische Bedienicons sind Standard. Handstrich ist unter Einstellungen → Oberfläche wählbar. Rechnungsvorlagen behalten ihre Farbpalette. Die Steuervorgabe stammt vom Unternehmen und kann pro Rechnung abweichen. Die [Sternwarte](https://tools.kulinna.art/#sternwarte94) zeigt den Unterschied zwischen einer Kopie und einer Verknüpfung. Website, Browser, Windows-Setup und beide Updatekanäle sind live. Die unabhängige Prüfung und der Windows-Test sind bestanden. 25 Bridge-5-Pakete und das Ersatzpaket wurden geprüft. Für die vollständige native Taskleistenkorrektur ist das Setup erforderlich. Richard hat die unsignierte Ausgabe und die offenen Messziele für 0.105 freigegeben.
+
+Offen bleibt das Ziel von 32 ms pro Bild für 2.000 Karten. Bei p95 sank die Zeit für Ziehen von 66,6 auf 50,0 ms, für Schwenken von 116,7 auf 50,1 ms und für Zoom von 133,3 auf 50,0 ms. Fokus und Verbindungen blieben erhalten. Auf physischer Windows-Hardware nachmessen. Als Nächstes folgt 0.106 mit Documents, Code und Datentransfer.
 
 ### 0.106 · Documents, Code und Datentransfer
 

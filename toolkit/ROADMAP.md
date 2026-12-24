@@ -6,7 +6,7 @@ Vor Beginn jeder Version alle zugesagten Aufgaben und messbaren Ziele einzeln au
 
 ## 0.98 bis 0.107 · Zehn nächste Versionen
 
-**Stand nach 0.103** · [Website](https://tools.kulinna.art/) · [Browser-App](https://tools.kulinna.art/toolkit/studio/) · [Windows-Setup](https://tools.kulinna.art/toolkit/updates/v0.103.0/Kulinna%20Toolkit%20Setup.exe) · [Windows-Prüfung](https://github.com/richardkulinna/kat/actions/runs/51572358759)
+**Stand nach 0.104** · [Website](https://tools.kulinna.art/) · [Browser-App](https://tools.kulinna.art/toolkit/studio/) · [Windows-Setup](https://tools.kulinna.art/toolkit/updates/v0.104.0/Kulinna%20Toolkit%20Setup.exe) · [Windows-Prüfung](https://github.com/richardkulinna/kat/actions/runs/51576138665)
 
 **Richards Vorgaben** · Geschwindigkeit zuerst. Bestehende Dokumente, Bedienwege und Funktionen erhalten. In 0.x entwickeln wir für Windows und Browser. Die Website gehört zu jedem Release. Die unveränderlichen Regeln gelten weiter. Für 0.98 hat Richard die unabhängige Ersatzprüfung und bei fehlender Azure-ID die unsignierte Veröffentlichung nach bestandenem Funktions- und Windows-Test mit dokumentierten offenen Messzielen erlaubt. Die Ausnahme endet mit 0.98. Für 0.99 hat Richard die unabhängige Prüfung und bei fehlender Signatur die unsignierte Veröffentlichung nach bestandenen Funktions- und Windows-Tests mit dokumentierten offenen Messzielen und Signaturtests separat erlaubt.
 
@@ -75,9 +75,13 @@ Vor Beginn jeder Version alle zugesagten Aufgaben und messbaren Ziele einzeln au
 ### 0.104 · Present und Motion vor Publikum
 
 - [ ] **Tempo** · 50 Objekte und zehn parallele Effekte. Erste sichtbare Bewegung nach Klick p95 höchstens 50 ms für Bühne und Publikum getrennt.
-- [ ] **Neu** · Eine einzelne Klickgruppe mit ihren Überschneidungen in Zeitlupe prüfen und am selben Punkt fortsetzen.
-- [ ] **Drei Verbesserungen** · Laufende Effekte beim nächsten Klick erhalten. Lesereihenfolge am sichtbaren Textanfang ausrichten. Zeitleiste, Vorschau und Export auf dieselben Startzeiten abgleichen.
-- [ ] **Website** · Eine kurze Präsentation mit zwei schnell folgenden Klicks und reduzierter Bewegung anbieten. Im Formatvergleich erklären, welche Effekte bei PowerPoint entfallen.
+- [x] **Neu** · Eine einzelne Klickgruppe mit ihren Überschneidungen in Zeitlupe prüfen und am selben Punkt fortsetzen.
+- [x] **Drei Verbesserungen** · Laufende Effekte beim nächsten Klick erhalten. Lesereihenfolge am sichtbaren Textanfang ausrichten. Zeitleiste, Vorschau und Export auf dieselben Startzeiten abgleichen.
+- [x] **Website** · Eine kurze Präsentation mit zwei schnell folgenden Klicks und reduzierter Bewegung anbieten. Im Formatvergleich erklären, welche Effekte bei PowerPoint entfallen.
+
+[Abnahme 0.104](verification/104.md) · 150 neue Handstrich-Motive für die Bedienelemente, insgesamt 271 im Katalog. 14 Ansichten geprüft und neu aufgenommen. Website, Browser-App, Windows-Setup und beide Updatekanäle veröffentlicht. 24 Bridge-5-Pakete und Ersatzpaket geprüft. Die unabhängige Prüfung und der Windows-Test sind bestanden. Richard hat die unsignierte Ausgabe und die offenen Messziele für 0.104 freigegeben.
+
+Offen bleiben 50 ms für Bühne und Publikum. Im Einzeltest mit fünf Klicks lag p95 bei 59,4 und 55,5 ms, mit paralleler Last bei 175,7 und 101 ms. Auf echter Präsentationshardware nachmessen. Als Nächstes folgt 0.105 mit dem Vergleich verknüpfter Karten in Notes, Boards und Flow.
 
 ### 0.105 · Notes, Boards und Flow
 

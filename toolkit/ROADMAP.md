@@ -6,7 +6,7 @@ Vor Beginn jeder Version alle zugesagten Aufgaben und messbaren Ziele einzeln au
 
 ## 0.98 bis 0.107 · Zehn nächste Versionen
 
-**Stand nach 0.102** · [Website](https://tools.kulinna.art/) · [Browser-App](https://tools.kulinna.art/toolkit/studio/) · [Windows-Setup](https://tools.kulinna.art/toolkit/updates/v0.102.0/Kulinna%20Toolkit%20Setup.exe) · [Windows-Prüfung](https://github.com/richardkulinna/kat/actions/runs/51374455290)
+**Stand nach 0.103** · [Website](https://tools.kulinna.art/) · [Browser-App](https://tools.kulinna.art/toolkit/studio/) · [Windows-Setup](https://tools.kulinna.art/toolkit/updates/v0.103.0/Kulinna%20Toolkit%20Setup.exe) · [Windows-Prüfung](https://github.com/richardkulinna/kat/actions/runs/51572358759)
 
 **Richards Vorgaben** · Geschwindigkeit zuerst. Bestehende Dokumente, Bedienwege und Funktionen erhalten. In 0.x entwickeln wir für Windows und Browser. Die Website gehört zu jedem Release. Die unveränderlichen Regeln gelten weiter. Für 0.98 hat Richard die unabhängige Ersatzprüfung und bei fehlender Azure-ID die unsignierte Veröffentlichung nach bestandenem Funktions- und Windows-Test mit dokumentierten offenen Messzielen erlaubt. Die Ausnahme endet mit 0.98. Für 0.99 hat Richard die unabhängige Prüfung und bei fehlender Signatur die unsignierte Veröffentlichung nach bestandenen Funktions- und Windows-Tests mit dokumentierten offenen Messzielen und Signaturtests separat erlaubt.
 
@@ -64,9 +64,13 @@ Vor Beginn jeder Version alle zugesagten Aufgaben und messbaren Ziele einzeln au
 ### 0.103 · Gestalten über mehrere Formate
 
 - [ ] **Tempo** · In Design und Motion bei 100 Ebenen Verschieben und Skalieren mit p95 höchstens 32 ms pro Bild. Decodierung und hochauflösende Ausgabe getrennt messen.
-- [ ] **Neu** · In der Projektvorlage einen Vergleich von Folie, Brief und animierter Grafik vor dem Übernehmen anbieten.
-- [ ] **Drei Verbesserungen** · Kontrast auf dem tatsächlichen Bildhintergrund prüfen. Bewusst gesetzte lokale Stile explizit sperren. Verläufe und Glasflächen mit stabiler Ersatzfarbe in Druck und Export übertragen.
-- [ ] **Website** · Dasselbe Motiv mit drei Arbeitsflächen, heller und dunkler Kulisse sowie Druckansicht demonstrieren. Bedienleiste und Seitenverhältnis beim Umschalten stabil halten.
+- [x] **Neu** · In der Projektvorlage einen Vergleich von Folie, Brief und animierter Grafik vor dem Übernehmen anbieten.
+- [x] **Drei Verbesserungen** · Kontrast auf dem tatsächlichen Bildhintergrund prüfen. Bewusst gesetzte lokale Stile explizit sperren. Verläufe und Glasflächen mit stabiler Ersatzfarbe in Druck und Export übertragen.
+- [x] **Website** · Dasselbe Motiv mit drei Arbeitsflächen, heller und dunkler Kulisse sowie Druckansicht demonstrieren. Bedienleiste und Seitenverhältnis beim Umschalten stabil halten.
+
+[Abnahme 0.103](verification/103.md) · Handstrich, Projektvergleich in vier Editoren und die [Sternwarten-Demo](https://tools.kulinna.art/#vorlage95) sind veröffentlicht. Alle 23 Bridge-5-Pakete und der Ersatzweg wurden geprüft. Unabhängige Prüfung und Windows-Test bestanden. Die Freigabe für das unsignierte Setup und offene Messziele gilt für 0.103.
+
+**Offen** · Der Schlusslauf bei 100 Ebenen lag bei 16,7–16,8 ms je Bild am p95. Design benötigte beim Skalieren unter Last auch 33,3 ms. Den Ausreißer sowie Neuladen und Sitzungswiederherstellung weiter messen. Nächste Etappe ist 0.104 mit parallelen Effekten für Bühne und Publikum.
 
 ### 0.104 · Present und Motion vor Publikum
 

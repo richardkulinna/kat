@@ -1,0 +1,167 @@
+{
+  "baseline-cap100": {
+    "design": {
+      "move": {
+        "frames": 180,
+        "p50": 16.7,
+        "p95": 216.6,
+        "scale": [
+          0.45416666666666666,
+          0.45416666666666666
+        ],
+        "state": [
+          928,
+          538,
+          384,
+          240
+        ]
+      },
+      "resize": {
+        "frames": 165,
+        "p50": 16.7,
+        "p95": 533.2,
+        "scale": [
+          0.45416666666666666,
+          0.45416666666666666
+        ],
+        "state": [
+          768,
+          480,
+          544,
+          293.18
+        ]
+      },
+      "output": {
+        "width": 1920,
+        "height": 1200,
+        "count": 102,
+        "exportMs": 50.3,
+        "decodeMs": 8.1,
+        "hash": "a67bdfe58ae0fe9fed5ffbed2e82ce45faefc7f68be89aeb0ee1fbe073a0d592"
+      }
+    },
+    "motion": {
+      "move": {
+        "frames": 183,
+        "p50": 16.7,
+        "p95": 233.3,
+        "scale": [
+          0.4634521484375,
+          0.4634331597222222
+        ],
+        "state": [
+          808,
+          411.20919576676204,
+          256,
+          144
+        ]
+      },
+      "resize": {
+        "frames": 181,
+        "p50": 16.7,
+        "p95": 116.7,
+        "scale": [
+          0.4634521484375,
+          0.4634331597222222
+        ],
+        "state": [
+          720,
+          386.59000000000003,
+          416,
+          197.18
+        ]
+      },
+      "output": {
+        "width": 1280,
+        "height": 720,
+        "count": 100,
+        "exportMs": 7,
+        "decodeMs": 6,
+        "hash": "cf5190b554bd94c842caf976800609ece924839cfe65fa61e1461b1611a89625"
+      }
+    }
+  },
+  "current": {
+    "design": {
+      "move": {
+        "frames": 110,
+        "p50": 16.7,
+        "p95": 16.8,
+        "scale": [
+          0.45416666666666666,
+          0.45416666666666666
+        ],
+        "state": [
+          928,
+          538,
+          384,
+          240
+        ]
+      },
+      "resize": {
+        "frames": 170,
+        "p50": 16.7,
+        "p95": 33.3,
+        "scale": [
+          0.45416666666666666,
+          0.45416666666666666
+        ],
+        "state": [
+          768,
+          480,
+          544,
+          293.18
+        ]
+      },
+      "output": {
+        "width": 1920,
+        "height": 1200,
+        "count": 102,
+        "exportMs": 18.5,
+        "decodeMs": 6.2,
+        "hash": "a67bdfe58ae0fe9fed5ffbed2e82ce45faefc7f68be89aeb0ee1fbe073a0d592"
+      }
+    },
+    "motion": {
+      "move": {
+        "frames": 103,
+        "p50": 16.7,
+        "p95": 16.8,
+        "scale": [
+          0.4634521484375,
+          0.4634331597222222
+        ],
+        "state": [
+          808,
+          411.20919576676204,
+          256,
+          144
+        ]
+      },
+      "resize": {
+        "frames": 91,
+        "p50": 16.7,
+        "p95": 16.8,
+        "scale": [
+          0.4634521484375,
+          0.4634331597222222
+        ],
+        "state": [
+          720,
+          386.59000000000003,
+          416,
+          197.18
+        ]
+      },
+      "output": {
+        "width": 1280,
+        "height": 720,
+        "count": 100,
+        "exportMs": 10,
+        "decodeMs": 3.7,
+        "hash": "cf5190b554bd94c842caf976800609ece924839cfe65fa61e1461b1611a89625"
+      }
+    }
+  },
+  "notes": "Gesten und PNG-Ausgaben aus zwei Läufen im geteilten System. Separater Abbruchtest in mixed/report.json. Der synthetische Szenenwechsel im Editor direkt nach Undo blockierte den zusätzlichen Testgriff in beiden Versionen."
+}

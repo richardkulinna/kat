@@ -91,12 +91,13 @@ HOOK = '''window.perf103={
 };'''
 
 
-def exercise(browser, html, folder, app, name):
+def exercise(browser, html, folder, app, name, mixed=False):
     design = app == 'design'
     url = 'https://tools.kulinna.art/toolkit/studio/'
     anchor = 'function Cnn(t){if(!Re'
     assert html.count(anchor) == 1
-    html = html.replace(anchor, HOOK + anchor)
+    if not mixed:
+        html = html.replace(anchor, HOOK + anchor)
     p = browser.new_page(viewport=dict(width=1440, height=920))
     errors = []
     p.on('pageerror', lambda e: errors.append(str(e)))
@@ -113,7 +114,7 @@ def exercise(browser, html, folder, app, name):
         if design:
             assert p.locator('#design-artboard [data-layer]').count()==100
         stats = {}
-        for gesture in ('move', 'resize'):
+        for gesture in (() if mixed else ('move', 'resize')):
             selector = ('#design-artboard [data-layer=layer-99]' if design else '#motion-selection-frame')
             if gesture == 'resize':
                 selector = '[data-'+app+'-corner=se]'
@@ -150,14 +151,20 @@ def exercise(browser, html, folder, app, name):
         for field in ('exportMs','decodeMs'):
             out[field] = round(statistics.median(r[field] for r in runs),2)
         stats['output'] = out
-        print(name,app,out,flush=True)
-        # Real pointer cancellation on a rotated text object (reflow) or a
+        if not mixed:
+            print(name,app,out,flush=True)
+        # Use a fresh editor for the synthetic cancellation fixture. Replacing
+        # the project behind the active undo stack leaves stale references.
+        if not mixed:
+            assert not errors,errors
+            stats['mixedSceneAndCancel']=exercise(browser,html,folder,app,name,True)['mixedSceneAndCancel']
+            return stats
+        # Exercise pointer cancellation on a rotated text object or a
         # shadowed ellipse, with another object across the artboard boundary.
         assert p.evaluate('perf103.mixedScene()') == 100
         p.wait_for_timeout(300)
         old = p.evaluate('perf103.state()')
         target = p.locator('[data-'+app+'-corner=se]')
-        target.hover()
         grip = target.bounding_box()
         x,y = grip['x']+grip['width']/2, grip['y']+grip['height']/2
         p.evaluate("""document.addEventListener("pointerdown",e=>window.drag103=e.pointerId,{capture:true,once:true})""")
@@ -165,7 +172,7 @@ def exercise(browser, html, folder, app, name):
         p.mouse.down()
         p.mouse.move(x-35, y+15,steps=4)
         p.evaluate("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())))")
-        p.wait_for_function("perf103.live()")
+        assert p.evaluate("perf103.live()")
         p.screenshot(path=folder/f'{name}-{app}-mixed.png')
         p.evaluate("""() => {
           const root=document.querySelector('#'+(perf103.design?'design-artboard':'motion-canvas'));

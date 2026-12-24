@@ -493,7 +493,7 @@ onLessonOpen(plan, () => {
     select.addEventListener('change',()=>move(card,select.selectedIndex));
     const remove = document.createElement('button');
     remove.type = 'button';
-    remove.textContent = '×';
+    remove.append(plan.querySelector('[data-remove104]').content.cloneNode(true));
     remove.setAttribute('aria-label','Karte „'+text+'“ entfernen');
     remove.addEventListener('click',()=>{
       const next = card.nextElementSibling || card.previousElementSibling;
@@ -884,7 +884,7 @@ if (team) {
     panel.hidden = hide.hidden = true;
     list.replaceChildren();
     device.textContent = status.textContent = '';
-    read.textContent = 'Lokal prüfen';
+    read.querySelector('span').textContent = 'Lokal prüfen';
   }
   function addGrant(grant) {
     const row = document.createElement('li');
@@ -931,7 +931,7 @@ if (team) {
     device.textContent = fingerprint(data.device);
     data.grants.forEach(addGrant);
     panel.hidden = hide.hidden = false;
-    read.textContent = 'Erneut prüfen';
+    read.querySelector('span').textContent = 'Erneut prüfen';
   });
   hide.addEventListener('click',()=>{ clearStatus(); read.focus(); });
   window.addEventListener('pagehide',clearStatus);
@@ -993,24 +993,65 @@ for (const demo of document.querySelectorAll('.timing-demo')) {
   const slide = demo.querySelector('.timing-slide');
   const bars = [...slide.querySelectorAll('[hidden]')];
   const status = demo.querySelector('[role=status]');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const still = demo.querySelector('[data-still104]');
+  const auto = demo.querySelector('[data-auto104]');
+  const labels = [...auto.querySelectorAll('span')];
   let step = 0;
+  let paused = false;
+  const active = new Set();
+  function controls() {
+    const index = !active.size ? 0 : paused ? 2 : 1;
+    labels.forEach((label,i)=>label.hidden = i!==index);
+    slide.setAttribute('aria-label',step===2?'Umsatz im Frühjahr, von vorn beginnen':
+      'Umsatz im Frühjahr, '+(step?'Juni':'Mai')+' einblenden');
+  }
+  function stop() {
+    for (const effect of active) effect.cancel();
+    active.clear();
+    paused = false;
+    controls();
+  }
   function resetSlide() {
     step = 0;
-    for (const bar of bars) {
-      bar.getAnimations().forEach(animation => animation.cancel());
-      bar.hidden = true;
-    }
+    stop();
+    for (const bar of bars) bar.hidden = true;
     status.textContent = '0 von 2';
+  }
+  function advance(delay=0) {
+    const bar = bars[step++];
+    bar.hidden = false;
+    status.textContent = step + ' von 2 · ' + bar.textContent;
+    if (!still.checked && bar.animate) {
+      const effect = bar.animate([{transform:'translateX(-22%)',opacity:0},{transform:'translateX(0)',opacity:1}],
+        {duration:1250,delay,easing:'cubic-bezier(.22,.62,.34,1)',fill:'backwards'});
+      active.add(effect);
+      effect.onfinish = () => {active.delete(effect);controls()};
+    }
+    controls();
+  }
+  function playing(value) {
+    paused = !value;
+    for (const effect of active) value ? effect.play() : effect.pause();
+    controls();
   }
   demo.querySelector('[data-replay]').addEventListener('click', resetSlide);
   slide.addEventListener('click', () => {
     if (step === bars.length) resetSlide();
-    const bar = bars[step++];
-    bar.hidden = false;
-    status.textContent = step + ' von 2 · ' + bar.textContent;
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches && bar.animate)
-      bar.animate([{transform:'translateX(-20%)',opacity:0},{transform:'translateX(0)',opacity:1}], {duration:1050,easing:'ease-out'});
+    if (paused) playing(true);
+    advance();
   });
+  auto.addEventListener('click',()=>{
+    if (active.size) return playing(paused);
+    resetSlide();
+    advance();
+    advance(300);
+  });
+  still.checked = reduced.matches;
+  still.addEventListener('change',stop);
+  reduced.addEventListener('change',()=>{ still.checked = reduced.matches; stop(); });
+  demo.querySelector('.cue-actions104').hidden = still.parentElement.hidden = false;
+  controls();
 }
 
 for (const sheet of document.querySelectorAll('.calc93-sheet')) {
@@ -1169,7 +1210,7 @@ for (const guide of document.querySelectorAll('#formate96')) {
   const input = guide.querySelector('input');
   const status = guide.querySelector('[role=status]');
   const terms = value => value.toLocaleLowerCase('de').replace(/\./g,'').trim();
-  const formats = Array.from(guide.querySelectorAll('details'), row => ({
+  const formats = Array.from(guide.querySelectorAll('details,#pptx104'), row => ({
     row, keywords:terms(row.textContent), expanded:row.open
   }));
   function filter() {
@@ -1180,12 +1221,15 @@ for (const guide of document.querySelectorAll('#formate96')) {
       if (!row.hidden) count++;
     }
     for (const item of formats) {
-      item.row.open = words.length ? count===1 && !item.row.hidden : item.expanded;
+      if (item.row.tagName==='DETAILS') item.row.open = words.length ? count===1 && !item.row.hidden : item.expanded;
     }
     status.textContent = count ? count===1?'1 Format':count+' Formate' : 'Kein Treffer. Probiere „PDF“ oder „Tabelle“.';
   }
   for(const item of formats) item.row.addEventListener('toggle',()=>{
     if(!terms(input.value)) item.expanded = item.row.open;
+  });
+  document.querySelector('.timing-demo a[href="#pptx104"]')?.addEventListener('click',()=>{
+    if (guide.querySelector('#pptx104').hidden) { input.value = ''; filter(); }
   });
   input.addEventListener('input',filter);
   guide.querySelector('.filter96').hidden = false;

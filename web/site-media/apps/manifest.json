@@ -1,64 +1,64 @@
 {
-  "version": "0.103.0",
-  "sourceSha256": "e59159eb2b6032541138ad91cbd784c11d5b2c9d028e51a7e29d93e0afad91c3",
+  "version": "0.104.0",
+  "sourceSha256": "fb0a60a303b0fd95b0bb6f5b222949da8e5727cd5d560da3aff2133d10e4a9ed",
   "width": 1920,
   "height": 1080,
   "images": {
     "documents": {
-      "sha256": "69becbe76bb5b3eb3379a2c70e43785e74fdccbd825baf3d5db6f64c14454482",
-      "bytes": 416820
+      "sha256": "09417f04c665e6a4f6c7caa26adf3f079ff95a8b3be4ca7a89aeb495703b6a81",
+      "bytes": 416718
     },
     "explorer": {
-      "sha256": "51b2dbb72447bd3cc6f995f314378f5fcaaf659106e1f9a88b5403063323c90f",
-      "bytes": 455142
+      "sha256": "eede538ef38457046a9aaba612584b11378a7455d3c2c9edd312c4a154f239c9",
+      "bytes": 454850
     },
     "write": {
-      "sha256": "501f8d5a192a15ebf8aa7d8bd0e1d7a02b8b4e54ab445edc0ef0c54e33dbfc85",
-      "bytes": 397402
+      "sha256": "7375c4ddb21f11fd29449375b83ce2847d19421d083399643b3fd48fef58ca7e",
+      "bytes": 399114
     },
     "present": {
-      "sha256": "186286041378c1bb6c9c14a58852679d6701e73a3ebab46573d2ec577cc40cf1",
-      "bytes": 352256
+      "sha256": "fc7ee26cf57d334e1cbe67116356060ebb9e5bc715fd48c24d1ca084e0d6bb51",
+      "bytes": 353642
     },
     "data": {
-      "sha256": "66786869d9daf21d75d0b323667ec5a6c6066ca1690bebe8381c75dc7c4c399b",
-      "bytes": 226826
+      "sha256": "4ff5ef7bd7154fca32361f71991985f148462417462c2e52bde8569bd267cc54",
+      "bytes": 227546
     },
     "design": {
-      "sha256": "017e1d9cf2340229b814fecb59b19c0070e313faad1b3cc6e3eea8d4bbf290a3",
-      "bytes": 472024
+      "sha256": "6ee08295ee0c13d8604b415970df5b4c59a84002b51b4882d10da6bbfa08c74a",
+      "bytes": 473954
     },
     "motion": {
-      "sha256": "1931b2a0338191cfc4aff7bb223f3dd2c455d173e756a10d23c4fb038474d54e",
-      "bytes": 353316
+      "sha256": "a7f262feac31329430afcc1494e62fc90eafb33a2f902fb7bf9f95f6f523db91",
+      "bytes": 354048
     },
     "pdf": {
-      "sha256": "9488135bb76a434aecebf5320c5f4bd8b77f27f73d711be706ad371a53d8d311",
-      "bytes": 319760
+      "sha256": "397d35b930b52d919c11fd667bac54a3f8a2381c8e50b67d7b0752589327fd0f",
+      "bytes": 319080
     },
     "code": {
-      "sha256": "b53f31331441f23dfda3676937509a1b66c3b758815b0494b61ebaa3f3a850a0",
-      "bytes": 373898
+      "sha256": "ccc594c1ad1d125a9dffee3878c75f03fb07edda3ad4edf79aad19310c411c66",
+      "bytes": 374956
     },
     "references": {
-      "sha256": "09cff0ffbca55259fec91e5a601c9969de677f67b742a445d5647dec5a0de95c",
-      "bytes": 294944
+      "sha256": "bcb6cceb4c2d4a8cabc040c72f23b2f54872c74c43c3f26be43ef6563ef9bebd",
+      "bytes": 295464
     },
     "rechnungen": {
-      "sha256": "6852bf57048922e9fbb93ea69afbc51602f7d45eca7737fd3d00ada84ed87a8e",
-      "bytes": 187808
+      "sha256": "e3a3967a7cff23f7081121243c4e452af8b876d388a00499daf5d8491fe6918e",
+      "bytes": 188870
     },
     "boards": {
-      "sha256": "6ddc919b5cc7d20bdf068f31cf03346c952f3bb067cdd7575796cacee3837630",
-      "bytes": 364150
+      "sha256": "520ec8b86e3c8b58efd3234b2d3f3decd88f813e915df992e53b5fe0aeb10cb8",
+      "bytes": 368210
     },
     "notes": {
-      "sha256": "3fc56696d4a0ce11109a115037cd547d595b505482806738fd1880c87a20b284",
-      "bytes": 188052
+      "sha256": "be272139fe5703ef18975ca78a02f716c6aa0e6d58a74beb280a94a7652df0f0",
+      "bytes": 188416
     },
     "flow": {
-      "sha256": "9deee0c73b0269d3accdf769a510cf51c18d3a7cb563eb293b7a9713bdb252ed",
-      "bytes": 178862
+      "sha256": "c345450d6b49bbf90692e522ea89b5a2c590348ba0c879154b40b15b9ae23eff",
+      "bytes": 179456
     }
   }
 }

@@ -19,7 +19,7 @@ portal = dict(comment='chat',play='play',pause='pause',rewind='skip-back',team='
     clear='close',browser='globe',download='download',account='user',arrow='arrow-right',
     previous='chevron-left',next='chevron-right',expand='expand',shrink='collapse',
     external='external-link',file='file',colors='brush',type='type',write='edit',enter='login',
-    grid='grid',reset='reset',sun='sun',moon='moon',print='print')
+    grid='grid',reset='reset',sun='sun',moon='moon',print='print',minus='minus',check='check',**{'eye-off':'eye-off','eye':'eye'})
 
 def sync(write):
     path = root.parents[1] / 'web' / 'tools-site.mjs'

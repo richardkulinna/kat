@@ -161,6 +161,10 @@ async function capture(browser, html, stage, {area, asset}) {
     await page.goto(appUrl, {waitUntil:'domcontentloaded'});
     await page.waitForFunction(() => !document.documentElement.hasAttribute('data-toolkit-booting'));
     await prepare(page, area);
+    if(process.env.KULINNA_VERIFY_ACTIONS==='1') {
+      const {verifyActions}=await import('../toolkit/handstrich/verify-104.mjs');
+      await verifyActions(page,area);
+    }
     const png = join(stage, asset + '.png');
     const image = join(stage, asset + '.webp');
     await page.screenshot({path:png, animations:'disabled', caret:'hide'});

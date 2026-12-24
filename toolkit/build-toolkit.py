@@ -15,7 +15,7 @@ else:
 if hashlib.sha256(original_bytes).hexdigest() != expected_hash:
     raise ValueError("The Toolkit 0.21.1 baseline does not match its published SHA-256.")
 original = original_bytes.decode("utf-8")
-version = "0.103.0"
+version = "0.104.0"
 start = original.index("<script>") + len("<script>")
 end = original.index("</script>", start)
 header = original[:start]
@@ -529,6 +529,8 @@ if "KULINNA_BUILD_PATCHES" not in os.environ:
         header, bundle = patch["apply"](header,bundle)
         if "apply_tail" in patch:
             tail = patch["apply_tail"](tail)
+    for module_name in ["present","icons"]:
+        header, bundle = runpy.run_path(str(root / f"patch-v104-{module_name}.py"))["apply"](header,bundle)
 html = header + bundle + tail
 if "KULINNA_BUILD_PATCHES" not in os.environ:
     html = runpy.run_path(str(root / "patch-v089-performance.py"))["patch"](html)

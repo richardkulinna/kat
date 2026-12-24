@@ -1070,18 +1070,52 @@ main .portal-hero{grid-template-columns:1fr auto;padding:32px 0 8px;gap:14px}
 
 .timing-demo {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));align-items:center;gap:var(--space-3);margin:calc(2 * var(--space-3)) 0;line-height:1.55}
 .timing-demo h2 {margin-top:0;font:800 clamp(1.7rem,3vw,2.4rem)/1.2 var(--heading);text-wrap:balance}
-.timing-demo [data-replay] {min-height:44px;font:inherit;color:inherit;background:var(--glass-panel);border:1px solid var(--line);border-radius:var(--radius);padding:.5rem 1rem;cursor:pointer}
-.timing-demo [data-replay]:is(:focus-visible,:hover) {border-color:var(--focus)}
-.timing-demo [role=status] {display:inline-block;margin-inline-start:var(--space-2);font-variant-numeric:tabular-nums}
-.timing-demo p:last-child {color:var(--quiet);margin-bottom:0}
-@media (max-width:28rem) {
-  .timing-demo [role=status] {display:block;margin:var(--space-2) 0 0}
-  .shot-footer a {width:100%}
+#zeitsteuerung,#pptx104 {scroll-margin-top:6rem}
+.cue-actions104:not([hidden]),.cue-setting104:not([hidden]),.timing-demo a,#save102,.portal-study nav button {
+  display:flex;align-items:center;gap:var(--space-unit);
 }
-.timing-slide {display:grid;grid-template-rows:repeat(4,1fr);align-items:center;aspect-ratio:16/9;padding:5%;border:none;border-radius:var(--radius);text-align:left;background:linear-gradient(135deg,#331938,#111222);color:white;font:600 clamp(.85rem,1.5vw,1.25rem) system-ui;cursor:pointer;overflow:hidden}
-.timing-slide span:not([hidden]) {background:#fac0e4;color:#29132b;padding:1% 3%;width:62%;border-radius:var(--radius);box-sizing:border-box}
-.timing-slide span:nth-of-type(2) {width:82%;background:#c9bdff}
+.cue-actions104 {flex-wrap:wrap}
+.cue-actions104 button,.cue-setting104,.timing-demo a {min-height:44px;cursor:pointer}
+.cue-actions104 button {
+  display:inline-flex;align-items:center;justify-content:center;gap:var(--space-unit);
+  color:inherit;background:transparent;border:none;border-radius:var(--radius);
+  font:700 .94rem/1.3 Inter,sans-serif;padding-inline:var(--space-2);
+}
+.cue-actions104 button span:not([hidden]) {display:inline-flex;align-items:center;gap:var(--space-unit)}
+.cue-actions104 [data-auto104] {background:var(--primary);color:var(--primary-text);min-width:9rem}
+.cue-actions104 [data-auto104]:hover {background:var(--primary-hover)}
+.cue-actions104 [data-replay]:hover {background:var(--wash)}
+.cue-setting104 input {accent-color:var(--primary);width:1.15em;height:1.15em;margin:0}
+.timing-demo [role=status] {margin:0;color:var(--quiet);font-variant-numeric:tabular-nums}
+.timing-demo a {color:var(--focus);width:fit-content;text-underline-offset:.2em}
+.timing-demo :focus-visible,#pptx104:focus-visible {outline:2px solid var(--focus);outline-offset:3px}
+.timing-slide {
+  display:grid;grid-template-rows:repeat(4,1fr);align-items:center;aspect-ratio:16/9;
+  width:100%;padding:5%;border:none;border-radius:var(--radius);text-align:left;
+  background:linear-gradient(135deg,#501942,#231f4c 67%,#193867);
+  color:var(--ink);font:700 clamp(.85rem,1.5vw,1.25rem) Inter,sans-serif;cursor:pointer;overflow:hidden;
+  box-shadow:var(--rest103);touch-action:manipulation;
+}
+.timing-slide strong {display:flex;justify-content:space-between;align-items:center;font:800 1.2em/1.3 var(--heading)}
+.timing-slide:hover {box-shadow:var(--lift103)}
+.timing-slide span:not([hidden]) {background:#fac0e4;color:#29132b;padding:1% 3%;width:61.765%;border-radius:var(--radius);box-sizing:border-box}
+.timing-slide span:nth-of-type(2) {width:82.353%;background:#c9bdff}
 .timing-slide span:last-child {width:100%;background:#a7e4ff}
+@media (max-width:28rem) {
+  .shot-footer a {width:100%}
+  .cue-actions104 button {font-size:.875rem;flex:1;padding-inline:var(--space-unit)}
+  .cue-actions104 [data-auto104] {min-width:0}
+}
+#pptx104 {border-top:1px solid var(--line);padding:var(--space-2)}
+#pptx104 h3 {font-weight:700;color:var(--pink-ink);margin:0}
+#pptx104 p {max-width:68ch;color:var(--quiet)}
+:is(#formate96,.timing-demo,.portal-study nav,.portal-plan-columns,#save102) svg[data-handstrich] {
+  width:1.2em;height:1.2em;flex:none;
+}
+.portal-plan-columns li button svg[data-handstrich] {width:1em;height:1em}
+#formate96 a {gap:var(--space-unit)}
+#formate96 details:not([open]) summary [data-handstrich=minus],
+#formate96 details[open] summary [data-handstrich=plus] {display:none}
 
 #kommentare92 {
   display:grid;
@@ -1223,8 +1257,6 @@ main .portal-hero{grid-template-columns:1fr auto;padding:32px 0 8px;gap:14px}
 #formate96 summary::-webkit-details-marker {display:none}
 #formate96 summary b {color:var(--pink-ink);width:4em;flex-shrink:0}
 #formate96 summary small {margin-inline-start:auto}
-#formate96 summary::after {content:'+';text-align:center;width:1em;font-size:1.35rem}
-#formate96 [open] summary::after {content:'−'}
 #formate96 summary:hover,#formate96 a {color:var(--focus)}
 #formate96 details div {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:var(--space-3);padding:var(--space-2)}
 #formate96 strong {display:block;color:var(--ink);margin-bottom:var(--space-unit)}

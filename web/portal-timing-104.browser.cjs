@@ -1,0 +1,81 @@
+/* Run after portal-build.mjs with the packed stylesheet and JavaScript. */
+const {chromium}=require('playwright-core');
+const assert=require('node:assert/strict');
+const fs=require('node:fs/promises');
+const path=require('node:path');
+(async()=>{
+  const {withToolsSite}=await import('./tools-site.mjs');
+  const {default:assets}=await import('./generated/portal-assets.mjs');
+  const app=withToolsSite({fetch:()=>Response.json({version:'0.104.0'})},assets);
+  const out=process.argv[2]||'/tmp/web104';
+  await fs.mkdir(out,{recursive:true});
+  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/chromium'});
+  try {
+    const page=await browser.newPage({reducedMotion:'reduce'});
+    const errors=[];
+    page.on('pageerror',e=>errors.push(e.message));
+    await page.route('**/*',async r=>{
+      const url=r.request().url();
+      if(!url.startsWith('https://tools.kulinna.art/'))return r.abort();
+      const response=await app.fetch(new Request(url));
+      await r.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:Buffer.from(await response.arrayBuffer())});
+    });
+    await page.goto('https://tools.kulinna.art/');
+    const section=page.locator('#zeitsteuerung');
+    const slide=section.locator('.timing-slide');
+    const auto=section.locator('[data-auto104]');
+    const reset=section.locator('[data-replay]');
+    const effects=()=>slide.evaluate(e=>e.getAnimations({subtree:true}).map(a=>[a.playState,a.currentTime,a.effect.getTiming().delay]));
+    const count=()=>slide.locator('span:visible').count();
+    await auto.waitFor();
+    assert.equal(await section.locator('input').isChecked(),true);
+    for(const width of [1440,390,320,768,850]) {
+      await page.setViewportSize({width,height:880});
+      await reset.click();
+      await auto.click();
+      assert.equal(await count(),3);
+      assert.deepEqual(await effects(),[]);
+      assert.ok(await section.evaluate(e=>e.scrollWidth<=e.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth+1&&[...e.querySelectorAll('button')].every(b=>b.scrollWidth<=b.clientWidth+1)),width);
+      await section.screenshot({path:path.join(out,'show-'+width+'.png')});
+    }
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    await page.waitForFunction(()=>!document.querySelector('[data-still104]').checked);
+    await reset.click();
+    await slide.focus();
+    await page.keyboard.press('Space');
+    await page.keyboard.press('Enter');
+    assert.equal((await effects()).length,2);
+    await reset.click();
+    assert.equal(await count(),1);
+    await auto.click();
+    await auto.click();
+    await page.waitForTimeout(100);
+    const paused=await effects();
+    assert.deepEqual(paused.map(a=>a[0]),['paused','paused']);
+    assert.deepEqual(paused.map(a=>a[2]),[0,300]);
+    await page.waitForTimeout(100);
+    assert.deepEqual(await effects(),paused);
+    await auto.click();
+    await page.waitForTimeout(360);
+    assert.ok((await effects()).every(a=>a[0]==='running'&&a[1]>300));
+    await section.locator('[data-still104]').check();
+    assert.deepEqual(await effects(),[]);
+    assert.equal(await count(),3);
+    await section.locator('[data-still104]').uncheck();
+    await auto.click();
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.waitForFunction(()=>document.querySelector('[data-still104]').checked);
+    assert.deepEqual(await effects(),[]);
+    const query=page.locator('#search96');
+    await query.fill('PowerPoint');
+    assert.equal(await page.locator('#formate96 details:visible').count(),0);
+    assert.ok(await page.locator('#pptx104').isVisible());
+    await query.fill('CSV');
+    assert.equal(await page.locator('#formate96 details:visible').count(),1);
+    assert.ok(await page.locator('#pptx104').isHidden());
+    await section.locator('a[href="#pptx104"]').click();
+    assert.ok(await page.locator('#pptx104').isVisible());
+    assert.deepEqual(errors,[]);
+    console.log("Klickfolge, 300 ms Versatz, Tastatur, Pause, reduzierte Bewegung und PowerPoint bei fünf Breiten geprüft.");
+  } finally {await browser.close()}
+})().catch(err=>{console.error(err);process.exitCode=1});

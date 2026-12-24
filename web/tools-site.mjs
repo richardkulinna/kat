@@ -36,7 +36,11 @@ const productIcon = {
   "reset": "<svg aria-hidden=\"true\" focusable=\"false\" data-handstrich=\"reset\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\"><path d=\"M3.87 10.35Q5.1 4.65 10.23 3.88C15.94 2.55 21.07 6.55 20.69 12.34C20.5 17.95 15.94 21.65 10.42 20.61Q5.96 19.85 4.34 15.1M3.58 4.46Q3.3 7.5 3.87 10.35Q6.72 9.97 9.47 10.16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
   "sun": "<svg aria-hidden=\"true\" focusable=\"false\" data-handstrich=\"sun\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\"><path d=\"M16.31 11.74C16.66 17.5 8.15 18.02 7.72 12.43C7.29 6.67 15.97 5.99 16.31 11.74ZM12.02 3.41L11.85 5.13M18.03 5.56L16.83 6.93M20.61 12.0L18.89 12.08M18.03 18.02L16.74 16.89M12.19 20.59L12.02 18.87M6.0 18.27L7.29 16.98M3.43 12.08L5.15 12.0M5.66 5.99L7.13 7.28\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
   "moon": "<svg aria-hidden=\"true\" focusable=\"false\" data-handstrich=\"moon\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\"><path d=\"M11.83 3.1 C8.98 3.92 6.04 4.76 4.57 8.34 Q3.1 11.47 4.57 15.14 C5.58 18.08 8.79 20.84 12.75 20.2 Q17.99 19.92 20.83 13.58 C18.08 14.68 15.96 14.87 13.49 13.03 Q10.63 11.1 10.54 8.61 Q10.09 6.6 11.83 3.1Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
-  "print": "<svg aria-hidden=\"true\" focusable=\"false\" data-handstrich=\"print\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\"><path d=\"M7 8.38Q7.168 6.342 7 4.22Q9.572 3.784 12.145 4.22Q14.567 4.631 16.99 4.22Q16.815 6.258 16.99 8.38M7 15.87Q5.373 16.015 3.68 15.87Q3.995 14.054 3.68 12.237Q3.346 10.309 3.68 8.38Q7.923 7.714 12.166 8.38Q16.243 9.02 20.32 8.38Q20.018 10.215 20.32 12.05Q20.634 13.96 20.32 15.87Q18.688 16.015 16.99 15.87M7 12.55Q9.423 12.97 11.845 12.55Q14.418 12.104 16.99 12.55Q17.298 14.457 16.99 16.365Q16.694 18.197 16.99 20.03Q14.542 19.627 12.095 20.03Q9.547 20.449 7 20.03Q6.673 18.104 7 16.178Q7.308 14.364 7 12.55Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>"
+  "print": "<svg aria-hidden=\"true\" focusable=\"false\" data-handstrich=\"print\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\"><path d=\"M7 8.38Q7.168 6.342 7 4.22Q9.572 3.784 12.145 4.22Q14.567 4.631 16.99 4.22Q16.815 6.258 16.99 8.38M7 15.87Q5.373 16.015 3.68 15.87Q3.995 14.054 3.68 12.237Q3.346 10.309 3.68 8.38Q7.923 7.714 12.166 8.38Q16.243 9.02 20.32 8.38Q20.018 10.215 20.32 12.05Q20.634 13.96 20.32 15.87Q18.688 16.015 16.99 15.87M7 12.55Q9.423 12.97 11.845 12.55Q14.418 12.104 16.99 12.55Q17.298 14.457 16.99 16.365Q16.694 18.197 16.99 20.03Q14.542 19.627 12.095 20.03Q9.547 20.449 7 20.03Q6.673 18.104 7 16.178Q7.308 14.364 7 12.55Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
+  "minus": "<svg aria-hidden=\"true\" focusable=\"false\" data-handstrich=\"minus\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\"><path d=\"M3.41 12.3Q7.42 11.47 11.54 11.93T20.6 11.66\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
+  "check": "<svg aria-hidden=\"true\" focusable=\"false\" data-handstrich=\"check\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\"><path d=\"M3.11 12.75 Q4.8 13.25 6.3 15.43 T9.68 18.81 C11.17 15.33 13.36 14.34 15.25 10.96 Q16.64 8.17 20.81 4.69\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
+  "eye-off": "<svg aria-hidden=\"true\" focusable=\"false\" data-handstrich=\"eye-off\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\"><path d=\"M4.4 4.37Q8.605 7.652 11.887 11.857Q15.303 16.234 19.68 19.65M9.49 6.07Q16.28 4.37 20.52 12.01L17.98 14.56M6.09 8.62Q4.703 10.174 3.55 12.01Q7.79 18.8 14.58 17.95M10.34 10.31Q8.64 14.56 13.73 13.71\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
+  "eye": "<svg aria-hidden=\"true\" focusable=\"false\" data-handstrich=\"eye\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\"><path d=\"M3.51 12Q12 -0.73 20.49 12Q12 24.73 3.51 12ZM14.55 12c0.1 3.29 -4.99 3.57 -5.09 0c-0.1 -3.29 4.99 -3.57 5.09 0Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>"
 };
 
 function icon(name) {
@@ -117,7 +121,7 @@ function windowsLink(version, kind = 'secondary', compact = false) {
   const title = 'Windows-Setup ' + version;
   const label = compact ? 'Herunterladen' : title;
   const context = compact ? ` aria-label="Herunterladen · ${title}" title="${title}"` : '';
-  if(['0.84.0','0.85.0','0.86.0','0.87.0','0.88.0','0.89.0','0.89.1','0.90.0','0.91.0','0.92.0','0.93.0','0.94.0','0.95.0','0.96.0','0.97.0','0.98.0','0.99.0','0.100.0','0.101.0','0.102.0','0.103.0'].includes(version)) {
+  if(['0.84.0','0.85.0','0.86.0','0.87.0','0.88.0','0.89.0','0.89.1','0.90.0','0.91.0','0.92.0','0.93.0','0.94.0','0.95.0','0.96.0','0.97.0','0.98.0','0.99.0','0.100.0','0.101.0','0.102.0','0.103.0','0.104.0'].includes(version)) {
     return link(toolkitAsset(version,'Kulinna%20Toolkit%20Setup.exe'), label, 'download', kind,
       ' download="Kulinna Toolkit Setup.exe"' + context);
   }
@@ -331,7 +335,7 @@ function researchGuide() {
   return `<section class="portal-research" id="hausarbeit" aria-labelledby="paper-title">
     <h2 id="paper-title">Von der Quelle zur Hausarbeit</h2>
     <div class="portal-study">
-      <nav aria-label="Schritte zur Hausarbeit" hidden>${steps.map(([title],index)=>`<button type="button" aria-controls="paper-step-${index}">${index+1}. ${title}</button>`).join('')}</nav>
+      <nav aria-label="Schritte zur Hausarbeit" hidden>${steps.map(([title],index)=>`<button type="button" aria-controls="paper-step-${index}">${icon(['search','file','write','forms'][index])}${index+1}. ${title}</button>`).join('')}</nav>
       <div>${steps.map(([title,html],index)=>`<section id="paper-step-${index}" aria-labelledby="paper-heading-${index}">
         <h3 id="paper-heading-${index}" tabindex="-1">${index+1}. ${title}</h3>
         ${html}
@@ -404,8 +408,8 @@ function teamSection() {
       <h3>Dieses Browserprofil</h3>
       <p>Erst auf Klick liest die Seite den lokalen Stand mit Fingerabdrücken, Projektanzahl und Freigaben. Projektnamen und Inhalte bleiben in Team. Die Übersicht wird nicht hochgeladen.</p>
       <div class="portal-actions">
-        <button type="button" class="portal-link portal-link--primary" data-team-read aria-controls="team-status" hidden>Lokal prüfen</button>
-        <button type="button" class="portal-link portal-link--secondary" data-team-hide hidden>Ausblenden</button>
+        <button type="button" class="portal-link portal-link--primary" data-team-read aria-controls="team-status" hidden>${icon('check')}<span>Lokal prüfen</span></button>
+        <button type="button" class="portal-link portal-link--secondary" data-team-hide hidden>${icon('eye-off')}Ausblenden</button>
         ${link('/toolkit/studio/#app=team','Team öffnen','team','quiet')}
       </div>
       <noscript>Öffne Team direkt oder aktiviere JavaScript für die lokale Übersicht.</noscript>
@@ -442,23 +446,23 @@ function flowTemplates(forms) {
     </div>
     <div data-flow-lab hidden>
       <div class="portal-actions" role="group" aria-label="Vorlage">
-        <button type="button" class="portal-link portal-link--secondary" data-recipe="list" aria-pressed="true">Liste bereinigen</button>
-        <button type="button" class="portal-link portal-link--secondary" data-recipe="json" aria-pressed="false">Smart Export</button>
+        <button type="button" class="portal-link portal-link--secondary" data-recipe="list" aria-pressed="true">${icon('forms')}Liste bereinigen</button>
+        <button type="button" class="portal-link portal-link--secondary" data-recipe="json" aria-pressed="false">${icon('download')}Smart Export</button>
       </div>
       <p id="flow-help"></p>
       <div class="flow-columns">
         <div>
           <label><textarea rows="7" maxlength="16000" aria-describedby="flow-help" autocomplete="off" spellcheck="false" placeholder=" "></textarea><span>Eingabe</span></label>
           <div class="portal-actions">
-            <button type="button" class="portal-link portal-link--primary" data-flow-preview>Vorschau freigeben</button>
-            <button type="button" class="portal-link portal-link--secondary" data-flow-reset>Beispiel laden</button>
+            <button type="button" class="portal-link portal-link--primary" data-flow-preview>${icon('eye')}Vorschau freigeben</button>
+            <button type="button" class="portal-link portal-link--secondary" data-flow-reset>${icon('reset')}Beispiel laden</button>
           </div>
         </div>
         <div class="flow-output">
           <h3>Vorschau</h3>
           <p role="status" aria-atomic="true"></p>
           <pre tabindex="0" hidden></pre>
-          <button type="button" class="portal-link portal-link--primary" data-flow-run hidden>Datei erstellen</button>
+          <button type="button" class="portal-link portal-link--primary" data-flow-run hidden>${icon('add')}Datei erstellen</button>
           <a class="portal-link portal-link--primary" download hidden>${icon('download')}<span></span></a>
         </div>
       </div>
@@ -539,6 +543,7 @@ function miniBoard() {
   return `<section class="portal-plan" id="mini-board" aria-labelledby="plan-title">
     <h2 id="plan-title">Ein Sommerfest planen</h2>
     <p>Probiere Boards und Notes ohne Konto aus. Wechsle zwischen den Beispielen und kehre zu deinem Text zurück. Änderungen bleiben bis zum Neuladen auf dieser Seite.</p>
+    <template data-remove104>${icon('clear')}</template>
     <div class="portal-plan-tools" hidden>
       <form data-plan-create>
         <label><input name="task" type="text" required maxlength="100" placeholder=" " autocomplete="off"><span>Neue Aufgabe</span></label>
@@ -728,6 +733,7 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.104.0': () => `<p>Neue Handstrich-Symbole kennzeichnen Werkzeuge für Text, Tabellen und Gestaltung. Sieh dir in Present an, wie sich mehrere Klickgruppen überlagern. <a href="/#zeitsteuerung">Zwei Klicks ausprobieren</a></p>`,
   '0.103.0': () => `<p>Vergleiche Folie, Brief und Animation vor dem Übernehmen einer Projektvorlage. Schütze einzelne Gestaltungen vor Änderungen und prüfe den Textkontrast auf Fotos. Motion unterstützt jetzt bis zu 100 Ebenen.</p>`,
   '0.102.0': windows => `<p>Bearbeite große CSV-Dateien in einer Arbeitskopie und prüfe deine Änderungen vor dem Speichern. Rechnungen übernehmen Farben und Schriften aus deinem Standard. Lege die Steuerregel beim Unternehmen fest und ändere sie bei Bedarf auf der einzelnen Rechnung.</p>${windows==='0.102.0'?'<p>Das neue Windows-Setup räumt beim Wiederherstellen der App-Fenster das zusätzliche Toolkit-Symbol aus der Taskleiste.</p>':''}`,
   '0.101.0': windows => `<p>Gestalte Rechnungen mit eigenem Briefpapier aus Design. Richte Objekte an Hilfslinien aus und springe in Write von einer Quelle zu allen Zitaten. PDF speichert Prüfrunden und öffnet den ersten offenen Kommentar.</p>${windows?'<p>Für die neue Fenstersteuerung in Windows installiere einmal das Setup. Das inkrementelle Update bringt die Oberfläche auf den neuesten Stand.</p>':''}`,
@@ -1059,7 +1065,7 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
           <div><dt>Überschuss vor weiteren Kosten</dt><dd id="delta102"></dd></div>
         </dl>
         <p id="round102"></p>
-        <button type="button" id="save102">Korrigierte CSV herunterladen</button>
+        <button type="button" id="save102">${icon('download')}Korrigierte CSV herunterladen</button>
       </section>
       <small>Die Umsatzsteuer wird je Position auf volle Cent gerundet.</small>
     </div>
@@ -1108,12 +1114,24 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
     </details>
   </section>
   <section class="timing-demo" id="zeitsteuerung" aria-labelledby="timing-title">
-    <div><h2 id="timing-title">Present. Zwei Klicks auf einer Folie.</h2>
-      <p>Klicke zweimal schnell auf die Folie oder drücke zweimal die Leertaste, wenn sie ausgewählt ist. Beide Effekte laufen bis zum Ende.</p>
-      <button type="button" data-replay>Neu starten</button> <span role="status">0 von 2</span>
-      <p>In PowerPoint bleiben Folienübergänge wie Überblenden und Schieben erhalten. Morph fällt bei fehlender Unterstützung auf Überblenden zurück. Speichere als .kpresent, um Objektanimationen und ihr Klicktiming zu behalten.</p></div>
-    <button class="timing-slide" type="button" aria-label="Beispielfolie Umsatz, nächste Klickgruppe">
-      <strong>Umsatz im Frühjahr</strong><span>April · 42.000 €</span><span hidden>Mai · 56.000 €</span><span hidden>Juni · 68.000 €</span>
+    <div>
+      <h2 id="timing-title">Zwei Klicks, eine Folie</h2>
+      <p>Klicke zweimal schnell auf die Folie. Der Balken für Juni startet, während sich der für Mai noch bewegt. Mit der Leertaste geht es auch.</p>
+      <div class="cue-actions104" hidden>
+        <button type="button" data-auto104 aria-controls="cue104">
+          <span>${icon('play')}Vorführen</span>
+          <span hidden>${icon('pause')}Anhalten</span>
+          <span hidden>${icon('play')}Fortsetzen</span>
+        </button>
+        <button type="button" data-replay>${icon('reset')}Neu starten</button>
+      </div>
+      <label class="cue-setting104" hidden><input type="checkbox" data-still104> Ohne Bewegung</label>
+      <p role="status" aria-atomic="true">0 von 2</p>
+      <a href="#pptx104">${icon('file')}Was bleibt in PowerPoint?</a>
+    </div>
+    <button class="timing-slide" id="cue104" type="button" aria-label="Beispielfolie Umsatz, nächste Klickgruppe">
+      <strong>Umsatz im Frühjahr ${icon('play')}</strong>
+      <span>April · 42.000 €</span><span hidden>Mai · 56.000 €</span><span hidden>Juni · 68.000 €</span>
     </button>
   </section>
   <section class="portal-lessons" aria-labelledby="lessons-title">
@@ -1154,6 +1172,7 @@ function portalReleaseNotes(version, index, browser, windows) {
 // Installer facts apply to these exact releases only. The site switches its
 // Windows and browser feeds independently, including during a staged rollout.
 const installerFacts = new Map([
+  ['0.104.0', {signed:false, bridge:5, publisher:null}],
   ['0.103.0', {signed:false, bridge:5, publisher:null}],
   ['0.102.0', {signed:false, bridge:5, publisher:null}],
   ['0.101.0', {signed:false, bridge:5, publisher:null}],
@@ -1400,10 +1419,16 @@ function formatGuide96(){
       <span role="status"></span>
     </div>
     ${rows.map(([ext,app,action,edit,save,url,label,extra,name],i)=>`<details ${i?'':'open'}>
-      <summary><b>${ext}</b> <span>${action}</span> <small>${app}</small></summary>
+      <summary><b>${ext}</b> <span>${action}</span> <small>${app}</small>${icon('add')}${icon('minus')}</summary>
       <div><p><strong>Import und Bearbeitung</strong>${edit}</p><p><strong>Export und Grenzen</strong>${save}</p></div>
-      <footer><a href="${url}">${label} (${ext}) ↓</a>${extra?`<a href="${extra}">${name}${ext==='PDF'?' (PDF)':''} ↓</a>`:''}</footer>
+      <footer><a href="${url}">${label} (${ext}) ${icon('download')}</a>${extra?`<a href="${extra}">${name}${ext==='PDF'?' (PDF)':''} ${icon('download')}</a>`:''}</footer>
     </details>`).join('')}
+    <article id="pptx104" tabindex="-1">
+      <h3>PPTX · Present und PowerPoint</h3>
+      <p>Beim Export nach PowerPoint bleiben die Folienübergänge Überblenden und Schieben erhalten. Fehlt die Unterstützung für Morph, wird die Folie überblendet.</p>
+      <p>In der PPTX stehen die drei Balken der Beispielfolie von Anfang an fest. Objektanimationen, einzelne Buchstabeneffekte und ihre Klickzeiten entfallen. Behalte die .kpresent-Datei, wenn du diese Effekte weiter bearbeiten möchtest.</p>
+      <a href="#zeitsteuerung">${icon('play')}Klickfolge ausprobieren</a>
+    </article>
   </section>`;
 }
 

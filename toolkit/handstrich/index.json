@@ -1,5 +1,47 @@
 [
   {
+    "id": "a-arrow-down",
+    "name": "Schrift verkleinern",
+    "aliases": "schrift verkleinern a arrow down a-arrow-down",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Aktion",
+      "Richtung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "a-arrow-up",
+    "name": "Schrift vergrößern",
+    "aliases": "schrift vergrößern a arrow up a-arrow-up",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Aktion",
+      "Richtung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "accessibility",
+    "name": "Barrierefreiheit",
+    "aliases": "barrierefreiheit accessibility",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Aktion",
+      "Dokument"
+    ],
+    "status": "Entwurf"
+  },
+  {
     "id": "ad",
     "name": "Werbung",
     "aliases": "spot anzeige clip",
@@ -9,6 +51,174 @@
       "Medien",
       "Wiedergabe",
       "Video"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "align-center",
+    "name": "Zentriert",
+    "aliases": "zentriert align center align-center text-align-center",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Dokument",
+      "Gestaltung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "align-center-horizontal",
+    "name": "Vertikal zentrieren",
+    "aliases": "vertikal zentrieren align center horizontal align-center-horizontal align-vertical-justify-center",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Gestaltung",
+      "Richtung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "align-center-vertical",
+    "name": "Horizontal zentrieren",
+    "aliases": "horizontal zentrieren align center vertical align-center-vertical align-horizontal-justify-center",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Gestaltung",
+      "Richtung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "align-end-horizontal",
+    "name": "Unten ausrichten",
+    "aliases": "unten ausrichten align end horizontal align-end-horizontal align-vertical-justify-end",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Gestaltung",
+      "Richtung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "align-end-vertical",
+    "name": "Rechts ausrichten",
+    "aliases": "rechts ausrichten align end vertical align-end-vertical align-horizontal-justify-end",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Gestaltung",
+      "Richtung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "align-horizontal-space-between",
+    "name": "Horizontal verteilen",
+    "aliases": "horizontal verteilen align horizontal space between align-horizontal-space-between",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Gestaltung",
+      "Richtung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "align-justify",
+    "name": "Blocksatz",
+    "aliases": "blocksatz align justify align-justify text-align-justify",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Dokument",
+      "Gestaltung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "align-left",
+    "name": "Linksbündig",
+    "aliases": "linksbündig align left align-left text-align-start",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Dokument",
+      "Gestaltung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "align-right",
+    "name": "Rechtsbündig",
+    "aliases": "rechtsbündig align right align-right text-align-end",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Dokument",
+      "Gestaltung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "align-start-horizontal",
+    "name": "Oben ausrichten",
+    "aliases": "oben ausrichten align start horizontal align-start-horizontal align-vertical-justify-start",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Gestaltung",
+      "Richtung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "align-start-vertical",
+    "name": "Links ausrichten",
+    "aliases": "links ausrichten align start vertical align-start-vertical align-horizontal-justify-start",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Gestaltung",
+      "Richtung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "align-vertical-space-between",
+    "name": "Vertikal verteilen",
+    "aliases": "vertikal verteilen align vertical space between align-vertical-space-between",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Gestaltung",
+      "Richtung"
     ],
     "status": "Entwurf"
   },
@@ -32,6 +242,34 @@
       "Navigation",
       "Web",
       "App",
+      "Richtung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "arrow-down-left",
+    "name": "Ins Hauptfenster zurückholen",
+    "aliases": "ins hauptfenster zurückholen arrow down left arrow-down-left",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Aktion",
+      "Richtung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "arrow-down-to-line",
+    "name": "Bis zum unteren Rand",
+    "aliases": "bis zum unteren rand arrow down to line arrow-down-to-line",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Aktion",
       "Richtung"
     ],
     "status": "Entwurf"
@@ -63,6 +301,20 @@
     "status": "Basis"
   },
   {
+    "id": "arrow-right-to-line",
+    "name": "Bis zum rechten Rand",
+    "aliases": "bis zum rechten rand arrow right to line arrow-right-to-line",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Aktion",
+      "Richtung"
+    ],
+    "status": "Entwurf"
+  },
+  {
     "id": "arrow-up",
     "name": "Nach oben",
     "aliases": "hoch top scroll up",
@@ -71,6 +323,62 @@
       "Web",
       "App",
       "Richtung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "arrow-up-right",
+    "name": "Im neuen Fenster öffnen",
+    "aliases": "im neuen fenster öffnen arrow up right arrow-up-right",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Aktion",
+      "Richtung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "asterisk",
+    "name": "Sternchen",
+    "aliases": "sternchen asterisk",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Dokument",
+      "Gestaltung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "axis-3d",
+    "name": "Führungslinien einblenden",
+    "aliases": "führungslinien einblenden axis 3d axis-3d",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Gestaltung",
+      "Auswahl"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "ban",
+    "name": "Sperren",
+    "aliases": "sperren ban",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Aktion",
+      "Dokument"
     ],
     "status": "Entwurf"
   },
@@ -112,6 +420,20 @@
     "status": "Entwurf"
   },
   {
+    "id": "between-vertical-start",
+    "name": "An Hilfslinien einrasten",
+    "aliases": "an hilfslinien einrasten between vertical start between-vertical-start",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Gestaltung",
+      "Auswahl"
+    ],
+    "status": "Entwurf"
+  },
+  {
     "id": "blade",
     "name": "Rotor",
     "aliases": "propeller flügel lüfter",
@@ -124,6 +446,34 @@
     "status": "Entwurf"
   },
   {
+    "id": "blend",
+    "name": "Farben mischen",
+    "aliases": "farben mischen blend",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Gestaltung",
+      "Auswahl"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "bold",
+    "name": "Fett",
+    "aliases": "fett bold",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Dokument",
+      "Gestaltung"
+    ],
+    "status": "Entwurf"
+  },
+  {
     "id": "book",
     "name": "Anleitung",
     "aliases": "handbuch lesen buch manual",
@@ -132,6 +482,20 @@
       "App",
       "Dokument",
       "Hilfe"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "book-check",
+    "name": "Quellen prüfen",
+    "aliases": "quellen prüfen book check book-check",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Aktion",
+      "Dokument"
     ],
     "status": "Entwurf"
   },
@@ -150,6 +514,48 @@
     "status": "Entwurf"
   },
   {
+    "id": "bookmark-check",
+    "name": "Vorlage entfernen",
+    "aliases": "vorlage entfernen bookmark check bookmark-check",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Aktion",
+      "Dokument"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "bookmark-plus",
+    "name": "Als Vorlage speichern",
+    "aliases": "als vorlage speichern bookmark plus bookmark-plus",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Aktion",
+      "Dokument"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "bring-to-front",
+    "name": "In den Vordergrund holen",
+    "aliases": "in den vordergrund holen bring to front bring-to-front",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Gestaltung",
+      "Auswahl"
+    ],
+    "status": "Entwurf"
+  },
+  {
     "id": "brush",
     "name": "Malen",
     "aliases": "pinsel zeichnen design paint",
@@ -159,6 +565,20 @@
       "App",
       "Bearbeitung",
       "Gestaltung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "building-2",
+    "name": "Unternehmen",
+    "aliases": "unternehmen building 2 building-2",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Aktion",
+      "Finanzen"
     ],
     "status": "Entwurf"
   },
@@ -324,6 +744,62 @@
     "status": "Entwurf"
   },
   {
+    "id": "circle",
+    "name": "Ellipse einfügen",
+    "aliases": "ellipse einfügen circle ellipse",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Gestaltung",
+      "Auswahl"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "circle-dot",
+    "name": "Mittelpunkt setzen",
+    "aliases": "mittelpunkt setzen circle dot circle-dot",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Aktion",
+      "Dokument"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "clipboard-check",
+    "name": "Export prüfen",
+    "aliases": "export prüfen clipboard check clipboard-check",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Aktion",
+      "Dokument"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "clipboard-paste",
+    "name": "Einfügen",
+    "aliases": "einfügen clipboard paste clipboard-paste",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Aktion",
+      "Dokument"
+    ],
+    "status": "Entwurf"
+  },
+  {
     "id": "clock",
     "name": "Uhrzeit",
     "aliases": "zeit time history verlauf",
@@ -361,6 +837,20 @@
     "status": "Entwurf"
   },
   {
+    "id": "code-xml",
+    "name": "Quellcode",
+    "aliases": "quellcode code xml code-xml code code-2",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Dokument",
+      "Gestaltung"
+    ],
+    "status": "Entwurf"
+  },
+  {
     "id": "collapse",
     "name": "Vollbild verlassen",
     "aliases": "verkleinern minimize exit fullscreen",
@@ -371,6 +861,48 @@
       "Aufklappen",
       "Video",
       "Ansichtsmodus"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "combine",
+    "name": "Zellen verbinden",
+    "aliases": "zellen verbinden combine table-cells-merge",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Dokument",
+      "Gestaltung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "compass",
+    "name": "Orientierung",
+    "aliases": "orientierung compass",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Aktion",
+      "Navigation"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "contrast",
+    "name": "Kontrast anpassen",
+    "aliases": "kontrast anpassen contrast",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Gestaltung",
+      "Auswahl"
     ],
     "status": "Entwurf"
   },
@@ -388,6 +920,48 @@
     "status": "Basis"
   },
   {
+    "id": "copy-plus",
+    "name": "Kopie erstellen",
+    "aliases": "kopie erstellen copy plus copy-plus",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Aktion",
+      "Dokument"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "corner-down-left",
+    "name": "Zeilenumbruch",
+    "aliases": "zeilenumbruch corner down left corner-down-left",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Dokument",
+      "Gestaltung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "corner-right-down",
+    "name": "Eckknoten",
+    "aliases": "eckknoten corner right down corner-right-down",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Dokument",
+      "Gestaltung"
+    ],
+    "status": "Entwurf"
+  },
+  {
     "id": "crop",
     "name": "Zuschneiden",
     "aliases": "bildausschnitt beschneiden crop image",
@@ -397,6 +971,34 @@
       "App",
       "Bearbeitung",
       "Gestaltung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "crosshair",
+    "name": "Bezugspunkt setzen",
+    "aliases": "bezugspunkt setzen crosshair locate-fixed",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Gestaltung",
+      "Auswahl"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "diamond-plus",
+    "name": "Schlüsselbild hinzufügen",
+    "aliases": "schlüsselbild hinzufügen diamond plus diamond-plus",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Gestaltung",
+      "Auswahl"
     ],
     "status": "Entwurf"
   },
@@ -423,6 +1025,20 @@
       "Web",
       "Bearbeitung",
       "Dokument"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "eraser",
+    "name": "Radieren",
+    "aliases": "radieren eraser",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Dokument",
+      "Gestaltung"
     ],
     "status": "Entwurf"
   },
@@ -521,6 +1137,48 @@
     "status": "Entwurf"
   },
   {
+    "id": "file-check",
+    "name": "Geprüfte Datei",
+    "aliases": "geprüfte datei file check file-check",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Aktion",
+      "Dokument"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "file-code-2",
+    "name": "Codedatei",
+    "aliases": "codedatei file code 2 file-code-2 file-code file-code-corner",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Dokument",
+      "Gestaltung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "file-pen-line",
+    "name": "Berichtigung erstellen",
+    "aliases": "berichtigung erstellen file pen line file-pen-line",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Aktion",
+      "Dokument"
+    ],
+    "status": "Entwurf"
+  },
+  {
     "id": "file-plus",
     "name": "Datei erstellen",
     "aliases": "neues dokument new file",
@@ -529,6 +1187,48 @@
       "Web",
       "App",
       "Ablage",
+      "Dokument"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "file-question",
+    "name": "Fehlende Datei",
+    "aliases": "fehlende datei file question file-question",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Aktion",
+      "Dokument"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "file-type",
+    "name": "Textdatei",
+    "aliases": "textdatei file type file-type file-type-2 file-type-corner",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Dokument",
+      "Gestaltung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "files",
+    "name": "Mehrere Dateien",
+    "aliases": "mehrere dateien files",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Aktion",
       "Dokument"
     ],
     "status": "Entwurf"
@@ -571,6 +1271,20 @@
     "status": "Entwurf"
   },
   {
+    "id": "folder-minus",
+    "name": "Ordner entfernen",
+    "aliases": "ordner entfernen folder minus folder-minus",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Aktion",
+      "Dateien"
+    ],
+    "status": "Entwurf"
+  },
+  {
     "id": "folder-plus",
     "name": "Ordner anlegen",
     "aliases": "neuer ordner new directory",
@@ -579,6 +1293,90 @@
       "Web",
       "App",
       "Ablage"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "folder-search",
+    "name": "Ordner suchen",
+    "aliases": "ordner suchen folder search folder-search",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Aktion",
+      "Dateien"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "folder-x",
+    "name": "Ordner auflösen",
+    "aliases": "ordner auflösen folder x folder-x",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Aktion",
+      "Dateien"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "folders",
+    "name": "Ordnerübersicht",
+    "aliases": "ordnerübersicht folders",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Aktion",
+      "Dateien"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "frame",
+    "name": "Zeichenfläche festlegen",
+    "aliases": "zeichenfläche festlegen frame",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Gestaltung",
+      "Auswahl"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "gallery-horizontal",
+    "name": "Folienübersicht",
+    "aliases": "folienübersicht gallery horizontal gallery-horizontal",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Ansicht",
+      "Dokument"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "gallery-horizontal-end",
+    "name": "Folienfolge",
+    "aliases": "folienfolge gallery horizontal end gallery-horizontal-end",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Ansicht",
+      "Dokument"
     ],
     "status": "Entwurf"
   },
@@ -609,6 +1407,34 @@
     "status": "Basis"
   },
   {
+    "id": "grip-horizontal",
+    "name": "Zeilenhöhe ändern",
+    "aliases": "zeilenhöhe ändern grip horizontal grip-horizontal",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Aktion",
+      "Dokument"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "grip-vertical",
+    "name": "Zum Verschieben ziehen",
+    "aliases": "zum verschieben ziehen grip vertical grip-vertical",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Gestaltung",
+      "Auswahl"
+    ],
+    "status": "Entwurf"
+  },
+  {
     "id": "group",
     "name": "Gruppe",
     "aliases": "team users personen",
@@ -617,6 +1443,118 @@
       "App",
       "Profil",
       "Kontakt"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "group-shapes",
+    "name": "Objekte gruppieren",
+    "aliases": "objekte gruppieren group shapes group-shapes",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Gestaltung",
+      "Auswahl"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "heading",
+    "name": "Überschrift",
+    "aliases": "überschrift heading",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Dokument",
+      "Gestaltung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "heading-1",
+    "name": "Überschrift 1",
+    "aliases": "überschrift 1 heading 1 heading-1",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Dokument",
+      "Gestaltung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "heading-2",
+    "name": "Überschrift 2",
+    "aliases": "überschrift 2 heading 2 heading-2",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Dokument",
+      "Gestaltung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "heading-3",
+    "name": "Überschrift 3",
+    "aliases": "überschrift 3 heading 3 heading-3",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Dokument",
+      "Gestaltung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "heading-4",
+    "name": "Überschrift 4",
+    "aliases": "überschrift 4 heading 4 heading-4",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Dokument",
+      "Gestaltung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "heading-5",
+    "name": "Überschrift 5",
+    "aliases": "überschrift 5 heading 5 heading-5",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Dokument",
+      "Gestaltung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "heading-6",
+    "name": "Überschrift 6",
+    "aliases": "überschrift 6 heading 6 heading-6",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Dokument",
+      "Gestaltung"
     ],
     "status": "Entwurf"
   },
@@ -660,6 +1598,34 @@
     "status": "Entwurf"
   },
   {
+    "id": "highlighter",
+    "name": "Markieren",
+    "aliases": "markieren highlighter",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Dokument",
+      "Gestaltung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "history",
+    "name": "Verlauf öffnen",
+    "aliases": "verlauf öffnen history",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Aktion",
+      "Navigation"
+    ],
+    "status": "Entwurf"
+  },
+  {
     "id": "home",
     "name": "Startseite",
     "aliases": "haus anfang dashboard",
@@ -684,6 +1650,62 @@
     "status": "Entwurf"
   },
   {
+    "id": "image-up",
+    "name": "Logo laden",
+    "aliases": "logo laden image up image-up",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Aktion",
+      "Dokument"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "inbox",
+    "name": "Posteingang",
+    "aliases": "posteingang inbox",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Aktion",
+      "Dateien"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "indent-decrease",
+    "name": "Einzug verkleinern",
+    "aliases": "einzug verkleinern indent decrease indent-decrease list-indent-decrease",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Dokument",
+      "Gestaltung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "indent-increase",
+    "name": "Einzug vergrößern",
+    "aliases": "einzug vergrößern indent increase indent-increase list-indent-increase indent",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Dokument",
+      "Gestaltung"
+    ],
+    "status": "Entwurf"
+  },
+  {
     "id": "info",
     "name": "Information",
     "aliases": "details hinweis about",
@@ -694,6 +1716,20 @@
       "Rückmeldung"
     ],
     "status": "Basis"
+  },
+  {
+    "id": "italic",
+    "name": "Kursiv",
+    "aliases": "kursiv italic",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Dokument",
+      "Gestaltung"
+    ],
+    "status": "Entwurf"
   },
   {
     "id": "key",
@@ -708,6 +1744,34 @@
     "status": "Entwurf"
   },
   {
+    "id": "keyboard",
+    "name": "Tastatur",
+    "aliases": "tastatur keyboard",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Dokument",
+      "Gestaltung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "landmark",
+    "name": "Bankverbindung",
+    "aliases": "bankverbindung landmark",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Aktion",
+      "Finanzen"
+    ],
+    "status": "Entwurf"
+  },
+  {
     "id": "layers",
     "name": "Ebenen",
     "aliases": "stapel schichten layers stack",
@@ -717,6 +1781,34 @@
       "App",
       "Bearbeitung",
       "Gestaltung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "layout-template",
+    "name": "Vorlagenlayout wählen",
+    "aliases": "vorlagenlayout wählen layout template layout-template",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Gestaltung",
+      "Auswahl"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "library",
+    "name": "Bibliothek öffnen",
+    "aliases": "bibliothek öffnen library library-big",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Aktion",
+      "Dateien"
     ],
     "status": "Entwurf"
   },
@@ -744,6 +1836,76 @@
       "Ansichtsmodus"
     ],
     "status": "Basis"
+  },
+  {
+    "id": "list-checks",
+    "name": "Checkliste",
+    "aliases": "checkliste list checks list-checks list-todo list-check",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Dokument",
+      "Formular"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "list-ordered",
+    "name": "Nummerierung",
+    "aliases": "nummerierung list ordered list-ordered",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Dokument",
+      "Formular"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "list-plus",
+    "name": "Listeneintrag hinzufügen",
+    "aliases": "listeneintrag hinzufügen list plus list-plus",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Aktion",
+      "Dokument"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "list-tree",
+    "name": "Inhaltsverzeichnis",
+    "aliases": "inhaltsverzeichnis list tree list-tree table-of-contents",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Dokument",
+      "Formular"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "list-x",
+    "name": "Treffer abwählen",
+    "aliases": "treffer abwählen list x list-x",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Aktion",
+      "Dokument"
+    ],
+    "status": "Entwurf"
   },
   {
     "id": "lock",
@@ -784,6 +1946,20 @@
     "status": "Entwurf"
   },
   {
+    "id": "magnet",
+    "name": "Einrasten aktivieren",
+    "aliases": "einrasten aktivieren magnet",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Gestaltung",
+      "Auswahl"
+    ],
+    "status": "Entwurf"
+  },
+  {
     "id": "mail",
     "name": "E-Mail",
     "aliases": "brief kontakt email inbox",
@@ -792,6 +1968,34 @@
       "App",
       "Web",
       "Kontakt"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "map-pin",
+    "name": "Im Explorer zeigen",
+    "aliases": "im explorer zeigen map pin map-pin",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Aktion",
+      "Dokument"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "map-pin-plus",
+    "name": "Verankerung setzen",
+    "aliases": "verankerung setzen map pin plus map-pin-plus",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Aktion",
+      "Dokument"
     ],
     "status": "Entwurf"
   },
@@ -835,6 +2039,48 @@
     "status": "Basis"
   },
   {
+    "id": "monitor",
+    "name": "Bildschirm auswählen",
+    "aliases": "bildschirm auswählen monitor",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Ansicht",
+      "Dokument"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "monitor-play",
+    "name": "Bildschirmpräsentation starten",
+    "aliases": "bildschirmpräsentation starten monitor play monitor-play projector",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Ansicht",
+      "Dokument"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "monitor-up",
+    "name": "Bildschirm übertragen",
+    "aliases": "bildschirm übertragen monitor up monitor-up",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Ansicht",
+      "Dokument"
+    ],
+    "status": "Entwurf"
+  },
+  {
     "id": "moon",
     "name": "Dunkelmodus",
     "aliases": "nacht dark mode",
@@ -871,6 +2117,48 @@
     "status": "Entwurf"
   },
   {
+    "id": "mouse-pointer",
+    "name": "Auswählen",
+    "aliases": "auswählen mouse pointer mouse-pointer mouse-pointer-2",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Gestaltung",
+      "Auswahl"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "mouse-pointer-click",
+    "name": "Bei Klick starten",
+    "aliases": "bei klick starten mouse pointer click mouse-pointer-click",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Gestaltung",
+      "Auswahl"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "move",
+    "name": "Verschieben",
+    "aliases": "verschieben move",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Gestaltung",
+      "Auswahl"
+    ],
+    "status": "Entwurf"
+  },
+  {
     "id": "mute",
     "name": "Ton aus",
     "aliases": "stumm audio off volume x",
@@ -896,6 +2184,20 @@
     "status": "Entwurf"
   },
   {
+    "id": "notebook-pen",
+    "name": "Notiz schreiben",
+    "aliases": "notiz schreiben notebook pen notebook-pen",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Aktion",
+      "Dokument"
+    ],
+    "status": "Entwurf"
+  },
+  {
     "id": "offline",
     "name": "Offline",
     "aliases": "getrennt kein netz wifi off",
@@ -905,6 +2207,174 @@
       "App",
       "Synchronisation",
       "Rückmeldung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "package",
+    "name": "Paket erstellen",
+    "aliases": "paket erstellen package",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Aktion",
+      "Dateien"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "package-open",
+    "name": "Paket öffnen",
+    "aliases": "paket öffnen package open package-open",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Aktion",
+      "Dateien"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "paint-bucket",
+    "name": "Fläche füllen",
+    "aliases": "fläche füllen paint bucket paint-bucket",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Gestaltung",
+      "Auswahl"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "palette",
+    "name": "Farbpalette öffnen",
+    "aliases": "farbpalette öffnen palette",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Gestaltung",
+      "Auswahl"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "panel-bottom",
+    "name": "Fußzeile",
+    "aliases": "fußzeile panel bottom panel-bottom",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Ansicht",
+      "Navigation"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "panel-left",
+    "name": "Linke Seitenleiste",
+    "aliases": "linke seitenleiste panel left panel-left",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Ansicht",
+      "Navigation"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "panel-left-open",
+    "name": "Linke Seitenleiste öffnen",
+    "aliases": "linke seitenleiste öffnen panel left open panel-left-open",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Ansicht",
+      "Navigation"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "panel-right",
+    "name": "Rechte Seitenleiste",
+    "aliases": "rechte seitenleiste panel right panel-right",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Ansicht",
+      "Navigation"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "panel-right-close",
+    "name": "Rechte Seitenleiste schließen",
+    "aliases": "rechte seitenleiste schließen panel right close panel-right-close",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Ansicht",
+      "Navigation"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "panel-right-open",
+    "name": "Rechte Seitenleiste öffnen",
+    "aliases": "rechte seitenleiste öffnen panel right open panel-right-open",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Ansicht",
+      "Navigation"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "panel-top",
+    "name": "Kopfzeile",
+    "aliases": "kopfzeile panel top panel-top",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Ansicht",
+      "Navigation"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "panels-top-left",
+    "name": "Arbeitsbereich aufteilen",
+    "aliases": "arbeitsbereich aufteilen panels top left panels-top-left",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Ansicht",
+      "Navigation"
     ],
     "status": "Entwurf"
   },
@@ -922,6 +2392,20 @@
     "status": "Entwurf"
   },
   {
+    "id": "party",
+    "name": "Veranstaltung und Feier",
+    "aliases": "Konfetti Partyhut Schulfest Fest Konfettikanone celebration party popper confetti event",
+    "tags": [
+      "Web",
+      "App",
+      "Gestaltung",
+      "Medien",
+      "Kommunikation",
+      "Aktion"
+    ],
+    "status": "Entwurf"
+  },
+  {
     "id": "pause",
     "name": "Pausieren",
     "aliases": "anhalten unterbrechen",
@@ -935,6 +2419,34 @@
     "status": "Entwurf"
   },
   {
+    "id": "pen",
+    "name": "Freihand zeichnen",
+    "aliases": "freihand zeichnen pen",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Gestaltung",
+      "Auswahl"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "pen-tool",
+    "name": "Zeichenstift",
+    "aliases": "zeichenstift pen tool pen-tool",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Gestaltung",
+      "Auswahl"
+    ],
+    "status": "Entwurf"
+  },
+  {
     "id": "pending",
     "name": "Ausstehend",
     "aliases": "warten laden sanduhr pending",
@@ -944,6 +2456,20 @@
       "App",
       "Zeit",
       "Rückmeldung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "pentagon",
+    "name": "Vieleck einfügen",
+    "aliases": "vieleck einfügen pentagon polygon",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Gestaltung",
+      "Auswahl"
     ],
     "status": "Entwurf"
   },
@@ -982,6 +2508,20 @@
       "App",
       "Web",
       "Analyse"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "pilcrow",
+    "name": "Absatzmarken",
+    "aliases": "absatzmarken pilcrow",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Dokument",
+      "Gestaltung"
     ],
     "status": "Entwurf"
   },
@@ -1025,6 +2565,48 @@
     "status": "Basis"
   },
   {
+    "id": "pointer",
+    "name": "Laserpointer",
+    "aliases": "laserpointer pointer",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Gestaltung",
+      "Auswahl"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "power",
+    "name": "Beenden",
+    "aliases": "beenden power",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Aktion",
+      "Dokument"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "presentation",
+    "name": "Präsentation zeigen",
+    "aliases": "präsentation zeigen presentation",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Aktion",
+      "Dokument"
+    ],
+    "status": "Entwurf"
+  },
+  {
     "id": "print",
     "name": "Drucken",
     "aliases": "drucker papier printer",
@@ -1033,6 +2615,34 @@
       "Web",
       "App",
       "Dokument"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "proportions",
+    "name": "Seitenverhältnis anpassen",
+    "aliases": "seitenverhältnis anpassen proportions",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Gestaltung",
+      "Auswahl"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "quote",
+    "name": "Zitat",
+    "aliases": "zitat quote text-quote",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Dokument",
+      "Gestaltung"
     ],
     "status": "Entwurf"
   },
@@ -1074,6 +2684,48 @@
     "status": "Entwurf"
   },
   {
+    "id": "repeat-2",
+    "name": "Wiederholen",
+    "aliases": "wiederholen repeat 2 repeat-2",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Aktion",
+      "Dokument"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "replace",
+    "name": "Ersetzen",
+    "aliases": "ersetzen replace",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Aktion",
+      "Dokument"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "replace-all",
+    "name": "Alle ersetzen",
+    "aliases": "alle ersetzen replace all replace-all",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Aktion",
+      "Dokument"
+    ],
+    "status": "Entwurf"
+  },
+  {
     "id": "reset",
     "name": "Zurücksetzen",
     "aliases": "rotate reset neu beginnen",
@@ -1087,6 +2739,76 @@
     "status": "Basis"
   },
   {
+    "id": "rotate-ccw",
+    "name": "Nach links drehen",
+    "aliases": "nach links drehen rotate ccw rotate-ccw",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Gestaltung",
+      "Auswahl"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "rotate-cw",
+    "name": "Nach rechts drehen",
+    "aliases": "nach rechts drehen rotate cw rotate-cw",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Gestaltung",
+      "Auswahl"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "route",
+    "name": "Interaktive Wege festlegen",
+    "aliases": "interaktive wege festlegen route",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Gestaltung",
+      "Auswahl"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "rows-3",
+    "name": "Kopfzeile",
+    "aliases": "kopfzeile rows 3 rows-3",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Dokument",
+      "Gestaltung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "ruler",
+    "name": "Lineal einblenden",
+    "aliases": "lineal einblenden ruler",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Gestaltung",
+      "Auswahl"
+    ],
+    "status": "Entwurf"
+  },
+  {
     "id": "save",
     "name": "Speichern",
     "aliases": "diskette sichern sichern lokal",
@@ -1096,6 +2818,48 @@
       "Web",
       "Ablage",
       "Dokument"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "scan",
+    "name": "Bereich erfassen",
+    "aliases": "bereich erfassen scan",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Aktion",
+      "Dokument"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "scan-line",
+    "name": "An Breite anpassen",
+    "aliases": "an breite anpassen scan line scan-line",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Dokument",
+      "Gestaltung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "scan-text",
+    "name": "Text erkennen",
+    "aliases": "text erkennen scan text scan-text",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Dokument",
+      "Gestaltung"
     ],
     "status": "Entwurf"
   },
@@ -1138,6 +2902,34 @@
     "status": "Entwurf"
   },
   {
+    "id": "send-to-back",
+    "name": "In den Hintergrund legen",
+    "aliases": "in den hintergrund legen send to back send-to-back",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Gestaltung",
+      "Auswahl"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "separator-horizontal",
+    "name": "Seitenumbruch",
+    "aliases": "seitenumbruch separator horizontal separator-horizontal",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Dokument",
+      "Gestaltung"
+    ],
+    "status": "Entwurf"
+  },
+  {
     "id": "settings",
     "name": "Einstellungen",
     "aliases": "zahnrad gear preferences optionen",
@@ -1147,6 +2939,20 @@
       "Web",
       "Menü",
       "Profil"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "shapes",
+    "name": "Formen einfügen",
+    "aliases": "formen einfügen shapes",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Gestaltung",
+      "Auswahl"
     ],
     "status": "Entwurf"
   },
@@ -1172,6 +2978,20 @@
       "Web",
       "App",
       "Sicherheit"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "sigma",
+    "name": "Summe",
+    "aliases": "summe sigma function-square",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Dokument",
+      "Gestaltung"
     ],
     "status": "Entwurf"
   },
@@ -1210,6 +3030,20 @@
       "App",
       "Wiedergabe",
       "Video"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "slash",
+    "name": "Linie zeichnen",
+    "aliases": "linie zeichnen slash",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Gestaltung",
+      "Auswahl"
     ],
     "status": "Entwurf"
   },
@@ -1254,6 +3088,118 @@
     "status": "Entwurf"
   },
   {
+    "id": "sparkles",
+    "name": "Bewegung anwenden",
+    "aliases": "bewegung anwenden sparkles",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Gestaltung",
+      "Auswahl"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "spell-check",
+    "name": "Rechtschreibprüfung",
+    "aliases": "rechtschreibprüfung spell check spell-check",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Dokument",
+      "Gestaltung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "spline",
+    "name": "Pfadknoten bearbeiten",
+    "aliases": "pfadknoten bearbeiten spline",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Gestaltung",
+      "Auswahl"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "split",
+    "name": "Zelle teilen",
+    "aliases": "zelle teilen split table-cells-split",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Dokument",
+      "Gestaltung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "square",
+    "name": "Rechteck einfügen",
+    "aliases": "rechteck einfügen square rectangle",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Gestaltung",
+      "Auswahl"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "square-mouse-pointer",
+    "name": "Objekt auswählen",
+    "aliases": "objekt auswählen square mouse pointer square-mouse-pointer",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Gestaltung",
+      "Auswahl"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "square-plus",
+    "name": "Fläche hinzufügen",
+    "aliases": "fläche hinzufügen square plus square-plus",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Gestaltung",
+      "Auswahl"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "square-round-corner",
+    "name": "Ecken abrunden",
+    "aliases": "ecken abrunden square round corner square-round-corner radius",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Gestaltung",
+      "Auswahl"
+    ],
+    "status": "Entwurf"
+  },
+  {
     "id": "star",
     "name": "Bewerten",
     "aliases": "stern rating feedback",
@@ -1292,6 +3238,34 @@
     "status": "Entwurf"
   },
   {
+    "id": "strikethrough",
+    "name": "Durchstreichen",
+    "aliases": "durchstreichen strikethrough",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Dokument",
+      "Gestaltung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "subscript",
+    "name": "Tiefstellen",
+    "aliases": "tiefstellen subscript",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Dokument",
+      "Gestaltung"
+    ],
+    "status": "Entwurf"
+  },
+  {
     "id": "success",
     "name": "Erfolgreich",
     "aliases": "bestätigt fertig check circle",
@@ -1317,6 +3291,20 @@
     "status": "Basis"
   },
   {
+    "id": "superscript",
+    "name": "Hochstellen",
+    "aliases": "hochstellen superscript",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Dokument",
+      "Gestaltung"
+    ],
+    "status": "Entwurf"
+  },
+  {
     "id": "swap",
     "name": "Tauschen",
     "aliases": "wechseln switch farben",
@@ -1328,6 +3316,20 @@
       "Bearbeitung"
     ],
     "status": "Basis"
+  },
+  {
+    "id": "swatch-book",
+    "name": "Farbfächer öffnen",
+    "aliases": "farbfächer öffnen swatch book swatch-book",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Gestaltung",
+      "Auswahl"
+    ],
+    "status": "Entwurf"
   },
   {
     "id": "switch-track",
@@ -1427,6 +3429,20 @@
     "status": "Entwurf"
   },
   {
+    "id": "underline",
+    "name": "Unterstreichen",
+    "aliases": "unterstreichen underline",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Dokument",
+      "Gestaltung"
+    ],
+    "status": "Entwurf"
+  },
+  {
     "id": "undo",
     "name": "Rückgängig",
     "aliases": "zurücknehmen widerrufen",
@@ -1435,6 +3451,34 @@
       "App",
       "Web",
       "Bearbeitung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "ungroup",
+    "name": "Gruppe auflösen",
+    "aliases": "gruppe auflösen ungroup",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Gestaltung",
+      "Auswahl"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "unlink",
+    "name": "Verknüpfung aufheben",
+    "aliases": "verknüpfung aufheben unlink",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Dokument",
+      "Gestaltung"
     ],
     "status": "Entwurf"
   },
@@ -1502,6 +3546,20 @@
     "status": "Entwurf"
   },
   {
+    "id": "wand-sparkles",
+    "name": "Bildeffekt anwenden",
+    "aliases": "bildeffekt anwenden wand sparkles wand-sparkles",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Gestaltung",
+      "Auswahl"
+    ],
+    "status": "Entwurf"
+  },
+  {
     "id": "warning",
     "name": "Warnung",
     "aliases": "achtung risiko alert fehler",
@@ -1511,6 +3569,62 @@
       "Web",
       "Formular",
       "Rückmeldung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "workflow",
+    "name": "Ablauf vorbereiten",
+    "aliases": "ablauf vorbereiten workflow",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Aktion",
+      "Dokument"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "wrap-text",
+    "name": "Textumbruch",
+    "aliases": "textumbruch wrap text wrap-text text-wrap",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Dokument",
+      "Gestaltung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "zoom-in",
+    "name": "Vergrößern",
+    "aliases": "vergrößern zoom in zoom-in",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Gestaltung",
+      "Auswahl"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "zoom-out",
+    "name": "Verkleinern",
+    "aliases": "verkleinern zoom out zoom-out",
+    "tags": [
+      "Studio",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Gestaltung",
+      "Auswahl"
     ],
     "status": "Entwurf"
   }

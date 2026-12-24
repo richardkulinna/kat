@@ -1,0 +1,16 @@
+#kt-hub70 .boards70 [data-b=editor] :is(.compare105,[data-b=origin105],[data-b=compare105])[hidden]{display:none!important}
+#kt-hub70 .boards70 [data-b=editor]>:is(button,.compare105,small){flex:none}
+#kt-hub70 .boards70 .compare105{font-size:13px;overflow-wrap:anywhere;line-height:1.45;min-width:0}
+#kt-hub70 .boards70 .compare105 p{margin:0 0 var(--x)}
+#kt-hub70 .boards70 .compare105 label.take105{display:flex;align-items:center;gap:var(--x);font-weight:650;margin-block:calc(var(--x)*1.5) var(--x)}
+#kt-hub70 .boards70 .compare105 input[type=checkbox]{width:17px!important;height:17px!important;min-height:0!important;flex:none;accent-color:#7654dd}
+#kt-hub70 .boards70 .compare105 select{max-width:100%;min-width:0}
+#kt-hub70 .boards70 .compare105 small{font-size:12px}
+#kt-hub70 .boards70 .text105{margin-block:2px var(--x);white-space:pre-wrap;max-height:9em;overflow:auto}
+#kt-hub70 .boards70 [data-b=apply105]{width:100%;margin-top:var(--x)}
+#kt-hub70 .kt-flow73 .affected105{font-size:13px;font-weight:600;line-height:1.45;text-wrap:pretty}
+#kt-hub70 .kt-flow73 .previous105{margin-top:calc(2*var(--x))}
+#kt-hub70 .kt-flow73 .previous105 p{margin:var(--x) 0}
+#kt-hub70 .boards70 .pair105{display:grid;grid-template-columns:4em minmax(0,1fr);align-items:baseline;gap:var(--x)}
+#kt-hub70 .boards70 .pair105 small{color:color-mix(in srgb,currentColor 75%,transparent)}
+#kt-hub70 .boards70 .compare105 [data-b=apply105]:enabled{background:color-mix(in srgb,#936aff 27%,transparent)!important}

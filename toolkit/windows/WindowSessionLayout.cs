@@ -219,20 +219,55 @@ internal static class WindowSessionLayout
         Write(StandaloneClosedPath(area), new StandaloneSession { updated = DateTime.UtcNow.Ticks });
     }
 
+    internal static bool HasStandalone105() => Areas.Any(IsRunning);
+    internal static System.Threading.Tasks.Task<bool>? RestoringStandalone105 { get; private set; }
+
+    private static async System.Threading.Tasks.Task<bool> WaitForStandalone105(List<Process> children)
+    {
+        try
+        {
+            // A process handle alone does not mean WebView2 has a window. Leave
+            // the dispatcher free and keep the launcher available on failure.
+            for (int attempt = 0; attempt < 120; attempt++)
+            {
+                bool pending = false;
+                foreach (var child in children)
+                {
+                    try
+                    {
+                        child.Refresh();
+                        if (child.HasExited) continue;
+                        pending = true;
+                        if (child.MainWindowHandle != IntPtr.Zero && HasStandalone105()) return true;
+                    }
+                    catch (InvalidOperationException) { }
+                    catch (System.ComponentModel.Win32Exception) { }
+                }
+                if (!pending) break;
+                await System.Threading.Tasks.Task.Delay(100);
+            }
+            return false;
+        }
+        finally { foreach (var child in children) child.Dispose(); }
+    }
+
     internal static void RestoreStandaloneApps()
     {
         var session = Read<StandaloneSession>(StandalonePath);
         if (session?.areas == null) return;
         string executable = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Kulinna.Toolkit.exe");
+        var children = new List<Process>();
         foreach (var area in Areas.Where(area => session.areas.Contains(area) && !IsRunning(area)))
         {
             if ((Read<StandaloneSession>(StandaloneClosedPath(area))?.updated ?? 0) > session.updated) continue;
             try
             {
-                using var process = Process.Start(new ProcessStartInfo(executable, "--isolated " + area) {UseShellExecute = false});
+                var process = Process.Start(new ProcessStartInfo(executable, "--isolated " + area) {UseShellExecute = false});
+                if (process != null) children.Add(process);
             }
             catch (System.ComponentModel.Win32Exception) { }
         }
+        RestoringStandalone105 = children.Count == 0 ? null : WaitForStandalone105(children);
     }
 
     [StructLayout(LayoutKind.Sequential)]

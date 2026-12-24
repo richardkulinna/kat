@@ -1109,13 +1109,13 @@ main .portal-hero{grid-template-columns:1fr auto;padding:32px 0 8px;gap:14px}
 #pptx104 {border-top:1px solid var(--line);padding:var(--space-2)}
 #pptx104 h3 {font-weight:700;color:var(--pink-ink);margin:0}
 #pptx104 p {max-width:68ch;color:var(--quiet)}
-:is(#formate96,.timing-demo,.portal-study nav,.portal-plan-columns,#save102) svg[data-handstrich] {
+:is(#formate96,.timing-demo,.portal-study nav,.portal-plan-columns,#save102) svg[data-action105] {
   width:1.2em;height:1.2em;flex:none;
 }
-.portal-plan-columns li button svg[data-handstrich] {width:1em;height:1em}
+.portal-plan-columns li button svg[data-action105] {width:1em;height:1em}
 #formate96 a {gap:var(--space-unit)}
-#formate96 details:not([open]) summary [data-handstrich=minus],
-#formate96 details[open] summary [data-handstrich=plus] {display:none}
+#formate96 details:not([open]) summary [data-action105=minus],
+#formate96 details[open] summary [data-action105=plus] {display:none}
 
 #kommentare92 {
   display:grid;
@@ -1439,7 +1439,7 @@ main .store-cards a:is(:hover,:focus-visible),main .portal-hero .portal-actions 
 }
 main .store-cards a:nth-child(2){--tile:#102743;--glow:#1463a7}
 main .store-cards a:nth-child(3){--tile:#241c43;--glow:#6451c9}
-[data-handstrich] {flex:none;vertical-align:middle}
+[data-action105] {flex:none;vertical-align:middle}
 #vorlage95 [role=group]:not([hidden]) {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:31rem}
 #vorlage95 [data-surfaces] {margin-block-start:var(--space-2)}
 #vorlage95 button {font:700 .88rem/1.3 Inter,sans-serif;justify-content:center;padding-inline:0;border:0}
@@ -1466,3 +1466,10 @@ main .store-cards a:nth-child(3){--tile:#241c43;--glow:#6451c9}
 @media (forced-colors:active) {
   #vorlage95 button[aria-pressed=true] {outline:1px solid Highlight;outline-offset:-3px}
 }
+/* The saved snapshot is intentionally separate from the live hand-off. */
+.compare105:not([hidden]) {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:var(--space-3);margin-block:var(--space-3)}
+.compare105>div {display:grid;align-content:start;gap:var(--space-1);min-width:0}
+.compare105 span {font-size:.92rem;color:#dbdce8}
+.compare105 strong {overflow-wrap:anywhere;white-space:pre-wrap;line-height:1.55}
+.compare105 [data-changed] {color:#ffa1cd}
+#sternwarte94 button:disabled {opacity:.65;cursor:default}

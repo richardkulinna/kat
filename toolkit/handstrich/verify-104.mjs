@@ -16,7 +16,11 @@ export async function verifyActions(page,area) {
         holder.innerHTML=icons[id]||'';
         templates.set(id,holder.content.firstElementChild?.innerHTML);
       }
-      if(node.innerHTML!==templates.get(id)||node.getAttribute('aria-hidden')!=='true'||node.getAttribute('focusable')!=='false')issues.push(id);
+      const line=node.querySelector(':scope > [data-classic105]');
+      const ink=node.querySelector(':scope > [data-ink105]');
+      if(!line?.childElementCount||!ink || (node.checkVisibility() &&
+        (getComputedStyle(line).display==='none'||getComputedStyle(ink).display!=='none')))issues.push('pair:'+id);
+      if(ink?.innerHTML!==templates.get(id)||node.getAttribute('aria-hidden')!=='true'||node.getAttribute('focusable')!=='false')issues.push(id);
     }
     for(const button of document.querySelectorAll('button,[role=button]')){
       if(button.closest('[contenteditable=true],.slide-object,.home-cover, .preview-content')) continue;
@@ -27,6 +31,6 @@ export async function verifyActions(page,area) {
     }
     return {issues,distinct:symbols.size};
   },catalog);
-  console.log(area,report.distinct,'Handstrich');
+  console.log(area,report.distinct,'Klassisch + Handstrich');
   assert.deepEqual(report.issues,[],area);
 }

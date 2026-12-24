@@ -160,7 +160,7 @@ internal sealed class TaskbarDocuments : IDisposable
             if (tab.Registered) shell?.UnregisterTab(tab.Handle);
             tab.Registered = false;
         }
-        shell?.DeleteTab(owner.Handle);
+        if (EnsureShell()) shell?.DeleteTab(owner.Handle);
     }
 
     public void ChangeApplicationId(string id)
@@ -186,7 +186,9 @@ internal sealed class TaskbarDocuments : IDisposable
 
     public void UpdateWindows(IEnumerable<TaskbarDocuments> peers)
     {
-        var others = peers.Where(peer => !peer.disposed && peer != this).ToArray();
+        var others = window.IsVisible && window.ShowInTaskbar
+            ? peers.Where(peer => !peer.disposed && peer != this && peer.window.IsVisible && peer.window.ShowInTaskbar).ToArray()
+            : Array.Empty<TaskbarDocuments>();
         var targets = others.Length == 0 ? others : new[] { this }.Concat(others).ToArray();
         foreach (var old in windowTabs.Keys.Except(targets).ToArray())
         {
@@ -292,9 +294,10 @@ internal sealed class TaskbarDocuments : IDisposable
         QueueCapture();
     }
 
-    private bool RegisterTabs()
+    // A window that has never owned tabs can still have a Windows shell
+    // button. Acquire ITaskbarList3 for DeleteTab even on a fresh launcher.
+    private bool EnsureShell()
     {
-        if (ordered.Count + windowOrder.Count == 0 || disposed || !window.IsVisible || !window.ShowInTaskbar) return false;
         if (shell == null)
         {
             try
@@ -309,6 +312,13 @@ internal sealed class TaskbarDocuments : IDisposable
             }
             catch (COMException) { return false; }
         }
+        return true;
+    }
+
+    private bool RegisterTabs()
+    {
+        if (ordered.Count + windowOrder.Count == 0 || disposed || !window.IsVisible || !window.ShowInTaskbar) return false;
+        if (!EnsureShell() || shell == null) return false;
         bool added = false;
         foreach (var tab in windowOrder.Concat(ordered))
         {
@@ -335,8 +345,13 @@ internal sealed class TaskbarDocuments : IDisposable
         if (shell != null) Marshal.ReleaseComObject(shell);
         shell = null;
         foreach (var tab in windowOrder.Concat(ordered)) tab.Registered = false;
-        if (RegisterTabs()) OrderTabs();
-        MarkActive();
+        // Explorer can rebuild its taskbar after a restart or monitor change.
+        if (!window.IsVisible || !window.ShowInTaskbar) Suspend();
+        else
+        {
+            if (RegisterTabs()) OrderTabs();
+            MarkActive();
+        }
         return IntPtr.Zero;
     }
 

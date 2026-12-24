@@ -1123,10 +1123,31 @@ for (const demo of document.querySelectorAll('#sternwarte94')) {
   const linked = demo.querySelector('#linked94');
   const targets = demo.querySelectorAll('[data-card94],[data-step94]');
   const status = demo.querySelector('[role=status]');
+  const copy = demo.querySelector('[data-copy105]');
+  const current = demo.querySelector('[data-linked105]');
+  const label = demo.querySelector('[data-mode105]');
+  const freeze = demo.querySelector('[data-freeze105]');
+  const trial = 'Für den barrierefreien Zugang den Seiteneingang markieren';
+  copy.textContent = note.defaultValue;
+  demo.querySelector('.compare105').hidden = false;
   function sync() {
-    if (!linked.checked) return;
-    for (const target of targets) target.textContent = note.value.trim() || 'Noch keine Aufgabe';
+    const source = note.value.trim() || 'Noch keine Aufgabe';
+    if (linked.checked) for (const target of targets) target.textContent = source;
+    current.textContent = targets[0].textContent;
+    label.textContent = linked.checked ? 'Verknüpfte Karte' : 'Getrennte Karte';
+    current.toggleAttribute('data-changed', current.textContent !== copy.textContent);
+    freeze.disabled = source === copy.textContent;
   }
+  demo.querySelector('[data-edit105]').addEventListener('click', () => {
+    note.value = note.value === trial ? note.defaultValue : trial;
+    sync();
+    status.textContent = linked.checked ? 'Karte und Flow zeigen den geänderten Text. Die Kopie bleibt erhalten.' : 'Nur die Notiz wurde geändert.';
+  });
+  freeze.addEventListener('click', () => {
+    copy.textContent = note.value.trim() || 'Noch keine Aufgabe';
+    sync();
+    status.textContent = 'Kopie durch den aktuellen Stand der Notiz ersetzt.';
+  });
   function changeMode() {
     sync();
     status.textContent = linked.checked
@@ -1139,6 +1160,7 @@ for (const demo of document.querySelectorAll('#sternwarte94')) {
   linked.addEventListener('change', changeMode);
   demo.querySelector('[data-reset94]').addEventListener('click', () => {
     note.value = note.defaultValue;
+    copy.textContent = note.defaultValue;
     linked.checked = true;
     changeMode();
     note.focus({preventScroll:true});

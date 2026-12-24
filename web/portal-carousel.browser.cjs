@@ -185,6 +185,13 @@ async function run() {
       await sec.scrollIntoViewIfNeeded();
       const note=sec.locator('#text94'),link=sec.locator('#linked94');
       const card=sec.locator('[data-card94]'),step=sec.locator('[data-step94]');
+      const copy=sec.locator('[data-copy105]'),live=sec.locator('[data-linked105]');
+      const initial=await copy.textContent();
+      await sec.locator('[data-edit105]').click();
+      assert.notEqual(await live.textContent(),initial);
+      assert.equal(await copy.textContent(),initial);
+      await sec.locator('[data-freeze105]').click();
+      assert.equal(await copy.textContent(),await live.textContent());
       await note.fill('Test A');
       assert.equal(await card.textContent(),'Test A');
       assert.equal(await step.textContent(),'Test A');
@@ -195,6 +202,8 @@ async function run() {
       assert.equal(await step.textContent(),'Test B');
       await sec.locator('[data-reset94]').click();
       assert.match(await card.textContent(),/Eingang/);
+      assert.equal(await copy.textContent(),initial);
+      assert.equal(await live.textContent(),initial);
       assert.equal(await sec.evaluate(e=>e.scrollWidth<=e.clientWidth),true);
       assert.deepEqual(await sec.locator('a').evaluateAll(as=>as.map(a=>a.hash)),['#notiz94','#vorlage95','#kalkulation93','#kommentare92','#app=notes','#app=boards','#app=flow']);
       assert.deepEqual(errors,[]);

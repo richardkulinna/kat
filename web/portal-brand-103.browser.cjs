@@ -26,7 +26,7 @@ const path=require('node:path');
     await section.locator('[data-surfaces]').waitFor();
     await page.evaluate(async()=>{ await document.fonts.ready; });
     assert.ok(await page.evaluate(()=>['800 16px Kulinna','400 16px Montserrat','700 16px Inter','400 16px Inter'].every(font=>document.fonts.check(font))));
-    assert.ok(await page.locator('svg[data-handstrich][aria-hidden=true]').count()>=10);
+    assert.ok(await page.locator('svg[data-action105][aria-hidden=true]').count()>=10);
     for(const [width,height] of [[1440,900],[390,844],[320,760],[850,744],[1920,1080],[3840,2160]]) {
       await page.setViewportSize({width,height});
       await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
@@ -54,6 +54,6 @@ const path=require('node:path');
     await section.locator('button[data-surface=print]').click();
     assert.equal(await stage.evaluate(e=>e.getAnimations({subtree:true}).length),0);
     assert.deepEqual(errors,[]);
-    console.log("54 combinations incl. reduced motion, fonts, Handstrich and print OK");
+    console.log("54 combinations incl. reduced motion, fonts, classic icons and print OK");
   } finally {await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});

@@ -195,7 +195,7 @@ def apply(host_source, setup_source):
         ('var editor = candidates.FirstOrDefault(w => !w.documentsAnchor && w != borrowed);',
          'var editor = candidates.FirstOrDefault(w => w != borrowed && (!w.documentsAnchor || IsEditor(w.taskbarWorkspace)));'),
         ('array.Where(w => w.taskbarWorkspace == "home" && w.taskbarDocuments != null)',
-         'array.Where(w => w.IsVisible && w.taskbarWorkspace == "home" && w.taskbarDocuments != null)'),
+         'array.Where(w => w.IsVisible && w.ShowInTaskbar && w.taskbarWorkspace == "home" && w.taskbarDocuments != null)'),
         ('var appWindows = array.Where(w => w.taskbarWorkspace != "home")',
          'var appWindows = array.Where(w => w.IsVisible && w != documentsOwner)'),
         ('bool needsAttention = flash && (WindowState == WindowState.Minimized || !IsActive);',
@@ -230,7 +230,7 @@ def install_session_routing(edit, host):
     """Distinguish a shell shortcut from a switch between existing windows."""
     edit(host / "Program.cs", [
         ('initialWindows.TrySetResult(true);',
-         'if (IsolatedArea == null) SuiteWindow.FinishLauncherStartup102();\n                        initialWindows.TrySetResult(true);'),
+         'if (IsolatedArea == null) await SuiteWindow.FinishLauncherStartup102();\n                        initialWindows.TrySetResult(true);'),
         ('await SuiteWindow.StartDocuments(area == "documents");',
          'await SuiteWindow.StartDocuments(area);'),
         ('await SuiteWindow.ShowRecentDocument(workspace);',
@@ -320,9 +320,11 @@ def install_session_routing(edit, host):
     // A hidden HWND owns no taskbar group or cross-workspace preview proxies.
     private void ParkTaskbar102()
     {
-        taskbarDocuments?.Suspend();
-        Hide();
+        // WPF can recreate a shell button as ShowInTaskbar changes. Remove
+        // Explorer registrations only after both visibility flags are final.
+        if (IsVisible) Hide();
         ShowInTaskbar = false;
+        taskbarDocuments?.Suspend();
     }
 
     private void RevealTaskbar102()
@@ -333,13 +335,37 @@ def install_session_routing(edit, host):
 
     // Only the final idle or in-place editor surface needs its own button.
     // Wait for explicit files and workspace pins as well as session restore.
-    internal static void FinishLauncherStartup102()
+    internal static async Task FinishLauncherStartup102()
     {
+        bool ready105 = true;
+        if (WindowSessionLayout.RestoringStandalone105 is { } restoring105 && Windows().Length == 1)
+            ready105 = await restoring105;
         var windows = Windows();
         var launcher = windows.FirstOrDefault(w => w.documentsAnchor);
-        if (launcher == null || quittingSuite) return;
+        if (launcher == null || launcher.closing || quittingSuite || Program.RestartForUpdate) return;
         if (windows.Any(w => w != launcher && w.IsVisible && w.taskbarWorkspace != "home"))
-            ParkLauncher91();
+        {
+            if (launcher.taskbarWorkspace == "home" && launcher.documents.Count == 0 && !launcher.dirty)
+            {
+                ParkLauncher91();
+                return;
+            }
+        }
+        // A restored isolated app has its own process and is absent from Windows().
+        if (ready105 && launcher.taskbarWorkspace == "home" && windows.Length == 1 &&
+            launcher.documents.Count == 0 && !launcher.dirty && launcher.openingFiles.Count == 0 &&
+            !launcher.filePickerOpen && WindowSessionLayout.HasStandalone105())
+        {
+            launcher.ParkTaskbar102();
+            launcher.Dispatcher.BeginInvoke((Action)(() => {
+                if (launcher.closing || quittingSuite || Windows().Length != 1 || launcher.IsVisible) return;
+                if (launcher.taskbarWorkspace == "home" && launcher.documents.Count == 0 && !launcher.dirty &&
+                    launcher.openingFiles.Count == 0 && !launcher.filePickerOpen && WindowSessionLayout.HasStandalone105())
+                    launcher.CloseConfirmed();
+                else launcher.RevealTaskbar102();
+            }));
+            return;
+        }
         if (launcher.IsVisible || !windows.Any(w => w != launcher && w.IsVisible))
             launcher.RevealTaskbar102();
     }

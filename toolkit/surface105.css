@@ -1,0 +1,36 @@
+/* The selected set changes in one style pass, including inactive editors. */
+body:not([data-action-style="ink"]) svg > g[data-ink105],
+body[data-action-style="ink"] svg > g[data-classic105] { display:none!important }
+body #toolkit-preferences .actions105 label span {display:inline-flex;align-items:center;justify-content:center;gap:var(--x)}
+body #toolkit-preferences .actions105 label svg {width:1.15em;height:1.15em;flex:none}
+body #toolkit-preferences .actions105 {flex-wrap:wrap}
+@media screen and (forced-colors:none) {
+  /* Limit surface styling to the application chrome and leave the page alone. */
+  html:root[data-theme] body[data-active-workspace] {
+    & :is(#at-bar,#at-actions,.overview-actions,.toolkit-settings-header,.toolkit-settings-footer,[role="toolbar"],[role="menu"],.toolkit-dropdown,.toolkit-popover) button:not([disabled]) {
+      border-radius:var(--x);
+      font-kerning:normal;
+    }
+    & :is(#at-bar,#at-actions,#at-rail,#toolkit-preferences,.overview-actions,.toolkit-settings-header,[role="toolbar"],[role="menu"],.toolkit-dropdown) :is(button,a):focus-visible {
+      outline: max(2px,calc(var(--x)*.25)) solid #ff8bbf!important;
+      outline-offset:2px;
+    }
+    & :is(.toolkit-dropdown,[role=menu],.toolkit-popover) :is(button,[role=menuitem]):enabled:hover {
+      background-color:rgb(248 250 251 / .095);
+    }
+    & #home-workspace #at-samples :is(tbody tr,[data-example]):hover {
+      background-color:rgb(248 250 251 / .045);
+    }
+    & #at-rail.atelier {border-right-color:rgb(248 250 251 / .085)!important}
+    & #toolkit-preferences .toolkit-settings-group-rows {row-gap:calc(1.5 * var(--x))}
+    & #toolkit-preferences .toolkit-setting-segments>span:first-child {font-weight:550}
+    & #toolkit-preferences .toolkit-interface-help {color:#bfc3cf}
+    & #toolkit-preferences .toolkit-settings-header h1 {letter-spacing:0!important}
+    & :is(#at-actions,.overview-actions,#at-bar,.toolkit-settings-header,.toolkit-settings-footer) button>svg {flex:none;vertical-align:middle}
+  }
+}
+@media (prefers-reduced-motion:no-preference) {
+  html[data-motion=full] :is(#at-bar,#at-rail,.overview-actions,.toolkit-settings-header,[role=menu]) button {
+    transition:background-color .12s, color .12s, border-color .12s;
+  }
+}

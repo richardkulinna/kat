@@ -1,6 +1,6 @@
 @font-face {
   font-family: Kulinna;
-  src: url("/assets/fonts/kulinna-extrabold.woff2") format("woff2");
+  src: url("/assets/tools-portal/brand800.woff2") format("woff2");
   font-style: normal;
   font-weight: 800;
   font-display: swap;
@@ -1373,4 +1373,64 @@ main .portal-hero{grid-template-columns:1fr auto;padding:32px 0 8px;gap:14px}
 @media(max-width:600px){
   .calc93-fields {grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr))}
   .calc93-fields :is(input,select) {min-height:44px}
+}
+
+/* Toolkit 0.103 · Local typefaces and a common light source for interactive surfaces. */
+@font-face {font-family:Inter;src:url("/assets/tools-portal/inter400.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face {font-family:Inter;src:url("/assets/tools-portal/inter700.woff2") format("woff2");font-weight:700;font-display:swap}
+@font-face {font-family:Montserrat;src:url("/assets/tools-portal/montserrat400.woff2") format("woff2");font-weight:400;font-display:swap}
+:root {
+  --s103:calc(var(--x) / 11.0592);
+  --rest103:calc(2 * var(--s103)) calc(4 * var(--s103)) calc(12 * var(--s103)) rgb(0 0 0 / 8%);
+  --lift103:calc(2 * var(--s103)) calc(4 * var(--s103)) calc(16 * var(--s103)) rgb(0 0 0 / 16%);
+  --ink:#f8fafb;
+  --canvas:#0f1728;
+  --quiet:#c1cada;
+}
+main .portal-hero h1#toolkit-title,main .downloads-title h1,main .store-picks h2,main .store-cards strong,
+main .portal-lessons h2 {
+  font-family:var(--heading);
+  font-weight:800;
+  letter-spacing:.005em;
+  font-kerning:normal;
+  font-variant-ligatures:none;
+  text-wrap:balance;
+  word-break:normal;
+}
+main .toolkit-intro {font-family:Montserrat,Inter,sans-serif}
+main .store-cards a,main .portal-hero .portal-actions a,.portal-preview-screen [data-start-demo],#werkzeuge .shelf-wrap>button:not([hidden]) {
+  box-shadow:var(--rest103);
+  border-color:transparent;
+}
+main .store-cards a:is(:hover,:focus-visible),main .portal-hero .portal-actions a:is(:hover,:focus-visible) {
+  box-shadow:var(--lift103);
+}
+main .store-cards a:nth-child(2){--tile:#102743;--glow:#1463a7}
+main .store-cards a:nth-child(3){--tile:#241c43;--glow:#6451c9}
+[data-handstrich] {flex:none;vertical-align:middle}
+#vorlage95 [role=group]:not([hidden]) {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:31rem}
+#vorlage95 [data-surfaces] {margin-block-start:var(--space-2)}
+#vorlage95 button {font:700 .88rem/1.3 Inter,sans-serif;justify-content:center;padding-inline:0;border:0}
+#vorlage95 button[aria-pressed=false]:hover {background:var(--wash)}
+#vorlage95 [data-surfaces] [aria-pressed=true] {background:#d6d2ff;color:#0f1728}
+@media (min-width:761px) and (max-width:1120px), (max-width:445px) {
+  #vorlage95 button {flex-direction:column;min-height:54px;font-size:.81rem}
+}
+.stage95 {grid-template:100% / 100%;width:100%;min-width:0}
+.stage95[data-surface=light] {background:#d9e3fa}
+.stage95[data-surface=light] stop:nth-child(1) {stop-color:#f8fafb}
+.stage95[data-surface=light] stop:nth-child(2) {stop-color:#c8d6ff}
+.stage95[data-surface=light] stop:nth-child(3) {stop-color:#f9adce}
+.stage95[data-surface=light] stop:nth-child(4) {stop-color:#fba529}
+.stage95[data-surface=light] [data-rise95] {fill:#7d67fc}
+.stage95:is([data-surface=light],[data-surface=print]) :is([data-heading103],[data-heading103]>text) {fill:#0f1728}
+.stage95[data-surface=print] {background:#e5e7eb}
+.stage95[data-surface=print] path[fill^="url(#sky"] {fill:white}
+.stage95[data-surface=print] [data-drift95] {display:none}
+.stage95[data-surface=print] [data-rise95] {fill:#555}
+.stage95[data-surface=print] path[fill="#44214f"] {fill:#c4c4c4}
+.stage95[data-surface=print] path[fill="#221a3e"] {fill:#858585}
+.stage95[data-surface=print] svg {filter:grayscale(1)}
+@media (forced-colors:active) {
+  #vorlage95 button[aria-pressed=true] {outline:1px solid Highlight;outline-offset:-3px}
 }

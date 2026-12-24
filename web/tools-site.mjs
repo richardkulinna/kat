@@ -6,37 +6,41 @@ const assetRoot = '/assets/tools-portal/';
 const previewRoot = '/toolkit/vorschau/';
 const releaseVersion = /^(\d{1,5}\.\d{1,5}\.\d{1,5})$/;
 const productIcon = {
-  comment: '<path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-6 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM8 9h8m-8 4h5"/>',
-  play: '<path d="M6 4v16l13-8z"/>',
-  pause: '<path d="M7 4v16M17 4v16" stroke-width="4"/>',
-  rewind: '<path d="M4 5v14M19 5v14L8 12z"/>',
-  team: '<circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a7 7 0 0 1 14 0v1M16 5a3 3 0 0 1 0 6m2 3a6 6 0 0 1 4 6"/>',
-  flow: '<rect x="3" y="3" width="7" height="6" rx="1"/><rect x="14" y="15" width="7" height="6" rx="1"/><path d="M6 9v9h8m-3-3 3 3-3 3"/>',
-  forms: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M7 8h10M7 12h1m3 0h6M7 16h1m3 0h6"/>',
-  boards: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16M5.5 8h1m5 3h1m5-3h1"/>',
-  notes: '<path d="M5 3h14v12l-6 6H5zM13 21v-6h6M8 8h8M8 12h5"/>',
-  add: '<path d="M5 12h14M12 5v14"/>',
-  search: '<circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/>',
-  clear: '<path d="m6 6 12 12M6 18 18 6"/>',
-  browser: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18m-14-2h.01"/>',
-  download: '<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',
-  account: '<circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/>',
-  arrow: '<path d="M5 12h14m-6-6 6 6-6 6"/>',
-  previous: '<path d="m15 6-6 6 6 6"/>',
-  next: '<path d="m9 6 6 6-6 6"/>',
-  expand: '<path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3"/>',
-  shrink: '<path d="M8 3v3a2 2 0 0 1-2 2H3m13-5v3a2 2 0 0 0 2 2h3M3 16h3a2 2 0 0 1 2 2v3m13-5h-3a2 2 0 0 0-2 2v3"/>',
-  external: '<path d="M13 5h6v6m0-6-8 8m5 1v5H5V8h5"/>',
-  file: '<path d="M6 3h8l4 4v14H6zm8 0v5h4M9 12h6m-6 4h6"/>',
-  colors: '<path d="M12 20a8 8 0 1 1 8-8 2.5 2.5 0 0 1-2.5 2.5H16a1.5 1.5 0 0 0 0 3 2 2 0 0 1-2 2.5zM7 11h.01m3-4h.01m5 0h.01m3 4h.01"/>',
-  type: '<path d="M4 18 10 5l6 13M6 14h8m3-5h4m-2 0v9"/>',
-  write: '<path d="M5 19l3.5-.75L20 6.75 17.25 4 5.75 15.5 5 19zm10-12.5 2.75 2.75"/>',
-  enter: '<path d="M10 17l5-5-5-5m5 5H3m10-8h6a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/>',
-  grid: '<rect x="3" y="3" width="18" height="18" rx="1.5"/><path d="M9 3v18m6-18v18M3 9h18m-18 6h18"/>',
+  "comment": "<svg aria-hidden=\"true\" focusable=\"false\" data-handstrich=\"chat\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\"><path d=\"M4.08 14.28Q2.27 4.34 7.69 4.34Q13.11 3.44 18.53 4.34Q21.24 5.25 20.34 13.38Q20.34 16.99 15.82 16.99Q13.605 17.172 11.3 16.99Q8.802 19.001 5.88 20.61Q5.69 18.395 5.88 16.09Q4.08 16.09 4.08 14.28Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
+  "play": "<svg aria-hidden=\"true\" focusable=\"false\" data-handstrich=\"play\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\"><path d=\"M5.87 3.5Q9.66 4.91 12.803 7.454Q16.075 10.102 20.02 11.57Q16.599 14.472 12.444 16.164Q8.532 17.757 5.31 20.49Q6.125 16.392 5.582 12.25Q5.004 7.851 5.87 3.5Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
+  "pause": "<svg aria-hidden=\"true\" focusable=\"false\" data-handstrich=\"pause\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\"><path d=\"M6.68 3.5Q7.333 7.667 6.68 11.835Q6.001 16.172 6.68 20.51M17.32 3.5Q16.613 7.88 17.32 12.26Q17.986 16.385 17.32 20.51\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
+  "rewind": "<svg aria-hidden=\"true\" focusable=\"false\" data-handstrich=\"skip-back\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\"><path d=\"M19.71 4.05Q16.467 5.517 13.864 7.946Q11.156 10.473 7.78 12Q11.199 13.526 13.924 16.094Q16.49 18.513 19.71 19.95Q20.378 16.094 19.71 12.239Q19.001 8.144 19.71 4.05ZM3.8 4.05Q4.495 8.144 3.8 12.238Q3.146 16.094 3.8 19.95\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
+  "team": "<svg aria-hidden=\"true\" focusable=\"false\" data-handstrich=\"group\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\"><path d=\"M12.68 7.52C12.81 11.68 6.36 12.04 6.23 7.52C6.1 3.36 12.55 3 12.68 7.52ZM3.51 19.4C3.51 10.91 15.4 10.91 15.4 19.4Q12.517 19.899 9.633 19.4Q6.572 18.87 3.51 19.4ZM15.4 4.97C20.49 4.12 20.49 10.91 16.25 10.91M16.25 13.46Q20.49 13.46 20.49 18.55\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
+  "flow": "<svg aria-hidden=\"true\" focusable=\"false\" data-handstrich=\"network\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\"><path d=\"M6.97 18.07C7.04 20.26 3.64 20.45 3.57 18.07C3.5 15.88 6.9 15.69 6.97 18.07ZM12.91 10.43C12.98 12.62 9.58 12.81 9.51 10.43C9.44 8.24 12.84 8.05 12.91 10.43ZM20.55 6.19C20.62 8.38 17.22 8.57 17.15 6.19C17.08 4 20.48 3.81 20.55 6.19ZM6.29 16.71Q8.408 14.46 10.2 11.79M12.91 10.43C13.65 10.2 14.64 10.6 15.46 10.43Q16.827 9.169 18 7.63\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
+  "forms": "<svg aria-hidden=\"true\" focusable=\"false\" data-handstrich=\"list\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\"><path d=\"M3.09 5.56L3.75 5.46M7.84 5.46Q10.69 4.99 13.54 5.27T20.19 4.89M3.37 11.92L4.04 11.92M8.03 12.11C11.64 12.68 16.39 11.35 20.38 11.83M3.09 19.05L3.85 18.95M7.84 19.05Q10.69 18.57 13.54 18.76T20.19 18.57\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
+  "boards": "<svg aria-hidden=\"true\" focusable=\"false\" data-handstrich=\"grid\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\"><path d=\"M4.06 4.99Q4.06 4.12 4.93 4.12Q7.55 4.3 9.3 3.94Q10.18 3.94 10.0 4.99L10.18 9.37Q10.18 10.24 9.3 10.24Q6.68 9.98 4.93 10.24Q4.06 10.24 4.06 9.37Z M13.68 4.99Q13.68 4.12 14.55 4.12L18.92 3.94Q19.8 4.12 19.8 4.99L19.98 9.37Q19.8 10.24 18.92 10.24L14.55 10.24Q13.68 10.24 13.68 9.37Z M4.06 14.61Q4.06 13.74 4.93 13.74L9.3 13.56Q10.18 13.74 10.18 14.61L10.18 18.99Q10.18 19.86 9.3 19.86L4.93 20.13Q4.06 19.86 4.06 18.99Z M13.68 14.61Q13.68 13.74 14.55 13.74L18.92 13.92Q19.8 13.74 19.8 14.61L19.8 18.99Q19.8 19.86 18.92 19.86L14.55 19.86Q13.68 19.86 13.68 18.99Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
+  "notes": "<svg aria-hidden=\"true\" focusable=\"false\" data-handstrich=\"file\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\"><path d=\"M5.92 3.69Q7.721 3.394 9.521 3.69Q11.396 3.998 13.27 3.69Q15.452 6.305 18.16 8.59Q18.64 11.359 18.16 14.129Q17.651 17.069 18.16 20.01Q15.039 19.506 11.918 20.01Q8.919 20.494 5.92 20.01Q5.267 16.012 5.92 12.013Q6.599 7.852 5.92 3.69ZM13.27 3.69Q13.056 6.091 13.27 8.59Q15.666 8.385 18.16 8.59M9.19 12.67Q11.988 12.43 14.9 12.67M9.19 15.93Q11.189 16.098 13.27 15.93\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
+  "add": "<svg aria-hidden=\"true\" focusable=\"false\" data-handstrich=\"plus\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\"><path d=\"M3.95 12.38Q7.66 11.78 11.12 12.03T20.04 11.78M12.25 3.89C11.38 9.44 12.77 14.63 11.82 20.08\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
+  "search": "<svg aria-hidden=\"true\" focusable=\"false\" data-handstrich=\"search\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\"><path d=\"M11.18 3.58 C7.36 3.3 4.3 5.81 3.83 8.5 Q3.18 11.29 4.39 13.52 C5.5 16.12 8.85 17.05 11.83 16.4 Q15.36 15.75 16.47 11.94 C17.68 7.67 15.36 3.95 11.18 3.58Z M14.61 15.01 Q15.92 15.75 17.12 17.52 T20.75 20.77\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
+  "clear": "<svg aria-hidden=\"true\" focusable=\"false\" data-handstrich=\"close\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\"><path d=\"M4.69 5.61 Q6.11 6.32 8.54 9.15 C10.57 11.59 12.19 11.79 14.51 14.83 Q16.44 17.36 19.48 19.09 M18.37 4.2 Q17.45 6.02 15.13 7.94 C12.29 10.27 10.87 13.31 8.13 15.54 Q6.21 17.06 5.19 19.7\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
+  "browser": "<svg aria-hidden=\"true\" focusable=\"false\" data-handstrich=\"globe\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\"><path d=\"M20.4 12C20.74 22.84 3.93 23.76 3.59 12C3.25 1.16 20.06 0.24 20.4 12ZM12 3.6C6.69 6.69 6.69 17.31 12 20.4C17.31 17.31 17.31 6.69 12 3.6ZM3.6 12Q7.674 11.32 11.748 12Q16.074 12.722 20.4 12\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
+  "download": "<svg aria-hidden=\"true\" focusable=\"false\" data-handstrich=\"download\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\"><path d=\"M12.6 2.59 Q11.95 5.3 12.23 7.64 T11.76 14.27 M6.71 10.16 Q8.4 11.0 9.42 12.41 T11.76 14.27 Q13.35 12.12 14.56 11.38 T17.18 8.76 M3.54 14.84 C4.19 16.61 2.79 20.16 6.06 19.79 Q9.52 19.32 12.23 19.7 T18.58 19.23 C21.29 19.04 19.71 16.33 20.36 13.9\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
+  "account": "<svg aria-hidden=\"true\" focusable=\"false\" data-handstrich=\"user\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\"><path d=\"M16.04 7.67c0.17 5.22 -7.92 5.66 -8.08 0c-0.17 -5.22 7.92 -5.66 8.08 0ZM3.74 20.53C3.74 11.35 20.26 11.35 20.26 20.53\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
+  "arrow": "<svg aria-hidden=\"true\" focusable=\"false\" data-handstrich=\"arrow-right\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\"><path d=\"M2.79 12.84 Q4.29 12.37 6.53 12.56 T11.11 12.18 C13.64 11.62 15.88 12.28 20.08 11.44 M12.33 5.18 Q14.57 6.58 15.97 8.07 T20.08 11.44 Q17.47 13.12 15.97 15.08 T12.98 18.82\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
+  "previous": "<svg aria-hidden=\"true\" focusable=\"false\" data-handstrich=\"chevron-left\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\"><path d=\"M16.18 3.48Q14.438 5.908 12.01 7.65Q9.483 9.463 7.67 11.99Q9.49 14.55 12.053 16.367Q14.466 18.079 16.18 20.49\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
+  "next": "<svg aria-hidden=\"true\" focusable=\"false\" data-handstrich=\"chevron-right\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\"><path d=\"M7.82 3.48Q9.562 5.908 11.99 7.65Q14.517 9.463 16.33 11.99Q14.51 14.55 11.947 16.367Q9.534 18.079 7.82 20.49\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
+  "expand": "<svg aria-hidden=\"true\" focusable=\"false\" data-handstrich=\"expand\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\"><path d=\"M3.54 9.25Q3.82 6.42 3.54 3.58Q6.37 3.87 9.2 3.39M14.87 3.58Q17.7 3.21 20.54 3.58L20.35 9.25M3.54 14.92Q3.26 17.75 3.54 20.58L9.2 20.4M14.87 20.58L20.54 20.4Q20.26 17.75 20.54 14.92\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
+  "shrink": "<svg aria-hidden=\"true\" focusable=\"false\" data-handstrich=\"collapse\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\"><path d=\"M3.51 9.17Q6.283 8.942 9.17 9.17Q9.417 6.397 9.17 3.51M14.83 3.51Q14.583 6.283 14.83 9.17Q17.608 8.932 20.5 9.17M3.51 14.84Q6.283 14.602 9.17 14.84Q8.937 17.613 9.17 20.5M14.83 20.5Q15.063 17.727 14.83 14.84Q17.608 14.611 20.5 14.84\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
+  "external": "<svg aria-hidden=\"true\" focusable=\"false\" data-handstrich=\"external-link\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\"><path d=\"M11.19 4.71Q9.419 5.002 7.647 4.71Q5.804 4.407 3.96 4.71Q3.289 8.665 3.96 12.62Q4.592 16.345 3.96 20.07Q7.685 19.425 11.41 20.07Q15.365 20.755 19.32 20.07Q19.618 18.226 19.32 16.383Q19.034 14.611 19.32 12.84M10.29 13.75Q13.284 11.625 15.409 8.631Q17.411 5.812 20.23 3.81M13.9 3.81Q17.002 3.544 20.23 3.81Q19.97 6.907 20.23 10.13\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
+  "file": "<svg aria-hidden=\"true\" focusable=\"false\" data-handstrich=\"file\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\"><path d=\"M5.92 3.69Q7.721 3.394 9.521 3.69Q11.396 3.998 13.27 3.69Q15.452 6.305 18.16 8.59Q18.64 11.359 18.16 14.129Q17.651 17.069 18.16 20.01Q15.039 19.506 11.918 20.01Q8.919 20.494 5.92 20.01Q5.267 16.012 5.92 12.013Q6.599 7.852 5.92 3.69ZM13.27 3.69Q13.056 6.091 13.27 8.59Q15.666 8.385 18.16 8.59M9.19 12.67Q11.988 12.43 14.9 12.67M9.19 15.93Q11.189 16.098 13.27 15.93\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
+  "colors": "<svg aria-hidden=\"true\" focusable=\"false\" data-handstrich=\"brush\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\"><path d=\"M9.49 13.76C12.12 8.5 18.24 2.38 19.99 4.13C21.74 5.88 15.62 12.88 12.12 15.51ZM9.49 13.76C5.11 12.88 6.86 19.01 3.36 19.01Q12.99 21.63 12.12 15.51\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
+  "type": "<svg aria-hidden=\"true\" focusable=\"false\" data-handstrich=\"type\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\"><path d=\"M4.32 8.39Q4.165 6.508 4.32 4.55Q8.275 5.221 12.23 4.55Q15.955 3.918 19.68 4.55Q19.841 6.432 19.68 8.39M12 4.55Q11.293 8.752 12 12.955Q12.666 16.912 12 20.87M8.16 20.87Q10.022 20.547 11.885 20.87Q13.862 21.213 15.84 20.87\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
+  "write": "<svg aria-hidden=\"true\" focusable=\"false\" data-handstrich=\"edit\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\"><path d=\"M3.52 20.47Q4.214 17.73 4.47 14.8Q6.89 11.391 10.3 8.97Q13.511 6.691 15.79 3.48Q17.905 5.991 20.51 8.2Q18.089 11.553 14.737 13.973Q11.516 16.299 9.19 19.52Q6.373 19.757 3.52 20.47ZM12.96 6.31Q15.479 8.417 17.68 11.03\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
+  "enter": "<svg aria-hidden=\"true\" focusable=\"false\" data-handstrich=\"login\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\"><path d=\"M12.72 3.79Q15.856 4.048 19.12 3.79Q19.827 8.023 19.12 12.257Q18.454 16.243 19.12 20.23Q15.984 19.961 12.72 20.23M2.68 12.01Q5.737 11.492 8.793 12.01Q11.672 12.498 14.55 12.01M9.98 7.44Q12.027 9.871 14.55 12.01Q12.499 14.437 9.98 16.58\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
+  "grid": "<svg aria-hidden=\"true\" focusable=\"false\" data-handstrich=\"grid\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\"><path d=\"M4.06 4.99Q4.06 4.12 4.93 4.12Q7.55 4.3 9.3 3.94Q10.18 3.94 10.0 4.99L10.18 9.37Q10.18 10.24 9.3 10.24Q6.68 9.98 4.93 10.24Q4.06 10.24 4.06 9.37Z M13.68 4.99Q13.68 4.12 14.55 4.12L18.92 3.94Q19.8 4.12 19.8 4.99L19.98 9.37Q19.8 10.24 18.92 10.24L14.55 10.24Q13.68 10.24 13.68 9.37Z M4.06 14.61Q4.06 13.74 4.93 13.74L9.3 13.56Q10.18 13.74 10.18 14.61L10.18 18.99Q10.18 19.86 9.3 19.86L4.93 20.13Q4.06 19.86 4.06 18.99Z M13.68 14.61Q13.68 13.74 14.55 13.74L18.92 13.92Q19.8 13.74 19.8 14.61L19.8 18.99Q19.8 19.86 18.92 19.86L14.55 19.86Q13.68 19.86 13.68 18.99Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
+  "reset": "<svg aria-hidden=\"true\" focusable=\"false\" data-handstrich=\"reset\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\"><path d=\"M3.87 10.35Q5.1 4.65 10.23 3.88C15.94 2.55 21.07 6.55 20.69 12.34C20.5 17.95 15.94 21.65 10.42 20.61Q5.96 19.85 4.34 15.1M3.58 4.46Q3.3 7.5 3.87 10.35Q6.72 9.97 9.47 10.16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
+  "sun": "<svg aria-hidden=\"true\" focusable=\"false\" data-handstrich=\"sun\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\"><path d=\"M16.31 11.74C16.66 17.5 8.15 18.02 7.72 12.43C7.29 6.67 15.97 5.99 16.31 11.74ZM12.02 3.41L11.85 5.13M18.03 5.56L16.83 6.93M20.61 12.0L18.89 12.08M18.03 18.02L16.74 16.89M12.19 20.59L12.02 18.87M6.0 18.27L7.29 16.98M3.43 12.08L5.15 12.0M5.66 5.99L7.13 7.28\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
+  "moon": "<svg aria-hidden=\"true\" focusable=\"false\" data-handstrich=\"moon\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\"><path d=\"M11.83 3.1 C8.98 3.92 6.04 4.76 4.57 8.34 Q3.1 11.47 4.57 15.14 C5.58 18.08 8.79 20.84 12.75 20.2 Q17.99 19.92 20.83 13.58 C18.08 14.68 15.96 14.87 13.49 13.03 Q10.63 11.1 10.54 8.61 Q10.09 6.6 11.83 3.1Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
+  "print": "<svg aria-hidden=\"true\" focusable=\"false\" data-handstrich=\"print\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\"><path d=\"M7 8.38Q7.168 6.342 7 4.22Q9.572 3.784 12.145 4.22Q14.567 4.631 16.99 4.22Q16.815 6.258 16.99 8.38M7 15.87Q5.373 16.015 3.68 15.87Q3.995 14.054 3.68 12.237Q3.346 10.309 3.68 8.38Q7.923 7.714 12.166 8.38Q16.243 9.02 20.32 8.38Q20.018 10.215 20.32 12.05Q20.634 13.96 20.32 15.87Q18.688 16.015 16.99 15.87M7 12.55Q9.423 12.97 11.845 12.55Q14.418 12.104 16.99 12.55Q17.298 14.457 16.99 16.365Q16.694 18.197 16.99 20.03Q14.542 19.627 12.095 20.03Q9.547 20.449 7 20.03Q6.673 18.104 7 16.178Q7.308 14.364 7 12.55Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>"
 };
 
 function icon(name) {
-  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${productIcon[name]}</svg>`;
+  return productIcon[name];
 }
 
 function link(href, label, symbol, kind = 'quiet', extra = '') {
@@ -113,7 +117,7 @@ function windowsLink(version, kind = 'secondary', compact = false) {
   const title = 'Windows-Setup ' + version;
   const label = compact ? 'Herunterladen' : title;
   const context = compact ? ` aria-label="Herunterladen · ${title}" title="${title}"` : '';
-  if(['0.84.0','0.85.0','0.86.0','0.87.0','0.88.0','0.89.0','0.89.1','0.90.0','0.91.0','0.92.0','0.93.0','0.94.0','0.95.0','0.96.0','0.97.0','0.98.0','0.99.0','0.100.0','0.101.0','0.102.0'].includes(version)) {
+  if(['0.84.0','0.85.0','0.86.0','0.87.0','0.88.0','0.89.0','0.89.1','0.90.0','0.91.0','0.92.0','0.93.0','0.94.0','0.95.0','0.96.0','0.97.0','0.98.0','0.99.0','0.100.0','0.101.0','0.102.0','0.103.0'].includes(version)) {
     return link(toolkitAsset(version,'Kulinna%20Toolkit%20Setup.exe'), label, 'download', kind,
       ' download="Kulinna Toolkit Setup.exe"' + context);
   }
@@ -540,7 +544,7 @@ function miniBoard() {
         <label><input name="task" type="text" required maxlength="100" placeholder=" " autocomplete="off"><span>Neue Aufgabe</span></label>
         <button type="submit" class="portal-link portal-link--launch">${icon('add')}Karte anlegen</button>
       </form>
-      <button type="button" class="portal-link portal-link--secondary" data-plan-reset>${icon('clear')}Beispiel zurücksetzen</button>
+      <button type="button" class="portal-link portal-link--secondary" data-plan-reset>${icon('reset')}Beispiel zurücksetzen</button>
     </div>
     <div class="portal-plan-columns">
       ${planSteps.map(([stage,task],index)=>`<section data-stage="${index}" aria-labelledby="plan-step-${index}">
@@ -631,7 +635,7 @@ function brandPreview() {
         <label>Text<input type="color" name="ink" value="#162643"></label>
         <label>Papier<input type="color" name="paper" value="#fff3cd"></label>
         <label>Zweiter Akzent<input type="color" name="second" value="#efb82d"></label>
-        <button type="reset" class="portal-link">${icon('clear')} Zurücksetzen</button>
+        <button type="reset" class="portal-link">${icon('reset')} Zurücksetzen</button>
         ${link('/toolkit/studio/#app=design&amp;editor=1', 'Profil in Design öffnen', 'arrow', 'launch', ' data-brand-editor')}
       </form>
       <div>
@@ -704,7 +708,7 @@ function linkedChart(revision) {
           <label class="portal-chart-mode">Verknüpfung<select>${modes.map(([id,label])=>`<option value="${id}">${label}</option>`).join('')}</select></label>
           <div class="portal-chart-actions">
             <button type="button" class="portal-link portal-link--launch" data-accept hidden>${icon('enter')}Werte übernehmen</button>
-            <button type="button" class="portal-link portal-link--secondary" data-chart-reset>${icon('clear')}Zurücksetzen</button>
+            <button type="button" class="portal-link portal-link--secondary" data-chart-reset>${icon('reset')}Zurücksetzen</button>
           </div>
         </div>
         <figure>
@@ -724,6 +728,7 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.103.0': () => `<p>Vergleiche Folie, Brief und Animation vor dem Übernehmen einer Projektvorlage. Schütze einzelne Gestaltungen vor Änderungen und prüfe den Textkontrast auf Fotos. Motion unterstützt jetzt bis zu 100 Ebenen.</p>`,
   '0.102.0': windows => `<p>Bearbeite große CSV-Dateien in einer Arbeitskopie und prüfe deine Änderungen vor dem Speichern. Rechnungen übernehmen Farben und Schriften aus deinem Standard. Lege die Steuerregel beim Unternehmen fest und ändere sie bei Bedarf auf der einzelnen Rechnung.</p>${windows==='0.102.0'?'<p>Das neue Windows-Setup räumt beim Wiederherstellen der App-Fenster das zusätzliche Toolkit-Symbol aus der Taskleiste.</p>':''}`,
   '0.101.0': windows => `<p>Gestalte Rechnungen mit eigenem Briefpapier aus Design. Richte Objekte an Hilfslinien aus und springe in Write von einer Quelle zu allen Zitaten. PDF speichert Prüfrunden und öffnet den ersten offenen Kommentar.</p>${windows?'<p>Für die neue Fenstersteuerung in Windows installiere einmal das Setup. Das inkrementelle Update bringt die Oberfläche auf den neuesten Stand.</p>':''}`,
   '0.100.0': () => `<p>In PDF kannst du ausgewählte Kommentare als Prüfrunde speichern und beim ersten offenen Punkt weitermachen. Erledigte Kommentare lassen sich wieder öffnen.</p>
@@ -985,23 +990,40 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
     </ol>
     <div class="project-controls94" hidden>
       <label><input id="linked94" type="checkbox" checked> Mit der Notiz verknüpfen</label>
-      <button type="button" class="portal-link portal-link--quiet" data-reset94>${icon('clear')}Zurücksetzen</button>
+      <button type="button" class="portal-link portal-link--quiet" data-reset94>${icon('reset')}Zurücksetzen</button>
     </div>
     <p role="status">Die Beispiele bleiben auf dieser Seite. Die Links öffnen jeweils die App.</p>
   </section>` : ''}
   <section class="portal-lessons" id="vorlage95" aria-labelledby="format-title95">
     <div>
       <h2 id="format-title95">Ein Motiv, drei Formate</h2>
-      <p>Wie wirkt der Nachthimmel der Sternwarte auf der Leinwand, auf Papier und in Bewegung? Wechsle zwischen Present, Write und Motion.</p>
+      <p>Vergleiche die Einladung der Sternwarte als Folie, Brief und Animation. Die Druckansicht zeigt, wie das Motiv auf Papier wirkt.</p>
       <div role="group" aria-label="Format der Vorschau" hidden>
         <button type="button" aria-pressed="true" aria-controls="slide95">${icon('browser')}Folie</button>
-        <button type="button" aria-pressed="false" aria-controls="letter95">${icon('file')}Dokument</button>
+        <button type="button" aria-pressed="false" aria-controls="letter95">${icon('file')}Brief</button>
         <button type="button" aria-pressed="false" aria-controls="film95">${icon('play')}Animation</button>
       </div>
+      <div role="group" aria-label="Ansicht" data-surfaces hidden>
+        <button type="button" data-surface="dark" aria-pressed="true">${icon('moon')}Dunkel</button>
+        <button type="button" data-surface="light" aria-pressed="false">${icon('sun')}Hell</button>
+        <button type="button" data-surface="print" aria-pressed="false">${icon('print')}Druck</button>
+      </div>
     </div>
-    <div class="stage95" data-current="slide95">
+    <div class="stage95" data-current="slide95" data-surface="dark">
       ${observatory95(false)}
-      <img id="letter95" width="1080" height="1320" loading="lazy" decoding="async" src="/muster/sternwarte-1.webp" alt="Einladung mit Nachthimmel, Treffpunkt und Programm der Sternwarte">
+      <svg id="letter95" viewBox="0 0 960 1358" role="img" aria-label="Einladung zur offenen Nacht am 12. September 2026 um 20 Uhr am Eingang der Sternwarte">
+        <path fill="#fff" d="M0 0H960V1358H0Z"/>
+        ${observatory95(false,'letterHead103')}
+        <g transform="translate(64 670)" font-family="Inter,sans-serif" fill="#0f1728">
+          <text font-size="54" font-weight="700">Einladung zur offenen Nacht</text>
+          <text font-size="38" y="106">Liebe Sternfreunde,</text>
+          <text font-size="38" y="178">wir öffnen die Kuppel und zeigen euch</text>
+          <text font-size="38" y="232">den Nachthimmel durch unser Teleskop.</text>
+          <text font-size="38" y="340" font-weight="700">12. September 2026, 20 Uhr</text>
+          <text font-size="38" y="394">Treffpunkt am Eingang der Sternwarte</text>
+          <text font-size="38" y="534">Euer Team der Sternwarte</text>
+        </g>
+      </svg>
       ${observatory95(true)}
     </div>
   </section>
@@ -1132,6 +1154,7 @@ function portalReleaseNotes(version, index, browser, windows) {
 // Installer facts apply to these exact releases only. The site switches its
 // Windows and browser feeds independently, including during a staged rollout.
 const installerFacts = new Map([
+  ['0.103.0', {signed:false, bridge:5, publisher:null}],
   ['0.102.0', {signed:false, bridge:5, publisher:null}],
   ['0.101.0', {signed:false, bridge:5, publisher:null}],
   ['0.100.0', {signed:false, bridge:5, publisher:null}],
@@ -1205,6 +1228,10 @@ function portalUpdates(request, { browser, windows }, assetRevision, info) {
 }
 
 function portalAsset(request, path, assets) {
+  const font = /^(inter400|inter700|montserrat400|brand800)\.woff2$/.exec(path.slice(assetRoot.length));
+  if (font && assets[font[1]]) {
+    return result(request, Uint8Array.from(atob(assets[font[1]]), c=>c.charCodeAt(0)), 'font/woff2');
+  }
   const galleryRoot = assetRoot + 'galerie/';
   if (path.startsWith(galleryRoot)) return galleryAsset(request,path.slice(galleryRoot.length));
   if (path === assetRoot + 'Lernforschung.ris') return researchLibrary(request);
@@ -1315,10 +1342,10 @@ async function addVersionNote(response, env, loadRelease, pathname) {
   return new Response(marked, { status: response.status, headers });
 }
 
-function observatory95(moving) {
+function observatory95(moving, header) {
   const width = moving ? 540 : 960;
-  const name = moving ? 'film95' : 'slide95';
-  return `<svg id="${name}" viewBox="0 0 ${width} 540" role="img" aria-label="Unter den Sternen. Offene Nacht der Sternwarte am 12. September 2026. Über der Kuppel steht der Mond.">
+  const name = header || (moving ? 'film95' : 'slide95');
+  return `<svg id="${name}" ${header?'width="960" height="540"':''} viewBox="0 0 ${width} 540" role="img" aria-label="Unter den Sternen. Offene Nacht der Sternwarte am 12. September 2026. Über der Kuppel steht der Mond.">
     <defs>
       <linearGradient id="sky-${name}" x1=".2" y1=".1" x2=".8" y2="1">
         <stop stop-color="#0e1626"/><stop offset=".44" stop-color="#3d2862"/><stop offset=".79" stop-color="#96225f"/><stop offset="1" stop-color="#ee697b"/>
@@ -1335,9 +1362,9 @@ function observatory95(moving) {
         <circle r="102" opacity=".09"/><circle r="75" opacity=".15"/><circle r="52"/>
       </g>
     </g>
-    <g fill="#fff" font-family="Arial,sans-serif" transform="translate(${moving?32:64} ${moving?48:82})">
+    <g data-heading103 fill="#fff" font-family="Inter,sans-serif" transform="translate(${moving?32:64} ${moving?48:82})">
       <text fill="#ffd7f1" font-size="${moving?16:21}" letter-spacing="1.5" font-weight="700">STERNWARTE / OFFENE NACHT</text>
-      <g data-title95 font-size="${moving?60:92}" font-weight="700" letter-spacing="-2">
+      <g data-title95 font-family="Kulinna,Inter,sans-serif" font-size="${moving?60:92}" font-weight="800" letter-spacing=".005em">
         <text y="${moving?72:120}">Unter den</text><text y="${moving?133:213}">Sternen</text>
       </g>
       <text y="${moving?188:279}" font-size="${moving?21:28}">12. September 2026</text>

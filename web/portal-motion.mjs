@@ -1141,18 +1141,28 @@ for (const example of document.querySelectorAll('#vorlage95')) {
   }
   reduced.addEventListener('change',stop);
   controls.hidden = false;
+  const surfaces = example.querySelector('[data-surfaces]');
+  surfaces.hidden = false;
+  for (const choice of surfaces.querySelectorAll('button')) choice.addEventListener('click', () => {
+    stage.dataset.surface = choice.dataset.surface;
+    for (const item of surfaces.querySelectorAll('button')) item.setAttribute('aria-pressed',String(item===choice));
+    play();
+  });
   for (const choice of choices) choice.addEventListener('click', () => {
-    stop();
     for (const item of choices) item.setAttribute('aria-pressed',String(item===choice));
     stage.dataset.current = choice.getAttribute('aria-controls');
-    if (reduced.matches || stage.dataset.current !== 'film95') return;
+    play();
+  });
+  function play() {
+    stop();
+    if (reduced.matches || stage.dataset.surface === 'print' || stage.dataset.current !== 'film95') return;
     const film = stage.querySelector('#film95');
     film.querySelector('[data-drift95]').animate([{transform:'translateX(42px)'},{transform:'translateX(0)'}],{duration:2800,easing:'ease-out'});
     film.querySelector('[data-rise95]').animate(
       [{transform:'translateY(180px)'},{transform:'translateY(186px)',offset:.08},{transform:'translateY(-5px)',offset:.84},{transform:'translateY(0)'}],
       {duration:1850,easing:'ease-in-out'});
     film.querySelector('[data-title95]').animate([{opacity:0},{opacity:1}],{delay:250,duration:650,fill:'backwards'});
-  });
+  }
 }
 
 for (const guide of document.querySelectorAll('#formate96')) {

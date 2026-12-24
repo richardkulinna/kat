@@ -5,6 +5,10 @@ import { portalCaptures as portalApps } from './portal-apps.mjs';
 const directory = new URL('./generated/', import.meta.url);
 await mkdir(directory, { recursive: true });
 const inputs = {
+  inter400: ['site-media/fonts/inter-400.woff2','base64'],
+  inter700: ['site-media/fonts/inter-700.woff2','base64'],
+  montserrat400: ['site-media/fonts/montserrat-400.woff2','base64'],
+  brand800: ['../assets/fonts/kulinna-extrabold.woff2','base64'],
   review92: ['site-media/sternwarte.pdf', 'base64'],
   firstPage92: ['site-media/sternwarte-1.webp', 'base64'],
   docx101: ['site-media/lernen101.docx', 'base64'],

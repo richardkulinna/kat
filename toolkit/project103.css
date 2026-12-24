@@ -1,0 +1,67 @@
+#project95 {
+  --u:var(--x); --gap103:calc(1.5 * var(--u)); --section103:calc(2 * var(--u));
+  width:min(820px,96vw); max-height:94dvh; padding:calc(3 * var(--u)); border:0;
+  background:color-mix(in srgb,var(--at-panel,#0f1728) 70%,transparent);
+  color:var(--at-ink); border-radius:var(--u); box-shadow:0 12px 48px #080a1426;
+}
+#project95 .fields95 {margin-block:var(--gap103);gap:var(--gap103)}
+#project95 .fields95 label {min-width:min(100%,140px)}
+#project95 button.primary95:enabled{background:#fb0c7f;color:#0f1728;font-weight:650}
+#project95 .sample95{margin-block:var(--section103);padding:0;color:inherit;overflow:visible}
+#project95 .formats103{display:grid;grid-template-columns:1.55fr 1fr 1.15fr;align-items:end;gap:var(--section103)}
+#project95 figure{margin:0;display:grid;justify-items:center;gap:var(--u);min-width:0}
+#project95 figcaption{font-size:13px;font-weight:600}
+#project95 .frame103{height:clamp(110px,17vh,158px);width:auto;max-width:100%;aspect-ratio:16/9;display:grid;align-items:center;overflow:hidden;background-position:center;background-size:cover;container-type:inline-size}
+#project95 .frame103>div{padding:9%;overflow:hidden}
+#project95 .frame103 :is(strong,p){display:-webkit-box;overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere;line-height:1.17;font-size:8cqi}
+#project95 .frame103 p{font-size:5cqi;padding-top:4cqi}
+#project95 [data-format103=letter] .frame103{aspect-ratio:210/297;align-items:start}
+#project95 [data-format103=letter] .frame103>div{padding:23% 10%}
+#project95 [data-format103=letter] p{-webkit-line-clamp:6;font-size:6cqi}
+#project95 [data-format103=graphic] .frame103{aspect-ratio:1;text-align:center}
+#project95 [data-format103=graphic] strong{font-size:11cqi;-webkit-line-clamp:3}
+#project95 [data-format103=graphic] p{font-size:7cqi}
+#project95 .readout103,#project95 .output103{display:flex;align-items:center;justify-content:space-between;gap:var(--u);flex-wrap:wrap;font-size:13px}
+#project95 .readout103 button,#project95 .choice103 button{border:0;background:transparent;color:inherit}
+#project95 .readout103 button:enabled:hover,#project95 .choice103 button:hover{background:#80808022}
+#project95 .choice103{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;border-bottom:1px solid #8884}
+#project95 .choice103 button[aria-pressed=true]{color:var(--at-ink);background:#8882}
+#project95 .choice103 svg{width:18px;height:18px;vertical-align:middle}
+#project95 .choice103 label{border:0}
+#project95 .choice103 input[type=checkbox]{flex-shrink:0}
+#project95 .output103{grid-column:1/-1;padding-inline-end:var(--u)}
+#project95 .output103 input[type=color]{width:60px;height:36px}
+#project95 :is(button,input,select):focus-visible{outline:2px solid currentColor;outline-offset:1px}
+@media(max-width:680px){
+  #project95 .formats103{grid-template-columns:1.55fr .75fr 1fr;gap:var(--u)}
+  #project95 .frame103{height:auto;width:100%}
+  #project95 figcaption{font-size:12px;text-align:center}
+  #project95 .fields95 label{min-width:min(100%,125px)}
+  #project95 .choices95 span{display:none}
+}
+#project95 .formats103 figure{position:relative}
+#project95 .formats103 figure[hidden]{display:none}
+#project95 .formats103[data-zoom103]{grid-template-columns:1fr}
+#project95 .formats103[data-zoom103] .frame103{height:auto;width:min(100%,52vh)}
+#project95 .formats103[data-zoom103] [data-format103=graphic] .frame103{width:min(100%,40vh)}
+#project95 .formats103[data-zoom103] [data-format103=letter] .frame103{width:min(100%,33vh)}
+#project95 .formats103 button.enlarge103{
+  position:absolute;inset:0;background:transparent!important;border:0!important;
+  box-shadow:none!important;cursor:zoom-in;display:block;width:100%;height:100%;
+}
+#project95 .formats103 button.enlarge103[aria-pressed=true]{cursor:zoom-out}
+#project95 .formats103 button.enlarge103:is(:focus-visible,:hover){outline:1px solid currentColor;outline-offset:1px}
+#project95 .formats103 button.enlarge103>*{display:none}
+#project95 .formats103 .placed103{background-size:100% 100%}
+#project95 .formats103 .placed103>div{position:relative;width:100%;height:100%;padding:0}
+#project95 .placed103 :is(strong,p){position:absolute;left:8%;width:84%;padding:0;transform:translateY(-50%)}
+#project95 .placed103 strong{top:var(--title103);-webkit-line-clamp:2}
+#project95 .placed103 p{top:var(--body103);-webkit-line-clamp:2}
+#project95 .styleFields103{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#project95 .styleFields103 label{min-width:0}
+#project95 button.primary95:enabled{background:#fb0c7f!important;color:#0f1728!important}
+@media(min-width:740px){
+  #project95 .styleFields103{grid-template-columns:.75fr .75fr 1.35fr 1.35fr 1.4fr 1fr}
+  #project95 .choices95{max-height:clamp(96px,calc(70dvh - 470px),240px)}
+  #project95 :is(.sample95,.choices95,footer){margin-block:var(--gap103)}
+}

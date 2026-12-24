@@ -1,0 +1,1517 @@
+[
+  {
+    "id": "ad",
+    "name": "Werbung",
+    "aliases": "spot anzeige clip",
+    "tags": [
+      "Nachtweiche",
+      "App",
+      "Medien",
+      "Wiedergabe",
+      "Video"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "archive",
+    "name": "Archivieren",
+    "aliases": "ablage box archiv archive",
+    "tags": [
+      "Dateien",
+      "Web",
+      "App",
+      "Ablage"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "arrow-down",
+    "name": "Nach unten",
+    "aliases": "runter scroll down",
+    "tags": [
+      "Navigation",
+      "Web",
+      "App",
+      "Richtung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "arrow-left",
+    "name": "Zurück",
+    "aliases": "back previous vorherige",
+    "tags": [
+      "Navigation",
+      "App",
+      "Studio",
+      "Richtung",
+      "Orientierung"
+    ],
+    "status": "Basis"
+  },
+  {
+    "id": "arrow-right",
+    "name": "Weiter",
+    "aliases": "vorwärts next forward",
+    "tags": [
+      "Navigation",
+      "App",
+      "Studio",
+      "Richtung",
+      "Orientierung"
+    ],
+    "status": "Basis"
+  },
+  {
+    "id": "arrow-up",
+    "name": "Nach oben",
+    "aliases": "hoch top scroll up",
+    "tags": [
+      "Navigation",
+      "Web",
+      "App",
+      "Richtung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "bank",
+    "name": "Bank",
+    "aliases": "institut kreditkonto",
+    "tags": [
+      "Finanzen",
+      "App",
+      "Web",
+      "Zahlung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "bars",
+    "name": "Balkendiagramm",
+    "aliases": "säulen statistik analyse bar chart",
+    "tags": [
+      "Finanzen",
+      "Web",
+      "App",
+      "Analyse"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "bell",
+    "name": "Benachrichtigung",
+    "aliases": "erinnerung notification alarm",
+    "tags": [
+      "Status",
+      "App",
+      "Web",
+      "Zeit",
+      "Rückmeldung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "blade",
+    "name": "Rotor",
+    "aliases": "propeller flügel lüfter",
+    "tags": [
+      "Nachtweiche",
+      "App",
+      "Bahn",
+      "Simulation"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "book",
+    "name": "Anleitung",
+    "aliases": "handbuch lesen buch manual",
+    "tags": [
+      "Nachtweiche",
+      "App",
+      "Dokument",
+      "Hilfe"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "bookmark",
+    "name": "Lesezeichen",
+    "aliases": "später lesen speichern markierung",
+    "tags": [
+      "Aktion",
+      "App",
+      "Web",
+      "Profil",
+      "Ablage",
+      "Auswahl"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "brush",
+    "name": "Malen",
+    "aliases": "pinsel zeichnen design paint",
+    "tags": [
+      "Medien",
+      "Web",
+      "App",
+      "Bearbeitung",
+      "Gestaltung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "calculator",
+    "name": "Rechner",
+    "aliases": "berechnen taschenrechner calculate",
+    "tags": [
+      "Finanzen",
+      "Web",
+      "App",
+      "Analyse",
+      "Zahlung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "calendar",
+    "name": "Kalender",
+    "aliases": "termin datum date",
+    "tags": [
+      "Navigation",
+      "App",
+      "Web",
+      "Zeit"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "camera",
+    "name": "Kamera",
+    "aliases": "fotografieren aufnahme photo",
+    "tags": [
+      "Medien",
+      "App",
+      "Web",
+      "Gestaltung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "card",
+    "name": "Karte",
+    "aliases": "zahlung kreditkarte payment",
+    "tags": [
+      "Finanzen",
+      "App",
+      "Web",
+      "Zahlung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "chart",
+    "name": "Entwicklung",
+    "aliases": "kurs trend graph aktien stocks entwicklung wachsen performance aktienkurs linien diagramm",
+    "tags": [
+      "Finanzen",
+      "App",
+      "Web",
+      "Analyse"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "chat",
+    "name": "Nachricht",
+    "aliases": "kommentar message support",
+    "tags": [
+      "Kommunikation",
+      "App",
+      "Web",
+      "Kontakt"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "check",
+    "name": "Bestätigen",
+    "aliases": "erledigt ok done success haken",
+    "tags": [
+      "Status",
+      "App",
+      "Studio",
+      "Formular",
+      "Rückmeldung",
+      "Auswahl"
+    ],
+    "status": "Basis"
+  },
+  {
+    "id": "chevron-down",
+    "name": "Aufklappen",
+    "aliases": "dropdown unten öffnen aufklappen ausklappen öffnen pfeil unten expandieren",
+    "tags": [
+      "Navigation",
+      "App",
+      "Web",
+      "Richtung",
+      "Aufklappen"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "chevron-left",
+    "name": "Voriges Element",
+    "aliases": "carousel vorheriger previous",
+    "tags": [
+      "Navigation",
+      "App",
+      "Web",
+      "Richtung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "chevron-right",
+    "name": "Nächstes Element",
+    "aliases": "carousel nächster next",
+    "tags": [
+      "Navigation",
+      "App",
+      "Web",
+      "Richtung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "chevron-up",
+    "name": "Einklappen",
+    "aliases": "collapse oben",
+    "tags": [
+      "Navigation",
+      "App",
+      "Web",
+      "Richtung",
+      "Aufklappen"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "chevrons-left",
+    "name": "Zum Anfang",
+    "aliases": "erste seite first page doppelpfeil",
+    "tags": [
+      "Navigation",
+      "Web",
+      "App",
+      "Richtung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "chevrons-right",
+    "name": "Zum Ende",
+    "aliases": "letzte seite last page doppelpfeil",
+    "tags": [
+      "Navigation",
+      "Web",
+      "App",
+      "Richtung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "clock",
+    "name": "Uhrzeit",
+    "aliases": "zeit time history verlauf",
+    "tags": [
+      "Status",
+      "App",
+      "Web",
+      "Zeit"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "close",
+    "name": "Schließen",
+    "aliases": "abbrechen dismiss x cancel",
+    "tags": [
+      "Aktion",
+      "App",
+      "Studio",
+      "Formular"
+    ],
+    "status": "Basis"
+  },
+  {
+    "id": "cloud",
+    "name": "Cloud",
+    "aliases": "speicher online wolke",
+    "tags": [
+      "Dateien",
+      "Web",
+      "App",
+      "Synchronisation",
+      "Ablage"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "collapse",
+    "name": "Vollbild verlassen",
+    "aliases": "verkleinern minimize exit fullscreen",
+    "tags": [
+      "Ansicht",
+      "App",
+      "Web",
+      "Aufklappen",
+      "Video",
+      "Ansichtsmodus"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "copy",
+    "name": "Kopieren",
+    "aliases": "duplizieren clipboard",
+    "tags": [
+      "Aktion",
+      "App",
+      "Studio",
+      "Bearbeitung",
+      "Dokument"
+    ],
+    "status": "Basis"
+  },
+  {
+    "id": "crop",
+    "name": "Zuschneiden",
+    "aliases": "bildausschnitt beschneiden crop image",
+    "tags": [
+      "Medien",
+      "Web",
+      "App",
+      "Bearbeitung",
+      "Gestaltung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "download",
+    "name": "Herunterladen",
+    "aliases": "speichern lokal export",
+    "tags": [
+      "Dateien",
+      "App",
+      "Studio",
+      "Synchronisation",
+      "Ablage"
+    ],
+    "status": "Basis"
+  },
+  {
+    "id": "edit",
+    "name": "Bearbeiten",
+    "aliases": "stift pencil ändern write",
+    "tags": [
+      "Aktion",
+      "App",
+      "Web",
+      "Bearbeitung",
+      "Dokument"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "error",
+    "name": "Fehler",
+    "aliases": "fehlgeschlagen problem x circle",
+    "tags": [
+      "Status",
+      "Web",
+      "App",
+      "Formular",
+      "Rückmeldung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "euro",
+    "name": "Betrag",
+    "aliases": "geld preis kosten währung",
+    "tags": [
+      "Finanzen",
+      "App",
+      "Web",
+      "Zahlung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "expand",
+    "name": "Vergrößern",
+    "aliases": "vollbild fullscreen wide",
+    "tags": [
+      "Ansicht",
+      "App",
+      "Studio",
+      "Aufklappen",
+      "Video",
+      "Gestaltung",
+      "Ansichtsmodus"
+    ],
+    "status": "Basis"
+  },
+  {
+    "id": "external-link",
+    "name": "Extern öffnen",
+    "aliases": "website neuer tab launch",
+    "tags": [
+      "Navigation",
+      "App",
+      "Web",
+      "Verknüpfung",
+      "Orientierung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "eye",
+    "name": "Anzeigen",
+    "aliases": "sichtbar show vorschau",
+    "tags": [
+      "Ansicht",
+      "App",
+      "Web",
+      "Formular",
+      "Sicherheit",
+      "Ansichtsmodus"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "eye-off",
+    "name": "Ausblenden",
+    "aliases": "verbergen unsichtbar hide",
+    "tags": [
+      "Ansicht",
+      "App",
+      "Web",
+      "Formular",
+      "Sicherheit",
+      "Ansichtsmodus"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "file",
+    "name": "Dokument",
+    "aliases": "seite document datei",
+    "tags": [
+      "Dateien",
+      "App",
+      "Web",
+      "Ablage",
+      "Dokument"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "file-plus",
+    "name": "Datei erstellen",
+    "aliases": "neues dokument new file",
+    "tags": [
+      "Dateien",
+      "Web",
+      "App",
+      "Ablage",
+      "Dokument"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "filter",
+    "name": "Filtern",
+    "aliases": "trichter eingrenzen funnel",
+    "tags": [
+      "Ansicht",
+      "Web",
+      "App",
+      "Menü",
+      "Auswahl"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "flag",
+    "name": "Markieren",
+    "aliases": "fahne melden flag report",
+    "tags": [
+      "Aktion",
+      "Web",
+      "App",
+      "Auswahl"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "folder",
+    "name": "Ordner",
+    "aliases": "verzeichnis directory",
+    "tags": [
+      "Dateien",
+      "App",
+      "Web",
+      "Ablage"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "folder-plus",
+    "name": "Ordner anlegen",
+    "aliases": "neuer ordner new directory",
+    "tags": [
+      "Dateien",
+      "Web",
+      "App",
+      "Ablage"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "globe",
+    "name": "Sprache",
+    "aliases": "welt international language website",
+    "tags": [
+      "Navigation",
+      "Web",
+      "App",
+      "Orientierung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "grid",
+    "name": "Raster",
+    "aliases": "kacheln galerie tiles",
+    "tags": [
+      "Ansicht",
+      "App",
+      "Studio",
+      "Menü",
+      "Gestaltung",
+      "Ansichtsmodus"
+    ],
+    "status": "Basis"
+  },
+  {
+    "id": "group",
+    "name": "Gruppe",
+    "aliases": "team users personen",
+    "tags": [
+      "Nachtweiche",
+      "App",
+      "Profil",
+      "Kontakt"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "headphones",
+    "name": "Kopfhörer",
+    "aliases": "hören musik audio headset",
+    "tags": [
+      "Medien",
+      "Web",
+      "App",
+      "Wiedergabe",
+      "Audio"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "heart",
+    "name": "Favorit",
+    "aliases": "merken gefällt mir like favorite",
+    "tags": [
+      "Aktion",
+      "App",
+      "Studio",
+      "Profil",
+      "Auswahl"
+    ],
+    "status": "Basis"
+  },
+  {
+    "id": "help",
+    "name": "Hilfe",
+    "aliases": "fragezeichen faq support",
+    "tags": [
+      "Status",
+      "App",
+      "Web",
+      "Formular",
+      "Rückmeldung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "home",
+    "name": "Startseite",
+    "aliases": "haus anfang dashboard",
+    "tags": [
+      "Navigation",
+      "App",
+      "Web",
+      "Orientierung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "image",
+    "name": "Bild",
+    "aliases": "foto photo galerie",
+    "tags": [
+      "Medien",
+      "App",
+      "Web",
+      "Gestaltung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "info",
+    "name": "Information",
+    "aliases": "details hinweis about",
+    "tags": [
+      "Status",
+      "App",
+      "Studio",
+      "Rückmeldung"
+    ],
+    "status": "Basis"
+  },
+  {
+    "id": "key",
+    "name": "Schlüssel",
+    "aliases": "passwort api key zugang",
+    "tags": [
+      "Konto",
+      "Web",
+      "App",
+      "Sicherheit"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "layers",
+    "name": "Ebenen",
+    "aliases": "stapel schichten layers stack",
+    "tags": [
+      "Ansicht",
+      "Web",
+      "App",
+      "Bearbeitung",
+      "Gestaltung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "link",
+    "name": "Link",
+    "aliases": "adresse url verknüpfen hyperlink kette verbinden webadresse",
+    "tags": [
+      "Navigation",
+      "App",
+      "Web",
+      "Verknüpfung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "list",
+    "name": "Liste",
+    "aliases": "zeilen rows",
+    "tags": [
+      "Ansicht",
+      "App",
+      "Studio",
+      "Menü",
+      "Ansichtsmodus"
+    ],
+    "status": "Basis"
+  },
+  {
+    "id": "lock",
+    "name": "Gesperrt",
+    "aliases": "passwort privat schloss",
+    "tags": [
+      "Konto",
+      "App",
+      "Web",
+      "Sicherheit"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "login",
+    "name": "Anmelden",
+    "aliases": "einloggen sign in zugang",
+    "tags": [
+      "Konto",
+      "Web",
+      "App",
+      "Sicherheit",
+      "Profil"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "logout",
+    "name": "Abmelden",
+    "aliases": "ausloggen verlassen sign out",
+    "tags": [
+      "Konto",
+      "App",
+      "Web",
+      "Sicherheit",
+      "Profil"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "mail",
+    "name": "E-Mail",
+    "aliases": "brief kontakt email inbox",
+    "tags": [
+      "Kommunikation",
+      "App",
+      "Web",
+      "Kontakt"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "menu",
+    "name": "Menü",
+    "aliases": "hamburger navigation öffnen",
+    "tags": [
+      "Navigation",
+      "App",
+      "Web",
+      "Menü",
+      "Orientierung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "mic",
+    "name": "Mikrofon",
+    "aliases": "aufnahme sprache audio voice",
+    "tags": [
+      "Medien",
+      "Web",
+      "App",
+      "Audio"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "minus",
+    "name": "Reduzieren",
+    "aliases": "verkleinern zoom out entfernen",
+    "tags": [
+      "Aktion",
+      "App",
+      "Studio",
+      "Bearbeitung",
+      "Formular",
+      "Ansichtsmodus"
+    ],
+    "status": "Basis"
+  },
+  {
+    "id": "moon",
+    "name": "Dunkelmodus",
+    "aliases": "nacht dark mode",
+    "tags": [
+      "Ansicht",
+      "App",
+      "Studio",
+      "Ansichtsmodus"
+    ],
+    "status": "Basis"
+  },
+  {
+    "id": "more",
+    "name": "Weitere Optionen",
+    "aliases": "punkte overflow ellipsis",
+    "tags": [
+      "Navigation",
+      "App",
+      "Web",
+      "Menü"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "motor",
+    "name": "Motor",
+    "aliases": "antrieb maschine engine",
+    "tags": [
+      "Nachtweiche",
+      "App",
+      "Bahn",
+      "Simulation"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "mute",
+    "name": "Ton aus",
+    "aliases": "stumm audio off volume x",
+    "tags": [
+      "Nachtweiche",
+      "App",
+      "Medien",
+      "Wiedergabe",
+      "Audio"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "network",
+    "name": "Streckennetz",
+    "aliases": "netz knoten verbindung",
+    "tags": [
+      "Nachtweiche",
+      "App",
+      "Verknüpfung",
+      "Bahn"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "offline",
+    "name": "Offline",
+    "aliases": "getrennt kein netz wifi off",
+    "tags": [
+      "Status",
+      "Web",
+      "App",
+      "Synchronisation",
+      "Rückmeldung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "paperclip",
+    "name": "Anhängen",
+    "aliases": "anhang attachment büroklammer",
+    "tags": [
+      "Dateien",
+      "Web",
+      "App",
+      "Verknüpfung",
+      "Dokument"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "pause",
+    "name": "Pausieren",
+    "aliases": "anhalten unterbrechen",
+    "tags": [
+      "Medien",
+      "App",
+      "Web",
+      "Wiedergabe",
+      "Video"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "pending",
+    "name": "Ausstehend",
+    "aliases": "warten laden sanduhr pending",
+    "tags": [
+      "Status",
+      "Web",
+      "App",
+      "Zeit",
+      "Rückmeldung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "percent",
+    "name": "Prozent",
+    "aliases": "rendite rabatt zinssatz percent",
+    "tags": [
+      "Finanzen",
+      "Web",
+      "App",
+      "Analyse",
+      "Zahlung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "phone",
+    "name": "Anrufen",
+    "aliases": "telefon kontakt call",
+    "tags": [
+      "Kommunikation",
+      "Web",
+      "App",
+      "Audio",
+      "Kontakt"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "pie",
+    "name": "Aufteilung",
+    "aliases": "anteil kreisdiagramm allocation",
+    "tags": [
+      "Finanzen",
+      "App",
+      "Web",
+      "Analyse"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "pin",
+    "name": "Standort",
+    "aliases": "ort map location karte",
+    "tags": [
+      "Navigation",
+      "App",
+      "Web",
+      "Orientierung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "play",
+    "name": "Abspielen",
+    "aliases": "start video starten abspielen wiedergabe starten startknopf",
+    "tags": [
+      "Medien",
+      "App",
+      "Web",
+      "Wiedergabe",
+      "Video"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "plus",
+    "name": "Hinzufügen",
+    "aliases": "neu add zoom in",
+    "tags": [
+      "Aktion",
+      "App",
+      "Studio",
+      "Bearbeitung",
+      "Formular",
+      "Ansichtsmodus"
+    ],
+    "status": "Basis"
+  },
+  {
+    "id": "print",
+    "name": "Drucken",
+    "aliases": "drucker papier printer",
+    "tags": [
+      "Dateien",
+      "Web",
+      "App",
+      "Dokument"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "receipt",
+    "name": "Beleg",
+    "aliases": "rechnung receipttext quittung",
+    "tags": [
+      "Finanzen",
+      "App",
+      "Web",
+      "Dokument",
+      "Zahlung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "redo",
+    "name": "Wiederholen",
+    "aliases": "wiederherstellen erneut vorwärts redo action",
+    "tags": [
+      "Aktion",
+      "Web",
+      "App",
+      "Bearbeitung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "refresh",
+    "name": "Aktualisieren",
+    "aliases": "sync reload neu laden aktualisieren neu laden aktualisierung synchronisieren",
+    "tags": [
+      "Aktion",
+      "App",
+      "Web",
+      "Synchronisation"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "reset",
+    "name": "Zurücksetzen",
+    "aliases": "rotate reset neu beginnen",
+    "tags": [
+      "Aktion",
+      "App",
+      "Studio",
+      "Bearbeitung",
+      "Synchronisation"
+    ],
+    "status": "Basis"
+  },
+  {
+    "id": "save",
+    "name": "Speichern",
+    "aliases": "diskette sichern sichern lokal",
+    "tags": [
+      "Dateien",
+      "App",
+      "Web",
+      "Ablage",
+      "Dokument"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "scissors",
+    "name": "Ausschneiden",
+    "aliases": "schere trennen cut",
+    "tags": [
+      "Aktion",
+      "Web",
+      "App",
+      "Bearbeitung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "search",
+    "name": "Suchen",
+    "aliases": "finden lupe find suche",
+    "tags": [
+      "Navigation",
+      "App",
+      "Studio",
+      "Formular",
+      "Orientierung"
+    ],
+    "status": "Basis"
+  },
+  {
+    "id": "send",
+    "name": "Senden",
+    "aliases": "abschicken papierflieger submit",
+    "tags": [
+      "Kommunikation",
+      "App",
+      "Web",
+      "Formular",
+      "Kontakt"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "settings",
+    "name": "Einstellungen",
+    "aliases": "zahnrad gear preferences optionen",
+    "tags": [
+      "Aktion",
+      "App",
+      "Web",
+      "Menü",
+      "Profil"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "share",
+    "name": "Teilen",
+    "aliases": "weiterleiten share nodes",
+    "tags": [
+      "Kommunikation",
+      "App",
+      "Web",
+      "Verknüpfung",
+      "Kontakt"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "shield",
+    "name": "Schutz",
+    "aliases": "sicherheit geprüft security verified",
+    "tags": [
+      "Konto",
+      "Web",
+      "App",
+      "Sicherheit"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "signal",
+    "name": "Signal",
+    "aliases": "ampel stop bahnsignal",
+    "tags": [
+      "Nachtweiche",
+      "App",
+      "Bahn",
+      "Simulation"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "skip-back",
+    "name": "Voriger Titel",
+    "aliases": "skip previous track zurück",
+    "tags": [
+      "Medien",
+      "Web",
+      "App",
+      "Wiedergabe",
+      "Video"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "skip-next",
+    "name": "Nächster Titel",
+    "aliases": "skip next track weiter",
+    "tags": [
+      "Medien",
+      "Web",
+      "App",
+      "Wiedergabe",
+      "Video"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "sliders",
+    "name": "Filter",
+    "aliases": "anpassen regler settings2 einstellungen",
+    "tags": [
+      "Ansicht",
+      "App",
+      "Studio",
+      "Menü",
+      "Gestaltung"
+    ],
+    "status": "Basis"
+  },
+  {
+    "id": "sort",
+    "name": "Sortieren",
+    "aliases": "reihenfolge order",
+    "tags": [
+      "Ansicht",
+      "App",
+      "Studio",
+      "Richtung",
+      "Menü",
+      "Auswahl"
+    ],
+    "status": "Basis"
+  },
+  {
+    "id": "sound",
+    "name": "Ton an",
+    "aliases": "lautsprecher audio volume",
+    "tags": [
+      "Nachtweiche",
+      "App",
+      "Medien",
+      "Wiedergabe",
+      "Audio"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "star",
+    "name": "Bewerten",
+    "aliases": "stern rating feedback",
+    "tags": [
+      "Aktion",
+      "Web",
+      "App",
+      "Profil",
+      "Auswahl"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "station",
+    "name": "Bahnhof",
+    "aliases": "bahnhofshalle station halt",
+    "tags": [
+      "Nachtweiche",
+      "App",
+      "Bahn",
+      "Simulation"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "stop",
+    "name": "Stoppen",
+    "aliases": "beenden halt playback stop",
+    "tags": [
+      "Medien",
+      "Web",
+      "App",
+      "Wiedergabe",
+      "Video"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "success",
+    "name": "Erfolgreich",
+    "aliases": "bestätigt fertig check circle",
+    "tags": [
+      "Status",
+      "Web",
+      "App",
+      "Formular",
+      "Rückmeldung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "sun",
+    "name": "Hellmodus",
+    "aliases": "tag light mode",
+    "tags": [
+      "Ansicht",
+      "App",
+      "Studio",
+      "Ansichtsmodus"
+    ],
+    "status": "Basis"
+  },
+  {
+    "id": "swap",
+    "name": "Tauschen",
+    "aliases": "wechseln switch farben",
+    "tags": [
+      "Aktion",
+      "App",
+      "Studio",
+      "Richtung",
+      "Bearbeitung"
+    ],
+    "status": "Basis"
+  },
+  {
+    "id": "switch-track",
+    "name": "Weiche",
+    "aliases": "gleis abzweig stellen",
+    "tags": [
+      "Nachtweiche",
+      "App",
+      "Bahn",
+      "Simulation"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "table",
+    "name": "Tabelle",
+    "aliases": "daten spreadsheet data",
+    "tags": [
+      "Finanzen",
+      "App",
+      "Web",
+      "Analyse"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "tag",
+    "name": "Schlagwort",
+    "aliases": "etikett label kategorie",
+    "tags": [
+      "Aktion",
+      "Web",
+      "App",
+      "Auswahl"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "target",
+    "name": "Ziel",
+    "aliases": "zielscheibe sparziel goal fokus",
+    "tags": [
+      "Finanzen",
+      "Web",
+      "App",
+      "Analyse"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "ticket",
+    "name": "Fahrkarte",
+    "aliases": "eintritt karte fahrschein",
+    "tags": [
+      "Nachtweiche",
+      "App",
+      "Bahn",
+      "Simulation"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "train",
+    "name": "Zug",
+    "aliases": "route bahn strecke",
+    "tags": [
+      "Nachtweiche",
+      "App",
+      "Bahn",
+      "Simulation"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "trash",
+    "name": "Löschen",
+    "aliases": "papierkorb delete entfernen",
+    "tags": [
+      "Aktion",
+      "App",
+      "Web",
+      "Bearbeitung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "type",
+    "name": "Text einfügen",
+    "aliases": "typografie schrift text font",
+    "tags": [
+      "Aktion",
+      "Web",
+      "App",
+      "Bearbeitung",
+      "Gestaltung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "undo",
+    "name": "Rückgängig",
+    "aliases": "zurücknehmen widerrufen",
+    "tags": [
+      "Aktion",
+      "App",
+      "Web",
+      "Bearbeitung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "unlock",
+    "name": "Entsperren",
+    "aliases": "offen freigeben open lock",
+    "tags": [
+      "Konto",
+      "Web",
+      "App",
+      "Sicherheit"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "upload",
+    "name": "Hochladen",
+    "aliases": "import datei senden",
+    "tags": [
+      "Dateien",
+      "App",
+      "Web",
+      "Synchronisation",
+      "Ablage"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "user",
+    "name": "Profil",
+    "aliases": "person account konto",
+    "tags": [
+      "Konto",
+      "App",
+      "Web",
+      "Profil",
+      "Kontakt"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "video",
+    "name": "Video",
+    "aliases": "kamera film videocall meeting",
+    "tags": [
+      "Medien",
+      "Web",
+      "App",
+      "Audio",
+      "Video"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "wallet",
+    "name": "Geldbörse",
+    "aliases": "portfolio saldo depot",
+    "tags": [
+      "Finanzen",
+      "App",
+      "Web",
+      "Zahlung"
+    ],
+    "status": "Entwurf"
+  },
+  {
+    "id": "warning",
+    "name": "Warnung",
+    "aliases": "achtung risiko alert fehler",
+    "tags": [
+      "Status",
+      "App",
+      "Web",
+      "Formular",
+      "Rückmeldung"
+    ],
+    "status": "Entwurf"
+  }
+]

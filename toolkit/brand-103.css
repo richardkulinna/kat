@@ -1,0 +1,71 @@
+/* kulinna.art V3.1.0. Limit type and elevation to the shell, keep artwork intact. */
+@media screen {
+  :root {
+    --s103:calc(var(--x) / 11.0592);
+    --rest103:calc(2 * var(--s103)) calc(4 * var(--s103)) calc(12 * var(--s103)) rgb(0 0 0 / 8%);
+    --lift103:calc(2 * var(--s103)) calc(4 * var(--s103)) calc(16 * var(--s103)) rgb(0 0 0 / 16%);
+  }
+  html:root[data-theme] body[data-active-workspace] {
+    & :is(#home-workspace .home-heading,#app-overview .overview-header,#toolkit-preferences .toolkit-settings-header,dialog>header) :is(#home-title,h1,h2,.toolkit-depth-face) {
+      font-family:"Kulinna Pair Preview",Montserrat,Inter,sans-serif!important;
+      font-weight:800!important;
+      font-kerning:normal!important;
+      font-variant-ligatures:none!important;
+      letter-spacing:.005em!important;
+      text-shadow:none!important;
+      word-break:normal!important;
+      text-wrap:balance;
+    }
+    & :is(#at-bar,#at-actions,#at-covers button>span,.overview-actions,.toolkit-settings-header,.dialog-actions) {
+      font-family:Inter,system-ui,sans-serif!important;
+      font-kerning:normal;
+    }
+    & #home-workspace:has(#docs-template) #at-covers button>div,
+    & #at-rail.atelier button:is(.at-logo,[aria-current]) {
+      border-radius:var(--x)!important;
+    }
+    & #home-workspace:has(#docs-template) :is(#at-actions,#at-bar) button,
+    & :is(.overview-actions,.toolkit-settings-header) button {
+      font-family:Inter,system-ui,sans-serif!important;
+      letter-spacing:normal!important;
+      text-shadow:none!important;
+    }
+  }
+}
+@media screen and (forced-colors:none) {
+  html:root[data-theme] body[data-active-workspace] {
+    & :is(dialog,.toolkit-dropdown,.toolkit-popover,.toolkit-menu,[role=menu],[role=listbox]),
+    & #home-workspace:has(#docs-template) :is(#at-covers button>div,#at-actions>button) {
+      box-shadow:var(--rest103)!important;
+    }
+    & #home-workspace:has(#docs-template) :is(#at-covers button:is(:hover,:focus-visible)>div,#at-actions>button:is(:hover,:focus-visible)) {
+      box-shadow:var(--lift103)!important;
+    }
+    & #home-workspace:has(#docs-template) #at-actions :is(button[data-go=home-create-toggle],#at-explorer):enabled {
+      border-color:transparent!important;
+    }
+    & #home-workspace:has(#docs-template) #at-actions button[data-go=home-create-toggle]:enabled {
+      background:#fb0c7f!important;color:#0f1728!important;font-weight:700!important;
+    }
+    & #home-workspace:has(#docs-template) #at-actions button[data-go=home-create-toggle]:enabled:hover {
+      background:#ff56a7!important;
+    }
+  }
+  html:root[data-theme]:not([data-toolkit-workspace-light=off]) body[data-active-workspace] :is(#home-workspace,#app-overview) {
+    background-image:
+      radial-gradient(ellipse 66% 64% at 0 -12%,color-mix(in srgb,#fb0c7f var(--kt83-wash),transparent),transparent),
+      radial-gradient(ellipse 67% 73% at 90% -9%,color-mix(in srgb,#7d67fc var(--kt83-wash),transparent),transparent),
+      radial-gradient(ellipse 52% 64% at 100% 100%,#0c7ffb12,transparent)!important;
+  }
+}
+/* Fit the eighth command on compact screens before using the existing overflow. */
+@media screen and (min-width:800px) and (max-width:1070px) {
+  html:root[data-theme] body[data-active-workspace] #writer-workspace .writer-sections[role=tablist] {
+    padding-inline:var(--x)!important;
+    gap:0!important;
+    & >button[role=tab] {
+      padding-inline:var(--x)!important;
+      gap:var(--x)!important;
+    }
+  }
+}

@@ -1,0 +1,41 @@
+@media screen {
+  html:root body dialog#access107 {
+    --pad:max(12px,calc(2 * var(--x)));
+    --gap:max(6px,var(--x));
+    width:min(32rem,calc(100vw - 24px));max-width:100%;
+    max-height:calc(100dvh - 24px);box-sizing:border-box;
+    overflow:hidden;padding:var(--pad);border:0;border-radius:var(--x);
+    color:white;background:rgb(8 15 32 / 70%);
+    backdrop-filter:blur(32px);box-shadow:0 12px 42px #0003;
+    font:400 14px/1.45 Inter,system-ui,sans-serif;
+  }
+  html:root body dialog#access107[open]{display:flex;flex-direction:column;gap:var(--gap)}
+  html:root[data-theme=light] body dialog#access107{background:rgb(255 255 255 / 70%);color:#141c2b}
+  html:root body #access107 :is(h2,p,ol,li){margin:0;color:inherit;padding:0}
+  html:root body #access107 h2{font-size:1.28rem}
+  html:root body #access107 :is(header,li>div,footer){display:flex;align-items:center;gap:var(--gap);flex-wrap:wrap}
+  html:root body #access107 header{justify-content:space-between}
+  html:root body #access107 ol{list-style:none;overflow:auto;overscroll-behavior:contain}
+  html:root body #access107 li{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap);padding-block:var(--pad);border-top:1px solid color-mix(in srgb,currentColor 22%,transparent);overflow-wrap:anywhere}
+  html:root body #access107 button{display:inline-flex;align-items:center;justify-content:center;min-height:var(--compact102);min-width:var(--compact102);gap:var(--gap);padding:4px var(--gap);background:none;color:inherit;border:0;border-radius:var(--x);font:inherit;font-weight:600;cursor:pointer}
+  html:root body #access107 li button:first-child{background:var(--toolkit-solid-accent,#ff007c);color:#080e19}
+  html:root body #access107 button:is(:hover,:focus-visible){outline:2px solid currentColor;outline-offset:-2px}
+  html:root body #access107 button svg{height:16px;width:16px}
+  [data-check107-size]{min-width:32px!important;min-height:32px!important}
+  [data-check107-color="#ffffff"]{color:white!important}
+  [data-check107-color="#000000"]{color:black!important}
+  #locate107{position:fixed;z-index:2147483647;pointer-events:none;outline:3px solid #ff007c;outline-offset:2px;box-shadow:0 0 0 6px white,0 0 0 7px black}
+}
+@media print{#access107,#locate107{display:none!important}}
+@media(prefers-reduced-transparency:reduce){html:root body dialog#access107{background:#121c30!important;color:white!important}}
+@supports not (backdrop-filter:blur(8px)){html:root body dialog#access107{background:#121c30!important;color:white!important}}
+@media(forced-colors:active){html:root body dialog#access107{background:Canvas!important;color:CanvasText!important;border:1px solid CanvasText!important}}
+@media screen and (forced-colors:none) {
+  html:root[data-theme] body dialog#access107 li>div button:first-child {
+    background:var(--toolkit-solid-accent,#ff007c)!important;
+    color:#080e19!important
+  }
+  html:root[data-theme] body dialog#access107 button:not(li>div button:first-child){
+    background:transparent!important;color:inherit!important
+  }
+}

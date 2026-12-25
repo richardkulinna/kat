@@ -122,7 +122,7 @@ function windowsLink(version, kind = 'secondary', compact = false) {
   const title = 'Windows-Setup ' + version;
   const label = compact ? 'Herunterladen' : title;
   const context = compact ? ` aria-label="Herunterladen · ${title}" title="${title}"` : '';
-  if(['0.84.0','0.85.0','0.86.0','0.87.0','0.88.0','0.89.0','0.89.1','0.90.0','0.91.0','0.92.0','0.93.0','0.94.0','0.95.0','0.96.0','0.97.0','0.98.0','0.99.0','0.100.0','0.101.0','0.102.0','0.103.0','0.104.0','0.105.0','0.106.0'].includes(version)) {
+  if(['0.84.0','0.85.0','0.86.0','0.87.0','0.88.0','0.89.0','0.89.1','0.90.0','0.91.0','0.92.0','0.93.0','0.94.0','0.95.0','0.96.0','0.97.0','0.98.0','0.99.0','0.100.0','0.101.0','0.102.0','0.103.0','0.104.0','0.105.0','0.106.0','0.107.0'].includes(version)) {
     return link(toolkitAsset(version,'Kulinna%20Toolkit%20Setup.exe'), label, 'download', kind,
       ' download="Kulinna Toolkit Setup.exe"' + context);
   }
@@ -734,6 +734,8 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.107.0': () => `<p>Die lokale Bedienprüfung findet schwer erreichbare Bedienelemente und schwache Kontraste im geöffneten Dokument. Nach einem Dialog kannst du direkt an der vorherigen Stelle weiterarbeiten.</p>
+    <a href="/#projekte97">Drei Aufgaben mit der Tastatur ausprobieren</a>`,
   '0.106.0': () => `<p>Prüfe vor dem Umzug fehlende Dateien und speichere korrigierte Verweise in einer neuen Projektkopie. Code aktualisiert die Vorschau bei einzelnen Änderungen gezielter.</p>
     <a href="/#umzug106">Transfer auswählen und mit zwei Projektpaketen üben</a>`,
   '0.105.0': () => `<p>Die klassischen Bedienicons sind zurück. Unter Einstellungen → Oberfläche kannst du Handstrich wählen. In Rechnungen stehen die Vorlagenfarben auch ohne ausgewähltes Objekt bereit. Die Steuerregel kommt vom Unternehmen und lässt sich für eine einzelne Rechnung ändern.</p>
@@ -934,6 +936,14 @@ function projects97() {
   return `<section class="portal-lessons" id="projekte97" aria-labelledby="cases-title97">
     <h2 id="cases-title97">Drei Projekte zum Ausprobieren</h2>
     <p>Ändere die Beispieldaten und nimm dein Ergebnis als Datei mit.</p>
+    <details class="trial107" hidden>
+      <summary>Freiwilliger Bedienungstest</summary>
+      <p>Wenn du zustimmst, zählt diese Seite deine aktive Zeit, geöffnete Hinweise und selbst markierte Fehlklicks. Die Messung endet beim ersten Export. Sie pausiert, wenn du die Aufgabe verlässt.</p>
+      <p>Die Auswertung bleibt im Tab und enthält keine Eingaben. Du kannst sie als Datei mitnehmen oder jederzeit löschen. Alle Aufgaben funktionieren auch ohne Test.</p>
+      <button type="button" data-consent107>Ich stimme zu und starte den Test</button>
+      <p role="status" data-progress107></p>
+      <button type="button" data-report107 hidden>${icon('download')}Messwerte als CSV</button>
+    </details>
     <div class="choose97" hidden>
       ${cases.map(([group,symbol,title],i)=>`<button type="button" aria-controls="case97-${i}" aria-expanded="false">${icon(symbol)}<span>${group}<strong class="name97">${title}</strong></span></button>`).join('')}
     </div>
@@ -950,7 +960,7 @@ function projects97() {
           <p role="alert" hidden></p>
           <button type="button" data-export97>${icon('download')}Als ${ext} exportieren</button>
           <p role="status"></p>
-          <details class="metrics97"><summary>Testdetails</summary>
+          <details class="metrics97" hidden><summary>Testdetails</summary>
             <button type="button" data-miss97>${icon('add')}Fehlklick zählen</button>
             <p aria-live="polite">Zeit und Hilfen siehst du nach dem Export.</p>
           </details>
@@ -958,8 +968,9 @@ function projects97() {
       </div>`).join('')}
     <noscript>Für die interaktiven Projekte brauchst du JavaScript. <a href="#formate96">Zu den Beispieldateien</a></noscript>
     <details class="report97"><summary>Wie wurden die Aufgaben getestet?</summary>
-      <p>In der Browser-Simulation gelangen alle neun Exporte bei 320, 390 und 1.280 Pixeln Breite. Die geänderten Inhalte wurden in jeder Datei geprüft. Offen bleibt, wie gut die Aufgaben im Alltag ohne Hilfe gelingen. Es liegen noch keine Ergebnisse aus Tests mit Personen vor.</p>
-      <p>Deine Zeit läuft vom Öffnen bis zur Übergabe an den Browser. Hinweise zählen beim Öffnen, Fehlklicks markierst du selbst. Alle Angaben bleiben bis zum Neuladen auf dieser Seite. Ob du die Datei anschließend speicherst, kann die Seite nicht prüfen.</p>
+      <p><strong>Automatisierte Prüfung</strong> · Alle neun Dateien mit geänderten Beispielen aus Schule, Studium und Verwaltung wurden in Chromium bei 320, 390 und 1.280 Pixeln Breite geprüft.</p>
+      <p><strong>Freiwillige Tests</strong> · Es liegen noch keine Ergebnisse aus Tests mit Personen vor. Ob die Aufgaben ohne Hilfe gelingen, bleibt offen.</p>
+      <p>Die Messung endet bei der Übergabe an den Browser. Ob du die Datei anschließend speicherst, kann die Seite nicht prüfen.</p>
     </details>
   </section>`;
 }
@@ -1235,6 +1246,7 @@ function portalReleaseNotes(version, index, browser, windows) {
 // Installer facts apply to these exact releases only. The site switches its
 // Windows and browser feeds independently, including during a staged rollout.
 const installerFacts = new Map([
+  ['0.107.0', {signed:false, bridge:5, publisher:null}],
   ['0.106.0', {signed:false, bridge:5, publisher:null}],
   ['0.105.0', {signed:false, bridge:5, publisher:null}],
   ['0.104.0', {signed:false, bridge:5, publisher:null}],

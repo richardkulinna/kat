@@ -1502,3 +1502,12 @@ main .store-cards a:nth-child(3){--tile:#241c43;--glow:#6451c9}
 #umzug106 li+li {margin-top:var(--space-2)}
 #umzug106 .samples106 a {white-space:normal}
 #umzug106 :focus-visible {outline:2px solid var(--focus);outline-offset:3px}
+
+#projekte97 .trial107 {margin-block:var(--space-2)}
+#projekte97 .trial107 summary {cursor:pointer;padding-block:var(--x);color:var(--pink-ink)}
+#projekte97 [data-consent107] {border-color:var(--line)}
+#projekte97 [data-report107] {color:var(--pink-ink)}
+#projekte97 [data-progress107] {white-space:pre-line;font-variant-numeric:tabular-nums}
+#projekte97 .trial107 button,#projekte97 [data-export97] {justify-content:center;text-align:center;max-width:100%}
+#projekte97 [hidden] {display:none!important}
+#projekte97 .paper97 {overflow-wrap:anywhere}

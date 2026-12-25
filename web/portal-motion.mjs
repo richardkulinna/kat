@@ -1263,6 +1263,34 @@ for (const projects of document.querySelectorAll('#projekte97')) {
   const choices = [...chooser.querySelectorAll('button')];
   const panels = [...projects.querySelectorAll('.case97')];
   const money = cents => (cents / 100).toFixed(2).replace('.',',');
+  const trial = projects.querySelector('.trial107');
+  const consent = trial.querySelector('[data-consent107]');
+  const report = trial.querySelector('[data-report107]');
+  const progress = trial.querySelector('[data-progress107]');
+  const records = new Map();
+  let active = false;
+  function refreshTrial() {
+    report.hidden = !records.size;
+    progress.textContent = !active ? '' : records.size
+      ? Array.from(records.values(), row => row[0]+' · '+row[1]+' s · '+row[2]+(row[2]===1?' Hinweis':' Hinweise')+' · '+row[3]+(row[3]===1?' Fehlklick':' Fehlklicks')).join('\n')
+      : 'Test aktiv. Öffne eine Aufgabe und exportiere dein Ergebnis.';
+  }
+  consent.addEventListener('click', () => {
+    active = !active;
+    records.clear();
+    consent.textContent = active ? 'Test beenden und Messwerte löschen' : 'Ich stimme zu und starte den Test';
+    paths.forEach(select => select(!select.panel.hidden, true));
+    refreshTrial();
+  });
+  report.addEventListener('click', () => {
+    const rows = ['Aufgabe;Sekunden;Hinweise;Fehlklicks', ...Array.from(records.values(), row => row.join(';'))];
+    const a = document.createElement('a');
+    a.download = 'Bedienungstest.csv';
+    a.href = URL.createObjectURL(new Blob(['\uFEFF'+rows.join('\r\n')], {type:'text/csv;charset=utf-8'}));
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  });
+  trial.hidden = false;
   // Each project owns its inputs and timing. Taking another path pauses its timer.
   function createPath(button, index) {
     const panel = panels[index];
@@ -1272,7 +1300,14 @@ for (const projects of document.querySelectorAll('#projekte97')) {
     const warning = panel.querySelector('[role=alert]');
     const status = panel.querySelector('[role=status]');
     const save = panel.querySelector('[data-export97]');
-    let start, elapsed = 0, misses = 0, hints = 0;
+    let start = null, elapsed = 0, misses = 0, hints = 0;
+    const measuring = () => active && !records.has(index);
+    const syncClock = () => {
+      const now = performance.now();
+      if (start !== null) elapsed += now-start;
+      start = measuring() && !panel.hidden && !document.hidden ? now : null;
+    };
+    document.addEventListener('visibilitychange', syncClock);
     function preview() {
       const a = one.value.trim(), b = two.value.trim();
       const price = /^(\d{1,5})(?:[,.](\d{1,2}))?$/.exec(b);
@@ -1307,9 +1342,9 @@ for (const projects of document.querySelectorAll('#projekte97')) {
     }
     const counts = () => `${misses} Fehlklick${misses===1?'':'s'} · ${hints} Hinweis${hints===1?'':'e'}`;
     const count = () => {metrics.textContent = counts()};
-    panel.addEventListener('input', () => {preview(); status.textContent=''; count()});
-    panel.querySelector('details').addEventListener('toggle', e => {if (e.target.open) {hints++; count()}});
-    panel.querySelector('[data-miss97]').addEventListener('click', () => {misses++; count()});
+    panel.addEventListener('input', () => {preview(); status.textContent=''; if (measuring()) count()});
+    panel.querySelector('details').addEventListener('toggle', e => {if (measuring() && e.target.open) {hints++; count()}});
+    panel.querySelector('[data-miss97]').addEventListener('click', () => {if (measuring()) {misses++; count()}});
     save.addEventListener('click', () => {
       const result = preview();
       if (!result) return;
@@ -1320,14 +1355,31 @@ for (const projects of document.querySelectorAll('#projekte97')) {
       anchor.click();
       setTimeout(()=>URL.revokeObjectURL(anchor.href),60000);
       status.textContent = `${name} an den Browser übergeben.`;
-      metrics.textContent = `${((elapsed+performance.now()-start)/1000).toLocaleString('de-DE',{maximumFractionDigits:1})} s · ${counts()}`;
+      if (!measuring()) return;
+      syncClock();
+      start = null;
+      const seconds = (elapsed/1000).toFixed(1).replace('.',',');
+      records.set(index, [['Schule','Studium','Verwaltung'][index], seconds, hints, misses]);
+      metrics.textContent = seconds+' s · '+counts();
+      panel.querySelector('[data-miss97]').hidden = true;
+      status.textContent += ' Messung abgeschlossen. Deine Werte stehen unter „Freiwilliger Bedienungstest“.';
+      refreshTrial();
     });
-    return selected => {
-      if (!panel.hidden && !selected) elapsed += performance.now()-start;
-      if (panel.hidden && selected) {start = performance.now(); preview()}
+    const select = (selected, reset = false) => {
+      if (reset) {
+        start = null;
+        elapsed = misses = hints = 0;
+        metrics.textContent = 'Zeit und Hilfen siehst du nach dem Export.';
+        panel.querySelector('[data-miss97]').hidden = false;
+        status.textContent = '';
+      }
+      panel.querySelector('.metrics97').hidden = !active;
+      if (panel.hidden && selected) preview();
       panel.hidden = !selected;
+      syncClock();
       button.setAttribute('aria-expanded', String(selected));
     };
+    return Object.assign(select,{panel});
   }
   const paths = [];
   choices.forEach((button,i) => button.addEventListener('click', () => {

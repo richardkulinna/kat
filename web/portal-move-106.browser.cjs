@@ -6,7 +6,7 @@ const path=require('node:path');
 (async()=>{
   const {withToolsSite}=await import('./tools-site.mjs');
   const {default:assets}=await import('./generated/portal-assets.mjs');
-  const app=withToolsSite({fetch:()=>Response.json({version:'0.106.0'})},assets);
+  const app=withToolsSite({fetch:()=>Response.json({version:'0.107.0'})},assets);
   const out=process.argv[2]||'/tmp/web106';
   await fs.mkdir(out,{recursive:true});
   const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/chromium'});

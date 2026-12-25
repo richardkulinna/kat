@@ -6,7 +6,7 @@ Vor Beginn jeder Version alle zugesagten Aufgaben und messbaren Ziele einzeln au
 
 ## 0.98 bis 0.107 · Zehn nächste Versionen
 
-**Stand nach 0.105** · [Website](https://tools.kulinna.art/) · [Browser-App](https://tools.kulinna.art/toolkit/studio/) · [Windows-Setup](https://tools.kulinna.art/toolkit/updates/v0.105.0/Kulinna%20Toolkit%20Setup.exe) · [Windows-Prüfung](https://github.com/richardkulinna/kat/actions/runs/51579641306)
+**Stand nach 0.106** · [Website](https://tools.kulinna.art/) · [Browser-App](https://tools.kulinna.art/toolkit/studio/) · [Windows-Setup](https://tools.kulinna.art/toolkit/updates/v0.106.0/Kulinna%20Toolkit%20Setup.exe) · [Windows-Prüfung](https://github.com/richardkulinna/kat/actions/runs/51841670272)
 
 **Richards Vorgaben** · Geschwindigkeit zuerst. Bestehende Dokumente, Bedienwege und Funktionen erhalten. In 0.x entwickeln wir für Windows und Browser. Die Website gehört zu jedem Release. Die unveränderlichen Regeln gelten weiter. Für 0.98 hat Richard die unabhängige Ersatzprüfung und bei fehlender Azure-ID die unsignierte Veröffentlichung nach bestandenem Funktions- und Windows-Test mit dokumentierten offenen Messzielen erlaubt. Die Ausnahme endet mit 0.98. Für 0.99 hat Richard die unabhängige Prüfung und bei fehlender Signatur die unsignierte Veröffentlichung nach bestandenen Funktions- und Windows-Tests mit dokumentierten offenen Messzielen und Signaturtests separat erlaubt.
 
@@ -96,10 +96,12 @@ Offen bleibt das Ziel von 32 ms pro Bild für 2.000 Karten. Bei p95 sank die Zei
 
 ### 0.106 · Documents, Code und Datentransfer
 
-- [ ] **Tempo** · Ein Projekt mit 1.000 Dateien und 500 MiB während des Exports weiterbearbeiten. P95 unter 100 ms bis zur Eingabe, Abbruch bis zur Rückmeldung unter 100 ms. Worker, Renderer und nativen Speicher getrennt messen.
-- [ ] **Neu** · Vor dem Umzug fehlende Dateien einmalig neu zuordnen und die korrigierten relativen Verweise in einer neuen Projektkopie speichern.
-- [ ] **Drei Verbesserungen** · Große Textquellen abschnittsweise auf Verweise prüfen. In Code nur geänderte Blöcke neu parsen und isoliert anzeigen. Bei fehlendem Speicherplatz Original und letzten intakten Stand mit gezieltem Fehlertest auf Windows erhalten.
-- [ ] **Website** · Bei der Wahl zwischen Projektpaket, Direkttransfer und vollständigem Archiv helfen. Eine beschädigte Testdatei und ein intaktes Gegenstück mit klarer Wiederherstellungsanleitung anbieten.
+- [x] **Tempo** · Ein Projekt mit 1.000 Dateien und 500 MiB während des Exports weiterbearbeiten. P95 unter 100 ms bis zur Eingabe, Abbruch bis zur Rückmeldung unter 100 ms. Worker, Renderer und nativen Speicher getrennt messen.
+- [x] **Neu** · Vor dem Umzug fehlende Dateien einmalig neu zuordnen und die korrigierten relativen Verweise in einer neuen Projektkopie speichern.
+- [x] **Drei Verbesserungen** · Große Textquellen abschnittsweise auf Verweise prüfen. In Code nur geänderte Blöcke neu parsen und isoliert anzeigen. Bei fehlendem Speicherplatz Original und letzten intakten Stand mit gezieltem Fehlertest auf Windows erhalten.
+- [x] **Website** · Bei der Wahl zwischen Projektpaket, Direkttransfer und vollständigem Archiv helfen. Eine beschädigte Testdatei und ein intaktes Gegenstück mit klarer Wiederherstellungsanleitung anbieten.
+
+[Abnahme 0.106](verification/106.md) · 0.106 ist live. Documents repariert relative Verweise in einer neuen Kopie. Code aktualisiert unabhängige Vorschauabschnitte. Der [Gerätewechsel](https://tools.kulinna.art/#umzug106) lässt sich mit einem intakten und einem beschädigten Paket üben. Bei 500 MiB fiel die Exportzeit im Median von 9,07 auf 1,93 Sekunden. Die Eingabelatenz in Write stieg bei p95 von 49,0 auf 66,7 ms, der Abbruch blieb unter 17 ms. Unabhängige Prüfung, Windows-Test mit simuliertem Platzmangel, 26 Deltas und Ersatzpaket bestanden. Das freigegebene unsignierte Setup enthält den nativen Speicherschutz. Die nächste Version 0.107 prüft die gemeinsame Bedienung.
 
 ### 0.107 · Gemeinsame Bedienung und Abschlussprüfung
 

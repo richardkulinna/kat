@@ -52,23 +52,35 @@ function link(href, label, symbol, kind = 'quiet', extra = '') {
   return `<a class="portal-link portal-link--${kind}" data-cursor-link href="${href}"${extra}>${icon(symbol)}<span>${label}</span></a>`;
 }
 
+const navigation = [
+  ['apps', '/toolkit/apps/', 'Apps', 'grid'],
+  ['tour', '/toolkit/rundgang/', 'Rundgang', 'arrow'],
+  ['examples', '/toolkit/beispiele/', 'Beispiele', 'play'],
+  ['help', '/toolkit/hilfe/', 'Hilfe', 'search'],
+  ['updates', updateRoot, 'Downloads', 'download']
+];
+const paths = new Map(navigation.map(([key,path])=>[key,path]));
+
 const titles = {
+  apps: ['Apps · Kulinna Toolkit', 'Finde die passende App für deine Aufgabe und probiere sie direkt im Browser aus.'],
+  tour: ['Rundgang · Kulinna Toolkit', 'Entdecke Write, Present, Data und References. Probiere verknüpfte Diagramme und eigene Designs aus.'],
+  examples: ['Beispiele · Kulinna Toolkit', 'Erstelle ein Dokument, gestalte eine Einladung oder animiere deine erste Folie mit den Beispielen aus Toolkit.'],
+  help: ['Hilfe · Kulinna Toolkit', 'Antworten zu Dateien, Backups, Gerätewechsel, Updates und Bedienung von Toolkit.'],
   home: ['Kulinna Toolkit – für Windows und im Browser', 'Texte, Präsentationen, Tabellen und PDFs an einem Ort bearbeiten. Entdecke Kulinna Toolkit für Windows und den Browser.'],
   updates: ['Downloads · Kulinna Toolkit', 'Aktuelle Kulinna-Toolkit-Version für Windows und als eigenständige HTML-Datei herunterladen.'],
 };
 
-function page(request, key, content, assetRevision, status = 200, preview = false) {
+function page(request, key, content, assetRevision, status = 200) {
   const [title, description] = titles[key];
   const staticQuery = assetRevision ? '?v=' + assetRevision : '';
   const aboveFold = key === 'home' ? ' aria-current="page"' : '';
-  const downloads = key === 'updates' ? ' aria-current="page"' : '';
   const html = `<!doctype html>
 <html lang="de">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="${description}">
-  <link rel="canonical" href="${canonical}${key === 'home' ? '/' : updateRoot}">
+  <link rel="canonical" href="${canonical}${paths.get(key) ?? '/'}">
   <title>${title}</title>
   <link rel="icon" type="image/svg+xml" href="${assetRoot}toolkit-logo.svg">
   <link rel="stylesheet" href="${assetRoot}portal.css${staticQuery}">
@@ -81,13 +93,12 @@ function page(request, key, content, assetRevision, status = 200, preview = fals
       <a class="portal-brand" href="/"${aboveFold}>Kulinna Toolkit</a>
       <button type="button" class="showcase-menu" aria-label="Menü öffnen" aria-controls="site-nav" aria-expanded="false" hidden><i></i><i></i></button>
       <nav id="site-nav" aria-label="Hauptnavigation">
-        ${key === 'home' ? link('#werkzeuge','Apps','grid','nav')+link('#tour-write','Rundgang','arrow','nav')+link('#entdecken','Beispiele','play','nav')+link('#hilfe','Hilfe','search','nav') : ''}
-        ${link(updateRoot, 'Downloads', 'download', 'nav', downloads)}
+        ${navigation.map(([id,path,label,symbol])=>link(path,label,symbol,'nav',key===id ? ' aria-current="page"' : '')).join('')}
         ${link('/konto/', 'Konto', 'account', 'nav')}
       </nav>
     </div>
   </header>
-  <main class="portal-width${key === 'home' ? ' showcase-home' : ''}" id="content" tabindex="-1">${content}</main>
+  <main class="portal-width${key==='updates' ? '' : key==='home' ? ' showcase-home' : ' showcase-home section-page section-'+key}" id="content" tabindex="-1">${content}</main>
   <footer class="portal-width portal-footer">
     <a href="https://kulinna.art"><span class="portal-domain">kulinna<span>.art</span></span>${icon('external')}</a>
   </footer>
@@ -581,14 +592,14 @@ function starterHelp() {
   </details>`;
 }
 
-function toolFinder(revision, captureVersion, planning, flow, forms) {
+function toolFinder(revision, captureVersion, planning, flow, forms, standalone = false) {
   const links = portalApps.map(app => capturedLink(app, revision)).join('');
   const [major, minor] = (captureVersion || '').split('.').map(Number);
   const hasPlanningShots = major > 0 || minor >= 83;
   const initial = portalApps[0];
   return `<section class="portal-finder" id="werkzeuge" aria-label="Werkzeugfinder">
-    <h2 class="section-title">Die Apps im Überblick</h2>
-    <p class="section-lead">Wähle eine App für die interaktive Demo.</p>
+    ${standalone ? '' : `<h2 class="section-title">Die Apps im Überblick</h2>
+    <p class="section-lead">Wähle eine App für die interaktive Demo.</p>`}
     <div class="portal-choices">
       <div role="search" aria-label="App finden" hidden>
         ${icon('search')}
@@ -1044,7 +1055,7 @@ function connectedExample(revision) {
   </section>`;
 }
 
-function portalHome(request, { browser, windows }, assetRevision, captureVersion) {
+function portalContent(request, { browser, windows }, assetRevision, captureVersion, key) {
   const [current] = portalReleases(browser, windows);
   const planning = supportsPlanning(browser);
   const research = supportsResearch(browser);
@@ -1057,7 +1068,10 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
     ['/studio/type.html', 'Typostudio', 'Schriftgrößen und Zeilenabstände im Satzbild vergleichen.', 'type'],
     ['/studio/grid.html', 'Rasterstudio', 'Spalten, Stege und Ränder für das Layout abstimmen.', 'grid'],
   ];
-  return page(request, 'home', `
+  // Compose only the sections needed by this route. Keep the original root
+  // fragments available for bookmarks and links from released applications.
+  const back = {apps:'werkzeuge',tour:'chapters',help:'hilfe'}[key] ?? 'entdecken';
+  const homeIntro = () => `
   <section class="portal-hero" aria-labelledby="toolkit-title">
     <div class="portal-hero-heading">
       <h1 id="toolkit-title">Kulinna <em>Toolkit</em></h1>
@@ -1096,12 +1110,14 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
     <div>${icon('browser')}<h2>Direkt im Browser</h2><p>Starte ohne Installation mit einer Datei oder einer Vorlage.</p></div>
     <div>${icon('grid')}<h2>Verknüpfte Diagramme</h2><p>Ändere die Zahlen in Data. Present aktualisiert die Folie.</p></div>
     <div>${icon('download')}<h2>Offline auf Windows</h2><p>Schreib im Zug an deinem Bericht weiter, auch ohne Internet.</p></div>
-  </div>
-  ${toolFinder(assetRevision, captureVersion, planning, flow, forms)}
+  </div>`;
+  const finder = () => toolFinder(assetRevision, captureVersion, planning, flow, forms, key==='apps');
+  const demo = () => `
   <div class="spotlight-page" aria-label="Live-Demo" role="region">
-    <a class="spotlight-back" href="#content">${icon('arrow')}Zur Übersicht</a>
+    <a class="spotlight-back" href="#${key==='tour'?'chapters':'content'}">${icon('arrow')}Zur Übersicht</a>
     ${productPreview(browser, assetRevision)}
-  </div>
+  </div>`;
+  const tour = () => `
   ${productTour(assetRevision)}
   ${connectedExample(assetRevision)}
   <section class="look-tour" id="gestaltung" aria-labelledby="look-title">
@@ -1124,7 +1140,8 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
       <i class="look-dome"></i>
       <span>12. September &nbsp;·&nbsp; 20 Uhr</span>
     </div>
-  </section>
+  </section>`;
+  const local = () => `
   <section class="tour-local" aria-labelledby="local-title">
     <svg viewBox="0 0 96 100" aria-hidden="true" fill="none" stroke="url(#lock-color)" stroke-width="6">
       <defs><linearGradient id="lock-color" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffab98"/><stop offset=".48" stop-color="#fa5caf"/><stop offset="1" stop-color="#9a87ff"/></linearGradient></defs>
@@ -1133,10 +1150,11 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
     <h2 id="local-title">Auf deinem Gerät.</h2>
     <p>Im Browser liegt deine lokale Ablage im jeweiligen Browserprofil. Sichere wichtige Dateien zusätzlich, bevor du die Websitedaten löschst. Beim Gerätewechsel kannst du Dokumente und Einstellungen zusammen übertragen.</p>
     ${link('#umzug106','So nimmst du deine Daten mit','arrow')}
-  </section>
-  <section id="entdecken" aria-labelledby="showcase-title">
-    <h2 class="section-title" id="showcase-title">Toolkit ausprobieren</h2>
-    <p class="section-lead">Wähle ein Beispiel und probiere es direkt im Browser aus.</p>
+  </section>`;
+  const samples = () => `
+  <section id="entdecken" aria-labelledby="${key==='home'?'showcase-title':'page-title'}">
+    ${key==='home' ? `<h2 class="section-title" id="showcase-title">Toolkit ausprobieren</h2>
+    <p class="section-lead">Wähle ein Beispiel und probiere es direkt im Browser aus.</p>` : ''}
     <div class="stories">
       <a href="#projekte97">
         <span>Schule, Studium &amp; Büro</span><strong>Ein Dokument<br>erstellen</strong>
@@ -1155,17 +1173,20 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
       ${link('#kalkulation93','Druckkosten berechnen','grid')}
       ${link('#kommentare92','PDF kommentieren','file')}
       ${link('#arbeit91','Quellen zitieren','write')}
-      ${link('#beispiele','Weitere Beispiele','arrow')}
+      ${key==='home' ? link('#beispiele','Weitere Beispiele','arrow') : link('#formate96','Dateiformate vergleichen','file')}
     </nav>
-  </section>
+  </section>`;
+  const exercises = () => `
   <div class="spotlight-page" aria-label="Übungsprojekte" role="region">
     <a class="spotlight-back" href="#entdecken">${icon('arrow')}Zur Übersicht</a>
     ${projects97()}
-  </div>
+  </div>`;
+  const transfer = () => `
   <div class="spotlight-page" aria-label="Daten übertragen" role="region">
-    <a class="spotlight-back" href="#hilfe">${icon('arrow')}Zur Übersicht</a>
+    <a class="spotlight-back" href="#${key==='examples'?'entdecken':'hilfe'}">${icon('arrow')}Zur Übersicht</a>
     ${move106()}
-  </div>
+  </div>`;
+  const projects = () => `
   <div class="spotlight-page" aria-label="Projekt Sternwarte" role="region">
     <a class="spotlight-back" href="#entdecken">${icon('arrow')}Zur Übersicht</a>
     ${team ? teamSection() : ''}
@@ -1312,11 +1333,13 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
       </div>
     </div>
   </section>
-  </div>
+  </div>`;
+  const formats = () => `
   <div class="spotlight-page" aria-label="Dateiformate" role="region">
-    <a class="spotlight-back" href="#hilfe">${icon('arrow')}Zur Übersicht</a>
+    <a class="spotlight-back" href="#${key==='examples'?'entdecken':'hilfe'}">${icon('arrow')}Zur Übersicht</a>
     ${formatGuide96()}
-  </div>
+  </div>`;
+  const paper = () => `
   <div class="spotlight-page" aria-label="Wissenschaftliche Arbeit" role="region">
     <a class="spotlight-back" href="#entdecken">${icon('arrow')}Zur Übersicht</a>
     <section class="portal-lessons" id="arbeit91" aria-labelledby="arbeit-title91">
@@ -1336,9 +1359,10 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
       <p>Vergleiche die Fußnoten beider Seiten. „Der Weg ins Freie“ beginnt nach dem manuellen Seitenumbruch auf Seite zwei.</p>
     </details>
   </section>
-  </div>
+  </div>`;
+  const timing = () => `
   <div class="spotlight-page" aria-label="Folien animieren" role="region">
-    <a class="spotlight-back" href="#entdecken">${icon('arrow')}Zur Übersicht</a>
+    <a class="spotlight-back" href="#${back}">${icon('arrow')}Zur Übersicht</a>
     <section class="timing-demo" id="zeitsteuerung" aria-labelledby="timing-title">
     <div>
       <h2 id="timing-title">Zwei Klicks, eine Folie</h2>
@@ -1360,9 +1384,10 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
       <span>April · 42.000 €</span><span hidden>Mai · 56.000 €</span><span hidden>Juni · 68.000 €</span>
     </button>
   </section>
-  </div>
+  </div>`;
+  const lessons = () => `
   <div class="spotlight-page" aria-label="Weitere Beispiele" role="region">
-    <a class="spotlight-back" href="#entdecken">${icon('arrow')}Zur Übersicht</a>
+    <a class="spotlight-back" href="#${back}">${icon('arrow')}Zur Übersicht</a>
     <section class="portal-lessons" id="beispiele" aria-labelledby="lessons-title">
     <h2 id="lessons-title">Beispiele zum Ausprobieren</h2>
     ${gallery ? lesson('play','Animationen vergleichen', animationGallery(assetRevision)) : ''}
@@ -1372,8 +1397,8 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
     ${planning ? lesson('boards','Aufgaben auf einem Mini-Board planen', miniBoard()) : ''}
     ${flow ? lesson('flow','Listen mit Flow aufbereiten', flowTemplates(forms)) : ''}
   </section>
-  </div>
-
+  </div>`;
+  const start = () => `
   <section id="starten" aria-labelledby="start-title">
     <img src="${assetRoot}apps/documents.svg?v=${assetRevision}" loading="lazy" width="96" height="96" alt="">
     <h2 id="start-title">Dein nächstes Projekt.</h2>
@@ -1383,12 +1408,13 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
       ${windows ? windowsLink(windows,'secondary',true) : link(updateRoot,'Downloads','download','secondary')}
     </div>
     ${link(updateRoot,'Alle Downloads und Systemhinweise','arrow')}
-  </section>
+  </section>`;
+  const support = () => `
   <div class="support-area" id="hilfe">
     <section class="help89" aria-label="Toolkit-Hilfe">
     <h2>Fragen zu Toolkit</h2>
     <label for="help-query89" hidden>Hilfe und Beispiele durchsuchen</label>
-    <input id="help-query89" type="search" aria-label="Hilfe und Beispiele durchsuchen" placeholder="Hilfe und Beispiele durchsuchen" hidden>
+    <input id="help-query89" type="search" aria-label="Hilfe und Beispiele durchsuchen" placeholder="Hilfe durchsuchen" hidden>
     <div id="help-results89" role="status"></div>
     ${supportsStarterHelp(browser) ? starterHelp() : ''}
     <details class="portal-help" id="geraetewechsel"><summary>Wie übertrage ich meine Daten?</summary>
@@ -1403,18 +1429,59 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
     <details class="portal-help" id="bildfluss"><summary>Was hilft, wenn die App ruckelt?</summary><p>Unter Einstellungen → Oberfläche → Leistung kannst du ab 0.89 den Bildfluss messen. Wechsle zehn Sekunden zwischen Apps. Vergleiche die Werte auf beiden Geräten bei gleicher Fenstergröße und mit denselben Dokumenten.</p></details>
   </section>
     <nav class="support-links" aria-label="Weitere Hilfe">
-      ${link('#umzug106','Daten übertragen','download')}
-      ${link('#formate96','Dateiformate vergleichen','file')}
+      ${key==='home' ? link('#umzug106','Daten übertragen','download')+link('#formate96','Dateiformate vergleichen','file') : ''}
       ${current ? link(updateRoot + '#neu', 'Was ist neu in Toolkit ' + current + '?', 'arrow') : ''}
     </nav>
-  </div>
+  </div>`;
+  const directory = () => `
   <div class="portal-product-directory">
     <h2 id="artistic-title">Weitere Werkzeuge</h2>
     <nav aria-labelledby="artistic-title">
       ${tools.map(([href,name,description,symbol])=>link(href,name,symbol,'quiet',` title="${description}"`)).join('')}
       ${link('#marke','Markenprofil','colors','quiet',' data-brand-nav hidden')}
     </nav>
-  </div>`, assetRevision, 200, supportsToolkitPreview(browser));
+  </div>`;
+  const heading = (title, copy) => `<header class="section-intro">
+    <img src="${assetRoot}toolkit-logo.svg" width="80" height="80" alt="">
+    <h1 id="page-title">${title}</h1>
+    <p>${copy}</p>
+  </header>`;
+  const chapters = () => `<nav id="chapters" aria-label="Kapitel">
+    ${portalApps.filter(app=>['writer','slides','data','references'].includes(app.area)).map(({asset,name})=>
+      `<a href="#tour-${asset}"><img width="34" height="34" alt="" src="${assetRoot}apps/${asset}.svg?v=${assetRevision}">${name}</a>`).join('')}
+    ${link('#zusammenspiel','Zusammenspiel','grid')}
+    ${link('#gestaltung','Gestaltung','colors')}
+  </nav>`;
+  const lessonIndex = () => `<section class="lesson-index">
+    <h2>Weitere Übungen</h2>
+    <nav aria-label="Übung auswählen">
+      ${gallery ? link('#animationen','Animationen vergleichen','play') : ''}
+      ${link('#diagramm','Ein Diagramm verknüpfen','grid')}
+      ${link('#marke','Farben und Schrift anpassen','colors')}
+      ${research ? link('#hausarbeit','Eine Hausarbeit planen','write') : ''}
+      ${planning ? link('#mini-board','Aufgaben organisieren','boards') : ''}
+      ${flow ? link('#ablaeufe','Eine Liste bereinigen','flow') : ''}
+    </nav>
+  </section>`;
+  const helpLinks = () => `<nav class="help-shortcuts" aria-label="Häufige Aufgaben">
+    ${link('#umzug106','Daten übertragen','download')}
+    ${link('#formate96','Dateiformate vergleichen','file')}
+    ${link(updateRoot,'Toolkit aktualisieren','reset')}
+  </nav>`;
+
+  const views = {
+    home: () => [homeIntro(),finder(),demo(),tour(),local(),samples(),exercises(),transfer(),
+      projects(),formats(),paper(),timing(),lessons(),start(),support(),directory()],
+    apps: () => [heading('Apps','Suche nach einer Aufgabe oder wähle eine App zum Ausprobieren.'),
+      finder(),demo(),directory(),lessons()],
+    tour: () => [heading('Rundgang','Lerne die vier Haupt-Apps kennen und probiere aus, wie sie zusammenarbeiten.'),
+      chapters(),tour(),demo(),lessons(),start()],
+    examples: () => [heading('Beispiele','Wähle ein Projekt und arbeite direkt im Browser mit den Beispieldaten.'),
+      samples(),lessonIndex(),exercises(),projects(),formats(),paper(),timing(),lessons()],
+    help: () => [heading('Hilfe','Finde Antworten zur Bedienung, zu deinen Dateien und zum Wechsel auf einen neuen PC.'),helpLinks(),support(),transfer(),formats(),timing(),lessons()]
+  };
+  return page(request, key, views[key]().join('\n'), assetRevision);
+
 }
 
 function portalReleaseNotes(version, index, browser, windows) {
@@ -1791,9 +1858,10 @@ export function withToolsSite(base, assets, {
       const match = /^v([^/]+)\/$/.exec(pathname.slice(previewRoot.length));
       return serveToolkitPreview(request, env, match?.[1] ?? '', loadRelease, assets);
     }
-    if (read && pathname === updateRoot.slice(0, -1)) return Response.redirect(canonical + updateRoot + search, 308);
+    const route = navigation.find(([,path])=>pathname===path || pathname===path.slice(0,-1));
+    if (read && route && pathname!==route[1]) return Response.redirect(canonical + route[1] + search, 308);
     const home = pathname === '/' || pathname === '/index.html';
-    if (!read || (!home && pathname !== updateRoot)) {
+    if (!read || (!home && !route)) {
       const response = await base.fetch(request, env, ctx);
       return request.method === 'GET' && websiteSubpage(pathname) ? addVersionNote(response, env, loadRelease, pathname) : response;
     }
@@ -1801,6 +1869,7 @@ export function withToolsSite(base, assets, {
       currentVersion(loadRelease, env, 'browser'),
       currentVersion(loadRelease, env, 'windows'),
     ]);
-    return home ? portalHome(request, { browser, windows }, assets.revision, assets.captureVersion) : portalUpdates(request, { browser, windows }, assets.revision, await updatePackageInfo(base, env, windows));
+    if (pathname === updateRoot) return portalUpdates(request, { browser, windows }, assets.revision, await updatePackageInfo(base, env, windows));
+    return portalContent(request, { browser, windows }, assets.revision, assets.captureVersion, home ? 'home' : route[0]);
   } };
 }

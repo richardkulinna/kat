@@ -2092,3 +2092,65 @@ main.showcase-home #werkzeuge {position:relative;padding:0}
 @media(forced-colors:active) {
   .stage-picker button[aria-pressed=true] {outline:2px solid Highlight;outline-offset:-3px}
 }
+
+/* Dedicated pages share the visual rhythm and navigation of Downloads. */
+body:has(.section-page) {background:radial-gradient(ellipse 42rem 25rem at 50% 0,#48102766,transparent),#08080b}
+.section-page {--section-space:clamp(32px,5 * var(--x),64px);padding-bottom:var(--section-space)}
+.section-page .section-intro {margin:0 auto;text-align:center;padding:clamp(32px,7 * var(--x),80px) 0 0}
+.section-intro img {width:clamp(58px,8vw,84px);height:auto;display:block;margin:0 auto 18px}
+.section-page .section-intro h1 {font:700 clamp(2.35rem,5.25vw,4.35rem)/1.07 Inter,sans-serif;letter-spacing:-.05em;margin:0}
+.section-page .section-intro p {font:400 clamp(1.02rem,1.58vw,1.25rem)/1.5 Inter,sans-serif;color:var(--quiet);margin:16px auto 0;max-width:52ch;text-wrap:balance;letter-spacing:-.02em}
+main.section-page :is(#entdecken,#werkzeuge,#hilfe),main.section-page #chapters {margin-top:var(--section-space)}
+main.section-page #entdecken .stories {margin-top:0}
+main.section-page .story-links {justify-content:center;gap:4px 32px}
+main.section-page #werkzeuge [role=search] {position:relative;inset:auto;width:min(100%,480px);margin:0 auto}
+main.section-page #werkzeuge .store-shelf li a {gap:10px}
+main.section-page #werkzeuge .store-shelf li a strong {font:600 1rem/1.35 Inter,sans-serif}
+main.section-page #werkzeuge .store-shelf li a span {
+  position:static;display:block;width:auto;margin:-6px 0 0;color:var(--quiet);
+  font:400 .84rem/1.35 Inter,sans-serif;text-align:center;text-wrap:balance;overflow-wrap:anywhere
+}
+main.section-page #werkzeuge .portal-choices>p[role=status] {text-align:center}
+main.section-page .portal-product-directory {text-align:center;padding-bottom:0}
+main.section-page .portal-product-directory nav {justify-content:center}
+.section-page #chapters,.section-page .help-shortcuts {
+  display:flex;flex-flow:row wrap;gap:8px clamp(16px,2.4vw,36px);align-items:center;justify-content:center;
+  scroll-margin-top:94px
+}
+.section-page :is(#chapters,.help-shortcuts,.lesson-index) a {
+  display:flex;align-items:center;gap:10px;justify-content:start;padding:0;min-height:44px;
+  font:500 1rem/1.4 Inter,sans-serif;letter-spacing:-.015em;color:var(--ink);text-decoration:none
+}
+.section-page :is(#chapters,.help-shortcuts,.lesson-index) a:hover {color:var(--pink-ink);background:none}
+.section-page #chapters {border-bottom:1px solid var(--line);padding-bottom:var(--section-space)}
+.section-page .help-shortcuts {margin-top:28px}
+.section-page .lesson-index {width:min(100%,900px);margin:var(--section-space) auto 0;padding-top:var(--section-space);border-top:1px solid var(--line)}
+.section-page .lesson-index h2,.section-page .help89 h2 {font:700 clamp(1.4rem,3vw,2rem)/1.2 Inter,sans-serif;letter-spacing:-.04em;margin:0}
+.section-page .lesson-index nav {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px;margin-top:18px}
+.section-page .lesson-index a {min-height:60px;border-bottom:1px solid var(--line);border-radius:0}
+.section-page .lesson-index a:after {content:"›";margin-left:auto;color:var(--quiet);font-size:1.35rem}
+.section-help #hilfe {width:min(100%,900px);padding-top:var(--section-space)}
+.section-tour #tour-write {margin-top:0}
+.section-tour .product-story {min-height:clamp(520px,76svh,810px)}
+@media(max-width:1060px) {
+  main.section-page #werkzeuge .store-shelf {grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+@media(max-width:850px) {
+  .section-page .lesson-index nav {grid-template-columns:1fr}
+  main.section-page #werkzeuge .store-shelf {grid-template-columns:repeat(4,minmax(0,1fr))}
+  .section-page #chapters {display:grid;grid-template-columns:1fr 1fr;width:min(100%,420px)}
+}
+@media(max-width:620px) {
+  main.section-page #werkzeuge .store-shelf {grid-template-columns:repeat(3,minmax(0,1fr));row-gap:24px}
+  main.section-page #werkzeuge .store-shelf li a strong {font-size:.875rem}
+  main.section-page #werkzeuge .store-shelf li a span {font-size:.78rem}
+  .section-page .help-shortcuts,main.section-page :is(.story-links,.portal-product-directory nav) {flex-flow:column;align-items:start;gap:0}
+  main.section-page .portal-product-directory {text-align:left}
+  .section-page #chapters a:nth-child(n+5) {grid-column:span 2}
+  .section-page #chapters {gap:4px 12px}
+  .section-page #chapters a {font-size:.93rem}
+  .section-page #chapters img {width:28px;height:28px}
+}
+@media(max-width:385px) {
+  main.section-page #werkzeuge .store-shelf {grid-template-columns:repeat(2,minmax(0,1fr))}
+}

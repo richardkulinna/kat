@@ -145,6 +145,21 @@ if (screen) {
       frame.loading = 'eager';
       show();
     });
+    // On the tour, reuse the same editor between chapters. Without JavaScript
+    // or when opening in a new tab, the link still points to the actual app.
+    for (const link of document.querySelectorAll('.section-tour a[data-tour-app]')) {
+      const sample = examples.querySelector('[data-example="'+link.dataset.tourApp+'"]');
+      const back = screen.closest('.spotlight-page').querySelector('.spotlight-back');
+      if (!sample) continue;
+      link.addEventListener('click',event=>{
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        back.href = '#' + link.closest('.product-story').id;
+        back.lastChild.textContent = 'Zum Rundgang';
+        sample.click();
+        location.hash = 'vorschau';
+      });
+    }
     window.addEventListener('message', event => {
       if (event.source !== frame.contentWindow || event.origin !== 'null' ||
           event.data?.type !== 'kulinna:sample-active') return;
@@ -449,7 +464,7 @@ function onLessonOpen(root, initialize) {
 const brand = document.querySelector('.portal-brand-lab');
 if (brand) {
   brand.hidden = false;
-  document.querySelector('[data-brand-nav]').hidden = false;
+  document.querySelector('[data-brand-nav]')?.removeAttribute('hidden');
 }
 onLessonOpen(brand, () => {
   const form = brand.querySelector('form');

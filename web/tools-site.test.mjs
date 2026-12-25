@@ -562,3 +562,27 @@ test('0.89 exposes unique help links and preserves previous setup downloads',asy
     assert.match(updates,/Beim Gerätewechsel/);
   }
 });
+
+test('Toolkit sections have independent routes, canonical addresses and safe fallbacks', async () => {
+  for (const version of ['0.107.0',null]) {
+    const {portal}=worker({browser:version,windows:'0.107.0'});
+    for (const [name,marker] of [['apps','werkzeuge'],['rundgang','chapters'],['beispiele','entdecken'],['hilfe','hilfe']]) {
+      const path='/toolkit/'+name+'/';
+      const response=await portal.fetch(request(path));
+      assert.equal(response.status,200);
+      const html=await response.text();
+      assert.ok(html.includes('rel="canonical" href="'+origin+path+'"'));
+      assert.ok(html.includes('id="'+marker+'"'));
+      assert.equal((html.match(/aria-current="page"/g)??[]).length,1);
+      assert.ok(!html.includes('class="portal-hero"'));
+      const redirect=await portal.fetch(request(path.slice(0,-1)+'?ref=test'));
+      assert.equal(redirect.status,308);
+      assert.equal(redirect.headers.get('location'),origin+path+'?ref=test');
+      const head=await portal.fetch(request(path,{method:'HEAD'}));
+      assert.equal(head.status,200);
+      assert.equal(await head.text(),'');
+      assert.equal((await portal.fetch(request(path,{method:'POST'}))).status,218);
+    }
+    assert.equal((await portal.fetch(request('/toolkit/apps/unknown/'))).status,218);
+  }
+});

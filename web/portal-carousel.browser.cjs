@@ -102,9 +102,10 @@ async function run() {
       assert(await nav.isHidden());
       assert(await menu.evaluate(e=>document.activeElement===e));
       await menu.click();
-      await nav.locator('[href="#entdecken"]').click();
+      await nav.locator('[href="/toolkit/beispiele/"]').click();
+      await page.waitForURL(origin+'/toolkit/beispiele/');
       assert(await nav.isHidden());
-      for (const hash of ['projekte97','sternwarte94','zeitsteuerung','kommentare92','kalkulation93','arbeit91','beispiele']) {
+      for (const hash of ['projekte97','sternwarte94','zeitsteuerung','kommentare92','kalkulation93','arbeit91','formate96']) {
         await page.locator('#entdecken a[href="#'+hash+'"]').click();
         await page.locator('#'+hash).waitFor();
         assert.equal(await page.locator('.spotlight-page:visible').count(),1);
@@ -119,7 +120,7 @@ async function run() {
         await page.locator('#entdecken').waitFor();
         assert.equal(await page.locator('.spotlight-page:visible').count(),0);
       }
-      assert.equal(await page.locator('.portal-preview-screen iframe').getAttribute('src'),null);
+      assert.equal(await page.locator('iframe[src*="/toolkit/vorschau/"]').count(),0);
       await page.setViewportSize({width:980,height:800});
       assert(await nav.isVisible());
       assert(await menu.isHidden());
@@ -312,6 +313,24 @@ async function run() {
         await page.locator('[data-cover=data][aria-pressed=true]').waitFor();
         await page.locator('.stage-demo').tap();
         await page.locator('[data-example=data][aria-pressed=true]').waitFor();
+      }
+      await context.close();
+    }
+
+    if (bundle) {
+      const {page,context}=await open({viewport:{width:1280,height:840},reducedMotion:'reduce'});
+      await page.goto(origin+'/toolkit/apps/');
+      await page.locator('#werkzeuge input[type=search]').fill('Quellen zitieren');
+      await page.locator('#werkzeuge a[href*="#app=references"]').click();
+      await page.locator('dialog[open] iframe[data-area=references]:not([aria-busy])').waitFor({timeout:35000});
+      await page.keyboard.press('Escape');
+      await page.locator('dialog').waitFor({state:'hidden'});
+      await page.goto(origin+'/toolkit/rundgang/');
+      for (const [area,asset] of [['data','data'],['writer','write']]) {
+        await page.locator('[data-tour-app='+area+']').click();
+        await page.locator('#vorschau [data-example='+area+'][aria-pressed=true]').waitFor({timeout:30000});
+        await page.locator('.spotlight-back:visible').click();
+        await page.waitForURL(origin+'/toolkit/rundgang/#tour-'+asset);
       }
       await context.close();
     }

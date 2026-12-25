@@ -289,6 +289,33 @@ async function run() {
       console.log('Checked isolated release preview and all four samples in Toolkit '+version);
     }
 
+    {
+      const {page,context}=await open({viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'});
+      const title=page.locator('#toolkit-title em');
+      assert.deepEqual(await title.evaluate(e=>[getComputedStyle(e).color,getComputedStyle(e).backgroundImage]),['rgb(251, 12, 127)','none']);
+      for(const area of ['writer','slides','references','data']) {
+        const button=page.locator('[data-cover='+area+']');
+        await button.tap();
+        await page.locator('[data-cover='+area+'][aria-pressed=true]').waitFor();
+        assert.equal(await page.locator('.stage-demo img').evaluate(img=>img.src),new URL(await button.getAttribute('data-cover-src'),origin).href);
+        assert.equal(await page.locator('.stage-demo img').evaluate(img=>img.getAnimations().length),0);
+      }
+      // Rapid selection must never display a stale decode or load the full editor.
+      await page.evaluate(()=>['slides','writer','references'].forEach(area=>document.querySelector('[data-cover='+area+']').click()));
+      await page.locator('[data-cover=references][aria-pressed=true]').waitFor();
+      assert.equal(await page.locator('.portal-preview-screen iframe').getAttribute('src'),null);
+      if(bundle) {
+        await page.locator('.stage-demo').tap();
+        await page.locator('[data-example=references][aria-pressed=true]').waitFor({timeout:30000});
+        await page.locator('.spotlight-back:visible').click();
+        await page.locator('[data-cover=data]').tap();
+        await page.locator('[data-cover=data][aria-pressed=true]').waitFor();
+        await page.locator('.stage-demo').tap();
+        await page.locator('[data-example=data][aria-pressed=true]').waitFor();
+      }
+      await context.close();
+    }
+
     if(bundle && process.env.KULINNA_ALL_DEMOS==='1') {
       const waits = {
         boards:'.boards70:not([inert]) [data-b="name"]', notes:'.kt-notes70 textarea', flow:'.kt-flow73 [name="text"]',

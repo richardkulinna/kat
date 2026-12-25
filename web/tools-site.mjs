@@ -1061,7 +1061,7 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
   <section class="portal-hero" aria-labelledby="toolkit-title">
     <div class="portal-hero-heading">
       <h1 id="toolkit-title">Kulinna <em>Toolkit</em></h1>
-      <p class="toolkit-intro">Texte, Präsentationen und Tabellen in einer App.</p>
+      <p class="toolkit-intro">Schreiben, präsentieren und rechnen. In einer App.</p>
     </div>
     <div class="portal-actions">
       ${launchLink()}
@@ -1080,16 +1080,22 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
         </g>
       </svg>
       <a class="stage-demo" href="${supportsToolkitPreview(browser) ? '#vorschau' : '#werkzeuge'}" data-portal-demo-nav>
-        <img src="${assetRoot}apps/present.webp?v=${assetRevision}" width="1920" height="1080" alt="Eine Präsentation in Kulinna Present" fetchpriority="high">
+        <img src="${assetRoot}apps/present.webp?v=${assetRevision}" width="1920" height="1080" alt="Present mit der Präsentation Raumzeichen" fetchpriority="high">
         <span class="stage-play">${icon('play')}Demo starten</span>
       </a>
+      ${supportsToolkitPreview(browser) && supportsOriginalPreview(browser) ? `<div class="stage-picker" role="group" aria-label="App im Titelbild auswählen" hidden>
+        ${portalApps.filter(({area})=>['writer','slides','data','references'].includes(area)).map(({area,name,asset,screenshot})=>
+          `<button type="button" aria-pressed="${area==='slides'}" data-cover="${area}" data-cover-src="${assetRoot}apps/${asset}.webp?v=${assetRevision}" data-alt="${screenshot}">
+            <img src="${assetRoot}apps/${asset}.svg?v=${assetRevision}" width="22" height="22" alt="">${name}
+          </button>`).join('')}
+      </div><p class="cover-feedback" role="status"></p>` : ''}
     </div>
   </section>
   ${repairNotice(windows)}
   <div class="tour-benefits">
-    <div>${icon('browser')}<h2>Sofort loslegen</h2><p>Öffne Toolkit im Browser und bearbeite dein erstes Dokument direkt.</p></div>
-    <div>${icon('grid')}<h2>Ein Projekt, viele Formate</h2><p>Verwende dieselben Zahlen in deiner Tabelle und auf deinen Folien.</p></div>
-    <div>${icon('download')}<h2>Auch ohne Internet</h2><p>Mit der Windows-App kannst du unterwegs an lokalen Dateien weiterarbeiten.</p></div>
+    <div>${icon('browser')}<h2>Direkt im Browser</h2><p>Starte ohne Installation mit einer Datei oder einer Vorlage.</p></div>
+    <div>${icon('grid')}<h2>Verknüpfte Diagramme</h2><p>Ändere die Zahlen in Data. Present aktualisiert die Folie.</p></div>
+    <div>${icon('download')}<h2>Offline auf Windows</h2><p>Schreib im Zug an deinem Bericht weiter, auch ohne Internet.</p></div>
   </div>
   ${toolFinder(assetRevision, captureVersion, planning, flow, forms)}
   <div class="spotlight-page" aria-label="Live-Demo" role="region">
@@ -1130,19 +1136,19 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
   </section>
   <section id="entdecken" aria-labelledby="showcase-title">
     <h2 class="section-title" id="showcase-title">Toolkit ausprobieren</h2>
-    <p class="section-lead">Direkt im Browser, mit fertigen Beispielen.</p>
+    <p class="section-lead">Wähle ein Beispiel und probiere es direkt im Browser aus.</p>
     <div class="stories">
       <a href="#projekte97">
-        <span>Schule, Studium & Büro</span><strong>Dein erstes<br>Dokument</strong>
-        <div class="story-art story-paper"><i></i><i></i><i></i></div>${icon('arrow')}
+        <span>Schule, Studium &amp; Büro</span><strong>Ein Dokument<br>erstellen</strong>
+        <div aria-hidden="true" class="story-art story-paper"><i></i><i></i><i></i></div>${icon('arrow')}
       </a>
       <a href="#${flow?'sternwarte94':'vorlage95'}">
-        <span>Gestaltung</span><strong>Eine Nacht in<br>der Sternwarte</strong>
-        <div class="story-art story-sky"><i></i><i></i><i></i></div>${icon('arrow')}
+        <span>Projekt Sternwarte</span><strong>Eine Einladung<br>gestalten</strong>
+        <div aria-hidden="true" class="story-art story-sky"><i></i><i></i><i></i></div>${icon('arrow')}
       </a>
       <a href="#zeitsteuerung">
-        <span>Präsentationen</span><strong>Folien in<br>Bewegung</strong>
-        <div class="story-art story-rings"><i></i><i></i><i></i><i></i></div>${icon('arrow')}
+        <span>Present</span><strong>Eine Folie<br>animieren</strong>
+        <div aria-hidden="true" class="story-art story-rings"><i></i><i></i><i></i><i></i></div>${icon('arrow')}
       </a>
     </div>
     <nav class="story-links" aria-label="Alle Beispiele">

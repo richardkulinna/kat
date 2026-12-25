@@ -65,11 +65,11 @@ if (screen) {
   const frame = screen.querySelector('iframe');
   // The actual editor is large. Scrolling past this section must cost no request.
   const start=screen.querySelector('[data-start-demo]');
-  let pending;
+  let pending, chosenCover;
   const startPreview = event => {
     if (!frame.dataset.src) return;
     // Match the cover on first launch. Returning keeps the visitor’s latest edit.
-    if (event?.currentTarget?.matches?.('.stage-demo')) pending = 'slides';
+    if (event?.currentTarget?.matches?.('.stage-demo')) pending = chosenCover || 'slides';
     if(start) start.hidden=true;
     frame.loading='eager';
     frame.src = frame.dataset.src;
@@ -87,6 +87,56 @@ if (screen) {
       if (pending) frame.contentWindow.postMessage({type:'kulinna:show-sample', area:pending}, '*');
     };
     frame.addEventListener('load', show);
+    const picker = document.querySelector('.stage-picker');
+    if (picker) {
+      const cover = document.querySelector('.stage-demo');
+      const image = cover.querySelector('img');
+      const feedback = document.querySelector('.cover-feedback');
+      const controls = [...picker.querySelectorAll('button')];
+      const describe = chosen => {
+        for (const control of controls) control.setAttribute('aria-pressed',String(control === chosen));
+        cover.setAttribute('aria-label', chosen.textContent.trim()+' – Demo starten');
+      };
+      describe(controls.find(el=>el.getAttribute('aria-pressed')==='true'));
+      let request = 0;
+      picker.hidden = false;
+      picker.addEventListener('click',async event=>{
+        const chosen = event.target.closest('button');
+        if (!chosen) return;
+        const id = ++request;
+        const next = new Image();
+        next.src = chosen.dataset.coverSrc;
+        feedback.textContent = '';
+        picker.setAttribute('aria-busy','true');
+        try {
+          await next.decode();
+          if (id !== request) return;
+          const changed = image.src !== next.src;
+          image.src = next.src;
+          image.alt = chosen.dataset.alt;
+          describe(chosen);
+          chosenCover = chosen.dataset.cover;
+          if (changed && matchMedia('(prefers-reduced-motion:no-preference)').matches) {
+            image.getAnimations().forEach(animation=>animation.cancel());
+            image.animate([{opacity:.55,transform:'translateY(4px)'},{opacity:1,transform:'none'}],
+              {duration:230,easing:'cubic-bezier(.15,.85,.25,1)'});
+          }
+        } catch {
+          if (id === request) feedback.textContent = 'Vorschau konnte nicht geladen werden. Versuche es erneut.';
+        } finally {
+          if (id === request) picker.removeAttribute('aria-busy');
+        }
+      });
+      cover.addEventListener('click',()=>{
+        ++request;
+        picker.removeAttribute('aria-busy');
+        if (chosenCover) {
+          pending = chosenCover;
+          chosenCover = null;
+          show();
+        }
+      });
+    }
     examples.addEventListener('click', event => {
       const button = event.target.closest('[data-example]');
       if (!button) return;
@@ -1048,10 +1098,12 @@ for (const demo of document.querySelectorAll('.timing-demo')) {
   let paused = false;
   const active = new Set();
   function controls() {
+    if (!active.size) paused = false;
     const index = !active.size ? 0 : paused ? 2 : 1;
     labels.forEach((label,i)=>label.hidden = i!==index);
-    slide.setAttribute('aria-label',step===2?'Umsatz im Frühjahr, von vorn beginnen':
-      'Umsatz im Frühjahr, '+(step?'Juni':'Mai')+' einblenden');
+    const action = paused ? 'fortsetzen' : step < bars.length ? (step ? 'Juni' : 'Mai') + ' einblenden'
+      : active.size ? 'anhalten' : 'von vorn beginnen';
+    slide.setAttribute('aria-label','Umsatz im Frühjahr, '+action);
   }
   function stop() {
     for (const effect of active) effect.cancel();
@@ -1070,7 +1122,8 @@ for (const demo of document.querySelectorAll('.timing-demo')) {
     bar.hidden = false;
     status.textContent = step + ' von 2 · ' + bar.textContent;
     if (!still.checked && bar.animate) {
-      const effect = bar.animate([{transform:'translateX(-22%)',opacity:0},{transform:'translateX(0)',opacity:1}],
+      // Reveal from the chart origin. Moving the entire bar used to clip its label.
+      const effect = bar.animate([{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0% 0 0)'}],
         {duration:1250,delay,easing:'cubic-bezier(.22,.62,.34,1)',fill:'backwards'});
       active.add(effect);
       effect.onfinish = () => {active.delete(effect);controls()};
@@ -1084,8 +1137,9 @@ for (const demo of document.querySelectorAll('.timing-demo')) {
   }
   demo.querySelector('[data-replay]').addEventListener('click', resetSlide);
   slide.addEventListener('click', () => {
+    if (paused) return playing(true);
+    if (step === bars.length && active.size) return playing(false);
     if (step === bars.length) resetSlide();
-    if (paused) playing(true);
     advance();
   });
   auto.addEventListener('click',()=>{
@@ -1097,6 +1151,14 @@ for (const demo of document.querySelectorAll('.timing-demo')) {
   still.checked = reduced.matches;
   still.addEventListener('change',stop);
   reduced.addEventListener('change',()=>{ still.checked = reduced.matches; stop(); });
+  // Hash navigation keeps the same document. Never carry a paused or completed
+  // presentation into a fresh visit, or play the overlap in a background tab.
+  window.addEventListener('hashchange',()=>{
+    if (step && !demo.contains(document.querySelector(':target'))) resetSlide();
+  });
+  document.addEventListener('visibilitychange',()=>{
+    if (document.hidden && active.size && !paused) playing(false);
+  });
   demo.querySelector('.cue-actions104').hidden = still.parentElement.hidden = false;
   controls();
 }

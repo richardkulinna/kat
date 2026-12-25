@@ -1647,10 +1647,10 @@ body .portal-header nav a.portal-link span {display:inline;position:static;clip-
 body .portal-header nav a[href="/konto/"] svg {display:block;width:17px;height:17px}
 .portal-skip:focus {z-index:25}
 .showcase-home {--rhythm:clamp(62px,calc(10 * var(--x)),124px);min-width:0}
-.showcase-home .portal-hero {display:flex;align-items:center;text-align:center;flex-direction:column;justify-content:flex-start;gap:0;padding:clamp(60px,8vh,106px) 0 0;margin:0}
+.showcase-home .portal-hero {display:flex;align-items:center;text-align:center;flex-direction:column;justify-content:flex-start;gap:0;padding:clamp(46px,6.6vh,90px) 0 0;margin:0}
 .showcase-home .portal-hero-heading {display:block}
-.showcase-home .portal-hero h1#toolkit-title {font:800 clamp(3rem,7.35vw,7.5rem)/1.07 var(--heading);letter-spacing:-.05em;word-spacing:-.045em;text-wrap:balance;margin:0}
-.showcase-home #toolkit-title em {color:#ff95cc;background:linear-gradient(115deg,#ffb795 2%,#ff599e 34%,#dc75ff 68%,#929cff);background-clip:text;-webkit-text-fill-color:transparent;padding-right:.045em}
+.showcase-home .portal-hero h1#toolkit-title {font:800 clamp(3rem,7.1vw,7.125rem)/1.07 var(--heading);letter-spacing:-.05em;word-spacing:-.045em;text-wrap:balance;margin:0}
+.showcase-home #toolkit-title em {color:var(--pink);font-style:normal}
 .showcase-home .portal-hero .toolkit-intro {max-width:none;margin:clamp(14px,2.1vh,22px) 0 0;font:500 clamp(1.15rem,1.9vw,1.85rem)/1.34 Inter,sans-serif;color:#c5c5ce;letter-spacing:-.04em;text-wrap:balance}
 .showcase-home .portal-hero .portal-actions {margin:clamp(24px,3.8vh,40px) auto 0;display:flex;flex-flow:row wrap;gap:14px;justify-content:center;align-items:center;width:auto}
 .showcase-home .portal-hero .portal-actions a.portal-link {display:inline-flex;justify-content:center;align-items:center;gap:9px;min-height:50px;width:auto;padding:12px 23px;font:500 1rem/1.25 Inter,sans-serif;border:0;border-radius:100px;letter-spacing:-.025em;transition:background .18s,color .18s}
@@ -1659,11 +1659,11 @@ body .portal-header nav a[href="/konto/"] svg {display:block;width:17px;height:1
 .showcase-home .portal-hero .portal-actions a:nth-child(2) {background:#232329;color:#f7f7fc}
 .showcase-home .portal-hero .portal-actions a:nth-child(2):hover {background:#303038}
 .showcase-home .portal-hero .portal-actions a svg {height:19px;width:19px}
-.showcase-home .product-stage {width:100%;margin-top:clamp(48px,7vh,80px);position:relative;isolation:isolate;display:grid;place-items:center}
+.showcase-home .product-stage {width:100%;margin-top:clamp(34px,5.6vh,66px);position:relative;isolation:isolate;display:grid;place-items:center}
 .product-stage::before,.product-stage .ribbon {content:"";position:absolute;z-index:-1;top:-15%;width:100vw;height:133%;left:50%;transform:translateX(-50%);pointer-events:none;mask-image:linear-gradient(transparent,#000 17%,#000 55%,transparent 93%)}
-.product-stage::before {background:radial-gradient(ellipse 42% 42% at 25% 46%,#ff4487c7,#c300622b 69%,transparent),radial-gradient(ellipse 38% 38% at 77% 33%,#824affd9,#3419a44a 68%,transparent),radial-gradient(ellipse 35% 36% at 97% 55%,#176bf15c,transparent)}
+.product-stage::before {background:radial-gradient(ellipse 42% 42% at 25% 46%,#f50d7e9c,#c300622b 69%,transparent),radial-gradient(ellipse 38% 38% at 77% 33%,#7653f69c,#3419a44a 68%,transparent),radial-gradient(ellipse 35% 36% at 97% 55%,#176bf15c,transparent)}
 body:has(.showcase-home) {overflow-x:clip}
-.product-stage .stage-demo {position:relative;display:grid;place-items:center;width:min(86%,960px);text-decoration:none;border-radius:calc(var(--x) + 5px);padding:5px;background:linear-gradient(115deg,#ffadc1aa 0%,#ffffff18 25%,#b991ff85 65%,#b1ceff73);box-shadow:var(--rest103)}
+.product-stage .stage-demo {position:relative;display:grid;place-items:center;width:min(86%,960px);text-decoration:none;border-radius:calc(var(--x) + 5px);padding:3px;background:#ffffff2e;box-shadow:var(--rest103)}
 .stage-demo img {display:block;width:100%;height:auto;border-radius:var(--x)}
 .stage-demo .stage-play {position:absolute;bottom:6%;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:12px 20px;border-radius:100px;background:#12121a;color:white;font:500 15px/1.2 Inter,sans-serif;box-shadow:var(--rest103);transition:transform .28s cubic-bezier(.2,1.4,.4,1)}
 .stage-play svg {width:17px;height:17px;fill:currentColor}
@@ -1695,9 +1695,9 @@ main.showcase-home #werkzeuge {position:relative;padding:0}
 .stories>a:nth-child(2) {color:white;background:linear-gradient(135deg,#14173e,#413d99 80%,#aba3ff)}
 .stories>a:nth-child(3) {color:#301444;background:linear-gradient(150deg,#eedcff,#fe8dcc)}
 .stories>a>span {font:600 clamp(.78rem,1.15vw,.96rem)/1.3 Inter,sans-serif}
-.stories>a>strong {display:block;margin-top:12px;font:800 clamp(1.4rem,2.5vw,2.25rem)/1.06 var(--heading);letter-spacing:-.04em}
+.stories>a>strong {display:block;margin-top:12px;font:800 clamp(1.4rem,2.38vw,2.1rem)/1.08 var(--heading);letter-spacing:-.04em}
 .stories>a>svg {position:absolute;bottom:18px;right:18px;background:#fff;color:#16161a;padding:9px;width:40px;height:40px;border-radius:100%}
-.story-art {position:absolute;inset:auto 0 0;height:57%;z-index:-1;transition:transform .45s cubic-bezier(.15,1.2,.35,1)}
+.story-art {position:absolute;inset:auto 0 0;height:57%;z-index:-1;pointer-events:none}
 .story-art i {display:block;position:absolute}
 .story-paper {transform:rotate(-18deg);left:20%;bottom:-10%}
 .story-paper i {border-radius:var(--x);background:#810538;inset:0 6% 0 4%;transform:rotate(-12deg)}
@@ -1705,8 +1705,7 @@ main.showcase-home #werkzeuge {position:relative;padding:0}
 .story-paper i:last-child{transform:rotate(7deg);background:#fffaf1;left:15%;right:0;padding:13%}
 .story-paper i:last-child::before {content:"";display:block;width:60%;height:8%;background:#c71949;margin-bottom:12%}
 .story-paper i:last-child::after {content:"";display:block;height:80%;background:repeating-linear-gradient(#edbaaf 0 4%,transparent 4% 14%)}
-.story-sky {background:radial-gradient(circle at 54% 46%,#ffeca4 0 23%,transparent 23.4%),radial-gradient(circle at 50% 40%,#fe9567a1,transparent 58%)}
-.story-sky::before {content:"";position:absolute;inset:0;background:radial-gradient(circle,#fff 0 1px,transparent 1.5px) 25% 80% / 23% 34%,radial-gradient(circle,#fff9 0 1px,transparent 1px) 0 0 / 31% 58%}
+.story-sky::before {content:"";position:absolute;inset:0;mask-image:linear-gradient(transparent,#000 20%);background:radial-gradient(circle,#fff 0 1px,transparent 1.5px) 25% 80% / 23% 34%,radial-gradient(circle,#fff9 0 1px,transparent 1px) 0 0 / 31% 58%}
 .story-sky i {width:112%;height:140%;top:60%;left:-46%;transform:rotate(18deg);border-radius:48%;background:#db8198}
 .story-sky i:nth-child(2){left:29%;top:56%;background:#27275e;transform:rotate(-23deg)}
 .story-sky i:last-child {width:148%;left:-32%;top:77%;background:#0d102b;transform:rotate(4deg)}
@@ -1715,7 +1714,7 @@ main.showcase-home #werkzeuge {position:relative;padding:0}
 .story-rings i:nth-child(2){left:17%;top:12%;background:linear-gradient(160deg,#613afe,#db0081)}
 .story-rings i:nth-child(3){left:29%;top:4%;background:linear-gradient(160deg,#fe739e,#ca096b)}
 .story-rings i:nth-child(4){left:41%;top:-4%;background:linear-gradient(160deg,#fff1ce,#ff8e86)}
-@media(hover:hover) and (prefers-reduced-motion:no-preference){.stories>a:hover .story-art {scale:1.04}}
+
 .story-links,.support-links,.showcase-home .portal-product-directory nav {display:flex;flex-flow:row wrap;gap:4px 26px;margin:18px 0 0}
 .showcase-home :is(.story-links,.support-links,.portal-product-directory) .portal-link {padding-inline:0;color:#e3e3ed;font:500 .94rem/1.36 Inter,sans-serif;white-space:normal;justify-content:start}
 .showcase-home nav .portal-link:hover {background:none;color:var(--pink-ink)}
@@ -1775,7 +1774,7 @@ main.showcase-home #werkzeuge {position:relative;padding:0}
   .showcase-home #werkzeuge .store-shelf li a strong {font-size:clamp(.65rem,2.8vw,.875rem)}
   .showcase-home .stories {grid-template-columns:1fr;gap:16px}
   .stories>a {aspect-ratio:auto;min-height:clamp(180px,50vw,276px);padding:24px}
-  .stories>a>strong {font-size:clamp(1.4rem,5.6vw,2.1rem)}
+  .stories>a>strong {font-size:clamp(1.25rem,5.4vw,2.1rem)}
   .story-art {width:65%;left:45%;height:80%}
   .story-paper {left:56%}
   .story-sky {left:37%;height:92%}
@@ -2032,4 +2031,64 @@ main.showcase-home #werkzeuge {position:relative;padding:0}
   .night-chart i {background:Highlight!important;forced-color-adjust:none}
   .night-poster {border:1px solid CanvasText}
   .tour-detail {display:none}
+}
+
+/* The cover is a lightweight still. Only “Demo starten” loads the editors. */
+.product-stage {grid-template-columns:minmax(0,1fr)}
+.product-stage .stage-picker {
+  display:flex;align-items:center;justify-content:center;gap:6px;margin-top:22px;
+  max-width:100%;padding:5px;border-radius:100px;background:#17171d
+}
+.stage-picker button {
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;
+  padding:8px 18px;font:500 .94rem/1.2 Inter,sans-serif;letter-spacing:-.02em;
+  cursor:pointer;color:#d0d0da;background:transparent;border:none;border-radius:100px
+}
+.stage-picker button[aria-pressed=true] {color:white;background:#34343e}
+.stage-picker button:hover {color:white}
+.stage-picker[aria-busy=true] button {cursor:progress}
+.cover-feedback {margin:14px 0 0;color:var(--quiet)}
+.cover-feedback:empty {display:none}
+.product-stage:has(.stage-picker)::before,.product-stage:has(.stage-picker) .ribbon {height:118%}
+.tour-benefits {margin-top:clamp(54px,8 * var(--x),92px)}
+.tour-benefits p {max-width:31ch;text-wrap:pretty}
+.stories>a {transition:none}
+.stories>a>span {display:block;letter-spacing:-.01em}
+.stories>a>strong {margin-top:10px}
+.story-sky::after {
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:radial-gradient(circle at 54% 46%,#ffeca4 0 23%,transparent 23.4%),radial-gradient(ellipse 42% 42% at 54% 46%,#fe9567a1,transparent)
+}
+@media (prefers-reduced-motion:no-preference) {
+  .stage-picker button {transition:background-color .2s,color .2s}
+  .stories>a {--reach:0}
+  .stories>a:focus-visible,.stories>a:active {--reach:1}
+  @media (hover:hover) { .stories>a:hover {--reach:1} }
+  .stories .story-art i,.stories .story-sky::after,.stories>a>svg {
+    transition:translate .42s cubic-bezier(.22,1.18,.38,1),rotate .42s cubic-bezier(.22,1.18,.38,1)
+  }
+  .stories>a>svg {translate:calc(3px * var(--reach)) 0}
+  .story-paper i {transform-origin:50% 90%;rotate:calc(-7deg * var(--reach));translate:0 calc(-5% * var(--reach))}
+  .story-paper i:nth-child(2){rotate:calc(-2deg * var(--reach))}
+  .story-paper i:last-child{rotate:calc(5deg * var(--reach));translate:0 calc(-8% * var(--reach))}
+  .story-sky::after {translate:0 calc(-15% * var(--reach))}
+  .story-sky i:first-child {translate:calc(-4% * var(--reach)) 0}
+  .story-sky i:nth-child(2) {translate:calc(4% * var(--reach)) 0}
+  .story-rings i {translate:calc(-5% * var(--reach)) 0}
+  .story-rings i:nth-child(2){translate:0 calc(-5% * var(--reach));transition-delay:35ms}
+  .story-rings i:nth-child(3){translate:calc(4% * var(--reach)) calc(-9% * var(--reach));transition-delay:70ms}
+  .story-rings i:last-child{translate:calc(8% * var(--reach)) calc(-13% * var(--reach));transition-delay:105ms}
+}
+@media(max-width:700px) {
+  .product-stage .stage-picker {gap:0;margin-top:16px;background:none;padding:0;width:100%;justify-content:space-evenly}
+  .stage-picker button {flex-direction:column;gap:7px;min-width:0;padding:9px 5px;flex:1;font-size:clamp(.7rem,2.95vw,.86rem);border-radius:var(--x)}
+  .stage-picker button img {width:29px;height:29px}
+  .stage-picker button[aria-pressed=true] {color:var(--pink-ink);background:#20141c}
+  .stories>a {padding:clamp(16px,5vw,24px)}
+  .stories>a>strong {font-size:clamp(1.16rem,5.25vw,1.95rem)}
+  .story-sky {left:42%}
+  .story-rings {left:50%}
+}
+@media(forced-colors:active) {
+  .stage-picker button[aria-pressed=true] {outline:2px solid Highlight;outline-offset:-3px}
 }

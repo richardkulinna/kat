@@ -119,6 +119,7 @@ Im seriellen Chromium-Test mit je 60 Wechseln pro Weg sank p95 bei den Tabs von 
 Vorschlag für Windows, Browser und tools.kulinna.art. In der 0.x-Serie bleiben weitere Betriebssysteme außen vor. Jede Runde mit der Vorversion und 0.107 vergleichen. Zeiten für Eingabe und sichtbares Ergebnis getrennt erfassen. Je Bedienweg drei Durchläufe mit mindestens 20 Messungen, abwechselnd mit und ohne parallele Last. Alle Versionen werden einzeln gebaut, unabhängig geprüft, veröffentlicht und auf den Live-Kanälen getestet. Erst nach der Live-Prüfung abhaken.
 
 ### 0.108 · Ohne Wartezeit zum nächsten Dokument
+[Prüfstand 0.108](verification/108.md) · Browser-Build und Website lokal geprüft. Zehn Tabs mit 351,5 ms p95 bis zum zweiten Frame. Freigabe und Live-Prüfung offen.
 
 - [ ] **Tempo** · Bei zehn gemischten Tabs vom Klick bis zur sichtbaren Eingabe in 95 % der Fälle höchstens 100 ms. Nach 60 Minuten Wechseln höchstens 10 % mehr belegter Speicher als nach zehn Minuten bei identischer Belegung. Windows-Host und Browser getrennt messen.
 - [ ] **Neu** · Zwei Dokumente als Paar merken und mit einem Tastendruck jeweils zur letzten Bearbeitungsstelle wechseln.

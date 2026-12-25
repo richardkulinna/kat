@@ -132,7 +132,7 @@ function windowsLink(version, kind = 'secondary', compact = false) {
   const title = 'Windows-Setup ' + version;
   const label = compact ? 'Für Windows laden' : title;
   const context = compact ? ` aria-label="Für Windows laden · ${title}" title="${title}"` : '';
-  if(['0.84.0','0.85.0','0.86.0','0.87.0','0.88.0','0.89.0','0.89.1','0.90.0','0.91.0','0.92.0','0.93.0','0.94.0','0.95.0','0.96.0','0.97.0','0.98.0','0.99.0','0.100.0','0.101.0','0.102.0','0.103.0','0.104.0','0.105.0','0.106.0','0.107.0'].includes(version)) {
+  if(['0.84.0','0.85.0','0.86.0','0.87.0','0.88.0','0.89.0','0.89.1','0.90.0','0.91.0','0.92.0','0.93.0','0.94.0','0.95.0','0.96.0','0.97.0','0.98.0','0.99.0','0.100.0','0.101.0','0.102.0','0.103.0','0.104.0','0.105.0','0.106.0','0.107.0','0.108.0'].includes(version)) {
     return link(toolkitAsset(version,'Kulinna%20Toolkit%20Setup.exe'), label, 'download', kind,
       ' download="Kulinna Toolkit Setup.exe"' + context);
   }
@@ -746,6 +746,8 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.108.0': () => `<p>Wähle mit Umschalt + F8 zwei Dokumente als Paar. Mit F8 wechselst du zwischen beiden und schreibst an der letzten Bearbeitungsstelle weiter.</p>
+    <a href="/toolkit/beispiele/#dokumentenpaar">Zwischen Write und Code wechseln</a>`,
   '0.107.0': () => `<p>Die lokale Bedienprüfung findet schwer erreichbare Bedienelemente und schwache Kontraste im geöffneten Dokument. Nach einem Dialog kannst du direkt an der vorherigen Stelle weiterarbeiten.</p>
     <a href="/#projekte97">Drei Aufgaben mit der Tastatur ausprobieren</a>`,
   '0.106.0': () => `<p>Prüfe vor dem Umzug fehlende Dateien und speichere korrigierte Verweise in einer neuen Projektkopie. Code aktualisiert die Vorschau bei einzelnen Änderungen gezielter.</p>
@@ -1053,6 +1055,37 @@ function connectedExample(revision) {
       </div>
     </div>
   </section>`;
+}
+
+function documentPairDemo(revision, back) {
+  return `<div class="spotlight-page" role="region" aria-label="Dokumentenpaar">
+    <a class="spotlight-back" href="#${back}">${icon('arrow')}Zur Übersicht</a>
+    <section id="dokumentenpaar" aria-labelledby="pair-title">
+      <h2 class="section-title" id="pair-title">Zwei Dokumente, ein Projekt.</h2>
+      <p class="section-lead">Ändere die Uhrzeit in der Einladung und im Code für die Website. Wechsle zurück und schreibe an derselben Stelle weiter.</p>
+      <div class="pair-switch" role="group" aria-label="Dokument auswählen" hidden>
+        <button type="button" aria-controls="invite108" aria-pressed="true"><img src="${assetRoot}apps/write.svg?v=${revision}" alt="" width="28" height="28">Write</button>
+        <button type="button" aria-controls="web108" aria-pressed="false"><img src="${assetRoot}apps/code.svg?v=${revision}" alt="" width="28" height="28">Code</button>
+        <span><kbd>F8</kbd> zum Wechseln</span>
+      </div>
+      <textarea id="invite108" rows="7" aria-label="Write · Einladung" autocomplete="off" spellcheck="false">Ein Abend in der Sternwarte
+
+Am 12. September öffnen wir um 20 Uhr die Kuppel. Gemeinsam suchen wir den Ringnebel im Sternbild Leier.
+
+Treffpunkt ist der Haupteingang.</textarea>
+      <textarea id="web108" rows="7" aria-label="Code · Einladung für die Website" autocomplete="off" spellcheck="false">&lt;article&gt;
+  &lt;h1&gt;Ein Abend in der Sternwarte&lt;/h1&gt;
+  &lt;p&gt;12. September um 20 Uhr&lt;/p&gt;
+  &lt;p&gt;Treffpunkt am Haupteingang&lt;/p&gt;
+&lt;/article&gt;</textarea>
+      <p class="pair-info">Die Übung speichert keine Dateien und führt keinen Code aus. Beim Neuladen gehen Änderungen verloren.</p>
+      <details>
+        <summary>Wie schnell kann ich weiterschreiben?</summary>
+        <p>Die <b>Ladezeit</b> reicht vom Öffnen eines Dokuments bis zur Anzeige seines Inhalts. Die <b>Zeit bis zur ersten sichtbaren Eingabe</b> beginnt beim Wechsel zum anderen Dokument und endet, sobald das erste getippte Zeichen erscheint.</p>
+        <p>Die Übung verwendet zwei kleine Textfelder. Die vollständigen Editoren laden hier nicht. Ihre Geschwindigkeit lässt sich damit nicht messen.</p>
+      </details>
+    </section>
+  </div>`;
 }
 
 function portalContent(request, { browser, windows }, assetRevision, captureVersion, key) {
@@ -1451,10 +1484,12 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
       `<a href="#tour-${asset}"><img width="34" height="34" alt="" src="${assetRoot}apps/${asset}.svg?v=${assetRevision}">${name}</a>`).join('')}
     ${link('#zusammenspiel','Zusammenspiel','grid')}
     ${link('#gestaltung','Gestaltung','colors')}
+    ${link('#dokumentenpaar','Dokumentenpaar','write')}
   </nav>`;
   const lessonIndex = () => `<section class="lesson-index">
     <h2>Weitere Übungen</h2>
     <nav aria-label="Übung auswählen">
+      ${link('#dokumentenpaar','Zwischen Write und Code wechseln','write')}
       ${gallery ? link('#animationen','Animationen vergleichen','play') : ''}
       ${link('#diagramm','Ein Diagramm verknüpfen','grid')}
       ${link('#marke','Farben und Schrift anpassen','colors')}
@@ -1475,9 +1510,9 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
     apps: () => [heading('Apps','Suche nach einer Aufgabe oder wähle eine App zum Ausprobieren.'),
       finder(),demo(),directory(),lessons()],
     tour: () => [heading('Rundgang','Lerne die vier Haupt-Apps kennen und probiere aus, wie sie zusammenarbeiten.'),
-      chapters(),tour(),demo(),lessons(),start()],
+      chapters(),tour(),documentPairDemo(assetRevision,back),demo(),lessons(),start()],
     examples: () => [heading('Beispiele','Wähle ein Projekt und arbeite direkt im Browser mit den Beispieldaten.'),
-      samples(),lessonIndex(),exercises(),projects(),formats(),paper(),timing(),lessons()],
+      samples(),lessonIndex(),documentPairDemo(assetRevision,back),exercises(),projects(),formats(),paper(),timing(),lessons()],
     help: () => [heading('Hilfe','Finde Antworten zur Bedienung, zu deinen Dateien und zum Wechsel auf einen neuen PC.'),helpLinks(),support(),transfer(),formats(),timing(),lessons()]
   };
   return page(request, key, views[key]().join('\n'), assetRevision);
@@ -1500,6 +1535,7 @@ function portalReleaseNotes(version, index, browser, windows) {
 // Installer facts apply to these exact releases only. The site switches its
 // Windows and browser feeds independently, including during a staged rollout.
 const installerFacts = new Map([
+  ['0.108.0', {signed:false, bridge:5, publisher:null}],
   ['0.107.0', {signed:false, bridge:5, publisher:null}],
   ['0.106.0', {signed:false, bridge:5, publisher:null}],
   ['0.105.0', {signed:false, bridge:5, publisher:null}],

@@ -1572,3 +1572,31 @@ if (matchMedia('(prefers-reduced-motion:no-preference)').matches) {
   },{threshold:.18});
   document.querySelectorAll('.tour-visual').forEach(element=>showOnce.observe(element));
 }
+
+// Keep both examples mounted so selections, undo and scroll positions survive.
+const pairDemo = document.getElementById('dokumentenpaar');
+if (pairDemo) {
+  const toolbar = pairDemo.querySelector('.pair-switch');
+  const buttons = [...toolbar.querySelectorAll('button')];
+  const fields = buttons.map(button=>document.getElementById(button.getAttribute('aria-controls')));
+  const scroll = [0,0];
+  let active = 0;
+  function showDocument(index) {
+    scroll[active] = fields[active].scrollTop;
+    active = index;
+    buttons.forEach((button,i)=>{
+      button.setAttribute('aria-pressed',String(i===index));
+      fields[i].hidden = i!==index;
+    });
+    fields[index].focus({preventScroll:true});
+    fields[index].scrollTop = scroll[index];
+  }
+  buttons.forEach((button,i)=>button.addEventListener('click',()=>showDocument(i)));
+  pairDemo.closest('.spotlight-page').addEventListener('keydown',event=>{
+    if (event.key!=='F8' || event.isComposing || event.shiftKey || event.altKey || event.metaKey || event.ctrlKey) return;
+    event.preventDefault();
+    if (!event.repeat) showDocument(1-active);
+  });
+  fields[1].hidden = true;
+  toolbar.hidden = false;
+}

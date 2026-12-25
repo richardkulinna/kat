@@ -1337,3 +1337,21 @@ for (const projects of document.querySelectorAll('#projekte97')) {
   }));
   chooser.hidden = false;
 }
+
+for (const guide of document.querySelectorAll('#umzug106')) {
+  const picker = guide.querySelector('.picker106');
+  const buttons = [...picker.querySelectorAll('button')];
+  const status = guide.querySelector('[role=status]');
+  const select = current => {
+    for (const button of buttons) {
+      button.setAttribute('aria-pressed',String(current===button));
+      document.getElementById(button.getAttribute('aria-controls')).hidden = current!==button;
+    }
+    status.textContent = current === buttons[0]
+      ? 'Ein Projektpaket ergänzt deine Ablage als Kopie. Bewahre die unverschlüsselte Datei geschützt auf.'
+      : 'Das Profil ist unverschlüsselt. Sichere den Zielstand vor dem Ersetzen und schließe dort weitere Toolkit-Fenster.';
+  };
+  picker.hidden = false;
+  buttons.forEach(button => button.addEventListener('click',()=>select(button)));
+  select(buttons[0]);
+}

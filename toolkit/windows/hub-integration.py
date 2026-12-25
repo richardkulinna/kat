@@ -28,6 +28,33 @@ def apply(host_source, setup_source):
                     if (old.identity == replaceIdentity && old.path.Equals(target, StringComparison.OrdinalIgnoreCase) && string.IsNullOrEmpty(old.trash))
                         old.removed = true;
             current.path = target;'''),
+        ('''if (replace) File.Replace(staging, path, null);
+			else File.Move(staging, path);
+			wrote();
+			return Track(path, File.GetLastWriteTimeUtc(path), binding);''',
+         '''Entry? committed106 = null;
+            PublishFile106(staging, path, replace, () =>
+            {
+                wrote();
+                committed106 = Track(path, File.GetLastWriteTimeUtc(path), binding);
+            });
+            return committed106!;'''),
+        ('Entry item = CommitSavedFile(staging, path,', '''CheckLength106(staging, download.BytesReceived);
+                        Entry item = CommitSavedFile(staging, path,'''),
+        ('Reply(id, "error", "Die Datei konnte nicht gespeichert werden (" + download.InterruptReason.ToString() + ").");',
+         '''Reply(id, "error", download.InterruptReason.ToString() == "FileNoSpace"
+                    ? "Nicht genug Speicherplatz. Das Original bleibt erhalten. Wähle einen anderen Ordner."
+                    : "Die Datei konnte nicht gespeichert werden (" + download.InterruptReason.ToString() + ").");'''),
+        ('''File.WriteAllText(temporary, Json.Serialize(records));
+		if (File.Exists(file)) File.Replace(temporary, file, null);
+		else File.Move(temporary, file);''',
+         '''try
+        {
+            File.WriteAllText(temporary, Json.Serialize(records));
+            if (File.Exists(file)) File.Replace(temporary, file, null);
+            else File.Move(temporary, file);
+        }
+        finally { RemovePart(temporary); }'''),
         ("internal sealed class DocumentFiles", "internal sealed partial class DocumentFiles"),
         ('if (action is "project-pick"', '''if (action is "autosave-create" or "autosave-folder" or "autosave-choose" or "autosave-reset" or "open-documents-folder")
             {

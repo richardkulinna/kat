@@ -1484,3 +1484,21 @@ main .store-cards a:nth-child(3){--tile:#241c43;--glow:#6451c9}
 #sternwarte94 .project-controls94 button:disabled {cursor:default}
 #sternwarte94 .project-controls94 [data-edit105] {color:var(--primary-text);background:var(--primary);border-color:transparent}
 #sternwarte94 .project-controls94 [data-edit105]:hover {background:var(--primary-hover)}
+
+#umzug106 {scroll-margin-top:6rem}
+#umzug106 :is(.picker106,.samples106):not([hidden]) {display:flex;gap:var(--space-2);flex-wrap:wrap}
+.picker106 button {display:flex;align-items:center;gap:var(--space-unit);padding:var(--space-2);border-radius:var(--radius);min-height:44px;background:transparent;color:inherit;font:inherit;border:1px solid var(--line);cursor:pointer}
+.picker106 svg {width:1.2em;height:1.2em}
+.picker106 button:hover {background:var(--wash)}
+.picker106 button[aria-pressed=true] {color:var(--primary-text);background:var(--primary);border-color:transparent}
+#umzug106 article:not([hidden]) {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:var(--space-3);padding:var(--space-3);border-radius:var(--radius);background:linear-gradient(115deg,#372336,#22273d 75%,#1d3343);overflow-wrap:anywhere}
+#umzug106 h3 {margin:0;color:#ffafcf}
+#umzug106 h3 span {font:500 1rem/1.5 monospace;color:#f8fafb}
+#umzug106 article p {margin-bottom:0}
+#umzug106 :is(dl,dd) {margin:0}
+#umzug106 dt {font-weight:700;color:#b1dfff}
+#umzug106 dd+dt {margin-top:var(--space-2)}
+#umzug106 .notice106 {color:#ced1e0;font-size:.95rem;margin:0}
+#umzug106 li+li {margin-top:var(--space-2)}
+#umzug106 .samples106 a {white-space:normal}
+#umzug106 :focus-visible {outline:2px solid var(--focus);outline-offset:3px}

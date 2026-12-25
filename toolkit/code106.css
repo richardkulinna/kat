@@ -1,0 +1,11 @@
+#text-workspace #code-preview .code-preview-heading {gap:var(--x);align-items:center}
+#text-workspace #code-preview .code-preview-heading > strong {white-space:nowrap}
+#text-workspace #code-preview #code-preview-detail {flex:1;min-width:0;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+#text-workspace #code-preview :is(#code-jump106,#code-preview-close) {flex:none;margin:0;min-width:1.75rem;min-height:1.75rem;justify-content:center;align-items:center}
+#text-workspace #code-preview #code-jump106:not([hidden]) {display:inline-flex}
+#text-workspace #code-preview #code-jump106[hidden] {display:none!important}
+/* Keep the accessible language label without consuming the preview button's space. */
+@media(max-width:480px){
+  .code-ribbon-group label[for="code-language"]{position:absolute!important;width:1px!important;height:1px!important;clip-path:inset(50%);overflow:hidden}
+  .code-ribbon-group #code-language{width:clamp(5rem,calc(100vw - 290px),9rem)!important;min-width:0!important}
+}

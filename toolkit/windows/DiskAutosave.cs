@@ -9,6 +9,31 @@ namespace Kulinna.Toolkit.Host;
 
 internal sealed partial class DocumentFiles
 {
+    // WebView2 writes a sibling .part file. Never publish an incomplete
+    // stream. If the history volume fills after the atomic exchange, leave
+    // both versions accessible rather than racing another writer on rollback.
+    private static void CheckLength106(string staging, long expected)
+    {
+        if (expected >= 0 && new FileInfo(staging).Length != expected)
+            throw new IOException("Die Datei ist unvollständig. Prüfe den freien Speicherplatz. Das Original bleibt erhalten.");
+    }
+
+    private static void PublishFile106(string staging, string path, bool replace, Action commitHistory)
+    {
+        string? backup = replace
+            ? Path.Combine(Path.GetDirectoryName(path), "Sicherung-" + Guid.NewGuid().ToString("N") + Path.GetExtension(path))
+            : null;
+        if (replace) File.Replace(staging, path, backup);
+        else File.Move(staging, path);
+        try { commitHistory(); }
+        catch (Exception error) when (backup != null && File.Exists(backup))
+        {
+            throw new IOException("Der vorherige Stand liegt im selben Ordner unter „" +
+                Path.GetFileName(backup) + "“. " + error.Message, error);
+        }
+        if (backup != null) RemovePart(backup);
+    }
+
     // Root is initialized by another part of DocumentFiles. Partial types have no
     // guaranteed cross-file field order, so resolve this only at the point of use.
     private static string AutosaveFolderFile => Path.Combine(Root, "autosave-folder.json");

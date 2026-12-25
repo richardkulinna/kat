@@ -122,7 +122,7 @@ function windowsLink(version, kind = 'secondary', compact = false) {
   const title = 'Windows-Setup ' + version;
   const label = compact ? 'Herunterladen' : title;
   const context = compact ? ` aria-label="Herunterladen · ${title}" title="${title}"` : '';
-  if(['0.84.0','0.85.0','0.86.0','0.87.0','0.88.0','0.89.0','0.89.1','0.90.0','0.91.0','0.92.0','0.93.0','0.94.0','0.95.0','0.96.0','0.97.0','0.98.0','0.99.0','0.100.0','0.101.0','0.102.0','0.103.0','0.104.0','0.105.0'].includes(version)) {
+  if(['0.84.0','0.85.0','0.86.0','0.87.0','0.88.0','0.89.0','0.89.1','0.90.0','0.91.0','0.92.0','0.93.0','0.94.0','0.95.0','0.96.0','0.97.0','0.98.0','0.99.0','0.100.0','0.101.0','0.102.0','0.103.0','0.104.0','0.105.0','0.106.0'].includes(version)) {
     return link(toolkitAsset(version,'Kulinna%20Toolkit%20Setup.exe'), label, 'download', kind,
       ' download="Kulinna Toolkit Setup.exe"' + context);
   }
@@ -734,6 +734,8 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.106.0': () => `<p>Prüfe vor dem Umzug fehlende Dateien und speichere korrigierte Verweise in einer neuen Projektkopie. Code aktualisiert die Vorschau bei einzelnen Änderungen gezielter.</p>
+    <a href="/#umzug106">Transfer auswählen und mit zwei Projektpaketen üben</a>`,
   '0.105.0': () => `<p>Die klassischen Bedienicons sind zurück. Unter Einstellungen → Oberfläche kannst du Handstrich wählen. In Rechnungen stehen die Vorlagenfarben auch ohne ausgewähltes Objekt bereit. Die Steuerregel kommt vom Unternehmen und lässt sich für eine einzelne Rechnung ändern.</p>
     <a href="/#sternwarte94">Kopien und verknüpfte Karten in Notes, Boards und Flow ausprobieren</a>`,
   '0.104.0': () => `<p>Neue Handstrich-Symbole kennzeichnen Werkzeuge für Text, Tabellen und Gestaltung. Sieh dir in Present an, wie sich mehrere Klickgruppen überlagern. <a href="/#zeitsteuerung">Zwei Klicks ausprobieren</a></p>`,
@@ -872,6 +874,57 @@ function lesson(symbol, title, content) {
   </details>`;
 }
 
+function move106() {
+  const options = [
+    ['file','Ein Projekt','Projektpaket','Kopiere ein Projekt mit Unterordnern und Dokumenten. Prüfe fehlende Dateien vor dem Export. Verknüpfungen zu externen Originalen enthalten keine Dateiinhalte.',
+      'Documents → Projekte → Projektpaket exportieren','Projektpaket importieren','.kproject'],
+    ['arrow','Mein ganzes Profil','Direkttransfer','Nimm Dokumente, Ablage und Einstellungen auf ein Gerät mit, auf dem Toolkit schon läuft. Auch für die Browser-App geeignet.',
+      'Einstellungen → Konto und Updates → Gerätewechsel → Direkttransfer (offline)','Sicherung öffnen','.ktransfer'],
+    ['download','Profil mit Windows-Setup','Vollständiges Archiv','Archiviere dein Profil zusammen mit dem Windows-Setup. Bewahre das ZIP unverändert auf. Für die Wiederherstellung wählst du die ganze ZIP-Datei.',
+      'Einstellungen → Konto und Updates → Gerätewechsel → ALLE Appdaten Exportieren','Sicherung öffnen','.zip']
+  ];
+  return `<section class="portal-lessons" id="umzug106" aria-labelledby="move-title106">
+    <h2 id="move-title106">Was möchtest du mitnehmen?</h2>
+    <div class="picker106" role="group" aria-label="Umfang der Übertragung" hidden>
+      ${options.map(([sign,label],i)=>`<button type="button" aria-pressed="${i===0}" aria-controls="move106-${i}">${icon(sign)}${label}</button>`).join('')}
+    </div>
+    ${options.map(([,label,name,info,from,to,ext],i)=>`<article id="move106-${i}" aria-label="${label}">
+      <div><h3>${name} <span>${ext}</span></h3><p>${info}</p></div>
+      <dl><dt>Auf dem bisherigen Gerät</dt><dd>${from}</dd>
+      <dt>Auf dem neuen Gerät</dt><dd>${i===0?'Documents → Projekte':'Einstellungen → Konto und Updates → Gerätewechsel'} → ${to}</dd></dl>
+    </article>`).join('')}
+    <p class="notice106" role="status"></p>
+    <details class="portal-help"><summary>Wiederherstellung mit zwei Testdateien üben</summary>
+      <p>Beide Pakete enthalten nur eine Beispielnotiz der Sternwarte. Dein vorhandenes Projekt bleibt erhalten.</p>
+      <ol>
+        <li>Öffne in Documents → Projekte die Funktion „Projektpaket importieren“. Wähle die beschädigte Datei. Toolkit meldet eine falsche Prüfsumme und bricht den Import ab.</li>
+        <li>Behalte bei echten Daten das Original. Kopiere das Paket erneut vom Quellgerät oder nutze eine intakte Sicherung. Ein Umbenennen repariert keine beschädigte Datei.</li>
+        <li>Importiere jetzt das intakte Paket als neue Kopie. Öffne im Projekt „Sternwarte – Probe“ die Datei „Besuch.txt“ und prüfe den Treffpunkt am Nordtor.</li>
+      </ol>
+      <div class="samples106">
+        <a class="portal-link portal-link--secondary" href="/muster/sternwarte-defekt.kproject" download>${icon('download')}Beschädigtes Testpaket</a>
+        <a class="portal-link portal-link--primary" href="/muster/sternwarte-intakt.kproject" download>${icon('download')}Intaktes Testpaket</a>
+      </div>
+    </details>
+  </section>`;
+}
+
+// Corrupt one payload byte only after the checksum was written.
+async function sample106(damaged) {
+  const enc = new TextEncoder();
+  const data = enc.encode('Besuch der Sternwarte\nTreffpunkt am Nordtor um 20 Uhr.\n');
+  const digest = bytes => crypto.subtle.digest('SHA-256',bytes);
+  const sum = Array.from(new Uint8Array(await digest(await digest(data))),b=>b.toString(16).padStart(2,'0')).join('');
+  const metadata = {name:'Sternwarte – Probe',documentWorkspaces:['text'],paths97:[[]],sums97:[sum]};
+  const documents = [{name:'Besuch.txt',type:'text/plain',modified:1790812800000,size:data.length}];
+  const manifest = enc.encode(JSON.stringify({projectId:'probe106',metadata,documents,records:[]}));
+  const header = new Uint8Array(14);
+  header.set(enc.encode('KPROJECT\x00\x01'));
+  new DataView(header.buffer).setUint32(10,manifest.length);
+  if(damaged)data[data.length-1]^=1;
+  return new Blob([header,manifest,data],{type:'application/vnd.kulinna.project'});
+}
+
 function projects97() {
   const cases=[
     ['Schule','write','Klassenbesuch','Schreibe eine Einladung für den Besuch der Sternwarte am 12. September. Ergänze die Klasse und den Treffpunkt.','Klasse','8b','Treffpunkt','Haupteingang der Sternwarte','Die Führung beginnt um 20 Uhr. Plane eine Viertelstunde für das Treffen vorab ein.','TXT'],
@@ -948,6 +1001,7 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
     </div>
   </section>` : ''}
   ${projects97()}
+  ${move106()}
   <section class="help89" aria-label="Toolkit-Hilfe">
     <label for="help-query89" hidden>Hilfe und Beispiele durchsuchen</label>
     <input id="help-query89" type="search" aria-label="Hilfe und Beispiele durchsuchen" placeholder="Hilfe und Beispiele durchsuchen" hidden>
@@ -1181,6 +1235,7 @@ function portalReleaseNotes(version, index, browser, windows) {
 // Installer facts apply to these exact releases only. The site switches its
 // Windows and browser feeds independently, including during a staged rollout.
 const installerFacts = new Map([
+  ['0.106.0', {signed:false, bridge:5, publisher:null}],
   ['0.105.0', {signed:false, bridge:5, publisher:null}],
   ['0.104.0', {signed:false, bridge:5, publisher:null}],
   ['0.103.0', {signed:false, bridge:5, publisher:null}],
@@ -1476,6 +1531,13 @@ export function withToolsSite(base, assets, {
   return { async fetch(request, env, ctx) {
     const { pathname, search } = new URL(request.url);
     const read = request.method === 'GET' || request.method === 'HEAD';
+    if (read && (pathname === '/muster/sternwarte-defekt.kproject' || pathname === '/muster/sternwarte-intakt.kproject')) {
+      const file = await sample106(pathname.endsWith('-defekt.kproject'));
+      return new Response(request.method==='HEAD'?null:file,{headers:{
+        'Content-Type':file.type,'Content-Length':String(file.size),'X-Content-Type-Options':'nosniff',
+        'Content-Disposition':'attachment; filename="'+pathname.slice(8)+'"'
+      }});
+    }
     if (read && (pathname === '/muster/programm.csv' || pathname === '/muster/programm.txt')) {
       const csv = pathname.endsWith('.csv');
       const body = (csv ? '\uFEFFBeginn;Programmpunkt' : 'Sternwarte · Samstag, 12. September 2026')+'\r\n'

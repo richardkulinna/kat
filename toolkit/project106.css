@@ -1,0 +1,27 @@
+html body :is(#pack97,aside.check106){border:0;border-radius:var(--x);padding:max(18px,calc(3 * var(--x)));max-width:94vw;background:rgb(24 27 38 / .7);backdrop-filter:blur(32px);color:#f8fafb}
+#pack97 .repairs106 h3 {margin-bottom:0}
+#pack97 .repairs106 p {margin-block:var(--x)}
+#pack97 .rows106 {max-height:37vh;overflow:auto;overscroll-behavior:contain}
+#pack97 .rows106 article {display:grid;grid-template-columns:minmax(0,1fr);gap:var(--x);padding:calc(1.5 * var(--x)) 0;border-top:1px solid #fff3}
+#pack97 .rows106 :is(small,span){font-size:.92em;color:#d9e3f3}
+#pack97 .rows106 span {color:#b4f7d8}
+#pack97 .tools106 {display:flex;flex-wrap:wrap;gap:var(--x)}
+#pack97 .repairs106 [hidden] {display:none!important}
+#pack97 .repairs106 select {width:100%;min-height:38px;color:inherit;background:#262635;border-radius:var(--x)}
+#pack97 button,aside.check106 button {display:inline-flex;align-items:center;justify-content:center;gap:var(--x);padding:.6em .9em;min-height:38px;border-radius:var(--x)}
+#pack97 button svg {width:1.13em;height:1.13em}
+#pack97 footer {margin-top:calc(2 * var(--x))}
+#pack97 button[data-confirm]{background:#fb0c7f;color:#0f1728;font-weight:650}
+#pack97 button:hover {filter:brightness(1.13)}
+aside.check106 progress {display:block;width:100%;margin-block:2em;accent-color:#fb0c7f}
+#pack97 .save106 {display:flex;align-items:center;gap:var(--x)}
+#pack97 .save106 input {width:auto;margin:0}
+@media (prefers-reduced-transparency:reduce){html body :is(#pack97,aside.check106){background:#181b26}}
+html:root body[data-active-workspace] #pack97 button[data-confirm]{background:#fb0c7f!important;color:#0f1728!important;border:0!important}
+html:root body[data-active-workspace] #pack97 .tools106 button[hidden] {display:none!important}
+#pack97 .rows106 article {scroll-margin-block:var(--x)}
+
+body > aside.check106 {position:fixed;inset:auto 2vw max(3rem,6vh) auto;z-index:2147483601;box-sizing:border-box;font:500 .9rem/1.35 Inter,sans-serif;box-shadow:var(--lift103)}
+body > aside.check106 h2 {margin:0;font:inherit}
+body > aside.check106 progress {margin-block:1em}
+body > aside.check106 button {border:1px solid #fff4;color:inherit;background:transparent}

@@ -1,0 +1,148 @@
+// Run after portal-build.mjs. Pass an optional folder for section screenshots.
+// The editor itself is covered by KULINNA_ALL_DEMOS=1 in portal-carousel.browser.cjs.
+const {chromium} = require('playwright-core');
+const assert = require('node:assert/strict');
+const {mkdir} = require('node:fs/promises');
+const {join} = require('node:path');
+
+const origin = 'https://tools.kulinna.art/';
+const apps = ['writer', 'slides', 'data', 'references'];
+const regions = ['#zusammenspiel', '.look-tour', '#starten'];
+const screenshots = process.argv[2];
+
+async function run() {
+  const {withToolsSite} = await import('./tools-site.mjs');
+  const {default:assets} = await import('./generated/portal-assets.mjs');
+  const site = withToolsSite({fetch:()=>Response.json({version:assets.captureVersion})}, assets);
+  if (screenshots) await mkdir(screenshots, {recursive:true});
+  const browser = await chromium.launch({executablePath:process.env.CHROME_BIN || '/usr/bin/chromium'});
+  const errors = [];
+
+  async function visit(width, height, javaScriptEnabled=true, reducedMotion='reduce') {
+    const page = await browser.newPage({viewport:{width,height}, javaScriptEnabled, reducedMotion, hasTouch:width<=390});
+    page.setDefaultTimeout(7000);
+    page.on('pageerror', e=>errors.push(e.message));
+    await page.route('**/*', async route=>{
+      const url = route.request().url();
+      if (!url.startsWith(origin)) return route.abort();
+      // Keep this test local and isolate the website from the 20 MB release.
+      if (url.startsWith(origin+'toolkit/vorschau/')) return route.fulfill({contentType:'text/html',body:'<!doctype html>'});
+      const response = await site.fetch(new Request(url));
+      await route.fulfill({status:response.status, headers:Object.fromEntries(response.headers),
+        body:Buffer.from(await response.arrayBuffer())});
+    });
+    await page.goto(origin);
+    await page.evaluate(()=>document.fonts.ready);
+    return page;
+  }
+
+  async function checkLayout(page, capture=true) {
+    const {width} = page.viewportSize();
+    const tour = page.locator('.showcase-home');
+    assert.equal(await tour.locator('section.product-story').count(),4);
+    assert(await tour.locator('#starten a[href="/toolkit/studio/"]').isVisible());
+    assert.match(await tour.locator('#starten a[download]').getAttribute('href'), /Kulinna%20Toolkit%20Setup\.exe$/);
+    const sections = [];
+    for (const app of apps) {
+      const section = tour.locator('section.product-story').filter({has:page.locator('a[data-tour-app="'+app+'"]')});
+      const link = section.locator('a[data-tour-app="'+app+'"]');
+      const shelf = tour.locator('.store-shelf [href*="#app='+app+'"]');
+      assert(await link.isVisible(), app);
+      assert.equal(await link.evaluate(a=>a.href),await shelf.evaluate(a=>a.href),app);
+      sections.push([app,section]);
+    }
+    for (const selector of regions) sections.push([selector.slice(1),tour.locator(selector)]);
+    for (const [name,section] of sections) {
+      await section.scrollIntoViewIfNeeded();
+      const clipped = await section.evaluate(root=>{
+        const elements = [root,...root.querySelectorAll('h2,h3,p,a,button,input,select')];
+        return elements.filter(el=>{
+          if (!el.getClientRects().length || el.closest('[aria-hidden=true]')) return false;
+          const {left,right} = el.getBoundingClientRect();
+          return left < -1 || right > innerWidth+1;
+        }).map(el=>el.tagName+' '+el.textContent.trim().slice(0,40));
+      });
+      assert.deepEqual(clipped,[],name+' at '+width);
+      const moving = await section.evaluate(root=>root.getAnimations({subtree:true}).filter(animation=>
+        animation.playState==='running' && animation.effect.getKeyframes().some(frame=>
+          ['transform','translate','rotate','scale'].some(prop=>prop in frame))).length);
+      assert.equal(moving,0,'Reduced motion in '+name);
+      if (screenshots && capture) {
+        await section.screenshot({path:join(screenshots,name+'-'+width+'.png')});
+      }
+    }
+    // The sample invitation should change both its palette and typeface, even without JS.
+    const palettes = new Set(), typefaces = new Set();
+    for (const style of await tour.locator('.look-tour input[type=radio]').all()) {
+      await style.check();
+      const [palette,typeface] = await tour.locator('.look-tour .look-sky').evaluate(sky=>[
+        getComputedStyle(sky).backgroundImage,getComputedStyle(sky.querySelector('strong')).fontFamily
+      ]);
+      palettes.add(palette);
+      typefaces.add(typeface);
+    }
+    assert.equal(palettes.size,3,'Distinct invitation palettes');
+    assert.equal(typefaces.size,3,'Distinct invitation typefaces');
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1), 'Page overflow at '+width);
+    assert.equal(await page.locator('iframe[src*="/toolkit/vorschau/"]').count(),0);
+  }
+
+  try {
+    for (const [width,height] of [[320,740],[390,844],[768,1024],[1024,768],[1440,960]]) {
+      const page = await visit(width,height);
+      await checkLayout(page);
+      const dialog = page.locator('#werkzeuge dialog[open]');
+      // A filtered-out app must still open from its own feature section.
+      await page.locator('#werkzeuge input[type=search]').fill('Projektbudget');
+      for (const app of apps) {
+        const link = page.locator('a[data-tour-app="'+app+'"]');
+        if (width<=390) await link.tap();
+        else await link.press('Enter');
+        await dialog.waitFor();
+        const iframe = dialog.locator('iframe');
+        assert.equal(await iframe.getAttribute('data-area'),app);
+        assert.equal(new URL(await iframe.getAttribute('src'),origin).hash,'#demo='+app);
+        assert.equal(await dialog.locator('.shot-footer a').evaluate(a=>a.href),await link.evaluate(a=>a.href));
+        await page.keyboard.press('Escape');
+        await dialog.waitFor({state:'hidden'});
+        assert(await link.evaluate(el=>document.activeElement===el),'Return focus to '+app+' at '+width);
+      }
+      const slider = page.locator('#night-guests');
+      await slider.fill('64');
+      assert.equal(await page.locator('.night-chart span').first().textContent(),'64');
+      assert.equal(await page.locator('#werkzeuge input[type=search]').inputValue(),'Projektbudget');
+      for (const [source,destination] of [['#zusammenspiel','#diagramm'],['.look-tour','#marke']]) {
+        await page.locator(source+' a[href="'+destination+'"]').first().click();
+        await page.locator(destination).waitFor();
+        if (destination==='#diagramm') {
+          const inputs=page.locator('.portal-counts input');
+          assert.equal(await inputs.first().inputValue(),'64');
+          assert.equal(await page.locator('[data-chart-total]').textContent(),'334');
+          await inputs.nth(1).fill('77');
+          await inputs.first().fill('101');
+        }
+        await page.goBack();
+        await page.locator(source).waitFor();
+        assert.equal(await slider.inputValue(),'101');
+        assert.equal(await page.locator('.night-chart span').nth(1).textContent(),'77');
+      }
+      await page.close();
+      console.log(width+' px OK');
+    }
+    const basic = await visit(390,844,false);
+    await checkLayout(basic,false);
+    await basic.close();
+    const motion = await visit(1440,960,true,'no-preference');
+    for (const app of apps) {
+      const link = motion.locator('a[data-tour-app="'+app+'"]');
+      await link.click();
+      await motion.locator('#werkzeuge dialog[open] iframe[data-area="'+app+'"]').waitFor({state:'attached'});
+      await motion.keyboard.press('Escape');
+      await motion.locator('#werkzeuge dialog').waitFor({state:'hidden'});
+    }
+    await motion.close();
+    assert.deepEqual(errors,[]);
+    console.log('Product tour, filtered search, demo targets, keyboard, touch, focus, motion settings and static links OK');
+  } finally {await browser.close()}
+}
+run().catch(error=>{console.error(error);process.exitCode=1});

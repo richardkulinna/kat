@@ -250,13 +250,13 @@ if (finder) {
     fitDemo();
   });
   const demoSrc=screen?.querySelector('iframe')?.getAttribute('data-src') || screen?.querySelector('iframe')?.getAttribute('src');
-  function enlarge() {
+  function enlarge(current = finder.querySelector('li[data-current]')) {
+    if (!current) return;
     cleanDemo();
     const image = dialog.querySelector('img');
-    image.src = shot.querySelector('a').href;
-    image.alt = picture.alt;
-    dialog.querySelector('strong').textContent = shot.querySelector('strong').textContent;
-    const current=finder.querySelector('li[data-current]');
+    image.src = current.dataset.image;
+    image.alt = current.dataset.alt;
+    dialog.querySelector('strong').textContent = current.dataset.title;
     dialog.querySelector('.shot-footer a').href=current.querySelector('a').href;
     dialog.querySelector('.shot-footer span').textContent=current.dataset.description;
     dialog.showModal();
@@ -293,6 +293,18 @@ if (finder) {
     });
     const button=item.querySelector('[data-enlarge]');
     button.addEventListener('click',()=>link.click());
+  }
+  // The tour is independent of the current search. Do not lose a visitor's filter.
+  for (const link of document.querySelectorAll('a[data-tour-app]')) {
+    const row = items.find(row=>row.link.href === link.href);
+    if (!row || !demoSrc) continue;
+    link.setAttribute('aria-haspopup','dialog');
+    link.addEventListener('click', event=>{
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      link.focus({preventScroll:true});
+      enlarge(row.item);
+    });
   }
   for(const card of document.querySelectorAll('[data-shot]')){
     card.addEventListener('click',event=>{
@@ -450,6 +462,7 @@ onLessonOpen(chart, () => {
     const confirm = mode.value === 'confirm';
     const source = sources.map(input => input.valueAsNumber);
     const valid = inputs => inputs.every(input => input.validity.valid);
+    if (valid(sources)) drawAttendance(source);
     const pending = source.some((value, i) => value !== shown[i]);
     if ((mode.value === 'live' || (confirm && commit)) && valid(sources)) shown = source;
     if (independent && valid(copies)) shown = copies.map(input => input.valueAsNumber);
@@ -1440,4 +1453,45 @@ for (const guide of document.querySelectorAll('#umzug106')) {
   picker.hidden = false;
   buttons.forEach(button => button.addEventListener('click',()=>select(button)));
   select(buttons[0]);
+}
+const styleTour = document.querySelector('.look-tour');
+if (styleTour && document.querySelector('#marke:not([hidden])')) {
+  styleTour.querySelector('a[href="#marke"]').hidden = false;
+}
+
+// The short illustration mirrors the editable source, including reset. The
+// exercise can independently freeze a snapshot without freezing this preview.
+function drawAttendance(values) {
+  const panel = document.querySelector('.night-example');
+  if (!panel) return;
+  const slider = panel.querySelector('input');
+  slider.value = panel.querySelector('output').value = values[0];
+  panel.querySelectorAll('.night-chart div').forEach((row,i)=>{
+    row.style.setProperty('--attendance', (values[i] / Number(slider.max) * 100) + '%');
+    row.querySelector('span').textContent = values[i];
+  });
+}
+const guests = document.getElementById('night-guests');
+if (guests && chart) {
+  const sources = [...chart.querySelectorAll('.portal-counts input')];
+  guests.disabled = false;
+  guests.addEventListener('input',()=>{
+    sources[0].value = guests.value;
+    sources[0].dispatchEvent(new Event('input'));
+    if (chart.querySelector('[data-chart-demo]').hidden || sources.some(el=>!el.validity.valid)) {
+      drawAttendance(sources.map(el=>el.validity.valid ? el.valueAsNumber : Number(el.defaultValue)));
+    }
+  });
+  drawAttendance(sources.map(el=>Number(el.value)));
+}
+
+if (matchMedia('(prefers-reduced-motion:no-preference)').matches) {
+  const showOnce = new IntersectionObserver(entries=>{
+    for (const {target,isIntersecting} of entries) {
+      if (!isIntersecting) continue;
+      target.classList.add('tour-arrived');
+      showOnce.unobserve(target);
+    }
+  },{threshold:.18});
+  document.querySelectorAll('.tour-visual').forEach(element=>showOnce.observe(element));
 }

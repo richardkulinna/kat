@@ -81,7 +81,7 @@ function page(request, key, content, assetRevision, status = 200, preview = fals
       <a class="portal-brand" href="/"${aboveFold}>Kulinna Toolkit</a>
       <button type="button" class="showcase-menu" aria-label="Menü öffnen" aria-controls="site-nav" aria-expanded="false" hidden><i></i><i></i></button>
       <nav id="site-nav" aria-label="Hauptnavigation">
-        ${key === 'home' ? link('#werkzeuge','Apps','grid','nav')+link('#entdecken','Beispiele','play','nav')+link('#hilfe','Hilfe','search','nav') : ''}
+        ${key === 'home' ? link('#werkzeuge','Apps','grid','nav')+link('#tour-write','Rundgang','arrow','nav')+link('#entdecken','Beispiele','play','nav')+link('#hilfe','Hilfe','search','nav') : ''}
         ${link(updateRoot, 'Downloads', 'download', 'nav', downloads)}
         ${link('/konto/', 'Konto', 'account', 'nav')}
       </nav>
@@ -707,7 +707,7 @@ function linkedChart(revision) {
   return `<section class="portal-chart" id="diagramm" aria-labelledby="chart-title">
     <h2 id="chart-title">Wie viele Karten sind verkauft?</h2>
     <div data-chart-demo hidden>
-      <p>Ändere die Verkaufszahlen für das Festival. Pro Abend gibt es 200 Plätze.</p>
+      <p>Ändere die Verkaufszahlen für die drei Abende in der Sternwarte. Pro Abend gibt es 200 Plätze.</p>
       <div class="portal-chart-grid">
         <div>
           <h3>${image('data')}Data · Kartenverkauf</h3>
@@ -719,7 +719,7 @@ function linkedChart(revision) {
           </div>
         </div>
         <figure>
-          <figcaption>${image('present')}Present · Festivalwochenende</figcaption>
+          <figcaption>${image('present')}Present · Sternwarte</figcaption>
           <ol>${days.map(([day,value])=>`<li><span>${day}</span><div aria-hidden="true"><i></i></div>
             <strong>${value}</strong><input type="number" aria-label="Kopie ${day}" aria-describedby="chart-status" min="0" max="200" required hidden></li>`).join('')}</ol>
           <p>Insgesamt <strong data-chart-total></strong> von 600 Karten</p>
@@ -976,6 +976,74 @@ function projects97() {
   </section>`;
 }
 
+// Reuse the versioned app captures and editor URLs from the app shelf.
+function productTour(revision) {
+  const chapters = [
+    {
+      area: 'writer', lead: 'Der rote Faden', accent: 'bleibt im Blick.',
+      copy: 'In Write wird aus einzelnen Notizen ein Bericht. Über die Gliederung springst du direkt zum richtigen Kapitel, auch wenn der Text länger wird.',
+      detail: '<div class="tour-paper"><small>Stadtarchiv Westkai &nbsp; / &nbsp; Projektvereinbarung</small><b>Stimmen vom Westkai</b><i></i><i></i><i></i></div>'
+    },
+    {
+      area: 'slides', lead: 'Ein Auftritt', accent: 'in deinem Takt.',
+      copy: 'Lass erst das Bild erscheinen und dann die Überschrift. In Present bestimmst du für jedes Element, wann die Animation beginnt und wie lange sie dauert.',
+      detail: '<div class="tour-poster"><b>Raumzeichen</b><span>Entwurf und Art Direction</span><i></i><i></i><i></i><i></i></div>'
+    },
+    {
+      area: 'data', lead: 'Wo bleibt', accent: 'das Budget?',
+      copy: 'Vergleiche geplante und tatsächliche Kosten direkt in Data. Markiere die Spalten und sieh im Diagramm, welche Posten aus dem Rahmen fallen.',
+      detail: '<div class="tour-bars"><b>Plan und Ist</b><span>Projektbudget</span><div><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>'
+    },
+    {
+      area: 'references', lead: 'Die Quelle', accent: 'zur Hand.',
+      copy: 'Sammle Bücher, Artikel und Webseiten in References. Wähle einen Zitierstil und übernimm den passenden Beleg in deine Arbeit.',
+      detail: '<div class="tour-quote"><i>“</i><span>APA 7</span><b>WHATWG. (o. D.).<br><em>HTML Living Standard.</em></b></div>'
+    }
+  ];
+  return chapters.map(({area,lead,accent,copy,detail}) => {
+    const {asset,name,screenshot} = portalApps.find(app=>app.area===area);
+    return `<section class="product-story" id="tour-${asset}" aria-labelledby="title-${asset}">
+      <div class="tour-copy">
+        <p class="tour-name"><img src="${assetRoot}apps/${asset}.svg?v=${revision}" alt="" width="58" height="58" loading="lazy">${name}</p>
+        <h2 id="title-${asset}">${lead} <span>${accent}</span></h2>
+        <p>${copy}</p>
+        ${link('/toolkit/studio/#app='+area+'&amp;editor=1', name+' ausprobieren','play','quiet',` data-tour-app="${area}"`)}
+      </div>
+      <div class="tour-visual">
+        <img src="${assetRoot}apps/${asset}.webp?v=${revision}" width="1920" height="1080" alt="${screenshot}" loading="lazy" decoding="async">
+        <div class="tour-detail" aria-hidden="true">${detail}</div>
+      </div>
+    </section>`;
+  }).join('');
+}
+
+function connectedExample(revision) {
+  return `<section id="zusammenspiel" aria-labelledby="together-title">
+    <h2 id="together-title">Eine Zahl ändern.<br><span>Die Folie zieht mit.</span></h2>
+    <p>Wie viele Gäste kommen am Freitag zur Sternwarte? Wenn du ein Diagramm aus Data mit Present verknüpfst, kannst du die Zahlen direkt in der Tabelle aktualisieren.</p>
+    <div class="night-example">
+      <div class="night-input">
+        <h3><img src="${assetRoot}apps/data.svg?v=${revision}" alt="" width="36" height="36" loading="lazy">Data</h3>
+        <label for="night-guests">Gäste am Freitag</label>
+        <output for="night-guests">120</output>
+        <input type="range" min="0" max="200" value="120" id="night-guests" disabled>
+        <a href="#diagramm">${icon('arrow')}Verknüpfungen ausprobieren</a>
+      </div>
+      <div class="night-slide">
+        <h3><img src="${assetRoot}apps/present.svg?v=${revision}" alt="" width="36" height="36" loading="lazy">Present</h3>
+        <div class="night-poster">
+          <b>Eine Nacht in<br>der Sternwarte</b>
+          <div class="night-chart">
+            <div>Fr<i></i><span>120</span></div>
+            <div>Sa<i></i><span>180</span></div>
+            <div>So<i></i><span>90</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>`;
+}
+
 function portalHome(request, { browser, windows }, assetRevision, captureVersion) {
   const [current] = portalReleases(browser, windows);
   const planning = supportsPlanning(browser);
@@ -1018,7 +1086,48 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
     </div>
   </section>
   ${repairNotice(windows)}
+  <div class="tour-benefits">
+    <div>${icon('browser')}<h2>Sofort loslegen</h2><p>Öffne Toolkit im Browser und bearbeite dein erstes Dokument direkt.</p></div>
+    <div>${icon('grid')}<h2>Ein Projekt, viele Formate</h2><p>Verwende dieselben Zahlen in deiner Tabelle und auf deinen Folien.</p></div>
+    <div>${icon('download')}<h2>Auch ohne Internet</h2><p>Mit der Windows-App kannst du unterwegs an lokalen Dateien weiterarbeiten.</p></div>
+  </div>
   ${toolFinder(assetRevision, captureVersion, planning, flow, forms)}
+  <div class="spotlight-page" aria-label="Live-Demo" role="region">
+    <a class="spotlight-back" href="#content">${icon('arrow')}Zur Übersicht</a>
+    ${productPreview(browser, assetRevision)}
+  </div>
+  ${productTour(assetRevision)}
+  ${connectedExample(assetRevision)}
+  <section class="look-tour" id="gestaltung" aria-labelledby="look-title">
+    <div>
+      <h2 class="section-title" id="look-title">Deine Farben.<br>Deine Schrift.</h2>
+      <p class="section-lead">Lege Farben und Schriften einmal als Standard fest. So passen Einladungen, Folien und Plakate zusammen.</p>
+      <fieldset>
+        <legend>Stil ausprobieren</legend>
+        <label><input name="look-style" type="radio" value="sun" checked>Abendrot</label>
+        <label><input name="look-style" type="radio" value="ice">Polarlicht</label>
+        <label><input name="look-style" type="radio" value="blue">Blaustunde</label>
+      </fieldset>
+      <a href="#marke" hidden>Eigene Vorlage gestalten <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="look-sky" role="img" aria-label="Einladung zur Sternennacht am 12. September um 20 Uhr. Über der Sternwarte geht der Mond auf.">
+      <b>Sternwarte</b>
+      <strong>Sternennacht</strong>
+      <i class="look-moon"></i>
+      <i class="look-range"></i>
+      <i class="look-dome"></i>
+      <span>12. September &nbsp;·&nbsp; 20 Uhr</span>
+    </div>
+  </section>
+  <section class="tour-local" aria-labelledby="local-title">
+    <svg viewBox="0 0 96 100" aria-hidden="true" fill="none" stroke="url(#lock-color)" stroke-width="6">
+      <defs><linearGradient id="lock-color" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffab98"/><stop offset=".48" stop-color="#fa5caf"/><stop offset="1" stop-color="#9a87ff"/></linearGradient></defs>
+      <path d="M27 44V29a21 21 0 0 1 42 0v15"/><rect x="14" y="44" width="68" height="48" rx="11"/><path d="M48 64v10" stroke-linecap="round"/>
+    </svg>
+    <h2 id="local-title">Auf deinem Gerät.</h2>
+    <p>Im Browser liegt deine lokale Ablage im jeweiligen Browserprofil. Sichere wichtige Dateien zusätzlich, bevor du die Websitedaten löschst. Beim Gerätewechsel kannst du Dokumente und Einstellungen zusammen übertragen.</p>
+    ${link('#umzug106','So nimmst du deine Daten mit','arrow')}
+  </section>
   <section id="entdecken" aria-labelledby="showcase-title">
     <h2 class="section-title" id="showcase-title">Toolkit ausprobieren</h2>
     <p class="section-lead">Direkt im Browser, mit fertigen Beispielen.</p>
@@ -1043,10 +1152,6 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
       ${link('#beispiele','Weitere Beispiele','arrow')}
     </nav>
   </section>
-  <div class="spotlight-page" aria-label="Live-Demo" role="region">
-    <a class="spotlight-back" href="#content">${icon('arrow')}Zur Übersicht</a>
-    ${productPreview(browser, assetRevision)}
-  </div>
   <div class="spotlight-page" aria-label="Übungsprojekte" role="region">
     <a class="spotlight-back" href="#entdecken">${icon('arrow')}Zur Übersicht</a>
     ${projects97()}
@@ -1263,6 +1368,16 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
   </section>
   </div>
 
+  <section id="starten" aria-labelledby="start-title">
+    <img src="${assetRoot}apps/documents.svg?v=${assetRevision}" loading="lazy" width="96" height="96" alt="">
+    <h2 id="start-title">Dein nächstes Projekt.</h2>
+    <p>Starte im Browser oder installiere Toolkit auf deinem Windows-PC.</p>
+    <div class="portal-actions">
+      ${launchLink()}
+      ${windows ? windowsLink(windows,'secondary',true) : link(updateRoot,'Downloads','download','secondary')}
+    </div>
+    ${link(updateRoot,'Alle Downloads und Systemhinweise','arrow')}
+  </section>
   <div class="support-area" id="hilfe">
     <section class="help89" aria-label="Toolkit-Hilfe">
     <h2>Fragen zu Toolkit</h2>

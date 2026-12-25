@@ -1,12 +1,12 @@
-# Kulinna Toolkit · Roadmap 0.77–0.107 · Tempo und Bedienung
+# Kulinna Toolkit · Roadmap 0.77–0.117 · Tempo und Bedienung
 
 ## Verbindliche Abnahme ab 0.81
 
 Vor Beginn jeder Version alle zugesagten Aufgaben und messbaren Ziele einzeln auflisten. Vor der Veröffentlichung jeden Punkt vollständig umsetzen, testen und mit Ergebnis dokumentieren. Bei offenen Aufgaben, verfehlten Zielen oder fehlenden Nachweisen bleibt die Version in Arbeit. Keine Teilfreigabe und kein Verschieben ohne Richards ausdrückliche Zustimmung. Erst nach erfolgreicher Live-Prüfung aller Kanäle abhaken und die nächste Version beginnen.
 
-## 0.98 bis 0.107 · Zehn nächste Versionen
+## 0.98 bis 0.107 · Veröffentlichungen und offene Prüfungen
 
-**Stand nach 0.106** · [Website](https://tools.kulinna.art/) · [Browser-App](https://tools.kulinna.art/toolkit/studio/) · [Windows-Setup](https://tools.kulinna.art/toolkit/updates/v0.106.0/Kulinna%20Toolkit%20Setup.exe) · [Windows-Prüfung](https://github.com/richardkulinna/kat/actions/runs/51841670272)
+**Stand nach 0.107** · [Website](https://tools.kulinna.art/) · [Browser-App](https://tools.kulinna.art/toolkit/studio/) · [Windows-Setup](https://tools.kulinna.art/toolkit/updates/v0.107.0/Kulinna%20Toolkit%20Setup.exe) · [Windows-Prüfung](https://github.com/richardkulinna/kat/actions/runs/51843273690)
 
 **Richards Vorgaben** · Geschwindigkeit zuerst. Bestehende Dokumente, Bedienwege und Funktionen erhalten. In 0.x entwickeln wir für Windows und Browser. Die Website gehört zu jedem Release. Die unveränderlichen Regeln gelten weiter. Für 0.98 hat Richard die unabhängige Ersatzprüfung und bei fehlender Azure-ID die unsignierte Veröffentlichung nach bestandenem Funktions- und Windows-Test mit dokumentierten offenen Messzielen erlaubt. Die Ausnahme endet mit 0.98. Für 0.99 hat Richard die unabhängige Prüfung und bei fehlender Signatur die unsignierte Veröffentlichung nach bestandenen Funktions- und Windows-Tests mit dokumentierten offenen Messzielen und Signaturtests separat erlaubt.
 
@@ -106,9 +106,87 @@ Offen bleibt das Ziel von 32 ms pro Bild für 2.000 Karten. Bei p95 sank die Zei
 ### 0.107 · Gemeinsame Bedienung und Abschlussprüfung
 
 - [ ] **Tempo** · Die identischen Projekte gegen 0.97, 0.98 und 0.106 messen. Kalter Start, Wechsel, Wiederherstellung, Speicher nach einer Stunde und Hauptthread-Pausen veröffentlichen. Offene Grenzwerte je App einzeln ausweisen.
-- [ ] **Neu** · Eine lokale Bedienprüfung anbieten, die im aktuellen Dokument zu schwer erreichbaren Bedienelementen und kontrastarmen Stellen führt. Änderungen bleiben freiwillig und einzeln rückgängig zu machen.
-- [ ] **Drei Verbesserungen** · Fokus nach Dialogschluss zum Auslöser zurückführen. Radien, Abstände und Glasflächen aus gemeinsamen Gestaltungsvorgaben ableiten. Tastaturwege, Bildschirmleser und reduzierte Bewegung über alle Editoren prüfen.
+- [x] **Neu** · Eine lokale Bedienprüfung anbieten, die im aktuellen Dokument zu schwer erreichbaren Bedienelementen und kontrastarmen Stellen führt. Änderungen bleiben freiwillig und einzeln rückgängig zu machen.
+- [x] **Drei Verbesserungen** · Fokus nach Dialogschluss zum Auslöser zurückführen. Radien, Abstände und Glasflächen aus gemeinsamen Gestaltungsvorgaben ableiten. Tastaturwege, Bildschirmleser und reduzierte Bewegung über alle Editoren prüfen.
 - [ ] **Website** · Die drei Aufgaben für Schule, Studium und Verwaltung mit freiwilligen Testpersonen evaluieren. Einwilligung einholen, Ergebnisse anonymisieren und getrennt von automatisierten Läufen zeigen. Ohne Teilnehmende die Lücke ausdrücklich ausweisen.
+
+[Abnahme 0.107](verification/107.md) · 0.107 ist live. Die lokale Bedienprüfung zeigt kleine Ziele, fehlende Tastaturwege und schwache Kontraste. Drei Verbesserungen betreffen Dialogfokus, gemeinsame Größen und die Bedienung bei reduzierter Bewegung. Alle 14 Ansichten bestanden die automatisierte Prüfung. Die [Testaufgaben](https://tools.kulinna.art/#projekte97) bieten einen freiwilligen lokalen Messbericht ohne Texteingaben. Neun Beispielexporte, die unabhängige Prüfung und der Windows-Test sind bestanden. Die freigegebene unsignierte Ausgabe ist über beide Updatekanäle erreichbar. Alle 27 Bridge-5-Pakete und das Ersatzpaket wurden geprüft.
+
+Im seriellen Chromium-Test mit je 60 Wechseln pro Weg sank p95 bei den Tabs von 170,3 auf 143,8 ms. In der Seitenleiste stieg p95 von 157,5 auf 162 ms. Beide verfehlen die 100 ms. Die Wiederherstellung zweier Dokumente sank im Median von 2.976 auf 2.583 ms. Der Speicherkurztest über rund 62 Sekunden ergab bei 0.107 einen Anstieg von 24,96 auf 25,27 MiB JS-Heap. Die Stunde, der Windows-Kaltstart auf realer Hardware, ein externer Screenreader und freiwillige Tests stehen aus. Die nächste Runde 0.108 priorisiert die erste Eingabe nach dem Wechsel.
+
+## 0.108 bis 0.117 · Die nächsten zehn Versionen
+
+Vorschlag für Windows, Browser und tools.kulinna.art. In der 0.x-Serie bleiben weitere Betriebssysteme außen vor. Jede Runde mit der Vorversion und 0.107 vergleichen. Zeiten für Eingabe und sichtbares Ergebnis getrennt erfassen. Je Bedienweg drei Durchläufe mit mindestens 20 Messungen, abwechselnd mit und ohne parallele Last. Alle Versionen werden einzeln gebaut, unabhängig geprüft, veröffentlicht und auf den Live-Kanälen getestet. Erst nach der Live-Prüfung abhaken.
+
+### 0.108 · Ohne Wartezeit zum nächsten Dokument
+
+- [ ] **Tempo** · Bei zehn gemischten Tabs vom Klick bis zur sichtbaren Eingabe in 95 % der Fälle höchstens 100 ms. Nach 60 Minuten Wechseln höchstens 10 % mehr belegter Speicher als nach zehn Minuten bei identischer Belegung. Windows-Host und Browser getrennt messen.
+- [ ] **Neu** · Zwei Dokumente als Paar merken und mit einem Tastendruck jeweils zur letzten Bearbeitungsstelle wechseln.
+- [ ] **Drei Verbesserungen** · Häufig genutzte Editoren bereithalten. Veraltete Vorschauaufträge abbrechen. Die erste Eingabe nach dem Wechsel auch bei laufender Sicherung erhalten.
+- [ ] **Website** · Den Wechsel zwischen Write und Code mit zwei bearbeitbaren Beispielen zeigen. Ladezeit und Zeit bis zur ersten Eingabe getrennt erklären.
+
+### 0.109 · Write und References vor der Abgabe
+
+- [ ] **Tempo** · Bei 150 Seiten und 300 Quellen für Eingaben p95 höchstens 50 ms, für den Sprung zum Zitat höchstens 100 ms.
+- [ ] **Neu** · Vor der Abgabe Zitate ohne Quelle, Quellen ohne Verwendung und Platzhalter gemeinsam prüfen und im Text anspringen.
+- [ ] **Drei Verbesserungen** · Fußnoten über Seitenumbrüche zusammenhalten. Seitenangaben beim Wechsel des Zitierstils erhalten. Änderungen an einer Quelle vor der Übernahme an allen Fundstellen zeigen.
+- [ ] **Website** · Eine Arbeit mit drei eingebauten Fehlern zur Korrektur anbieten. Den korrigierten Stand als DOCX und PDF vergleichen.
+
+### 0.110 · PDF zwischen Lesen und Prüfen
+
+- [ ] **Tempo** · Bei 300 Seiten und 200 % Zoom in beiden Richtungen p95 höchstens 32 ms pro Bild. Keine leere sichtbare Seitenmitte.
+- [ ] **Neu** · Zwei PDF-Fassungen synchron blättern und beim Wechsel der Fassung am ausgewählten Absatz bleiben.
+- [ ] **Drei Verbesserungen** · Eingefügte Seiten beim Vergleich kennzeichnen. Kommentare neben der zugehörigen Textstelle öffnen. Markierungen über Spalten und Seiten hinweg verlustfrei speichern.
+- [ ] **Website** · Zwei Fassungen mit einer hinzugefügten Seite und verschobener Fußnote vergleichen. Die Musterdateien einzeln laden.
+
+### 0.111 · Data und Rechnungen nachvollziehbar verbinden
+
+- [ ] **Tempo** · Bei 100.000 Zeilen Filter und Zwischensummen mit p95 höchstens 100 ms aktualisieren. Erste Rechnungsseite mit 100 Positionen innerhalb einer Sekunde anzeigen.
+- [ ] **Neu** · Für eine Rechnungsposition die zugrunde liegenden Tabellenzeilen öffnen und spätere Abweichungen vor einer Übernahme prüfen.
+- [ ] **Drei Verbesserungen** · Doppelte Übernahmen erkennen. Rundungsdifferenzen je Steuersatz ausweisen. Festgeschriebene Rechnungen vor Änderungen der Quelldaten schützen.
+- [ ] **Website** · Aus einer Beispieltabelle eine Abschlagsrechnung erstellen und eine nachträgliche Preisänderung im Entwurf prüfen.
+
+### 0.112 · Present und Motion im Probelauf
+
+- [ ] **Tempo** · Bei 50 Objekten und zehn gleichzeitigen Effekten p95 höchstens 50 ms bis zur ersten Bewegung. Bühne und Publikum getrennt testen.
+- [ ] **Neu** · Klickzeitpunkte einer Probe lokal aufzeichnen und den Ablauf mit denselben Abständen wiederholen.
+- [ ] **Drei Verbesserungen** · Den nächsten Übergang vorladen. Nach einer Pause alle laufenden Effekte synchron fortsetzen. Die Wiedergabe mit reduzierter Bewegung vorab prüfen.
+- [ ] **Website** · Eine schnelle und eine ruhige Probe derselben Folie abspielen. Die Wiedergabe erst nach einem Klick starten.
+
+### 0.113 · Design für mehrere Ausgaben
+
+- [ ] **Tempo** · Bei 100 Ebenen Verschieben und Skalieren mit p95 höchstens 32 ms pro Bild. Die hochauflösende Ausgabe getrennt messen.
+- [ ] **Neu** · Eine gemeinsame Bildmitte für Hochformat, Querformat und Quadrat setzen und pro Ausgabe überschreiben.
+- [ ] **Drei Verbesserungen** · Abstände beim Einrasten anzeigen. Abgeschnittene Texte vor dem Export melden. Gesperrte Ebenen bei Sammeländerungen überspringen.
+- [ ] **Website** · Einen Bildausschnitt für drei Formate interaktiv wählen und die fertigen Motive einzeln herunterladen.
+
+### 0.114 · Von Notes über Boards zu Flow
+
+- [ ] **Tempo** · Bei 2.000 Karten Schwenken, Ziehen und Zoom jeweils mit p95 höchstens 32 ms pro Bild. Nach einem Richtungswechsel bleiben alle sichtbaren Verbindungen erhalten.
+- [ ] **Neu** · Markierte Absätze einer Notiz als verknüpfte Karten anlegen und als geordnete Auswahl an Flow übergeben.
+- [ ] **Drei Verbesserungen** · Karten per Tastatur umsortieren. Zur ursprünglichen Textstelle zurückspringen. Vor dem Ausführen von Flow nur geänderte Eingaben hervorheben.
+- [ ] **Website** · Aus einem Sitzungsprotokoll drei Aufgaben ableiten und die Reihenfolge bis zur Ausgabe verfolgen.
+
+### 0.115 · Documents und Datensicherung
+
+- [ ] **Tempo** · Eine Sicherung mit 1.000 Dateien und 500 MiB prüfen. Währenddessen Eingabe und Abbruch jeweils mit p95 unter 100 ms. Zeit bis zur ersten verwertbaren Rückmeldung unter einer Sekunde.
+- [ ] **Neu** · Eine Sicherung schreibgeschützt öffnen und einzelne Ordner als Kopie wiederherstellen.
+- [ ] **Drei Verbesserungen** · Platzbedarf vor dem Import anzeigen. Namenskonflikte gemeinsam auflösen. Bei einem Abbruch den bisherigen Zustand samt Index erhalten.
+- [ ] **Website** · An einem Testarchiv die Wiederherstellung eines einzelnen Ordners üben und zeigen, welche Daten unverändert bleiben.
+
+### 0.116 · Installation und Updates
+
+- [ ] **Tempo** · Kalten Windows-Start und Browserstart mit leerem Profil getrennt gegen 0.107 messen. Jeweils mindestens 20 % schneller starten. Wiederanlauf mit zwei und zehn Dokumenten separat ausweisen.
+- [ ] **Neu** · Einen lokalen Updatebericht mit Ausgangsversion, tatsächlicher Hostkennung, gewähltem Weg und Prüfergebnis zum Kopieren anbieten.
+- [ ] **Drei Verbesserungen** · Kompatible native Änderungen automatisch mitliefern. Unterbrochene Downloads nach Integritätsprüfung fortsetzen. Beim Neustart veraltete Updatehinweise verwerfen.
+- [ ] **Website** · Die getesteten Wege ab jeder Ausgangsversion aus den Freigabedaten anzeigen. Ausnahmen, Signatur und Ersatzpaket klar benennen.
+
+### 0.117 · Gemeinsame Bedienung im Alltag
+
+- [ ] **Tempo** · Alle offenen Grenzwerte pro App gegen 0.107 und die jeweilige Vorversion prüfen. Erste Eingabe, lange Einzelbilder und Speicher nach einer Stunde auf zwei physischen Windows-Geräten und im Browser veröffentlichen.
+- [ ] **Neu** · Einen persönlichen Übungsmodus mit zurücksetzbaren Beispieldokumenten und denselben Befehlen wie im echten Projekt anbieten.
+- [ ] **Drei Verbesserungen** · Tastaturwege anhand beobachteter Umwege kürzen. Ansagen mit einem Bildschirmleser prüfen. Dialoge bei 320 px und 200 % Zoom ohne verdeckte Aktionen bedienen.
+- [ ] **Website** · Die Aufgaben mit je fünf freiwilligen Personen aus Schule, Studium und Verwaltung nach Einwilligung prüfen. Ziel sind mindestens vier selbstständige Abschlüsse je Gruppe. Nur anonymisierte Ergebnisse zeigen, fehlende Teilnahmen und automatische Tests getrennt ausweisen.
 
 ## Architektur und Bedienung · neue Reihenfolge ab 0.79
 

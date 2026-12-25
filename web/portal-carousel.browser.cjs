@@ -92,6 +92,9 @@ async function run() {
     for (const width of [320,390,1280]) {
       const {page,context}=await open({viewport:{width,height:900},reducedMotion:'reduce'});
       const section=page.locator('#projekte97');
+      await section.locator('.trial107 summary').click();
+      await section.locator('[data-consent107]').click();
+      await section.locator('.trial107 summary').click();
       for(const [i,name,value,expected] of [
         [0,'Klassenbesuch.txt','9a','Liebe Klasse 9a,'],
         [1,'Lesekarte.md','Licht und Schatten','Licht und Schatten'],

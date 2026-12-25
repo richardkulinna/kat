@@ -44,9 +44,12 @@ const bannerAction = "#desktop-update-banner [data-update-install]";
         nativeRequests.push(request.action);
         const packet = {type:request.type, requestId:request.requestId, current:update.current, version:update.next};
         if (request.action === "check") reply({...packet, state:"available"});
-        if (request.action === "save-update") setTimeout(() => reply(update.fail ?
-          {...packet, state:"error", message:"Speichern wurde abgebrochen."} :
-          {...packet, state:"activating"}), 200);
+        // A busy renderer may not reach the status assertion within a fixed timer.
+        // Hold the mock host response until progress has been observed.
+        if (request.action === "save-update") {
+          if (update.fail) update.cancel = () => reply({...packet, state:"error", message:"Speichern wurde abgebrochen."});
+          else reply({...packet, state:"activating"});
+        }
       };
       window.chrome.webview = webview;
     }, {installed,next});
@@ -68,7 +71,8 @@ const bannerAction = "#desktop-update-banner [data-update-install]";
     await windowsTab.waitForTimeout(300);
     assert.deepEqual(await windowsTab.evaluate(()=>nativeRequests),["check"]);
     await windowsTab.locator(bannerAction).click();
-    assert(await windowsTab.locator("#desktop-update-banner [data-update-progress]").isVisible());
+    await windowsTab.locator("#desktop-update-banner [data-update-progress]").waitFor({state:"visible"});
+    await windowsTab.evaluate(()=>update.cancel());
     await windowsTab.waitForFunction(selector=>document.querySelector(selector).textContent.includes("abgebrochen"),status);
     assert.deepEqual(await windowsTab.evaluate(()=>nativeRequests),["check","save-update"]);
     await windowsTab.evaluate(()=>update.fail=false);

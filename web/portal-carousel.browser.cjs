@@ -89,8 +89,46 @@ async function run() {
       await context.close();
     }
 
+    // Exercise the product page as a visitor would, including returning from a
+    // deep link. Opening a menu or example must never download the editor.
+    {
+      const {page,context}=await open({viewport:{width:390,height:844},reducedMotion:'reduce'});
+      const menu=page.locator('.showcase-menu');
+      const nav=page.locator('#site-nav');
+      assert(await nav.isHidden());
+      await menu.click();
+      assert(await nav.isVisible());
+      await page.keyboard.press('Escape');
+      assert(await nav.isHidden());
+      assert(await menu.evaluate(e=>document.activeElement===e));
+      await menu.click();
+      await nav.locator('[href="#entdecken"]').click();
+      assert(await nav.isHidden());
+      for (const hash of ['projekte97','sternwarte94','zeitsteuerung','kommentare92','kalkulation93','arbeit91','beispiele']) {
+        await page.locator('#entdecken a[href="#'+hash+'"]').click();
+        await page.locator('#'+hash).waitFor();
+        assert.equal(await page.locator('.spotlight-page:visible').count(),1);
+        assert(await page.locator('.portal-hero').isHidden());
+        if (hash==='sternwarte94') {
+          await page.locator('#sternwarte94 a[href="#vorlage95"]').click();
+          await page.locator('#vorlage95').waitFor();
+          await page.goBack();
+          await page.locator('#sternwarte94').waitFor();
+        }
+        await page.locator('.spotlight-back:visible').click();
+        await page.locator('#entdecken').waitFor();
+        assert.equal(await page.locator('.spotlight-page:visible').count(),0);
+      }
+      assert.equal(await page.locator('.portal-preview-screen iframe').getAttribute('src'),null);
+      await page.setViewportSize({width:980,height:800});
+      assert(await nav.isVisible());
+      assert(await menu.isHidden());
+      await context.close();
+    }
+
     for (const width of [320,390,1280]) {
       const {page,context}=await open({viewport:{width,height:900},reducedMotion:'reduce'});
+      await page.goto(origin+'/#projekte97');
       const section=page.locator('#projekte97');
       await section.locator('.trial107 summary').click();
       await section.locator('[data-consent107]').click();
@@ -132,6 +170,7 @@ async function run() {
 
     for (const reducedMotion of ['reduce','no-preference']) {
       const {page,context}=await open({viewport:{width:375,height:812}, reducedMotion});
+      await page.goto(origin+'/#zeitsteuerung');
       const slide=page.locator('.timing-slide');
       await slide.focus();
       await page.keyboard.press('Space');
@@ -145,6 +184,7 @@ async function run() {
 
     for (const [width,reducedMotion] of [[390,'reduce'],[1280,'no-preference']]) {
       const {page,context}=await open({viewport:{width,height:900},reducedMotion});
+      await page.goto(origin+'/#formate96');
       const guide = page.locator('#formate96');
       const search = guide.locator('input');
       await search.waitFor();
@@ -161,6 +201,7 @@ async function run() {
       await search.fill('');
       assert.equal(await guide.locator('details:visible').count(),5);
       assert.deepEqual(errors,[]);
+      await page.goto(origin+'/#vorlage95');
       const sec=page.locator('#vorlage95');
       if (flow) {
         const nav=page.locator('.steps95');
@@ -184,6 +225,7 @@ async function run() {
 
     if (flow) {
       const {page,context}=await open({viewport:{width:390,height:844}});
+      await page.goto(origin+'/#sternwarte94');
       const sec=page.locator('#sternwarte94');
       await sec.scrollIntoViewIfNeeded();
       const note=sec.locator('#text94'),link=sec.locator('#linked94');
@@ -230,12 +272,13 @@ async function run() {
     }
     if (bundle) {
       const {page,context} = await open({viewport:{width:1366,height:768},reducedMotion:'reduce'});
-      await page.locator('[data-start-demo]').scrollIntoViewIfNeeded();
+      await page.locator('.stage-demo').scrollIntoViewIfNeeded();
       assert.equal(await page.locator('.portal-preview-screen iframe').getAttribute('src'),null);
       await page.locator('[data-portal-demo-nav]').click();
       const frame = page.frameLocator('.portal-preview-screen iframe');
       await frame.locator('#at-rail [data-at="writer"]').waitFor({timeout:30000});
-      await frame.locator('#writer-workspace .ProseMirror:visible').first().waitFor();
+      await frame.locator('body[data-active-workspace=slides] #slides-stage .slide-object:visible').first().waitFor();
+      await page.locator('[data-example=slides][aria-pressed=true]').waitFor();
       assert.equal(await frame.locator('#at-search').isVisible(),false);
       for (const [area,selector] of [['slides','#slides-stage .slide-object'],['references','#refs-form'],['data','#data-workspace .data-grid-cell'],['writer','#writer-workspace .ProseMirror']]) {
         await page.locator('[data-example='+area+']').click();
@@ -326,6 +369,7 @@ async function run() {
         };
       },teamFixture);
       await page.reload();
+      await page.goto(origin+'/#team');
       const section=page.locator('#team');
       const read=section.locator('[data-team-read]');
       const rows=section.locator('li');
@@ -370,6 +414,7 @@ async function run() {
       await context.close();
     }
     async function openLesson(page, selector) {
+      await page.goto(origin+'/#beispiele');
       const row = page.locator('.portal-lesson').filter({has:page.locator(selector)});
       const summary = row.locator(':scope > summary');
       assert(!await row.evaluate(el=>el.open));
@@ -517,7 +562,7 @@ async function run() {
     await lab.getByRole('button',{name:'Zurücksetzen'}).click();
     await lab.locator('[name=template] option').nth(3).waitFor({state:'attached'});
     assert.equal(await lab.locator('[name=template] option').count(),4);
-    await finderPage.page.evaluate(()=>scrollTo(0,0));
+    await finderPage.page.goto(origin+'/#werkzeuge');
     const finder = finderPage.page.locator('.portal-finder');
     const query = finder.getByRole('searchbox');
     const results = finder.locator('li:visible a');
@@ -553,6 +598,7 @@ async function run() {
       await plan.locator('[data-plan-reset]').click();
       assert.equal(await cards.count(),3);
       if (process.env.KULINNA_PLAN_SCREENSHOT) await plan.screenshot({path:process.env.KULINNA_PLAN_SCREENSHOT});
+      await finderPage.page.goto(origin+'/#werkzeuge');
       for (const [term,app] of [['mindmap','boards'],['Schnellnotiz','notes'],...(flow ? [['Stapelverarbeitung','flow']] : []),...(forms ? [['Fragebogen','forms']] : [])]) {
         await query.fill(term);
         assert.equal(await results.count(),1);
@@ -606,6 +652,7 @@ async function run() {
 
     const mobile = await open({viewport:{width:390,height:844},hasTouch:true,colorScheme:'dark',reducedMotion:'reduce'});
     if (team) {
+      await mobile.page.goto(origin+'/#team');
       const section = mobile.page.locator('#team');
       await mobile.page.evaluate(value=>localStorage.setItem('kt-team74-status',JSON.stringify(value)),teamFixture);
       await section.locator('[data-team-read]').tap();
@@ -652,7 +699,7 @@ async function run() {
     await narrowChart.getByRole('combobox').selectOption('independent');
     assert(await narrowChart.evaluate(el=>el.scrollWidth<=el.clientWidth));
     if (process.env.KULINNA_CHART_SCREENSHOT) await narrowChart.screenshot({path:process.env.KULINNA_CHART_SCREENSHOT+'.mobile.png'});
-    await mobile.page.evaluate(()=>scrollTo(0,0));
+    await mobile.page.goto(origin+'/#werkzeuge');
     if (screenshot) await mobile.page.screenshot({path:screenshot+'.mobile.png'});
     await mobile.page.locator('#finder-results [data-image*="/apps/write.webp"] a').tap();
     const modal = mobile.page.getByRole('dialog');
@@ -686,6 +733,7 @@ async function run() {
     }
     await check.page.goto(origin+'/#diagramm');
     await check.page.locator('.portal-chart:visible').waitFor();
+    await check.page.goto(origin+'/#hilfe');
     await check.page.locator('[data-brand-nav]').click();
     await check.page.locator('.portal-brand-lab:visible').waitFor();
     await check.context.close();

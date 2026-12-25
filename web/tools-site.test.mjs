@@ -32,10 +32,11 @@ test('product homepage and downloads reflect independent release pointers', asyn
   assert.match(home.headers.get('cache-control'), /no-store/);
   const html = await home.text();
   assert.match(html, /\/konto\//);
-  assert.match(html, /aria-label="Öffnen im Browser"/);
+  assert.match(html, /aria-label="Für Windows laden · Windows-Setup/);
+  assert.match(html, /class="stage-demo"[^>]+data-portal-demo-nav/);
   const hero = html.match(/<section class="portal-hero"[^]*?<\/section>/)[0];
   assert.deepEqual([...hero.matchAll(/<span>([^<]+)<\/span>/g)].map(match=>match[1]),
-    ['Öffnen', 'Ausprobieren', 'Herunterladen']);
+    ['Im Browser öffnen', 'Für Windows laden']);
   assert.doesNotMatch(html, /Toolkit im Browser öffnen 0\./);
   assert.match(html, /Windows-Setup 0\.49\.0/);
   const downloads = await portal.fetch(request('/toolkit/updates/'));

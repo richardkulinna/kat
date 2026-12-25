@@ -20,7 +20,7 @@ const path=require('node:path');
       const response=await app.fetch(new Request(url));
       await r.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:Buffer.from(await response.arrayBuffer())});
     });
-    await page.goto('https://tools.kulinna.art/');
+    await page.goto('https://tools.kulinna.art/#umzug106');
     const move=page.locator('#umzug106');
     for (const width of [1440,390,320]) {
       await page.setViewportSize({width,height:920});

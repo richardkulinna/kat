@@ -53,8 +53,8 @@ function link(href, label, symbol, kind = 'quiet', extra = '') {
 }
 
 const titles = {
-  home: ['Kulinna Tools', 'Kulinna Toolkit im Browser oder unter Windows nutzen. Entdecke Colors, Typostudio und Rasterstudio.'],
-  updates: ['Downloads · Kulinna Tools', 'Aktuelle Kulinna-Toolkit-Version für Windows und als eigenständige HTML-Datei herunterladen.'],
+  home: ['Kulinna Toolkit – für Windows und im Browser', 'Texte, Präsentationen, Tabellen und PDFs an einem Ort bearbeiten. Entdecke Kulinna Toolkit für Windows und den Browser.'],
+  updates: ['Downloads · Kulinna Toolkit', 'Aktuelle Kulinna-Toolkit-Version für Windows und als eigenständige HTML-Datei herunterladen.'],
 };
 
 function page(request, key, content, assetRevision, status = 200, preview = false) {
@@ -79,15 +79,15 @@ function page(request, key, content, assetRevision, status = 200, preview = fals
   <header class="portal-header">
     <div class="portal-width portal-topbar">
       <a class="portal-brand" href="/"${aboveFold}>Kulinna Toolkit</a>
-      <nav aria-label="Hauptnavigation">
-        ${key === 'home' ? link('#marke', 'Markenprofil', 'colors', 'nav', ' data-brand-nav hidden') : ''}
+      <button type="button" class="showcase-menu" aria-label="Menü öffnen" aria-controls="site-nav" aria-expanded="false" hidden><i></i><i></i></button>
+      <nav id="site-nav" aria-label="Hauptnavigation">
+        ${key === 'home' ? link('#werkzeuge','Apps','grid','nav')+link('#entdecken','Beispiele','play','nav')+link('#hilfe','Hilfe','search','nav') : ''}
         ${link(updateRoot, 'Downloads', 'download', 'nav', downloads)}
-        ${key === 'home' ? link(preview ? '#vorschau' : '/toolkit/studio/', 'Ausprobieren', 'write', 'nav', ' data-portal-demo-nav') : ''}
         ${link('/konto/', 'Konto', 'account', 'nav')}
       </nav>
     </div>
   </header>
-  <main class="portal-width" id="content" tabindex="-1">${content}</main>
+  <main class="portal-width${key === 'home' ? ' showcase-home' : ''}" id="content" tabindex="-1">${content}</main>
   <footer class="portal-width portal-footer">
     <a href="https://kulinna.art"><span class="portal-domain">kulinna<span>.art</span></span>${icon('external')}</a>
   </footer>
@@ -113,15 +113,14 @@ function toolkitAsset(version, name) {
   return `${updateRoot}v${version}/${name}`;
 }
 
-function launchLink(compact = false) {
-  return link('/toolkit/studio/', compact ? 'Öffnen' : 'Im Browser öffnen', 'browser', 'launch',
-    compact ? ' aria-label="Öffnen im Browser"' : '');
+function launchLink() {
+  return link('/toolkit/studio/', 'Im Browser öffnen', 'browser', 'launch');
 }
 
 function windowsLink(version, kind = 'secondary', compact = false) {
   const title = 'Windows-Setup ' + version;
-  const label = compact ? 'Herunterladen' : title;
-  const context = compact ? ` aria-label="Herunterladen · ${title}" title="${title}"` : '';
+  const label = compact ? 'Für Windows laden' : title;
+  const context = compact ? ` aria-label="Für Windows laden · ${title}" title="${title}"` : '';
   if(['0.84.0','0.85.0','0.86.0','0.87.0','0.88.0','0.89.0','0.89.1','0.90.0','0.91.0','0.92.0','0.93.0','0.94.0','0.95.0','0.96.0','0.97.0','0.98.0','0.99.0','0.100.0','0.101.0','0.102.0','0.103.0','0.104.0','0.105.0','0.106.0','0.107.0'].includes(version)) {
     return link(toolkitAsset(version,'Kulinna%20Toolkit%20Setup.exe'), label, 'download', kind,
       ' download="Kulinna Toolkit Setup.exe"' + context);
@@ -588,6 +587,8 @@ function toolFinder(revision, captureVersion, planning, flow, forms) {
   const hasPlanningShots = major > 0 || minor >= 83;
   const initial = portalApps[0];
   return `<section class="portal-finder" id="werkzeuge" aria-label="Werkzeugfinder">
+    <h2 class="section-title">Die Apps im Überblick</h2>
+    <p class="section-lead">Wähle eine App für die interaktive Demo.</p>
     <div class="portal-choices">
       <div role="search" aria-label="App finden" hidden>
         ${icon('search')}
@@ -674,11 +675,11 @@ function productPreview(version, revision) {
     <h2 id="portal-preview-title">Vorschau</h2>
     ${available && supportsOriginalPreview(version) ? `<div class="portal-examples" role="group" aria-label="Beispiel in der Vorschau öffnen" hidden>
       <button type="button" data-example="writer">${icon("file")}<span>Write</span> Text bearbeiten</button>
-      <button type="button" data-example="slides">${icon('grid')}<span>Schule</span> Portfolio vorstellen</button>
-      <button type="button" data-example="references">${icon('file')}<span>Studium</span> Quellen sammeln</button>
-      <button type="button" data-example="data">${icon('type')}<span>Büro</span> Projektbudget planen</button>
+      <button type="button" data-example="slides">${icon('grid')}<span>Present</span> Folien gestalten</button>
+      <button type="button" data-example="references">${icon('file')}<span>References</span> Quellen sammeln</button>
+      <button type="button" data-example="data">${icon('type')}<span>Data</span> Budget planen</button>
     </div>
-    <p class="portal-example-help">Wechsle oben zwischen den Beispielen und kehre zu deinem Text zurück. Änderungen bleiben bis zum Neuladen in der Vorschau. Mit „Im Toolkit weiterarbeiten“ übernimmst du das geöffnete Beispiel.</p>` : ''}
+    <p class="portal-example-help">Probiere die Beispiele direkt aus. Mit „Im Toolkit weiterarbeiten“ übernimmst du das geöffnete Dokument. Beim Neuladen wird die Demo zurückgesetzt.</p>` : ''}
     <div class="portal-preview-layout">
       ${available ? `<button class="portal-preview-fullscreen" type="button" aria-label="Vorschau im Vollbild öffnen" title="Vorschau im Vollbild öffnen" aria-controls="portal-preview-frame" hidden>
         <span data-expand>${icon('expand')}</span><span data-shrink hidden>${icon('shrink')}</span>
@@ -992,49 +993,71 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
   <section class="portal-hero" aria-labelledby="toolkit-title">
     <div class="portal-hero-heading">
       <h1 id="toolkit-title">Kulinna <em>Toolkit</em></h1>
-      <p class="toolkit-intro">Schreiben, präsentieren und rechnen. Im Browser oder unter Windows.</p>
+      <p class="toolkit-intro">Texte, Präsentationen und Tabellen in einer App.</p>
     </div>
-    <img class="store-mark" src="${assetRoot}apps/documents.svg?v=${assetRevision}" alt="" width="134" height="134">
     <div class="portal-actions">
-      ${launchLink(true)}
-      ${link(supportsToolkitPreview(browser) ? '#vorschau' : '#werkzeuge', 'Ausprobieren', 'play', 'secondary')}
-      ${windows ? windowsLink(windows,'secondary',true) : link(updateRoot, 'Herunterladen', 'download')}
+      ${launchLink()}
+      ${windows ? windowsLink(windows,'secondary',true) : link(updateRoot,'Downloads','download','secondary')}
+    </div>
+    <div class="product-stage">
+      <svg class="ribbon" viewBox="0 0 1600 700" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="silk"><stop stop-color="#f33c8b"/><stop offset=".18" stop-color="#ff73a8"/><stop offset=".44" stop-color="#c659ff"/><stop offset=".74" stop-color="#784eff"/><stop offset="1" stop-color="#5ca9ff"/></linearGradient>
+          <linearGradient id="crease" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".48"/><stop offset=".45" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+          <mask id="fold"><path d="M-50 320C260 380 280 10 725 145S1210 505 1650 70V700H-50Z" fill="url(#crease)"/></mask>
+        </defs>
+        <rect width="1600" height="700" fill="url(#silk)" mask="url(#fold)"/>
+        <g fill="none" stroke="url(#silk)">
+          ${Array.from({length:26},(_,i)=>`<path opacity="${(0.47/(i+1)**.68).toFixed(3)}" d="M-50 ${320+10*i}C260 ${380-8*i} 280 ${10+i*13} 725 145S1210 ${505-6*i} 1650 ${70+14*i}"/>`).join('')}
+        </g>
+      </svg>
+      <a class="stage-demo" href="${supportsToolkitPreview(browser) ? '#vorschau' : '#werkzeuge'}" data-portal-demo-nav>
+        <img src="${assetRoot}apps/present.webp?v=${assetRevision}" width="1920" height="1080" alt="Eine Präsentation in Kulinna Present" fetchpriority="high">
+        <span class="stage-play">${icon('play')}Demo starten</span>
+      </a>
     </div>
   </section>
   ${repairNotice(windows)}
   ${toolFinder(assetRevision, captureVersion, planning, flow, forms)}
-  ${planning ? `<section class="store-picks" aria-label="Empfehlungen">
-    <h2>Ein Blick in die Apps</h2>
-    <div class="store-cards">
-      ${[['slides','Present','Eine Folie animieren','present'],['notes','Notes','Notizen verknüpfen','notes'],['writer','Write','Einen Bericht gestalten','write']].map(([key,title,copy,file])=>`<a href="/toolkit/studio/#app=${key}" data-shot="${title}">
-      <strong>${title}</strong><span>${copy}</span>
-      <img alt="" decoding="async" loading="lazy" src="${assetRoot}apps/${file}.svg?v=${assetRevision}" width="260" height="260"><i aria-hidden="true">${icon('arrow')}</i></a>`).join('')}
+  <section id="entdecken" aria-labelledby="showcase-title">
+    <h2 class="section-title" id="showcase-title">Toolkit ausprobieren</h2>
+    <p class="section-lead">Direkt im Browser, mit fertigen Beispielen.</p>
+    <div class="stories">
+      <a href="#projekte97">
+        <span>Schule, Studium & Büro</span><strong>Dein erstes<br>Dokument</strong>
+        <div class="story-art story-paper"><i></i><i></i><i></i></div>${icon('arrow')}
+      </a>
+      <a href="#${flow?'sternwarte94':'vorlage95'}">
+        <span>Gestaltung</span><strong>Eine Nacht in<br>der Sternwarte</strong>
+        <div class="story-art story-sky"><i></i><i></i><i></i></div>${icon('arrow')}
+      </a>
+      <a href="#zeitsteuerung">
+        <span>Präsentationen</span><strong>Folien in<br>Bewegung</strong>
+        <div class="story-art story-rings"><i></i><i></i><i></i><i></i></div>${icon('arrow')}
+      </a>
     </div>
-  </section>` : ''}
-  ${projects97()}
-  ${move106()}
-  <section class="help89" aria-label="Toolkit-Hilfe">
-    <label for="help-query89" hidden>Hilfe und Beispiele durchsuchen</label>
-    <input id="help-query89" type="search" aria-label="Hilfe und Beispiele durchsuchen" placeholder="Hilfe und Beispiele durchsuchen" hidden>
-    <div id="help-results89" role="status"></div>
-    <details class="portal-help" id="geraetewechsel"><summary>Wie übertrage ich meine Daten?</summary>
-      <p>Für ein einzelnes Projekt öffne Documents → Projekte → Projektpaket exportieren. Über „Projektpaket importieren“ legst du am Ziel eine neue Kopie an. Externe Originale bleiben auf dem Quellgerät.</p>
-      <p>Für das ganze Profil öffne Einstellungen → Konto und Updates → Gerätewechsel. „Direkttransfer (offline)“ erstellt eine .ktransfer-Datei. „ALLE Appdaten Exportieren“ erstellt eine ZIP mit zusätzlichem Windows-Setup. Bewahre beide Formate geschützt auf, sie sind unverschlüsselt.</p>
-      <p>Schließe am Zielgerät weitere Toolkit-Fenster. Wähle „Sicherung öffnen“ und die unveränderte .ktransfer-Datei oder ZIP und prüfe vor dem Ersetzen, ob du das richtige Archiv ausgewählt hast. Ab 0.89 kannst du den vorherigen Stand bis zum nächsten Import zurückholen.</p>
-    </details>
-    <details class="portal-help" id="setup96"><summary>Wann brauche ich das Windows-Setup?</summary>
-      <p>Mit dem Windows-Setup installierst du Toolkit auf einem neuen PC oder erneuerst die Programmdateien für Fenster und Taskleiste. Das unsignierte Setup kann eine Windows-Warnung auslösen.</p>
-      <p>Ist Toolkit bereits installiert, wähle in den Einstellungen „Nach Updates suchen“. Auf kompatiblen Installationen lädt „Alles speichern und aktualisieren“ die neue Oberfläche. Ältere Windows-Versionen von Toolkit können dafür einmal das Setup brauchen. Im Browser genügt ein Neuladen nach dem Speichern.</p>
-    </details>
-    <details class="portal-help" id="bildfluss"><summary>Was hilft, wenn die App ruckelt?</summary><p>Unter Einstellungen → Oberfläche → Leistung kannst du ab 0.89 den Bildfluss messen. Wechsle zehn Sekunden zwischen Apps. Vergleiche die Werte auf beiden Geräten bei gleicher Fenstergröße und mit denselben Dokumenten.</p></details>
+    <nav class="story-links" aria-label="Alle Beispiele">
+      ${link('#kalkulation93','Druckkosten berechnen','grid')}
+      ${link('#kommentare92','PDF kommentieren','file')}
+      ${link('#arbeit91','Quellen zitieren','write')}
+      ${link('#beispiele','Weitere Beispiele','arrow')}
+    </nav>
   </section>
-  <div class="portal-guidance">
-    ${link('#formate96','Dateiformate vergleichen','file','quiet')}
-    ${supportsStarterHelp(browser) ? starterHelp() : ''}
-    ${current ? link(updateRoot + '#neu', 'Was ist neu in Toolkit ' + current + '?', 'arrow') : ''}
+  <div class="spotlight-page" aria-label="Live-Demo" role="region">
+    <a class="spotlight-back" href="#content">${icon('arrow')}Zur Übersicht</a>
+    ${productPreview(browser, assetRevision)}
   </div>
-  ${productPreview(browser, assetRevision)}
-  ${team ? teamSection() : ''}
+  <div class="spotlight-page" aria-label="Übungsprojekte" role="region">
+    <a class="spotlight-back" href="#entdecken">${icon('arrow')}Zur Übersicht</a>
+    ${projects97()}
+  </div>
+  <div class="spotlight-page" aria-label="Daten übertragen" role="region">
+    <a class="spotlight-back" href="#hilfe">${icon('arrow')}Zur Übersicht</a>
+    ${move106()}
+  </div>
+  <div class="spotlight-page" aria-label="Projekt Sternwarte" role="region">
+    <a class="spotlight-back" href="#entdecken">${icon('arrow')}Zur Übersicht</a>
+    ${team ? teamSection() : ''}
   ${flow ? `<section class="portal-lessons" id="sternwarte94" aria-labelledby="project-title94">
     <h2 id="project-title94">Ein Abend in der Sternwarte</h2>
     <nav class="steps95" aria-label="Stationen des Sternwarte-Beispiels">
@@ -1074,6 +1097,9 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
     </div>
     <p role="status">Die Beispiele bleiben auf dieser Seite. Die Links öffnen jeweils die App.</p>
   </section>` : ''}
+  </div>
+  <div class="spotlight-page" aria-label="Ein Motiv, drei Formate" role="region">
+    <a class="spotlight-back" href="#${flow?'sternwarte94':'entdecken'}">${icon('arrow')}${flow?'Zur Sternwarte':'Zur Übersicht'}</a>
   <section class="portal-lessons" id="vorlage95" aria-labelledby="format-title95">
     <div>
       <h2 id="format-title95">Ein Motiv, drei Formate</h2>
@@ -1107,7 +1133,10 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
       ${observatory95(true)}
     </div>
   </section>
-  <section class="portal-lessons" id="kalkulation93" aria-labelledby="calc93-heading">
+  </div>
+  <div class="spotlight-page" aria-label="Druckkosten" role="region">
+    <a class="spotlight-back" href="#entdecken">${icon('arrow')}Zur Übersicht</a>
+    <section class="portal-lessons" id="kalkulation93" aria-labelledby="calc93-heading">
     <div>
       <h2 id="calc93-heading">Was kostet der Druck?</h2>
       <p>Die Sternwarte verkauft gedruckte Karten. Ändere Auflage und Stückpreise. Wie viel bleibt nach dem Druck, wenn alle Karten verkauft werden?</p>
@@ -1144,7 +1173,10 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
       <small>Die Umsatzsteuer wird je Position auf volle Cent gerundet.</small>
     </div>
   </section>
-  <section class="portal-lessons" id="kommentare92" aria-labelledby="review-title92">
+  </div>
+  <div class="spotlight-page" aria-label="PDF kommentieren" role="region">
+    <a class="spotlight-back" href="#entdecken">${icon('arrow')}Zur Übersicht</a>
+    <section class="portal-lessons" id="kommentare92" aria-labelledby="review-title92">
     <div class="review-page100">
       <img width="1080" height="1320" src="/muster/sternwarte-1.webp" loading="lazy" decoding="async" alt="Seite 1 von 2. Einladung „Unter den Sternen“ am 12. September 2026.">
       <a id="treffpunkt100" href="#frage100" aria-label="Haupteingang der Sternwarte · Zum Kommentar auf Seite 1">
@@ -1169,8 +1201,14 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
       </div>
     </div>
   </section>
-  ${formatGuide96()}
-  <section class="portal-lessons" id="arbeit91" aria-labelledby="arbeit-title91">
+  </div>
+  <div class="spotlight-page" aria-label="Dateiformate" role="region">
+    <a class="spotlight-back" href="#hilfe">${icon('arrow')}Zur Übersicht</a>
+    ${formatGuide96()}
+  </div>
+  <div class="spotlight-page" aria-label="Wissenschaftliche Arbeit" role="region">
+    <a class="spotlight-back" href="#entdecken">${icon('arrow')}Zur Übersicht</a>
+    <section class="portal-lessons" id="arbeit91" aria-labelledby="arbeit-title91">
     <h2 id="arbeit-title91">Vom Zitat zur fertigen Arbeit</h2>
     <article class="paper101">
       <h3>Was bleibt nach einer Woche?</h3>
@@ -1187,7 +1225,10 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
       <p>Vergleiche die Fußnoten beider Seiten. „Der Weg ins Freie“ beginnt nach dem manuellen Seitenumbruch auf Seite zwei.</p>
     </details>
   </section>
-  <section class="timing-demo" id="zeitsteuerung" aria-labelledby="timing-title">
+  </div>
+  <div class="spotlight-page" aria-label="Folien animieren" role="region">
+    <a class="spotlight-back" href="#entdecken">${icon('arrow')}Zur Übersicht</a>
+    <section class="timing-demo" id="zeitsteuerung" aria-labelledby="timing-title">
     <div>
       <h2 id="timing-title">Zwei Klicks, eine Folie</h2>
       <p>Klicke zweimal schnell auf die Folie. Der Balken für Juni startet, während sich der für Mai noch bewegt. Mit der Leertaste geht es auch.</p>
@@ -1208,7 +1249,10 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
       <span>April · 42.000 €</span><span hidden>Mai · 56.000 €</span><span hidden>Juni · 68.000 €</span>
     </button>
   </section>
-  <section class="portal-lessons" aria-labelledby="lessons-title">
+  </div>
+  <div class="spotlight-page" aria-label="Weitere Beispiele" role="region">
+    <a class="spotlight-back" href="#entdecken">${icon('arrow')}Zur Übersicht</a>
+    <section class="portal-lessons" id="beispiele" aria-labelledby="lessons-title">
     <h2 id="lessons-title">Beispiele zum Ausprobieren</h2>
     ${gallery ? lesson('play','Animationen vergleichen', animationGallery(assetRevision)) : ''}
     ${lesson('grid','Diagramm mit einer Tabelle verbinden', linkedChart(assetRevision))}
@@ -1217,16 +1261,38 @@ function portalHome(request, { browser, windows }, assetRevision, captureVersion
     ${planning ? lesson('boards','Aufgaben auf einem Mini-Board planen', miniBoard()) : ''}
     ${flow ? lesson('flow','Listen mit Flow aufbereiten', flowTemplates(forms)) : ''}
   </section>
-  <div class="portal-product-directory">
-  <section class="portal-tools" aria-labelledby="artistic-title">
-    <h2 id="artistic-title">Kulinna Artistic Tools</h2>
-    <ul class="portal-tool-list">
-      ${tools.map(([href, name, description, symbol]) => `<li><a href="${href}" data-cursor-link>
-        <span class="portal-tool-icon">${icon(symbol)}</span>
-        <span class="portal-tool-copy"><strong>${name}</strong><span>${description}</span></span>${icon('arrow')}
-      </a></li>`).join('')}
-    </ul>
+  </div>
+
+  <div class="support-area" id="hilfe">
+    <section class="help89" aria-label="Toolkit-Hilfe">
+    <h2>Fragen zu Toolkit</h2>
+    <label for="help-query89" hidden>Hilfe und Beispiele durchsuchen</label>
+    <input id="help-query89" type="search" aria-label="Hilfe und Beispiele durchsuchen" placeholder="Hilfe und Beispiele durchsuchen" hidden>
+    <div id="help-results89" role="status"></div>
+    ${supportsStarterHelp(browser) ? starterHelp() : ''}
+    <details class="portal-help" id="geraetewechsel"><summary>Wie übertrage ich meine Daten?</summary>
+      <p>Für ein einzelnes Projekt öffne Documents → Projekte → Projektpaket exportieren. Über „Projektpaket importieren“ legst du am Ziel eine neue Kopie an. Externe Originale bleiben auf dem Quellgerät.</p>
+      <p>Für das ganze Profil öffne Einstellungen → Konto und Updates → Gerätewechsel. „Direkttransfer (offline)“ erstellt eine .ktransfer-Datei. „ALLE Appdaten Exportieren“ erstellt eine ZIP mit zusätzlichem Windows-Setup. Bewahre beide Formate geschützt auf, sie sind unverschlüsselt.</p>
+      <p>Schließe am Zielgerät weitere Toolkit-Fenster. Wähle „Sicherung öffnen“ und die unveränderte .ktransfer-Datei oder ZIP und prüfe vor dem Ersetzen, ob du das richtige Archiv ausgewählt hast. Ab 0.89 kannst du den vorherigen Stand bis zum nächsten Import zurückholen.</p>
+    </details>
+    <details class="portal-help" id="setup96"><summary>Wann brauche ich das Windows-Setup?</summary>
+      <p>Mit dem Windows-Setup installierst du Toolkit auf einem neuen PC oder erneuerst die Programmdateien für Fenster und Taskleiste. Das unsignierte Setup kann eine Windows-Warnung auslösen.</p>
+      <p>Ist Toolkit bereits installiert, wähle in den Einstellungen „Nach Updates suchen“. Auf kompatiblen Installationen lädt „Alles speichern und aktualisieren“ die neue Oberfläche. Ältere Windows-Versionen von Toolkit können dafür einmal das Setup brauchen. Im Browser genügt ein Neuladen nach dem Speichern.</p>
+    </details>
+    <details class="portal-help" id="bildfluss"><summary>Was hilft, wenn die App ruckelt?</summary><p>Unter Einstellungen → Oberfläche → Leistung kannst du ab 0.89 den Bildfluss messen. Wechsle zehn Sekunden zwischen Apps. Vergleiche die Werte auf beiden Geräten bei gleicher Fenstergröße und mit denselben Dokumenten.</p></details>
   </section>
+    <nav class="support-links" aria-label="Weitere Hilfe">
+      ${link('#umzug106','Daten übertragen','download')}
+      ${link('#formate96','Dateiformate vergleichen','file')}
+      ${current ? link(updateRoot + '#neu', 'Was ist neu in Toolkit ' + current + '?', 'arrow') : ''}
+    </nav>
+  </div>
+  <div class="portal-product-directory">
+    <h2 id="artistic-title">Weitere Werkzeuge</h2>
+    <nav aria-labelledby="artistic-title">
+      ${tools.map(([href,name,description,symbol])=>link(href,name,symbol,'quiet',` title="${description}"`)).join('')}
+      ${link('#marke','Markenprofil','colors','quiet',' data-brand-nav hidden')}
+    </nav>
   </div>`, assetRevision, 200, supportsToolkitPreview(browser));
 }
 

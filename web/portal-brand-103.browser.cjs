@@ -20,11 +20,16 @@ const path=require('node:path');
       const response=await app.fetch(new Request(url));
       await r.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:Buffer.from(await response.arrayBuffer())});
     });
-    await page.goto('https://tools.kulinna.art/');
+    await page.goto('https://tools.kulinna.art/#vorlage95');
     const section=page.locator('#vorlage95');
     const stage=section.locator('.stage95');
     await section.locator('[data-surfaces]').waitFor();
-    await page.evaluate(async()=>{ await document.fonts.ready; });
+    // The other views now load their typefaces on demand.
+    await page.evaluate(async()=>{
+      await Promise.all(['800 16px Kulinna','400 16px Montserrat','700 16px Inter','400 16px Inter']
+        .map(font=>document.fonts.load(font)));
+      await document.fonts.ready;
+    });
     assert.ok(await page.evaluate(()=>['800 16px Kulinna','400 16px Montserrat','700 16px Inter','400 16px Inter'].every(font=>document.fonts.check(font))));
     assert.ok(await page.locator('svg[data-action105][aria-hidden=true]').count()>=10);
     for(const [width,height] of [[1440,900],[390,844],[320,760],[850,744],[1920,1080],[3840,2160]]) {

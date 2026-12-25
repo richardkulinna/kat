@@ -34,7 +34,7 @@ const path=require('node:path');
     });
     for(const width of [320,390,1280]){
       await page.setViewportSize({width,height:900});
-      await page.goto('https://tools.kulinna.art/');
+      await page.goto('https://tools.kulinna.art/?width='+width+'#projekte97');
       const box=page.locator('#projekte97');
       const trial=box.locator('.trial107');
       await box.locator('.choose97 button').first().click();

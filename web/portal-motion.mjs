@@ -1,3 +1,28 @@
+const menu = document.querySelector('.showcase-menu');
+if (menu) {
+  const header = menu.closest('header');
+  const compact = matchMedia('(max-width:700px)');
+  const toggleMenu = open => {
+    menu.setAttribute('aria-expanded', String(open));
+    menu.setAttribute('aria-label', open ? 'Menü schließen' : 'Menü öffnen');
+  };
+  menu.hidden = false;
+  menu.addEventListener('click', () => toggleMenu(menu.getAttribute('aria-expanded') !== 'true'));
+  document.addEventListener('click', event => {
+    if (!header.contains(event.target) || event.target.closest('a')) toggleMenu(false);
+  });
+  header.addEventListener('focusout', event => {
+    if (event.relatedTarget && !header.contains(event.relatedTarget)) toggleMenu(false);
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
+      toggleMenu(false);
+      menu.focus();
+    }
+  });
+  compact.addEventListener('change', () => toggleMenu(false));
+}
+
 const motion = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
 const cursorLinks = [...document.querySelectorAll('[data-cursor-link]')];
 const origins = new WeakMap();
@@ -40,8 +65,11 @@ if (screen) {
   const frame = screen.querySelector('iframe');
   // The actual editor is large. Scrolling past this section must cost no request.
   const start=screen.querySelector('[data-start-demo]');
-  const startPreview = () => {
+  let pending;
+  const startPreview = event => {
     if (!frame.dataset.src) return;
+    // Match the cover on first launch. Returning keeps the visitor’s latest edit.
+    if (event?.currentTarget?.matches?.('.stage-demo')) pending = 'slides';
     if(start) start.hidden=true;
     frame.loading='eager';
     frame.src = frame.dataset.src;
@@ -55,7 +83,6 @@ if (screen) {
   const examples = document.querySelector('.portal-examples');
   if (examples) {
     examples.hidden = false;
-    let pending;
     const show = () => {
       if (pending) frame.contentWindow.postMessage({type:'kulinna:show-sample', area:pending}, '*');
     };
@@ -946,6 +973,13 @@ if (team) {
 // A direct link may target a lesson that only becomes available after setup.
 function revealLesson() {
   const section = document.getElementById(location.hash.slice(1));
+  const detail = section?.closest('.spotlight-page');
+  if (detail && section.parentElement === detail) {
+    // Keep the return link visible, including on direct links to short examples.
+    detail.tabIndex = -1;
+    detail.focus({preventScroll:true});
+    detail.scrollIntoView({block:'start',behavior:'instant'});
+  }
   const lesson = section?.closest('.portal-lesson');
   if (lesson) {
     lesson.open = true;

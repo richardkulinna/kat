@@ -1,0 +1,52 @@
+name: NTFS fixture
+on:
+  push:
+    branches: ['ci/ntfs-0109']
+permissions: {}
+jobs:
+  test:
+    runs-on: windows-2025
+    steps:
+    - shell: powershell
+      run: |
+        Add-Type -TypeDefinition @'
+        using System;
+        using System.IO;
+        using System.Runtime.InteropServices;
+        using Microsoft.Win32.SafeHandles;
+        public static class Probe {
+          public struct Info { public ulong Volume, Low, High; }
+          public struct Id {public uint Size; public int Kind; public ulong Low, High;}
+          [DllImport("kernel32.dll", EntryPoint="CreateFileW",CharSet=CharSet.Unicode,SetLastError=true)]
+          static extern SafeFileHandle Open(string name,uint access,uint share,IntPtr security,uint creation,uint flags,IntPtr t);
+          [DllImport("kernel32.dll",SetLastError=true)]
+          static extern bool GetFileInformationByHandleEx(SafeFileHandle h,int c,out Info i,int sz);
+          [DllImport("kernel32.dll",SetLastError=true)]
+          static extern SafeFileHandle OpenFileById(SafeFileHandle h,ref Id id,uint access,uint share,IntPtr s,uint flags);
+          static void Check(SafeFileHandle folder,Info i){
+           foreach(int kind in new int[]{0,2}){
+             Id id=new Id{Size=24,Kind=kind,Low=i.Low,High=i.High};
+             using(var h=OpenFileById(folder,ref id,128,7,IntPtr.Zero,0)){
+               int e=Marshal.GetLastWin32Error();
+               Console.WriteLine("Probe kind {0}, invalid {1}, error {2}",kind,h.IsInvalid,e);
+             }
+           }
+          }
+          public static void Test(){
+            string p=Path.GetTempFileName();
+            using(var folder=Open(Path.GetDirectoryName(p),128,7,IntPtr.Zero,3,0x02000000,IntPtr.Zero)){
+              Info f,i;
+              using(var file=Open(p,128,7,IntPtr.Zero,3,0,IntPtr.Zero)){
+                if(!GetFileInformationByHandleEx(file,18,out i,24)|| !GetFileInformationByHandleEx(folder,18,out f,24))throw new Exception("Failed lookup");
+              }
+              Console.WriteLine("Probe volume same {0}, high {1}",f.Volume==i.Volume,i.High);
+              Check(folder,i);
+              File.Delete(p);
+              Check(folder,i);
+              System.Threading.Thread.Sleep(3000);
+              Check(folder,i);
+            }
+          }
+        }
+        '@
+        [Probe]::Test()

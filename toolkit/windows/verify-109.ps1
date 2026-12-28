@@ -19,7 +19,10 @@ try {
     if ($find.Invoke($id,$file,[string[]]@($dir)) -ne $moved) {throw 'Could not locate renamed file'}
     [IO.File]::Delete($moved)
     if ($deleted.Invoke($id,(Join-Path $dir 'offline\Example.txt'))) {throw 'Missing parent marked deleted'}
-    Write-Host "Deleted by ID on this volume:" $deleted.Invoke($id,$file)
+    if (!$deleted.Invoke($id,$file)) {throw 'Permanent deletion not confirmed on test volume'}
+    [IO.File]::WriteAllText($file,'replacement')
+    if ($deleted.Invoke($id,$file)) {throw 'Replacement wrongly marked as deleted'}
+    Write-Host "NTFS confirmed deletion. Move, unavailable parent and replacement all retained."
 } finally {
     Remove-Item -LiteralPath $dir -Recurse -Force
 }

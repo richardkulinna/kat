@@ -123,7 +123,7 @@ internal static class LinkedFileMoves
     }
 
     // A vanished path is not a deletion. Require the original, mounted NTFS
-    // volume and a definite FILE_NOT_FOUND by its stable 64-bit file ID.
+    // volume and a verified stable file ID. Never interpret error 87 on its own.
     // Access errors, unsupported APIs, cloud placeholders and unavailable
     // parents remain unresolved. No path outside the allowed roots is read.
     internal static bool DeletedById(string identity, string oldPath)
@@ -139,12 +139,28 @@ internal static class LinkedFileMoves
             if (fields.Length != 3 || fields[2] != "0000000000000000" ||
                 !ulong.TryParse(fields[1], NumberStyles.HexNumber, CultureInfo.InvariantCulture, out ulong low)) return false;
             using var folder = OpenPath(parent, ReadAttributes, 7, IntPtr.Zero, 3, BackupSemantics, IntPtr.Zero);
-            if (folder.IsInvalid || !DocumentFiles.PhysicalIdentity(folder).StartsWith(fields[0]+":", StringComparison.Ordinal))
-                return false;
-            var id = new FileIdDescriptor { Size = (uint)Marshal.SizeOf<FileIdDescriptor>(), Kind = 0, Low = low };
-            using var target = OpenFileById(folder, ref id, ReadAttributes, 7, IntPtr.Zero, 0);
-            int error = Marshal.GetLastWin32Error();
-            return target.IsInvalid && error == 2;
+            if (folder.IsInvalid || low == 0) return false;
+            string parentId = DocumentFiles.PhysicalIdentity(folder);
+            var parentFields = parentId.Split(':');
+            if (parentFields.Length != 3 || parentFields[0] != fields[0] ||
+                parentFields[2] != fields[2] ||
+                !ulong.TryParse(parentFields[1], NumberStyles.HexNumber, CultureInfo.InvariantCulture, out ulong controlId) ||
+                controlId == 0 || controlId == low) return false;
+
+            // NTFS on Windows Server 2025 returns ERROR_INVALID_PARAMETER for
+            // an expired ID in both forms. Require both lookups to agree and
+            // prove that both work on a live ID on this same volume.
+            foreach (int kind in new[] { 0, 2 })
+            {
+                var query = new FileIdDescriptor { Size = (uint)Marshal.SizeOf<FileIdDescriptor>(), Kind = kind, Low = low };
+                using var target = OpenFileById(folder, ref query, ReadAttributes, 7, IntPtr.Zero, BackupSemantics);
+                int error = Marshal.GetLastWin32Error();
+                if (!target.IsInvalid || (error != 2 && error != 87)) return false;
+                query.Low = controlId;
+                using var control = OpenFileById(folder, ref query, ReadAttributes, 7, IntPtr.Zero, BackupSemantics);
+                if (control.IsInvalid || DocumentFiles.PhysicalIdentity(control) != parentId) return false;
+            }
+            return true;
         }
         catch (Exception error) when (IsUnavailable(error)) { return false; }
     }

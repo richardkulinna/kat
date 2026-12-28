@@ -1388,7 +1388,7 @@ main .portal-hero{grid-template-columns:1fr auto;padding:32px 0 8px;gap:14px}
 .paper101 a { display:block; padding-block:16px; border-block-start:1px solid #ffffff36; font-weight:650; text-decoration:none; }
 .paper101 a:hover,.paper101 a:focus-visible { border-color:currentColor; }
 .paper101 small { font-size:.75em; margin-inline-start:.35em; }
-.paper101 span { display:block; font-size:15px; line-height:1.5; font-weight:400; margin-top:8px; color:#d5d6e0; }
+.paper101 a span { display:block; font-size:15px; line-height:1.5; font-weight:400; margin-top:8px; color:#d5d6e0; }
 
 #compare102 {margin-block:var(--space-3)}
 #compare102 h3 {margin:0;font:800 clamp(1.15rem,2vw,1.4rem)/1.25 var(--heading)}
@@ -2179,3 +2179,20 @@ main.section-page .portal-product-directory nav {justify-content:center}
 #dokumentenpaar details p {max-width:70ch}
 @media(max-width:540px){#dokumentenpaar .pair-switch span{width:100%}}
 @media(forced-colors:active){#dokumentenpaar button[aria-pressed=true]{border-bottom-color:Highlight}}
+
+/* The document exercise uses the same measure and baseline as the reading view. */
+.showcase-home :is(h1,h2,h3,.section-title),.paper101 h3,.portal-downloads .update-guide h2 {
+  letter-spacing:.005em!important;font-kerning:normal;font-variant-ligatures:none;text-shadow:none;
+}
+.proof109 {max-width:68ch;padding-block:calc(var(--x)*2);line-height:1.55}
+.proof109 [data-proof] {color:#ff93c4;text-decoration:underline dotted;text-underline-offset:.2em}
+.proof109 [data-resolved] {color:#60e9c4;text-decoration:none}
+.proof109 fieldset {border:0;border-top:1px solid #ffffff36;min-inline-size:0;padding:var(--x) 0;margin:calc(3 * var(--x)) 0 0}
+.proof109 legend {font-weight:700;padding:0 var(--x) 0 0}
+.proof109 label,.proof109 footer {display:flex;align-items:center;gap:var(--x);min-height:44px}
+.proof109 label {cursor:pointer;padding-block:calc(.5 * var(--x))}
+.proof109 input {flex:none;margin:0;width:19px;height:19px;accent-color:#fb0c7f}
+.proof109 footer {justify-content:space-between;flex-wrap:wrap}
+.proof109 output {font-variant-numeric:tabular-nums}
+.proof109 button {background:none;border:0;color:#9bccff;min-height:44px;cursor:pointer;font:inherit}
+.proof109 button:hover {text-decoration:underline}

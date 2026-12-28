@@ -105,6 +105,14 @@ internal static class LinkedFileMoves
         string? found = ByIdentity(identity, volume);
         if (found != null && Capture(found) == identity) return found;
 
+        return FindRecycled(identity, oldPath);
+    }
+
+    // Only the user's bin is checked when whole-drive recovery is disabled.
+    internal static string? FindRecycled(string identity, string oldPath)
+    {
+        string? volume = LocalDirectory(Path.GetPathRoot(oldPath));
+        if (volume == null) return null;
         // The only fallback outside configured folders is the current user's own Windows bin.
         string? user = WindowsIdentity.GetCurrent().User?.Value;
         string? bin = user == null ? null : LocalDirectory(Path.Combine(volume, "$Recycle.Bin", user));
@@ -112,6 +120,33 @@ internal static class LinkedFileMoves
         var pending = new Queue<(string Path, bool Subfolders)>();
         pending.Enqueue((bin, true));
         return Scan(identity, pending, includeRecycled: true);
+    }
+
+    // A vanished path is not a deletion. Require the original, mounted NTFS
+    // volume and a definite FILE_NOT_FOUND by its stable 64-bit file ID.
+    // Access errors, unsupported APIs, cloud placeholders and unavailable
+    // parents remain unresolved. No path outside the allowed roots is read.
+    internal static bool DeletedById(string identity, string oldPath)
+    {
+        try
+        {
+            string? parent = LocalDirectory(Path.GetDirectoryName(oldPath));
+            if (parent == null || !string.Equals(new DriveInfo(Path.GetPathRoot(parent)).DriveFormat,
+                "NTFS", StringComparison.OrdinalIgnoreCase)) return false;
+            try { File.GetAttributes(oldPath); return false; }
+            catch (FileNotFoundException) { }
+            string[] fields = identity.Split(':');
+            if (fields.Length != 3 || fields[2] != "0000000000000000" ||
+                !ulong.TryParse(fields[1], NumberStyles.HexNumber, CultureInfo.InvariantCulture, out ulong low)) return false;
+            using var folder = OpenPath(parent, ReadAttributes, 7, IntPtr.Zero, 3, BackupSemantics, IntPtr.Zero);
+            if (folder.IsInvalid || !DocumentFiles.PhysicalIdentity(folder).StartsWith(fields[0]+":", StringComparison.Ordinal))
+                return false;
+            var id = new FileIdDescriptor { Size = (uint)Marshal.SizeOf<FileIdDescriptor>(), Kind = 0, Low = low };
+            using var target = OpenFileById(folder, ref id, ReadAttributes, 7, IntPtr.Zero, 0);
+            int error = Marshal.GetLastWin32Error();
+            return target.IsInvalid && error == 2;
+        }
+        catch (Exception error) when (IsUnavailable(error)) { return false; }
     }
 
     internal static bool IsRecycled(string path)

@@ -1600,3 +1600,22 @@ if (pairDemo) {
   fields[1].hidden = true;
   toolbar.hidden = false;
 }
+
+for(const form of document.querySelectorAll('.proof109')){
+  const answers=['Roediger und Karpicke (2006)','einer Woche','Karpicke und Blunt (2011)'];
+  const parts=[...form.querySelectorAll('[data-proof]')];
+  const blanks=parts.map(node=>node.textContent);
+  const fields=[...form.querySelectorAll('input')];
+  function updateProof(){
+    fields.forEach(({checked},i)=>{
+      const value=checked?answers[i]:blanks[i];
+      if(parts[i].textContent!==value)parts[i].textContent=value;
+      parts[i].toggleAttribute('data-resolved',checked);
+    });
+    form.querySelector('output').textContent=fields.filter(input=>input.checked).length+' von 3 erledigt';
+  }
+  form.addEventListener('change',updateProof);
+  form.addEventListener('reset',event=>{event.preventDefault();fields.forEach(field=>field.checked=false);updateProof()});
+  updateProof();
+  form.hidden=false;
+}

@@ -67,6 +67,7 @@ def apply(source):
 
 	private readonly TaskbarDocuments.WindowIcons nativeIcons86 = new();
 	private string? hubIconArea;
+	private bool launcherIcon109;
 	private string? appliedTaskbarIcon;
 	private bool taskbarIconRefreshQueued;
 
@@ -119,13 +120,21 @@ def apply(source):
             hubIconArea = null;
             taskbarDocuments?.SetHubIcon(null);
         }
-        ApplyIcon(hubIconArea ?? area);
+        ApplyIcon(hubIconArea ?? (launcherIcon109 ? "home" : area));
 		bool iconChanged = previousIcon != appliedTaskbarIcon;
 		if (appliedTaskbarIcon != null)
 			nativeIcons86.Apply(new WindowInteropHelper(this).Handle, appliedTaskbarIcon);
 		if (initial) AppIconPreference.RefreshShortcuts();
 		if (!initial && taskbarWorkspace == area && !iconChanged) return;
 		taskbarWorkspace = area;'''),
+        ('ApplyTaskbarWorkspace(windowWorkspace);', '''// A local launcher may cover a live editor. Keep the document's
+                    // group, routing and restore identity. Only its visible icon changes.
+                    bool launcher109 = Program.IsolatedArea == null &&
+                        message.TryGetValue("launcher109", out var showLauncher109) && showLauncher109 is true;
+                    bool changed109 = launcher109 != launcherIcon109;
+                    launcherIcon109 = launcher109;
+                    if (changed109) taskbarDocuments?.SetHubIcon(hubIconArea ?? (launcher109 ? "home" : null));
+                    ApplyTaskbarWorkspace(windowWorkspace, refreshIcon: changed109);'''),
         ('TaskbarIdentity.Apply(new WindowInteropHelper(this).Handle, id, area, IconPath(area),',
          'TaskbarIdentity.Apply(new WindowInteropHelper(this).Handle, id, area, appliedTaskbarIcon ?? IconPath(area),'),
         ('taskbarDocuments?.ChangeApplicationId(id);',
@@ -146,7 +155,7 @@ def apply(source):
             {
                 string nextIcon = Field("area");
                 hubIconArea = nextIcon is "boards" or "notes" or "flow" ? nextIcon : null;
-                taskbarDocuments?.SetHubIcon(hubIconArea);
+                taskbarDocuments?.SetHubIcon(hubIconArea ?? (launcherIcon109 ? "home" : null));
                 ApplyTaskbarWorkspace(taskbarWorkspace, refreshIcon: true);
                 return;
             }

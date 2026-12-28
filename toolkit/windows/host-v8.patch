@@ -3326,12 +3326,12 @@
  			if (kind.Native)
  			{
 -				Set(text4 + "\\shellex\\{e357fccd-a995-4576-b01f-234630154e96}", "", "{801F24F6-FDA1-4394-9D25-1829835BE04A}");
-+				Set(text4 + Thumbnail, "", ClassId);
++				Set(text4 + Thumbnail, "", ClassId); Set(text4, "TypeOverlay", "");
 +			}
 +			else if (kind.Area == "text" && (kind.Canonical == null || kind.Canonical is "md" or "txt"))
 +			{
 +				// Only Toolkit-owned ProgIDs receive plain-text previews. Existing system classes and UserChoice stay untouched.
-+				Set(text4 + Thumbnail, "", TextThumbnailClassId);
++				Set(text4 + Thumbnail, "", TextThumbnailClassId); Set(text4, "TypeOverlay", "");
  			}
  			string[] extensions = kind.Extensions;
  			foreach (string text5 in extensions)

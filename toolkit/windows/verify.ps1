@@ -69,6 +69,10 @@ try {
         Write-Host 'Native and Setup file handling both include .krech with the supplied Rechnungen icon.'
     }
     if ($FileIconCheck) {
+        if ($Version -ge [Version]'0.109.0') {
+            & (Join-Path $PSScriptRoot 'verify-109.ps1') -HostExe $exe
+            & (Join-Path $PSScriptRoot 'verify-explorer-thumbnail.ps1') -HostExe $exe
+        }
         $hostAssembly = [Reflection.Assembly]::LoadFrom($exe)
         $hostKinds = $hostAssembly.GetType('Kulinna.Toolkit.Explorer.FileKinds', $true)
         $setupKinds = $assembly.GetType('Kulinna.Toolkit.Explorer.FileKinds', $true)

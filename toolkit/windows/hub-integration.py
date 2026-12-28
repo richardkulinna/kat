@@ -13,6 +13,14 @@ def apply(host_source, setup_source):
     host = host_source / "Kulinna.Toolkit.Host"
     setup = setup_source / "Kulinna.Toolkit.Setup"
     edit(host / "DocumentFiles.cs", [
+        ('public bool recycled { get; set; }', 'public bool recycled { get; set; }\n        [ScriptIgnore] public bool deleted109 { get; set; }'),
+        ('found = advanced ? LinkedFileMoves.FindOnVolume(identity, entry.path) : null;',
+         'found = advanced ? LinkedFileMoves.FindOnVolume(identity, entry.path) : LinkedFileMoves.FindRecycled(identity, entry.path);'),
+        ('found ??= LinkedFileMoves.Find(identity, entry.origin, AllowedTrackingFolders(entry));',
+         '''found ??= LinkedFileMoves.Find(identity, entry.origin, AllowedTrackingFolders(entry));
+            if (found == null && !entry.inferredIdentity && string.IsNullOrEmpty(entry.pendingPath) && string.IsNullOrEmpty(entry.trash))
+                entry.deleted109 = LinkedFileMoves.DeletedById(identity, entry.path);'''),
+        ('locationState = item.removed ?', 'locationState = item.deleted109 ? "deleted" : item.removed ?'),
         ('Reply(requestId, "moved", "", new[] { Describe(MoveNative(entry, Path.Combine(folder, Path.GetFileName(entry.path)))) });',
          'MoveToSelectedFolder(requestId, entry, folder);'),
         ('private static Entry MoveNative(Entry entry, string target)', '''private static Entry MoveNative(Entry entry, string target) =>

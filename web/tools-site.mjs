@@ -132,7 +132,7 @@ function windowsLink(version, kind = 'secondary', compact = false) {
   const title = 'Windows-Setup ' + version;
   const label = compact ? 'Für Windows laden' : title;
   const context = compact ? ` aria-label="Für Windows laden · ${title}" title="${title}"` : '';
-  if(['0.84.0','0.85.0','0.86.0','0.87.0','0.88.0','0.89.0','0.89.1','0.90.0','0.91.0','0.92.0','0.93.0','0.94.0','0.95.0','0.96.0','0.97.0','0.98.0','0.99.0','0.100.0','0.101.0','0.102.0','0.103.0','0.104.0','0.105.0','0.106.0','0.107.0','0.108.0'].includes(version)) {
+  if(['0.84.0','0.85.0','0.86.0','0.87.0','0.88.0','0.89.0','0.89.1','0.90.0','0.91.0','0.92.0','0.93.0','0.94.0','0.95.0','0.96.0','0.97.0','0.98.0','0.99.0','0.100.0','0.101.0','0.102.0','0.103.0','0.104.0','0.105.0','0.106.0','0.107.0','0.108.0','0.109.0'].includes(version)) {
     return link(toolkitAsset(version,'Kulinna%20Toolkit%20Setup.exe'), label, 'download', kind,
       ' download="Kulinna Toolkit Setup.exe"' + context);
   }
@@ -746,6 +746,9 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.109.0': () => `<p>Prüfe in Write offene Zitate, Platzhalter und ungenutzte Quellen. Die Seitenleiste zeigt die Startseite einer App im Toolkit, bevor du ein Dokument öffnest.</p>
+    <p>Für die neuen Windows-Funktionen in Taskleiste, Explorer und Dateiabgleich installiere das Setup. Das inkrementelle Update aktualisiert die Oberfläche.</p>
+    <a href="/toolkit/beispiele/#arbeit91">Drei Fehler in einer Arbeit finden</a>`,
   '0.108.0': () => `<p>Wähle mit Umschalt + F8 zwei Dokumente als Paar. Mit F8 wechselst du zwischen beiden und schreibst an der letzten Bearbeitungsstelle weiter.</p>
     <a href="/toolkit/beispiele/#dokumentenpaar">Zwischen Write und Code wechseln</a>`,
   '0.107.0': () => `<p>Die lokale Bedienprüfung findet schwer erreichbare Bedienelemente und schwache Kontraste im geöffneten Dokument. Nach einem Dialog kannst du direkt an der vorherigen Stelle weiterarbeiten.</p>
@@ -1379,7 +1382,19 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
     <h2 id="arbeit-title91">Vom Zitat zur fertigen Arbeit</h2>
     <article class="paper101">
       <h3>Was bleibt nach einer Woche?</h3>
-      <p>Nach fünf Minuten half es, den Text erneut zu lesen. Nach einer Woche lag vorn, wer ihn aus dem Gedächtnis wiedergegeben hatte. In der Musterarbeit erfährst du, wie Roediger und Karpicke das untersucht haben.</p>
+      <form class="proof109" hidden>
+        <p>Im Auszug fehlen eine Quelle und eine Zeitangabe. Eine Studie steht in der Literaturliste, kommt im Text aber noch nicht vor.</p>
+        <p><span data-proof="0">[Quelle fehlt]</span> ließen Studierende kurze Sachtexte lesen. Nach <span data-proof="1">[Zeitraum]</span> erinnerten sich diejenigen an mehr Inhalte, die den Text aus dem Gedächtnis wiedergegeben hatten.</p>
+        <p><span data-proof="2">[Studie ergänzen]</span> verglichen Abrufübungen mit dem Erstellen von Begriffsnetzen.</p>
+        <fieldset>
+          <legend>Vor der Abgabe</legend>
+          <label><input type="checkbox" value="0"> Quelle verknüpfen · Roediger und Karpicke (2006)</label>
+          <label><input type="checkbox" value="1"> Platzhalter ersetzen · eine Woche</label>
+          <label><input type="checkbox" value="2"> Ungenutzte Quelle zitieren · Karpicke und Blunt (2011)</label>
+        </fieldset>
+        <footer><output aria-live="polite">0 von 3 erledigt</output><button type="reset">Zurücksetzen</button></footer>
+      </form>
+      <p>Vergleiche die korrigierte Arbeit in Word und als PDF. Achte auf Seitenumbrüche und prüfe, ob beide Studien im Literaturverzeichnis stehen.</p>
       <div>
         <a href="/muster/lernen.docx">Word-Datei <small>DOCX</small><span>Formuliere die Lernübung um. Der Seitenumbruch kann sich dabei verschieben.</span></a>
         <a href="/muster/lernen.pdf">Fertige Arbeit <small>PDF</small><span>Vergleiche den festen Umbruch. Beide Literaturangaben stehen auf derselben Seite wie der Text.</span></a>
@@ -1489,6 +1504,7 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
   const lessonIndex = () => `<section class="lesson-index">
     <h2>Weitere Übungen</h2>
     <nav aria-label="Übung auswählen">
+      ${link('#arbeit91','Eine Arbeit vor der Abgabe prüfen','references')}
       ${link('#dokumentenpaar','Zwischen Write und Code wechseln','write')}
       ${gallery ? link('#animationen','Animationen vergleichen','play') : ''}
       ${link('#diagramm','Ein Diagramm verknüpfen','grid')}
@@ -1535,6 +1551,7 @@ function portalReleaseNotes(version, index, browser, windows) {
 // Installer facts apply to these exact releases only. The site switches its
 // Windows and browser feeds independently, including during a staged rollout.
 const installerFacts = new Map([
+  ['0.109.0', {signed:false, bridge:5, publisher:null}],
   ['0.108.0', {signed:false, bridge:5, publisher:null}],
   ['0.107.0', {signed:false, bridge:5, publisher:null}],
   ['0.106.0', {signed:false, bridge:5, publisher:null}],

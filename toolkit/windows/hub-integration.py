@@ -13,7 +13,7 @@ def apply(host_source, setup_source):
     host = host_source / "Kulinna.Toolkit.Host"
     setup = setup_source / "Kulinna.Toolkit.Setup"
     edit(host / "DocumentFiles.cs", [
-        ('public bool recycled { get; set; }', 'public bool recycled { get; set; }\n        [ScriptIgnore] public bool deleted109 { get; set; }'),
+        ('public bool recycled { get; set; }', 'public bool recycled { get; set; }\n        internal bool deleted109 { get; set; }'),
         ('found = advanced ? LinkedFileMoves.FindOnVolume(identity, entry.path) : null;',
          'found = advanced ? LinkedFileMoves.FindOnVolume(identity, entry.path) : LinkedFileMoves.FindRecycled(identity, entry.path);'),
         ('found ??= LinkedFileMoves.Find(identity, entry.origin, AllowedTrackingFolders(entry));',

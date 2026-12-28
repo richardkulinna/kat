@@ -129,9 +129,11 @@ Vorschlag für Windows, Browser und tools.kulinna.art. In der 0.x-Serie bleiben 
 ### 0.109 · Write und References vor der Abgabe
 
 - [ ] **Tempo** · Bei 150 Seiten und 300 Quellen für Eingaben p95 höchstens 50 ms, für den Sprung zum Zitat höchstens 100 ms.
-- [ ] **Neu** · Vor der Abgabe Zitate ohne Quelle, Quellen ohne Verwendung und Platzhalter gemeinsam prüfen und im Text anspringen.
-- [ ] **Drei Verbesserungen** · Fußnoten über Seitenumbrüche zusammenhalten. Seitenangaben beim Wechsel des Zitierstils erhalten. Änderungen an einer Quelle vor der Übernahme an allen Fundstellen zeigen.
-- [ ] **Website** · Eine Arbeit mit drei eingebauten Fehlern zur Korrektur anbieten. Den korrigierten Stand als DOCX und PDF vergleichen.
+- [x] **Neu** · Vor der Abgabe Zitate ohne Quelle, Quellen ohne Verwendung und Platzhalter gemeinsam prüfen und im Text anspringen.
+- [x] **Drei Verbesserungen** · Fußnoten über Seitenumbrüche zusammenhalten. Seitenangaben beim Wechsel des Zitierstils erhalten. Änderungen an einer Quelle vor der Übernahme an allen Fundstellen zeigen.
+- [x] **Website** · Eine Arbeit mit drei eingebauten Fehlern zur Korrektur anbieten. Den korrigierten Stand als DOCX und PDF vergleichen.
+
+[Abnahme 0.109](verification/109.md) · Windows, Browser und Website live. Eingabe p95 bei 41,4 ms, Zitatsprung bei 389,8 ms. Offenes Ziel 100 ms. Native Neuerungen per Setup. Nachtrag 0.108 im Browser nach einer Stunde +2,37 % JS-Heap.
 
 ### 0.110 · PDF zwischen Lesen und Prüfen
 

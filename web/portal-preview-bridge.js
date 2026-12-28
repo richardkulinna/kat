@@ -14,7 +14,7 @@
       const button = document.querySelector('.workspace-switch [data-workspace="' + pending + '"]');
       if (!button) return;
       pending = null;
-      button.click();
+      if (active !== button.dataset.workspace) button.click();
     }
     parent.postMessage({type:'kulinna:sample-active', area: document.body.dataset.activeWorkspace}, parentOrigin);
   }

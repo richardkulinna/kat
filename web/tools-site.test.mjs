@@ -8,7 +8,7 @@ const views = {
   preview: '/* standalone preview */', previewStyles: '.demo-app{}',
   previewIndexedDB: '/* temporary IndexedDB */', originalPreviewStyles: '.original{}',
   previewModels: '{"text":{"document":"<h1>Editierbarer Inhalt</h1>"}}',
-  showcase: { documents: { screenshot: 'V0VCUA==', icon: '<svg xmlns="http://www.w3.org/2000/svg"/>' } },
+  showcase: { documents: { 768: 'U01BTEw=', 1440: 'TEFSR0U=', screenshot: 'V0VCUA==', icon: '<svg xmlns="http://www.w3.org/2000/svg"/>' } },
 };
 const request = (path, options) => new Request(origin + path, options);
 
@@ -162,6 +162,17 @@ test('task list combines direct editor links and versioned images without a caro
   const image = await portal.fetch(request('/assets/tools-portal/apps/documents.webp?v=new-assets'));
   assert.equal(image.headers.get('content-type'), 'image/webp');
   assert.equal(await image.text(), 'WEBP');
+  assert.match(image.headers.get('cache-control'), /immutable/);
+  assert.match(home, /imagesrcset="[^"]+present-768[.]webp[?]v=new-assets 768w, [^"]+present-1440[.]webp[?]v=new-assets 1440w"/);
+  for (const [width, content] of [[768,'SMALL'],[1440,'LARGE']]) {
+    const path = '/assets/tools-portal/apps/documents-' + width + '.webp';
+    const resized = await portal.fetch(request(path + '?v=new-assets'));
+    assert.equal(await resized.text(), content);
+    assert.match(resized.headers.get('cache-control'), /immutable/);
+    const stale = await portal.fetch(request(path + '?v=stale'));
+    assert.doesNotMatch(stale.headers.get('cache-control'), /immutable/);
+  }
+  assert.equal((await portal.fetch(request('/assets/tools-portal/apps/documents-96.webp'))).status,404);
   const icon = await portal.fetch(request('/assets/tools-portal/apps/documents.svg', {method:'HEAD'}));
   assert.equal(icon.headers.get('content-type'), 'image/svg+xml; charset=utf-8');
   assert.equal(icon.body, null);
@@ -225,6 +236,11 @@ test("current release frames the original Toolkit and HEAD uses the same opaque 
   const preview=await portal.fetch(request("/toolkit/vorschau/v0.55.0/",{method:"HEAD"}));
   assert.equal(preview.status,200);
   assert.equal(preview.body,null);
+  assert.equal(preview.headers.get('cache-control'),'no-cache');
+  for (const [revision, directive] of [['new-assets','private, max-age=86400, immutable'], ['stale','no-cache']]) {
+    const response = await portal.fetch(request('/toolkit/vorschau/v0.55.0/?v='+revision,{method:'HEAD'}));
+    assert.equal(response.headers.get('cache-control'),directive);
+  }
   assert.match(preview.headers.get("content-security-policy"),/sandbox allow-scripts allow-forms$/);
   assert.doesNotMatch(preview.headers.get("content-security-policy"),/allow-same-origin|connect-src[^;]*https:/);
   assert.equal(calls.at(-1),"/toolkit/updates/v0.55.0/kulinna-toolkit.html");

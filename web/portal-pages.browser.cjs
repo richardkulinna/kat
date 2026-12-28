@@ -24,6 +24,17 @@ async function checkPage(page,path) {
   await page.evaluate(()=>document.fonts.ready);
   assert.deepEqual(await page.locator('a[href^="#"]').evaluateAll(links=>
     links.filter(a=>!document.getElementById(a.hash.slice(1))).map(a=>a.hash)),[],path+' has a missing fragment target');
+  assert(!/\bundefined\b/.test(await page.locator('main').innerText()),path+' has a missing label or icon');
+  if (path === '/') {
+    const cover=page.locator('.stage-demo img');
+    const chosen=await cover.evaluate(async img => {
+      await img.decode();
+      return [img.currentSrc, img.naturalWidth, img.naturalHeight];
+    });
+    assert.match(chosen[0],/present-(768|1440)\.webp\?v=/);
+    assert(Math.abs(chosen[1]/chosen[2]-16/9)<.01,'cover proportions');
+    assert.equal(await page.locator('.portal-preview-screen iframe').getAttribute('src'),null);
+  }
   const wide = await page.evaluate(()=>Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-innerWidth);
   assert(wide<=1,path+' overflows by '+wide+' pixels at '+page.viewportSize().width);
   const heading = (await title.innerText()).trim();

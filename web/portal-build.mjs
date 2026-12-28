@@ -1,3 +1,6 @@
+import { execFile } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { portalCaptures as portalApps } from './portal-apps.mjs';
@@ -41,6 +44,16 @@ if (process.env.KULINNA_VERIFY_CAPTURE) {
   }
 }
 assets.captureVersion = capture.version;
+// Resize once during the release build. Never transform a capture at the edge.
+// ImageMagick 7 uses magick, 6 uses convert. Keep the original lossless capture.
+const run = promisify(execFile);
+const tool = await run('magick',['-version']).then(()=>'magick',()=> 'convert');
+async function thumbnail(asset, width) {
+  const file = fileURLToPath(new URL(`site-media/apps/${asset}.webp`, import.meta.url));
+  const {stdout} = await run(tool, ['-limit','thread','1', file, '-filter','Lanczos',
+    '-resize', String(width), '-strip','-quality','85', 'webp:-'], {encoding:'buffer'});
+  return stdout.toString('base64');
+}
 assets.showcase = Object.fromEntries(await Promise.all(portalApps.map(async ({asset}) => {
   const [screenshot, icon] = await Promise.all([
     readFile(new URL(`site-media/apps/${asset}.webp`, import.meta.url), 'base64'),
@@ -48,7 +61,9 @@ assets.showcase = Object.fromEntries(await Promise.all(portalApps.map(async ({as
   ]);
   const hash = createHash('sha256').update(screenshot, 'base64').digest('hex');
   if (capture.images[asset]?.sha256 !== hash) throw new Error(`Bildschirmaufnahme für ${asset} passt nicht zum Manifest.`);
-  return [asset, {screenshot, icon}];
+  const small = await thumbnail(asset,768);
+  const large = await thumbnail(asset,1440);
+  return [asset, {screenshot, icon, 768:small, 1440:large}];
 })));
 assets.revision = createHash('sha256').update(JSON.stringify(assets)).digest('hex').slice(0, 12);
 await writeFile(new URL('portal-assets.mjs', directory), `export default ${JSON.stringify(assets)};\n`);

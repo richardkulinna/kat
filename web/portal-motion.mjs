@@ -60,19 +60,85 @@ const portalEntrances = new IntersectionObserver((entries, observer) => {
 }, {threshold: .10});
 document.querySelectorAll('.portal-product').forEach(section => portalEntrances.observe(section));
 
+// Use the browser's own srcset selection for both the warm-up and the displayed
+// image. A brief sweep across the shelf must not fetch fourteen screenshots.
+function setShot(image, {dataset}) {
+  if (dataset.srcset) image.srcset = dataset.srcset;
+  else image.removeAttribute('srcset');
+  image.src = dataset.coverSrc || dataset.image;
+  image.alt = dataset.alt;
+}
+let warmShot;
+function prepareShot(choice, target) {
+  const src = choice.dataset.coverSrc || choice.dataset.image;
+  if (warmShot?.getAttribute('src') === src && warmShot.sizes === target.sizes) return warmShot;
+  const image = new Image();
+  image.sizes = target.sizes;
+  image.decoding = 'async';
+  image.fetchPriority = 'low';
+  setShot(image, choice);
+  warmShot = image;
+  image.onerror = () => { if (warmShot === image) warmShot = null; };
+  return image;
+}
+function anticipateShot(control, choice, target) {
+  if (navigator.connection?.saveData || /2g/.test(navigator.connection?.effectiveType)) return;
+  let timer;
+  const cancel = () => clearTimeout(timer);
+  const warm = () => {
+    cancel();
+    if (choice.getAttribute('aria-pressed') === 'true') return;
+    prepareShot(choice, target).decode().catch(() => {});
+  };
+  control.addEventListener('pointerenter', event => {
+    if (event.pointerType === 'mouse') timer = setTimeout(warm, 80);
+  });
+  control.addEventListener('pointerleave', cancel);
+  control.addEventListener('pointerdown', warm);
+  control.addEventListener('focus', () => { if (control.matches(':focus-visible')) warm(); });
+}
+
 const screen = document.querySelector('.portal-preview-screen:has(iframe)');
 if (screen) {
   const frame = screen.querySelector('iframe');
   // The actual editor is large. Scrolling past this section must cost no request.
   const start=screen.querySelector('[data-start-demo]');
-  let pending, chosenCover;
+  let pending, chosenCover, loadingShot, loadingStatus, slow;
+  const clearLoading = () => {
+    clearTimeout(slow);
+    loadingShot?.remove();
+    loadingStatus?.remove();
+    loadingShot = loadingStatus = null;
+    frame.removeAttribute('aria-busy');
+  };
+  const loading = () => {
+    const choice = document.querySelector('[data-cover="' + (pending || 'writer') + '"]');
+    if (!choice) return;
+    clearLoading();
+    frame.setAttribute('aria-busy', 'true');
+    loadingShot = new Image();
+    loadingShot.dataset.loadingCover = '';
+    loadingShot.sizes = document.querySelector('.stage-demo img').sizes;
+    setShot(loadingShot, choice);
+    loadingShot.onerror = event => event.target.remove();
+    loadingStatus = document.createElement('span');
+    loadingStatus.dataset.loadingStatus = '';
+    loadingStatus.setAttribute('role', 'status');
+    screen.append(loadingShot, loadingStatus);
+    loadingStatus.textContent = 'Interaktive Demo wird geladen …';
+    // Keep an error response or slow connection visible, never cover it forever.
+    slow = setTimeout(clearLoading, 30000);
+  };
   const startPreview = event => {
     if (!frame.dataset.src) return;
     // Match the cover on first launch. Returning keeps the visitor’s latest edit.
     if (event?.currentTarget?.matches?.('.stage-demo')) pending = chosenCover || 'slides';
     if(start) start.hidden=true;
     frame.loading='eager';
-    frame.src = frame.dataset.src;
+    // Open the requested document directly, without first building a Write file.
+    // Older releases still receive the sample request via the bridge on load.
+    loading();
+    frame.src = frame.dataset.src + (pending ? '#demo=' + encodeURIComponent(pending) : '');
     delete frame.dataset.src;
   };
   start?.addEventListener('click', startPreview);
@@ -93,6 +159,7 @@ if (screen) {
       const image = cover.querySelector('img');
       const feedback = document.querySelector('.cover-feedback');
       const controls = [...picker.querySelectorAll('button')];
+      for (const control of controls) anticipateShot(control, control, image);
       const describe = chosen => {
         for (const control of controls) control.setAttribute('aria-pressed',String(control === chosen));
         cover.setAttribute('aria-label', chosen.textContent.trim()+' – Demo starten');
@@ -104,16 +171,15 @@ if (screen) {
         const chosen = event.target.closest('button');
         if (!chosen) return;
         const id = ++request;
-        const next = new Image();
-        next.src = chosen.dataset.coverSrc;
+        const next = prepareShot(chosen, image);
+        next.fetchPriority = 'high';
         feedback.textContent = '';
         picker.setAttribute('aria-busy','true');
         try {
           await next.decode();
           if (id !== request) return;
           const changed = image.src !== next.src;
-          image.src = next.src;
-          image.alt = chosen.dataset.alt;
+          setShot(image, chosen);
           describe(chosen);
           chosenCover = chosen.dataset.cover;
           if (changed && matchMedia('(prefers-reduced-motion:no-preference)').matches) {
@@ -141,6 +207,7 @@ if (screen) {
       const button = event.target.closest('[data-example]');
       if (!button) return;
       pending = button.dataset.example;
+      if (loadingStatus) loading();
       startPreview();
       frame.loading = 'eager';
       show();
@@ -161,8 +228,10 @@ if (screen) {
       });
     }
     window.addEventListener('message', event => {
-      if (event.source !== frame.contentWindow || event.origin !== 'null' ||
-          event.data?.type !== 'kulinna:sample-active') return;
+      if (event.source !== frame.contentWindow || event.origin !== 'null') return;
+      if (event.data?.type === 'kulinna:demo' && event.data.state === 'failed') clearLoading();
+      if (event.data?.type !== 'kulinna:sample-active') return;
+      if (!pending || pending === event.data.area) clearLoading();
       if (pending === event.data.area) pending = null;
       for (const button of examples.querySelectorAll('button')) {
         button.setAttribute('aria-pressed', String(event.data.area === button.dataset.example));
@@ -283,6 +352,7 @@ if (finder) {
     shot.querySelector('span').textContent = description;
   }
   const stage = dialog.querySelector('.demo-screen');
+  const demoImage = stage.querySelector('img');
   const message = dialog.querySelector('.shot-footer span');
   let demo, timer;
   function fitDemo(){
@@ -296,7 +366,7 @@ if (finder) {
     clearTimeout(timer);
     demo?.remove();
     demo=null;
-    stage.querySelector('img').hidden=false;
+    demoImage.hidden=false;
   }
   dialog.addEventListener('close',()=>{if(!dialog.open)cleanDemo()});
   function unavailable(){
@@ -308,7 +378,7 @@ if (finder) {
         event.data?.type!=='kulinna:demo' || event.data.area!==demo.dataset.area)return;
     if(event.data.state!=='ready')return unavailable();
     clearTimeout(timer);
-    stage.querySelector('img').hidden=true;
+    demoImage.hidden=true;
     demo.style.visibility='';
     demo.removeAttribute('aria-busy');
     message.textContent=demo.dataset.description;
@@ -318,9 +388,7 @@ if (finder) {
   function enlarge(current = finder.querySelector('li[data-current]')) {
     if (!current) return;
     cleanDemo();
-    const image = dialog.querySelector('img');
-    image.src = current.dataset.image;
-    image.alt = current.dataset.alt;
+    setShot(demoImage, current);
     dialog.querySelector('strong').textContent = current.dataset.title;
     dialog.querySelector('.shot-footer a').href=current.querySelector('a').href;
     dialog.querySelector('.shot-footer span').textContent=current.dataset.description;
@@ -349,6 +417,7 @@ if (finder) {
   for (const {item} of items) {
     if (!item.dataset.image) continue;
     const link=item.querySelector('a');
+    anticipateShot(link, item, demoImage);
     link.setAttribute('aria-haspopup','dialog');
     link.addEventListener('click', event=>{
       if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;

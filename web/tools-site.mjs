@@ -70,6 +70,8 @@ const titles = {
   updates: ['Downloads · Kulinna Toolkit', 'Aktuelle Kulinna-Toolkit-Version für Windows und als eigenständige HTML-Datei herunterladen.'],
 };
 
+const coverSizes = '(max-width: 900px) 90vw, min(54vw, 820px)';
+
 function page(request, key, content, assetRevision, status = 200) {
   const [title, description] = titles[key];
   const staticQuery = assetRevision ? '?v=' + assetRevision : '';
@@ -83,6 +85,8 @@ function page(request, key, content, assetRevision, status = 200) {
   <link rel="canonical" href="${canonical}${paths.get(key) ?? '/'}">
   <title>${title}</title>
   <link rel="icon" type="image/svg+xml" href="${assetRoot}toolkit-logo.svg">
+  ${key === 'home' ? `<link rel="preload" as="image" imagesrcset="${previewSet('present',assetRevision)}" imagesizes="${coverSizes}" fetchpriority="high">` : ''}
+  <link rel="preload" href="${assetRoot}brand800.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="${assetRoot}portal.css${staticQuery}">
   <script type="module" src="${assetRoot}motion.mjs${staticQuery}"></script>
 </head>
@@ -100,6 +104,7 @@ function page(request, key, content, assetRevision, status = 200) {
   </header>
   <main class="portal-width${key==='updates' ? '' : key==='home' ? ' showcase-home' : ' showcase-home section-page section-'+key}" id="content" tabindex="-1">${content}</main>
   <footer class="portal-width portal-footer">
+    <nav aria-label="Toolkit">${navigation.map(([,path,label])=>`<a href="${path}">${label}</a>`).join('')}</nav>
     <a href="https://kulinna.art"><span class="portal-domain">kulinna<span>.art</span></span>${icon('external')}</a>
   </footer>
 </body>
@@ -486,10 +491,14 @@ function flowTemplates(forms) {
   </section>`;
 }
 
+function previewSet(asset, revision) {
+  return [768,1440].map(width => `${assetRoot}apps/${asset}-${width}.webp?v=${revision} ${width}w`).join(', ');
+}
+
 function capturedLink({area, asset, name, task, keywords, description, screenshot}, revision, direct = true) {
   return `<li
     data-keywords="${keywords} ${description}" data-title="${name}" data-description="${description}"
-    data-image="${assetRoot}apps/${asset}.webp?v=${revision}" data-alt="${screenshot}">
+    data-srcset="${previewSet(asset, revision)}" data-image="${assetRoot}apps/${asset}.webp?v=${revision}" data-alt="${screenshot}">
     <a data-cursor-link href="/toolkit/studio/#app=${area}${!direct || ['home','documents'].includes(area) ? '' : '&amp;editor=1'}">
       <img src="${assetRoot}apps/${asset}.svg?v=${revision}" decoding="async" width="32" height="32" alt="">
       <strong>${name}</strong><span>${task}</span>${icon('arrow')}
@@ -619,7 +628,7 @@ function toolFinder(revision, captureVersion, planning, flow, forms, standalone 
     </div>
     <figure class="portal-shot">
       <a href="${assetRoot}apps/${initial.asset}.webp?v=${revision}" title="Bildschirmaufnahme vergrößern">
-        <img src="${assetRoot}apps/${initial.asset}.webp?v=${revision}" width="1920" height="1080" loading="lazy" decoding="async" alt="${initial.screenshot}">
+        <img sizes="(max-width: 760px) 90vw, 52vw" srcset="${previewSet(initial.asset, revision)}" src="${assetRoot}apps/${initial.asset}.webp?v=${revision}" width="1920" height="1080" loading="lazy" decoding="async" alt="${initial.screenshot}">
       </a>
       <figcaption><strong>${initial.name}</strong> <span>${initial.description}</span>
         ${captureVersion ? `<small>Bildschirmaufnahmen · ${captureVersion}</small>` : ''}
@@ -628,7 +637,7 @@ function toolFinder(revision, captureVersion, planning, flow, forms, standalone 
     ${planning && (!hasPlanningShots || forms) ? projectPreview(flow, forms) : ''}
     <dialog aria-label="Interaktive Demo">
       <form method="dialog"><strong></strong><button type="submit" aria-label="Schließen" autofocus>${icon('clear')}</button></form>
-      <div class="demo-screen"><img alt="" width="1920" height="1080"></div>
+      <div class="demo-screen"><img sizes="min(94vw, 1440px)" alt="" width="1920" height="1080"></div>
       <div class="shot-footer"><span role="status"></span><a class="portal-link portal-link--launch">App öffnen</a></div>
     </dialog>
   </section>`;
@@ -678,7 +687,7 @@ function brandPreview() {
 
 function productPreview(version, revision) {
   const available = supportsToolkitPreview(version);
-  const screen = available ? `<iframe title="Kulinna Toolkit · Editierbare Vorschau" data-src="${previewRoot}v${version}/"
+  const screen = available ? `<iframe title="Kulinna Toolkit · Editierbare Vorschau" data-src="${previewRoot}v${version}/${supportsOriginalPreview(version) && revision ? '?v=' + revision : ''}"
     width="1920" height="1080" sandbox="allow-scripts${supportsOriginalPreview(version) ? ' allow-forms' : ''}" referrerpolicy="no-referrer" loading="lazy"></iframe>` :
     `<img src="${assetRoot}apps/write.webp?v=${revision}" width="1920" height="1080" alt="Write im Kulinna Toolkit">`;
   return `<section class="portal-product" id="vorschau" aria-labelledby="portal-preview-title">
@@ -696,7 +705,7 @@ function productPreview(version, revision) {
         <span data-expand>${icon('expand')}</span><span data-shrink hidden>${icon('shrink')}</span>
       </button>` : ''}
       <div class="portal-preview-stage" id="portal-preview-frame">
-        <div class="portal-preview-screen">${available ? `<button type="button" data-start-demo>${icon("play")}Demo starten</button>` : ''}${screen}</div>
+        <div class="portal-preview-screen">${available ? `<button type="button" data-start-demo>${icon("play")}Demo starten</button><noscript>Für die interaktive Demo brauchst du JavaScript. <a href="/toolkit/studio/">Toolkit öffnen</a></noscript>` : ''}${screen}</div>
         ${available ? `<div class="portal-preview-actions">
           ${link('/toolkit/studio/', 'Im Toolkit weiterarbeiten', 'arrow', 'continue', ' data-portal-continue')}
           <p data-preview-feedback role="status" hidden></p>
@@ -1026,7 +1035,7 @@ function productTour(revision) {
         ${link('/toolkit/studio/#app='+area+'&amp;editor=1', name+' ausprobieren','play','quiet',` data-tour-app="${area}"`)}
       </div>
       <div class="tour-visual">
-        <img src="${assetRoot}apps/${asset}.webp?v=${revision}" width="1920" height="1080" alt="${screenshot}" loading="lazy" decoding="async">
+        <img sizes="(max-width: 800px) 90vw, min(52vw, 740px)" srcset="${previewSet(asset, revision)}" src="${assetRoot}apps/${asset}.webp?v=${revision}" width="1920" height="1080" alt="${screenshot}" loading="lazy" decoding="async">
         <div class="tour-detail" aria-hidden="true">${detail}</div>
       </div>
     </section>`;
@@ -1111,7 +1120,7 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
   <section class="portal-hero" aria-labelledby="toolkit-title">
     <div class="portal-hero-heading">
       <h1 id="toolkit-title">Kulinna <em>Toolkit</em></h1>
-      <p class="toolkit-intro">Schreiben, präsentieren und rechnen. In einer App.</p>
+      <p class="toolkit-intro">Schreib deinen Bericht, rechne das Budget durch und zeig beides in einer Präsentation.</p>
     </div>
     <div class="portal-actions">
       ${launchLink()}
@@ -1120,7 +1129,7 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
     <div class="product-stage">
       <svg class="ribbon" viewBox="0 0 1600 700" preserveAspectRatio="none" aria-hidden="true">
         <defs>
-          <linearGradient id="silk"><stop stop-color="#f33c8b"/><stop offset=".18" stop-color="#ff73a8"/><stop offset=".44" stop-color="#c659ff"/><stop offset=".74" stop-color="#784eff"/><stop offset="1" stop-color="#5ca9ff"/></linearGradient>
+          <linearGradient id="silk"><stop stop-color="#FB0C7F"/><stop offset=".32" stop-color="#FB0C7F"/><stop offset=".68" stop-color="#7D67FC"/><stop offset="1" stop-color="#0C7FFB"/></linearGradient>
           <linearGradient id="crease" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".48"/><stop offset=".45" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
           <mask id="fold"><path d="M-50 320C260 380 280 10 725 145S1210 505 1650 70V700H-50Z" fill="url(#crease)"/></mask>
         </defs>
@@ -1130,12 +1139,12 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
         </g>
       </svg>
       <a class="stage-demo" href="${supportsToolkitPreview(browser) ? '#vorschau' : '#werkzeuge'}" data-portal-demo-nav>
-        <img src="${assetRoot}apps/present.webp?v=${assetRevision}" width="1920" height="1080" alt="Present mit der Präsentation Raumzeichen" fetchpriority="high">
+        <img sizes="${coverSizes}" srcset="${previewSet('present',assetRevision)}" src="${assetRoot}apps/present.webp?v=${assetRevision}" width="1920" height="1080" alt="Present mit der Präsentation Raumzeichen" fetchpriority="high">
         <span class="stage-play">${icon('play')}Demo starten</span>
       </a>
       ${supportsToolkitPreview(browser) && supportsOriginalPreview(browser) ? `<div class="stage-picker" role="group" aria-label="App im Titelbild auswählen" hidden>
         ${portalApps.filter(({area})=>['writer','slides','data','references'].includes(area)).map(({area,name,asset,screenshot})=>
-          `<button type="button" aria-pressed="${area==='slides'}" data-cover="${area}" data-cover-src="${assetRoot}apps/${asset}.webp?v=${assetRevision}" data-alt="${screenshot}">
+          `<button type="button" aria-pressed="${area==='slides'}" data-cover="${area}" data-srcset="${previewSet(asset, assetRevision)}" data-cover-src="${assetRoot}apps/${asset}.webp?v=${assetRevision}" data-alt="${screenshot}">
             <img src="${assetRoot}apps/${asset}.svg?v=${assetRevision}" width="22" height="22" alt="">${name}
           </button>`).join('')}
       </div><p class="cover-feedback" role="status"></p>` : ''}
@@ -1143,9 +1152,9 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
   </section>
   ${repairNotice(windows)}
   <div class="tour-benefits">
-    <div>${icon('browser')}<h2>Direkt im Browser</h2><p>Starte ohne Installation mit einer Datei oder einer Vorlage.</p></div>
+    <div>${icon('browser')}<h2>Direkt im Browser</h2><p>Öffne eine Datei oder nutze eine Vorlage. Du brauchst keine Installation.</p></div>
     <div>${icon('grid')}<h2>Verknüpfte Diagramme</h2><p>Ändere die Zahlen in Data. Present aktualisiert die Folie.</p></div>
-    <div>${icon('download')}<h2>Offline auf Windows</h2><p>Schreib im Zug an deinem Bericht weiter, auch ohne Internet.</p></div>
+    <div>${icon('download')}<h2>Offline auf Windows</h2><p>Bearbeite lokale Dateien auch ohne Internetverbindung.</p></div>
   </div>`;
   const finder = () => toolFinder(assetRevision, captureVersion, planning, flow, forms, key==='apps');
   const demo = () => `
@@ -1490,7 +1499,7 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
     </nav>
   </div>`;
   const heading = (title, copy) => `<header class="section-intro">
-    <img src="${assetRoot}toolkit-logo.svg" width="80" height="80" alt="">
+    <p class="portal-eyebrow"><a href="/">Kulinna Toolkit</a>${icon('arrow')}${navigation.find(([id])=>id===key)[2]}</p>
     <h1 id="page-title">${title}</h1>
     <p>${copy}</p>
   </header>`;
@@ -1504,7 +1513,7 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
   const lessonIndex = () => `<section class="lesson-index">
     <h2>Weitere Übungen</h2>
     <nav aria-label="Übung auswählen">
-      ${link('#arbeit91','Eine Arbeit vor der Abgabe prüfen','references')}
+      ${link('#arbeit91','Eine Arbeit vor der Abgabe prüfen','file')}
       ${link('#dokumentenpaar','Zwischen Write und Code wechseln','write')}
       ${gallery ? link('#animationen','Animationen vergleichen','play') : ''}
       ${link('#diagramm','Ein Diagramm verknüpfen','grid')}
@@ -1523,13 +1532,13 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
   const views = {
     home: () => [homeIntro(),finder(),demo(),tour(),local(),samples(),exercises(),transfer(),
       projects(),formats(),paper(),timing(),lessons(),start(),support(),directory()],
-    apps: () => [heading('Apps','Suche nach einer Aufgabe oder wähle eine App zum Ausprobieren.'),
+    apps: () => [heading('Apps','Wähle eine App oder suche nach einer Aufgabe wie „Brief schreiben“.'),
       finder(),demo(),directory(),lessons()],
-    tour: () => [heading('Rundgang','Lerne die vier Haupt-Apps kennen und probiere aus, wie sie zusammenarbeiten.'),
+    tour: () => [heading('Rundgang','Vom ersten Entwurf bis zur fertigen Folie. Probiere aus, wie Write, Present, Data und References zusammenarbeiten.'),
       chapters(),tour(),documentPairDemo(assetRevision,back),demo(),lessons(),start()],
-    examples: () => [heading('Beispiele','Wähle ein Projekt und arbeite direkt im Browser mit den Beispieldaten.'),
+    examples: () => [heading('Beispiele','Probiere die Übungen mit Beispieldateien direkt im Browser aus.'),
       samples(),lessonIndex(),documentPairDemo(assetRevision,back),exercises(),projects(),formats(),paper(),timing(),lessons()],
-    help: () => [heading('Hilfe','Finde Antworten zur Bedienung, zu deinen Dateien und zum Wechsel auf einen neuen PC.'),helpLinks(),support(),transfer(),formats(),timing(),lessons()]
+    help: () => [heading('Hilfe','Hier findest du Hilfe beim Speichern, beim Umzug auf einen neuen PC und bei Updates.'),helpLinks(),support(),transfer(),formats(),timing(),lessons()]
   };
   return page(request, key, views[key]().join('\n'), assetRevision);
 
@@ -1620,7 +1629,9 @@ function portalUpdates(request, { browser, windows }, assetRevision, info) {
       <div class="portal-actions">${launchLink()}${link(toolkitAsset(browser, 'kulinna-toolkit.html'), 'HTML-Datei ' + browser, 'file', 'secondary', ' download')}</div></li>`,
   ].filter(Boolean);
   return page(request, 'updates', `<section class="portal-downloads">
-    <div class="downloads-title"><h1>Downloads</h1>
+    <div class="downloads-title">
+      <p class="portal-eyebrow"><a href="/">Kulinna Toolkit</a>${icon('arrow')}Downloads</p>
+      <h1>Downloads</h1>
       ${portalReleases(browser,windows).length ? link('#neu','Was ist neu?', 'arrow') : ''}</div>
     ${entries.length ? `<ul class="portal-release-list">${entries.join('')}</ul>` : '<p role="status">Die Downloads sind gerade nicht erreichbar.</p>'}
     ${installer ? updateGuide(info) : ''}
@@ -1646,12 +1657,16 @@ function portalAsset(request, path, assets) {
     return result(request, bytes, 'image/webp');
   }
   if (path.startsWith(assetRoot + 'apps/')) {
-    const app = /^([a-z-]+)\.(webp|svg)$/.exec(path.slice((assetRoot + 'apps/').length));
+    const app = /^([a-z-]+?)(?:-(768|1440)(?=\.webp))?\.(webp|svg)$/.exec(path.slice((assetRoot + 'apps/').length));
     if (app && Object.hasOwn(assets.showcase ?? {}, app[1])) {
-      const { screenshot, icon } = assets.showcase[app[1]];
-      if (app[2] === 'svg') return result(request, icon, 'image/svg+xml; charset=utf-8');
-      const bytes = request.method === 'HEAD' ? null : Uint8Array.from(atob(screenshot), char => char.charCodeAt(0));
-      return result(request, bytes, 'image/webp');
+      const capture = assets.showcase[app[1]];
+      const cache = assets.revision && new URL(request.url).searchParams.get('v') === assets.revision
+        ? 'public, max-age=31536000, immutable' : 'public, max-age=3600';
+      if (app[3] === 'svg') return result(request, capture.icon, 'image/svg+xml; charset=utf-8', 200, cache);
+      const source = capture[app[2]] || capture.screenshot;
+      const bytes = request.method === 'HEAD' ? null : Uint8Array.fromBase64
+        ? Uint8Array.fromBase64(source) : Uint8Array.from(atob(source), char => char.charCodeAt(0));
+      return result(request, bytes, 'image/webp', 200, cache);
     }
   }
   return result(request, null, 'text/plain; charset=utf-8', 404);
@@ -1693,9 +1708,12 @@ async function serveToolkitPreview(request, env, version, loadRelease, assets) {
 }
 
 async function serveOriginalPreview(request, env, version, loadRelease, assets) {
+  // Only a pristine release + revisioned bridge is cached. loadRelease below
+  // receives no visitor credentials. Each sandbox creates a new in-memory DB.
+  const revision = new URL(request.url).searchParams.get('v');
   const headers = {
     'content-type': 'text/html; charset=utf-8',
-    'cache-control': 'no-cache',
+    'cache-control': revision && revision === assets.revision ? 'private, max-age=86400, immutable' : 'no-cache',
     'content-security-policy': "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'unsafe-inline'; connect-src blob: data:; font-src blob: data:; img-src blob: data:; media-src blob: data:; worker-src blob:; frame-src blob: about:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'; sandbox allow-scripts allow-forms",
     'referrer-policy': 'no-referrer',
     'x-content-type-options': 'nosniff',

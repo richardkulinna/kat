@@ -241,7 +241,7 @@ svg { inline-size: 1.175rem; block-size: 1.175rem; flex: 0 0 auto; }
 
 .portal-footer { justify-content: space-between; flex-wrap: wrap; min-block-size: 4rem; padding-block: .55rem; margin-block-start: auto; color: var(--quiet); font-size: .825rem; border-top: 1px solid var(--line); }
 .portal-footer a { display: inline-flex; min-height: 2rem; align-items: center; gap: .14rem; text-decoration-color: var(--focus); text-underline-offset: .16em; }
-.portal-footer a:first-child { font: 800 1.2rem/1.2 var(--heading); }
+.portal-footer > a:last-child { font: 800 1.2rem/1.2 var(--heading); }
 .portal-footer svg { margin-inline-start: .2rem; inline-size: 1rem; block-size: 1rem; }
 
 @media (max-width: 62rem) {
@@ -1321,7 +1321,7 @@ main .portal-hero{grid-template-columns:1fr auto;padding:32px 0 8px;gap:14px}
   gap:var(--space-2);
 }
 .downloads-title .portal-link {color:var(--pink-ink);padding-inline:0;min-height:44px}
-.downloads-title svg {transform:rotate(90deg)}
+.downloads-title .portal-link svg {transform:rotate(90deg)}
 .portal-downloads .portal-release-list > li {padding-inline:0;gap:var(--space-3)}
 .portal-downloads .portal-release-list .portal-actions {gap:var(--space-2)}
 .portal-downloads .portal-release-list .portal-link {min-height:44px}
@@ -1512,8 +1512,8 @@ main .store-cards a:nth-child(3){--tile:#241c43;--glow:#6451c9}
 
 /* Installation, first steps and release notes share one reading column. */
 body:not(:has(.showcase-home)):has(.portal-downloads) {
-  background:radial-gradient(ellipse 42rem 25rem at 50% 0,#48102766,transparent),#08080b;
-  color:#f5f5f7;
+  background:var(--canvas);
+  color:var(--ink);
   font-family:Inter,system-ui,sans-serif;
   --quiet:#b2b2bc;
   --line:#ffffff24;
@@ -1534,16 +1534,11 @@ body:not(:has(.showcase-home)) .portal-downloads {
     text-align:center;
     gap:var(--x);
   }
-  & .downloads-title::before {
-    content:"";
-    width:clamp(3.75rem,8vw,5.5rem);
-    aspect-ratio:1;
-    background:url("/assets/tools-portal/toolkit-logo.svg") center/contain no-repeat;
-    margin-bottom:var(--x);
-  }
+  & .downloads-title .portal-eyebrow {color:var(--pink-ink);margin:0 auto var(--x)}
+  & .downloads-title .portal-eyebrow a {color:var(--quiet)}
   & .downloads-title h1 {
-    font:700 clamp(2.35rem,5.25vw,4.35rem)/1.07 Inter,system-ui,sans-serif;
-    letter-spacing:-.05em;
+    font:800 clamp(2rem,5vw,4rem)/1.1 var(--heading);
+    letter-spacing:.005em;
   }
   & .portal-link {white-space:normal;line-height:1.35;max-width:100%}
   & .portal-link--quiet {justify-content:start;padding-inline:0;color:var(--focus);font-weight:400;font-size:1rem}
@@ -1632,12 +1627,12 @@ body:not(:has(.showcase-home)) .portal-downloads {
 }
 
 /* Toolkit product overview. Each linked example keeps its original fragment URL. */
-body:has(.showcase-home) {background:#08080b;--canvas:#08080b;--quiet:#b4b4bf}
+body:has(.showcase-home) {background:var(--canvas)}
 body:has(.showcase-home),.portal-header,.portal-footer {font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-body .portal-width {width:min(1120px,90%)}
-body .portal-header {background:#0b0b0e;z-index:20;border-color:#ffffff18}
+body .portal-width {width:min(90%,80rem)}
+body .portal-header {background:var(--canvas);z-index:20;border-color:#ffffff18}
 body .portal-header .portal-topbar {min-height:60px;justify-content:space-between}
-body .portal-header .portal-brand {font:700 1.15rem/1.1 Inter,sans-serif;letter-spacing:-.045em;white-space:nowrap;gap:10px}
+body .portal-header .portal-brand {font:700 1.15rem/1.1 Inter,sans-serif;letter-spacing:normal;white-space:nowrap;gap:var(--x)}
 body .portal-header .portal-brand::before {display:block;width:28px;height:28px;background-image:url(/assets/tools-portal/apps/documents.svg)}
 body .portal-header nav {gap:clamp(16px,2.4vw,36px)}
 body .portal-header nav a.portal-link {font:500 .825rem/1.25 Inter,sans-serif;letter-spacing:-.01em;color:#d9d9e0;padding-inline:0;min-width:0;width:auto}
@@ -1647,30 +1642,70 @@ body .portal-header nav a.portal-link span {display:inline;position:static;clip-
 body .portal-header nav a[href="/konto/"] svg {display:block;width:17px;height:17px}
 .portal-skip:focus {z-index:25}
 .showcase-home {--rhythm:clamp(62px,calc(10 * var(--x)),124px);min-width:0}
-.showcase-home .portal-hero {display:flex;align-items:center;text-align:center;flex-direction:column;justify-content:flex-start;gap:0;padding:clamp(46px,6.6vh,90px) 0 0;margin:0}
-.showcase-home .portal-hero-heading {display:block}
-.showcase-home .portal-hero h1#toolkit-title {font:800 clamp(3rem,7.1vw,7.125rem)/1.07 var(--heading);letter-spacing:-.05em;word-spacing:-.045em;text-wrap:balance;margin:0}
+/* Keep the product next to the introduction on wide screens. */
+.showcase-home .portal-hero {
+  display:grid;grid-template-columns:37fr 59fr;gap:var(--space-3) 4%;
+  align-items:center;text-align:left;margin:0;padding:calc(13 * var(--x)) 0 0
+}
+.showcase-home .portal-hero-heading {display:block;align-self:end}
+.showcase-home .portal-hero h1#toolkit-title {
+  font:800 clamp(3rem,6.65vw,6.1rem)/1.01 var(--heading);letter-spacing:.005em;
+  word-spacing:normal;margin:0;color:var(--ink)
+}
 .showcase-home #toolkit-title em {color:var(--pink);font-style:normal}
-.showcase-home .portal-hero .toolkit-intro {max-width:none;margin:clamp(14px,2.1vh,22px) 0 0;font:500 clamp(1.15rem,1.9vw,1.85rem)/1.34 Inter,sans-serif;color:#c5c5ce;letter-spacing:-.04em;text-wrap:balance}
-.showcase-home .portal-hero .portal-actions {margin:clamp(24px,3.8vh,40px) auto 0;display:flex;flex-flow:row wrap;gap:14px;justify-content:center;align-items:center;width:auto}
-.showcase-home .portal-hero .portal-actions a.portal-link {display:inline-flex;justify-content:center;align-items:center;gap:9px;min-height:50px;width:auto;padding:12px 23px;font:500 1rem/1.25 Inter,sans-serif;border:0;border-radius:100px;letter-spacing:-.025em;transition:background .18s,color .18s}
-.showcase-home .portal-hero .portal-actions a:first-child {background:#df006c;color:white}
-.showcase-home .portal-hero .portal-actions a:first-child:hover {background:#c50060}
-.showcase-home .portal-hero .portal-actions a:nth-child(2) {background:#232329;color:#f7f7fc}
-.showcase-home .portal-hero .portal-actions a:nth-child(2):hover {background:#303038}
-.showcase-home .portal-hero .portal-actions a svg {height:19px;width:19px}
-.showcase-home .product-stage {width:100%;margin-top:clamp(34px,5.6vh,66px);position:relative;isolation:isolate;display:grid;place-items:center}
-.product-stage::before,.product-stage .ribbon {content:"";position:absolute;z-index:-1;top:-15%;width:100vw;height:133%;left:50%;transform:translateX(-50%);pointer-events:none;mask-image:linear-gradient(transparent,#000 17%,#000 55%,transparent 93%)}
-.product-stage::before {background:radial-gradient(ellipse 42% 42% at 25% 46%,#f50d7e9c,#c300622b 69%,transparent),radial-gradient(ellipse 38% 38% at 77% 33%,#7653f69c,#3419a44a 68%,transparent),radial-gradient(ellipse 35% 36% at 97% 55%,#176bf15c,transparent)}
+.showcase-home .portal-hero .toolkit-intro {
+  max-width:32ch;margin:var(--space-3) 0 0;font:400 clamp(1.05rem,1.5vw,1.38rem)/1.45 Montserrat,Inter,sans-serif;
+  color:var(--quiet);letter-spacing:.005em;text-wrap:pretty
+}
+.showcase-home .portal-hero .portal-actions {
+  align-self:start;justify-self:start;grid-column:1;margin:0;display:flex;flex-flow:row wrap;gap:var(--space-unit);
+  justify-content:start;align-items:center;width:auto
+}
+.showcase-home .portal-hero .portal-actions a.portal-link {
+  display:inline-flex;justify-content:center;align-items:center;gap:var(--x);
+  min-height:max(44px,5 * var(--x));width:auto;padding:var(--x) var(--space-2);
+  font:700 clamp(.875rem,1.1vw,1rem)/1.3 Inter,sans-serif;border:0;border-radius:var(--x);
+  letter-spacing:normal;transition:background .18s,color .18s
+}
+.showcase-home .portal-hero .portal-actions a:first-child {background:#c0005e;color:var(--ink)}
+.showcase-home .portal-hero .portal-actions a:first-child:hover {background:#d00063}
+.showcase-home .portal-hero .portal-actions a:nth-child(2) {background:#f8fafb16;color:var(--ink)}
+.showcase-home .portal-hero .portal-actions a:nth-child(2):hover {background:#f8fafb26}
+.showcase-home .portal-hero .portal-actions a svg {height:18px;width:18px}
+.showcase-home .product-stage {
+  grid-column:2;grid-row:1/3;min-width:0;width:100%;margin:0;position:relative;
+  isolation:isolate;display:grid;place-items:center
+}
+.product-stage::before,.product-stage .ribbon {
+  content:"";position:absolute;z-index:-1;top:-15%;width:calc(124% + 4.9vw);height:130%;left:-24%;
+  pointer-events:none;mask-image:radial-gradient(ellipse,#000 38%,transparent 72%)
+}
+.product-stage::before {
+  background:radial-gradient(ellipse 44% 64% at 26% 48%,#fb0c7fb3,transparent),
+    radial-gradient(ellipse 50% 60% at 72% 45%,#7d67fcd9,#0c7ffb66 56%,transparent)
+}
 body:has(.showcase-home) {overflow-x:clip}
-.product-stage .stage-demo {position:relative;display:grid;place-items:center;width:min(86%,960px);text-decoration:none;border-radius:calc(var(--x) + 5px);padding:3px;background:#ffffff2e;box-shadow:var(--rest103)}
+.product-stage .stage-demo {
+  position:relative;display:grid;place-items:center;width:100%;text-decoration:none;
+  border-radius:var(--x);background:#f8fafb38;box-shadow:var(--rest103)
+}
+@media(max-width:1130px) and (min-width:901px){
+  .showcase-home .portal-hero .portal-actions a.portal-link {flex-basis:100%}
+}
+@media(max-width:900px){
+  .showcase-home .portal-hero {display:flex;flex-direction:column;text-align:center;padding-top:calc(8 * var(--x))}
+  .showcase-home .portal-hero-heading {align-self:center}
+  .showcase-home .portal-hero .toolkit-intro {margin-inline:auto;max-width:42ch;text-wrap:balance}
+  .showcase-home .portal-hero .portal-actions {margin-inline:auto;justify-content:center}
+  .showcase-home .product-stage {margin-top:var(--space-3)}
+}
 .stage-demo img {display:block;width:100%;height:auto;border-radius:var(--x)}
-.stage-demo .stage-play {position:absolute;bottom:6%;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:12px 20px;border-radius:100px;background:#12121a;color:white;font:500 15px/1.2 Inter,sans-serif;box-shadow:var(--rest103);transition:transform .28s cubic-bezier(.2,1.4,.4,1)}
+.stage-demo .stage-play {position:absolute;bottom:6%;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:12px 20px;border-radius:var(--x);background:var(--canvas);color:var(--ink);font:500 15px/1.2 Inter,sans-serif;box-shadow:var(--rest103);transition:transform .28s cubic-bezier(.2,1.4,.4,1)}
 .stage-play svg {width:17px;height:17px;fill:currentColor}
 @media (hover:hover) and (prefers-reduced-motion:no-preference) {
  .stage-demo:hover .stage-play {transform:scale(1.05)}
 }
-.showcase-home .section-title,.showcase-home .help89 h2 {margin:0;font:800 clamp(2rem,4vw,3.6rem)/1.12 var(--heading);letter-spacing:-.045em;text-wrap:balance}
+.showcase-home .section-title,.showcase-home .help89 h2 {margin:0;font:800 clamp(2rem,4vw,3.6rem)/1.12 var(--heading);letter-spacing:.005em;text-wrap:balance}
 .showcase-home .section-lead {font:400 clamp(1rem,1.55vw,1.3rem)/1.4 Inter,sans-serif;color:var(--quiet);margin:14px 0 0;letter-spacing:-.022em}
 main.showcase-home #werkzeuge, .showcase-home #entdecken,.showcase-home #hilfe {margin:var(--rhythm) auto 0;scroll-margin-top:96px}
 main.showcase-home #werkzeuge {position:relative;padding:0}
@@ -1722,7 +1757,7 @@ main.showcase-home #werkzeuge {position:relative;padding:0}
 .showcase-home #hilfe,.showcase-home .portal-product-directory {border-top:1px solid var(--line);padding-top:clamp(36px,6vw,78px)}
 .showcase-home .help89 {margin:0;padding:0;display:grid;grid-template-columns:1fr minmax(210px,320px);align-items:center;gap:0 18px}
 .showcase-home .help89 h2 {font-size:clamp(1.8rem,3vw,2.5rem)}
-.showcase-home .help89 #help-query89 {align-self:center;grid-column:2;min-height:44px;background:#1a1a20;border:0;padding-inline:18px;border-radius:50px;color:#fff}
+.showcase-home .help89 #help-query89 {align-self:center;grid-column:2;border:0;padding-inline:var(--space-2);color:var(--ink)}
 .showcase-home .help89 #help-results89,.showcase-home .help89 details {grid-column:1/-1}
 .showcase-home .help89 #help-results89 {margin:16px 0}
 .showcase-home .help89 details {border-radius:0;margin:0;padding:0;border-bottom:1px solid var(--line);background:transparent}
@@ -1763,12 +1798,12 @@ main.showcase-home #werkzeuge {position:relative;padding:0}
   .showcase-home .portal-hero {padding-top:54px}
   .showcase-home .portal-hero h1#toolkit-title {font-size:10vw}
   .showcase-home .portal-hero .toolkit-intro {max-width:27ch;margin:16px auto 0;font-size:clamp(1.04rem,4.7vw,1.3rem)}
-  .showcase-home .portal-hero .portal-actions {margin-top:24px;gap:8px}
-  .showcase-home .portal-hero .portal-actions a.portal-link {min-height:46px;padding:12px 14px;font-size:.88rem;gap:6px}
+  .showcase-home .portal-hero .portal-actions {margin-top:var(--x);gap:8px;width:100%}
+  .showcase-home .portal-hero .portal-actions a.portal-link {min-height:46px;padding:12px 6px;font-size:.835rem;gap:6px;flex:1}
   .showcase-home .portal-hero .portal-actions a svg {height:16px;width:16px}
-  .showcase-home .product-stage {margin-top:36px}
-  .showcase-home .stage-demo {width:100%;padding:3px}
-  .stage-demo .stage-play {font-size:.875rem;min-height:38px;bottom:3%;padding:8px 14px}
+  .showcase-home .product-stage {margin-top:var(--space-3)}
+  .showcase-home .stage-demo {width:100%;padding:0}
+  .stage-demo .stage-play {font-size:.875rem;min-height:44px;bottom:3%;padding:8px 14px}
   .showcase-home #werkzeuge .store-shelf {grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 4px}
   .showcase-home #werkzeuge .store-shelf li a {gap:7px;padding:2px}
   .showcase-home #werkzeuge .store-shelf li a strong {font-size:clamp(.65rem,2.8vw,.875rem)}
@@ -1788,7 +1823,7 @@ main.showcase-home #werkzeuge {position:relative;padding:0}
 }
 @supports (backdrop-filter:blur(20px)) {
   @media (prefers-reduced-transparency:no-preference){
-    body .portal-header,.stage-demo .stage-play {background:rgb(10 10 16 / 70%);backdrop-filter:blur(24px) saturate(145%)}
+    body .portal-header,.stage-demo .stage-play {background:rgb(15 23 40 / 70%);backdrop-filter:blur(24px) saturate(145%)}
   }
 }
 @media (forced-colors:active) {
@@ -1881,7 +1916,7 @@ main.showcase-home #werkzeuge {position:relative;padding:0}
 .tour-benefits p {font:400 1rem/1.55 Inter,sans-serif;color:var(--quiet);margin:0;max-width:34ch}
 .product-story {
   --tint:#79cfff;--aura:#156db4;display:grid;grid-template-columns:38fr 56fr;gap:6%;
-  align-items:center;min-height:clamp(620px,90svh,950px);padding:var(--rhythm) 0;
+  align-items:center;min-height:clamp(480px,65svh,760px);padding:var(--rhythm) 0;
   scroll-margin-top:60px;isolation:isolate
 }
 #tour-write {margin-top:calc(.6 * var(--rhythm))}
@@ -1894,7 +1929,7 @@ main.showcase-home #werkzeuge {position:relative;padding:0}
 .tour-copy .tour-name {display:flex;align-items:center;gap:14px;font:600 clamp(1.3rem,2vw,1.7rem)/1.2 Inter,sans-serif;letter-spacing:-.04em;margin:0 0 26px;color:var(--ink)}
 .tour-name img {width:clamp(44px,5vw,58px);height:auto}
 .tour-copy h2,.tour-local h2,#zusammenspiel h2,#starten h2 {
-  font:800 clamp(2.125rem,4.1vw,3.55rem)/1.08 var(--heading);letter-spacing:-.052em;
+  font:800 clamp(2.125rem,4.1vw,3.55rem)/1.08 var(--heading);letter-spacing:.005em;
   margin:0;text-wrap:balance
 }
 .tour-copy h2 span {display:block;color:var(--tint)}
@@ -2037,14 +2072,14 @@ main.showcase-home #werkzeuge {position:relative;padding:0}
 .product-stage {grid-template-columns:minmax(0,1fr)}
 .product-stage .stage-picker {
   display:flex;align-items:center;justify-content:center;gap:6px;margin-top:22px;
-  max-width:100%;padding:5px;border-radius:100px;background:#17171d
+  max-width:100%;padding:0;border-radius:var(--x);background:transparent;flex-wrap:wrap
 }
 .stage-picker button {
   display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;
-  padding:8px 18px;font:500 .94rem/1.2 Inter,sans-serif;letter-spacing:-.02em;
-  cursor:pointer;color:#d0d0da;background:transparent;border:none;border-radius:100px
+  padding:var(--x) var(--space-2);font:400 .94rem/1.2 Inter,sans-serif;letter-spacing:normal;
+  cursor:pointer;color:var(--quiet);background:transparent;border:none;border-radius:var(--x)
 }
-.stage-picker button[aria-pressed=true] {color:white;background:#34343e}
+.stage-picker button[aria-pressed=true] {color:var(--ink);background:#f8fafb1c}
 .stage-picker button:hover {color:white}
 .stage-picker[aria-busy=true] button {cursor:progress}
 .cover-feedback {margin:14px 0 0;color:var(--quiet)}
@@ -2083,7 +2118,7 @@ main.showcase-home #werkzeuge {position:relative;padding:0}
   .product-stage .stage-picker {gap:0;margin-top:16px;background:none;padding:0;width:100%;justify-content:space-evenly}
   .stage-picker button {flex-direction:column;gap:7px;min-width:0;padding:9px 5px;flex:1;font-size:clamp(.7rem,2.95vw,.86rem);border-radius:var(--x)}
   .stage-picker button img {width:29px;height:29px}
-  .stage-picker button[aria-pressed=true] {color:var(--pink-ink);background:#20141c}
+  .stage-picker button[aria-pressed=true] {color:var(--ink);background:#f8fafb1c}
   .stories>a {padding:clamp(16px,5vw,24px)}
   .stories>a>strong {font-size:clamp(1.16rem,5.25vw,1.95rem)}
   .story-sky {left:42%}
@@ -2094,12 +2129,12 @@ main.showcase-home #werkzeuge {position:relative;padding:0}
 }
 
 /* Dedicated pages share the visual rhythm and navigation of Downloads. */
-body:has(.section-page) {background:radial-gradient(ellipse 42rem 25rem at 50% 0,#48102766,transparent),#08080b}
+body:has(.section-page) {background:var(--canvas)}
 .section-page {--section-space:clamp(32px,5 * var(--x),64px);padding-bottom:var(--section-space)}
 .section-page .section-intro {margin:0 auto;text-align:center;padding:clamp(32px,7 * var(--x),80px) 0 0}
 .section-intro img {width:clamp(58px,8vw,84px);height:auto;display:block;margin:0 auto 18px}
-.section-page .section-intro h1 {font:700 clamp(2.35rem,5.25vw,4.35rem)/1.07 Inter,sans-serif;letter-spacing:-.05em;margin:0}
-.section-page .section-intro p {font:400 clamp(1.02rem,1.58vw,1.25rem)/1.5 Inter,sans-serif;color:var(--quiet);margin:16px auto 0;max-width:52ch;text-wrap:balance;letter-spacing:-.02em}
+.section-page .section-intro h1 {font:800 clamp(2rem,5vw,4rem)/1.1 var(--heading);letter-spacing:.005em;margin:0}
+.section-page .section-intro p:last-child {font:400 clamp(1.02rem,1.58vw,1.25rem)/1.5 Montserrat,Inter,sans-serif;color:var(--quiet);margin:16px auto 0;max-width:52ch;text-wrap:balance;letter-spacing:.005em}
 main.section-page :is(#entdecken,#werkzeuge,#hilfe),main.section-page #chapters {margin-top:var(--section-space)}
 main.section-page #entdecken .stories {margin-top:0}
 main.section-page .story-links {justify-content:center;gap:4px 32px}
@@ -2131,7 +2166,7 @@ main.section-page .portal-product-directory nav {justify-content:center}
 .section-page .lesson-index a:after {content:"›";margin-left:auto;color:var(--quiet);font-size:1.35rem}
 .section-help #hilfe {width:min(100%,900px);padding-top:var(--section-space)}
 .section-tour #tour-write {margin-top:0}
-.section-tour .product-story {min-height:clamp(520px,76svh,810px)}
+.section-tour .product-story {min-height:clamp(440px,65svh,760px)}
 @media(max-width:1060px) {
   main.section-page #werkzeuge .store-shelf {grid-template-columns:repeat(5,minmax(0,1fr))}
 }
@@ -2196,3 +2231,38 @@ main.section-page .portal-product-directory nav {justify-content:center}
 .proof109 output {font-variant-numeric:tabular-nums}
 .proof109 button {background:none;border:0;color:#9bccff;min-height:44px;cursor:pointer;font:inherit}
 .proof109 button:hover {text-decoration:underline}
+
+/* Product navigation, typography and overlays use the same material on every route. */
+body .portal-footer nav {display:flex;gap:0 var(--space-3);flex-wrap:wrap}
+body .portal-footer a {text-decoration:none;min-height:44px}
+body .portal-footer a:hover {color:var(--ink);text-decoration:underline}
+body .portal-eyebrow {
+  display:flex;gap:var(--x);align-items:center;justify-content:center;
+  font:700 .875rem/1.4 Inter,sans-serif;color:var(--pink-ink);margin:0 auto var(--space-2)
+}
+.portal-eyebrow a {color:var(--quiet);text-decoration:none;display:inline-flex;align-items:center;min-height:44px}
+.portal-eyebrow a:hover {color:var(--ink)}
+.portal-eyebrow svg {width:1rem;height:1rem}
+body main :is(h1,h2,.section-title,.stories>a>strong) {
+  font-kerning:normal;font-variant-ligatures:none;letter-spacing:.005em
+}
+body main :is(.section-title,.product-story h2,.lesson-index h2,.help89 h2,.tour-local h2) {
+  font-family:var(--heading);font-weight:800;letter-spacing:.005em
+}
+main.section-page .lesson-index a {overflow-wrap:anywhere;white-space:normal;min-width:0;padding-block:var(--x)}
+.showcase-home #werkzeuge [role=search],.showcase-home #help-query89 {
+  border-radius:var(--x);background:#f8fafb10;min-height:44px
+}
+#starten .portal-actions a.portal-link {border-radius:var(--x);background:#f8fafb16;color:var(--ink);letter-spacing:normal}
+#starten .portal-actions a:first-child {background:#c0005e}
+.portal-preview-screen > img[data-loading-cover] {position:absolute;inset:0;z-index:1;pointer-events:none}
+.portal-preview-screen > [data-loading-status],.portal-preview-screen noscript {
+  position:absolute;z-index:2;inset:auto 50% 6% auto;translate:50%;width:max-content;max-width:92%;
+  color:var(--ink);background:var(--canvas);padding:var(--space-2);border-radius:var(--x);box-shadow:var(--rest103)
+}
+@supports (backdrop-filter:blur(16px)) {
+  @media (prefers-reduced-transparency:no-preference) and (forced-colors:none) {
+    .portal-preview-screen > [data-loading-status] {background:rgb(15 23 40 / 70%);backdrop-filter:blur(16px)}
+  }
+}
+@media (scripting:none) {.portal-preview-screen [data-start-demo]{display:none}}

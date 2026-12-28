@@ -72,15 +72,22 @@ async function run() {
       }
     }
     // The sample invitation should change both its palette and typeface, even without JS.
-    const palettes = new Set(), typefaces = new Set();
+    const palettes = new Set(), typefaces = new Set(), slides = new Set(), sheets = new Set();
     for (const style of await tour.locator('.look-tour input[type=radio]').all()) {
       await style.check();
       const [palette,typeface] = await tour.locator('.look-tour .look-sky').evaluate(sky=>[
         getComputedStyle(sky).backgroundImage,getComputedStyle(sky.querySelector('strong')).fontFamily
       ]);
+      for (const [selector,background,results] of [['.night-poster b','.night-poster',slides],['.night-input thead tr:nth-child(2) th','.night-input table',sheets]]) {
+        const face = await page.locator(selector).first().evaluate(el=>getComputedStyle(el).fontFamily);
+        assert.equal(face,typeface,selector+' follows invitation');
+        results.add(await page.locator(background).evaluate(el=>getComputedStyle(el).background));
+      }
       palettes.add(palette);
       typefaces.add(typeface);
     }
+    assert.equal(slides.size,3);
+    assert.equal(sheets.size,3);
     assert.equal(palettes.size,3,'Distinct invitation palettes');
     assert.equal(typefaces.size,3,'Distinct invitation typefaces');
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1), 'Page overflow at '+width);
@@ -108,6 +115,31 @@ async function run() {
         assert(await link.evaluate(el=>document.activeElement===el),'Return focus to '+app+' at '+width);
       }
       const slider = page.locator('#night-guests');
+      const cells = page.locator('.night-input tbody input');
+      const labels = page.locator('.night-chart span');
+      assert.equal(await cells.count(),3);
+      if (width > 940) {
+        const tops=await page.locator('.night-example h3 img').evaluateAll(nodes=>nodes.map(el=>el.getBoundingClientRect().top));
+        assert(Math.abs(tops[0]-tops[1])<1,'Data and Present share a baseline');
+      }
+      const bars = page.locator('.night-chart i');
+      const aligned = await bars.evaluateAll(nodes => nodes.map(el=>el.getBoundingClientRect().left));
+      assert(Math.max(...aligned)-Math.min(...aligned)<1,'Aligned chart origins');
+      for (const [i,value] of ['0','200','100'].entries()) {
+        await cells.nth(i).fill(value);
+        assert.equal(await labels.nth(i).textContent(),value);
+        assert.equal(await slider.inputValue(),value);
+        assert.equal(await page.locator('[data-free]').nth(i).textContent(),String(200-Number(value)));
+      }
+      const widths = await bars.evaluateAll(nodes => nodes.map(el=>el.getBoundingClientRect().width));
+      assert(widths[0]===0 && widths[1]>0 && Math.abs(widths[1]-2*widths[2])<1,'Consistent 0–200 scale');
+      await slider.fill('99');
+      assert.equal(await cells.last().inputValue(),'99');
+      await cells.last().fill('201');
+      assert.equal(await labels.last().textContent(),'99','Reject overflow');
+      await cells.last().blur();
+      assert.equal(await cells.last().inputValue(),'99','Restore valid value on blur');
+      for (const i of [2,1,0]) await cells.nth(i).fill(['120','180','90'][i]);
       await slider.fill('64');
       assert.equal(await page.locator('.night-chart span').first().textContent(),'64');
       assert.equal(await page.locator('#werkzeuge input[type=search]').inputValue(),'Projektbudget');
@@ -133,6 +165,16 @@ async function run() {
     await checkLayout(basic,false);
     await basic.close();
     const motion = await visit(1440,960,true,'no-preference');
+    for (const [selector,animation] of [['.tour-bars','tour-grow'],['.night-chart','night-grow']]) {
+      const chart = motion.locator(selector);
+      await chart.scrollIntoViewIfNeeded();
+      await motion.waitForFunction(([selector,animation])=>
+        document.querySelector(selector).getAnimations({subtree:true}).some(a=>a.animationName===animation),
+        [selector,animation]);
+    }
+    await motion.locator('#guests-1').fill('140');
+    await motion.locator('#guests-1').blur();
+    assert.equal(await motion.locator('.night-chart').evaluate(el=>el.getAnimations({subtree:true}).some(a=>a.animationName==='night-grow')),false);
     for (const app of apps) {
       const link = motion.locator('a[data-tour-app="'+app+'"]');
       await link.click();

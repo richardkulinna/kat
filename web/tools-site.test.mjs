@@ -32,11 +32,11 @@ test('product homepage and downloads reflect independent release pointers', asyn
   assert.match(home.headers.get('cache-control'), /no-store/);
   const html = await home.text();
   assert.match(html, /\/konto\//);
-  assert.match(html, /aria-label="Für Windows laden · Windows-Setup/);
+  assert.match(html, /title="Windows-Setup 0\.49\.0"/);
   assert.match(html, /class="stage-demo"[^>]+data-portal-demo-nav/);
   const hero = html.match(/<section class="portal-hero"[^]*?<\/section>/)[0];
   assert.deepEqual([...hero.matchAll(/<span>([^<]+)<\/span>/g)].map(match=>match[1]),
-    ['Im Browser öffnen', 'Für Windows laden']);
+    ['Im Browser öffnen', 'Windows App']);
   assert.doesNotMatch(html, /Toolkit im Browser öffnen 0\./);
   assert.match(html, /Windows-Setup 0\.49\.0/);
   const downloads = await portal.fetch(request('/toolkit/updates/'));
@@ -45,6 +45,44 @@ test('product homepage and downloads reflect independent release pointers', asyn
   assert.match(detail, /v0\.49\.0\/Kulinna-Toolkit-0\.49\.0-Setup-win-x64.exe/);
   assert.match(detail, /v0\.49\.1\/kulinna-toolkit\.html/);
   assert.equal(calls.length, 4);
+});
+
+test('desktop setup follows client hints or the browser platform without relying on scripts', async () => {
+  const {portal} = worker({browser:'0.109.0', windows:'0.109.0'});
+  for (const [platform, userAgent, available] of [
+    ['"Windows"', 'Mozilla/5.0', true],
+    [null, 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', true],
+    ['"Windows"', 'Mozilla/5.0 (iPhone)', false],
+    ['"Android"', 'Mozilla/5.0', false],
+    ['"macOS"', 'Mozilla/5.0', false],
+    ['"Unknown"', 'Mozilla/5.0 (X11; Linux x86_64)', false],
+    [null, 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', false],
+    [null, 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)', false],
+    [null, 'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)', false],
+    [null, 'Mozilla/5.0 (Linux; Android 15)', false],
+    [null, 'Mozilla/5.0 (X11; CrOS x86_64)', false],
+  ]) {
+    const headers = {'user-agent': userAgent};
+    if (platform) headers['sec-ch-ua-platform'] = platform;
+    for (const [path, count] of [['/',2],['/toolkit/rundgang/',1],['/toolkit/updates/',1]]) {
+      const response = await portal.fetch(request(path,{headers}));
+      assert.match(response.headers.get('cache-control'), /no-store/);
+      const html = await response.text();
+      assert.match(html, /href="\/toolkit\/studio\/"/);
+      const links = html.match(/<a [^>]+>[^]*?<\/a>/g).filter(item=>item.includes('Windows App</span>') || item.includes('Download unavailable</span>'));
+      assert.equal(links.length, count, userAgent+' '+path);
+      for (const action of links) {
+        if (available) {
+          assert.match(action, /href="[^"]+Kulinna%20Toolkit%20Setup\.exe"/);
+          assert.match(action, /<span>Windows App<\/span>/);
+        } else {
+          assert.match(action, /aria-disabled="true"/);
+          assert.match(action, /<span>Download unavailable<\/span>/);
+          assert.doesNotMatch(action, /href=|download=|data-cursor-link/);
+        }
+      }
+    }
+  }
 });
 
 test('portal forwards the application, release URLs and account methods unchanged', async () => {

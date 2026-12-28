@@ -133,10 +133,19 @@ function launchLink() {
   return link('/toolkit/studio/', 'Im Browser öffnen', 'browser', 'launch');
 }
 
-function windowsLink(version, kind = 'secondary', compact = false) {
-  const title = 'Windows-Setup ' + version;
-  const label = compact ? 'Für Windows laden' : title;
-  const context = compact ? ` aria-label="Für Windows laden · ${title}" title="${title}"` : '';
+// The portal HTML is no-store. Resolve the platform before first paint,
+// including on mobile and when JavaScript is unavailable. Leave the installer
+// reachable for clients that don't disclose any platform.
+function windowsLink(request, version, kind = 'secondary') {
+  const hint = request.headers.get('sec-ch-ua-platform')?.replaceAll('"','').trim();
+  const agent = request.headers.get('user-agent') || '';
+  const unsupported = /Android|iPhone|iPad|iPod|Macintosh|Mac OS|Linux|CrOS|BSD|Ubuntu|X11|Windows Phone|Windows Mobile/i.test(agent)
+    || (!/Windows NT/i.test(agent) && hint && !/^(?:Windows|Unknown)$/i.test(hint));
+  if (unsupported) {
+    return `<a class="portal-link portal-link--${kind}" role="link" aria-disabled="true" lang="en" title="The desktop app is only available for Windows.">${icon('download')}<span>Download unavailable</span></a>`;
+  }
+  const label = 'Windows App';
+  const context = ` title="Windows-Setup ${version}"`;
   if(['0.84.0','0.85.0','0.86.0','0.87.0','0.88.0','0.89.0','0.89.1','0.90.0','0.91.0','0.92.0','0.93.0','0.94.0','0.95.0','0.96.0','0.97.0','0.98.0','0.99.0','0.100.0','0.101.0','0.102.0','0.103.0','0.104.0','0.105.0','0.106.0','0.107.0','0.108.0','0.109.0'].includes(version)) {
     return link(toolkitAsset(version,'Kulinna%20Toolkit%20Setup.exe'), label, 'download', kind,
       ' download="Kulinna Toolkit Setup.exe"' + context);
@@ -715,8 +724,9 @@ function productPreview(version, revision) {
   </section>`;
 }
 
+const attendanceDays = [['Freitag',120],['Samstag',180],['Sonntag',90]];
 function linkedChart(revision) {
-  const days = [['Freitag',120],['Samstag',180],['Sonntag',90]];
+  const days = attendanceDays;
   const modes = [
     ['live', 'Live', 'Das Diagramm übernimmt jede gültige Änderung sofort.'],
     ['confirm', 'Mit Bestätigung', 'Die bisherigen Werte bleiben sichtbar, bis du die Änderung bestätigst.'],
@@ -1045,23 +1055,43 @@ function productTour(revision) {
 function connectedExample(revision) {
   return `<section id="zusammenspiel" aria-labelledby="together-title">
     <h2 id="together-title">Eine Zahl ändern.<br><span>Die Folie zieht mit.</span></h2>
-    <p>Wie viele Gäste kommen am Freitag zur Sternwarte? Wenn du ein Diagramm aus Data mit Present verknüpfst, kannst du die Zahlen direkt in der Tabelle aktualisieren.</p>
+    <p>Wie viele Gäste kommen zur Sternennacht? Ändere die Zahlen in Data und sieh direkt, wie sich das Diagramm in Present bewegt.</p>
     <div class="night-example">
       <div class="night-input">
         <h3><img src="${assetRoot}apps/data.svg?v=${revision}" alt="" width="36" height="36" loading="lazy">Data</h3>
-        <label for="night-guests">Gäste am Freitag</label>
-        <output for="night-guests">120</output>
-        <input type="range" min="0" max="200" value="120" id="night-guests" disabled>
+        <div class="night-source">
+          <div class="night-control">
+            <label for="night-guests">Gäste am Freitag</label>
+            <output for="night-guests" aria-live="off">120</output>
+          </div>
+          <input type="range" min="0" max="200" value="120" id="night-guests" disabled>
+          <table aria-label="Kartenverkauf der Sternwarte">
+            <thead>
+              <tr aria-hidden="true"><th></th><th>A</th><th>B</th><th>C</th></tr>
+              <tr><td aria-hidden="true">1</td><th scope="col">Tag</th><th scope="col">Gäste</th><th scope="col">Freie Plätze</th></tr>
+            </thead>
+            <tbody>${attendanceDays.map(([day,n],i)=>`
+              <tr${i===0?' data-active':''}>
+                <td aria-hidden="true">${i+2}</td>
+                <th scope="row"><label for="guests-${i}">${day}</label></th>
+                <td><input id="guests-${i}" type="number" inputmode="numeric" min="0" max="200" step="1" value="${n}" required disabled
+                  aria-label="Gäste am ${day}" aria-describedby="night-note"></td>
+                <td data-free>${200-n}</td>
+              </tr>`).join('')}
+            </tbody>
+          </table>
+          <p id="night-note" role="status">Pro Abend gibt es 200 Plätze.</p>
+        </div>
         <a href="#diagramm">${icon('arrow')}Verknüpfungen ausprobieren</a>
       </div>
       <div class="night-slide">
         <h3><img src="${assetRoot}apps/present.svg?v=${revision}" alt="" width="36" height="36" loading="lazy">Present</h3>
         <div class="night-poster">
-          <b>Eine Nacht in<br>der Sternwarte</b>
-          <div class="night-chart">
-            <div>Fr<i></i><span>120</span></div>
-            <div>Sa<i></i><span>180</span></div>
-            <div>So<i></i><span>90</span></div>
+          <b>Sternennacht<br>in der Sternwarte</b>
+          <i class="look-moon" aria-hidden="true"></i><i class="look-range" aria-hidden="true"></i>
+          <i class="look-dome" aria-hidden="true"></i>
+          <div class="night-chart" role="list" aria-label="Gäste pro Abend">
+            ${attendanceDays.map(([day,n])=>`<div role="listitem"><abbr title="${day}">${day.slice(0,2)}</abbr><i aria-hidden="true"></i><span>${n}</span></div>`).join('')}
           </div>
         </div>
       </div>
@@ -1124,7 +1154,7 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
     </div>
     <div class="portal-actions">
       ${launchLink()}
-      ${windows ? windowsLink(windows,'secondary',true) : link(updateRoot,'Downloads','download','secondary')}
+      ${windows ? windowsLink(request, windows) : link(updateRoot,'Downloads','download','secondary')}
     </div>
     <div class="product-stage">
       <svg class="ribbon" viewBox="0 0 1600 700" preserveAspectRatio="none" aria-hidden="true">
@@ -1147,6 +1177,9 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
           `<button type="button" aria-pressed="${area==='slides'}" data-cover="${area}" data-srcset="${previewSet(asset, assetRevision)}" data-cover-src="${assetRoot}apps/${asset}.webp?v=${assetRevision}" data-alt="${screenshot}">
             <img src="${assetRoot}apps/${asset}.svg?v=${assetRevision}" width="22" height="22" alt="">${name}
           </button>`).join('')}
+        <button type="button" class="stage-cycle" aria-label="Automatischen Wechsel pausieren">
+          ${icon('pause')}${icon('play')}
+        </button>
       </div><p class="cover-feedback" role="status"></p>` : ''}
     </div>
   </section>
@@ -1164,11 +1197,12 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
   </div>`;
   const tour = () => `
   ${productTour(assetRevision)}
+  <div class="observatory-tour">
   ${connectedExample(assetRevision)}
   <section class="look-tour" id="gestaltung" aria-labelledby="look-title">
     <div>
-      <h2 class="section-title" id="look-title">Deine Farben.<br>Deine Schrift.</h2>
-      <p class="section-lead">Lege Farben und Schriften einmal als Standard fest. So passen Einladungen, Folien und Plakate zusammen.</p>
+      <h2 class="section-title" id="look-title">Dein Standard<br>überall.</h2>
+      <p class="section-lead">Wähle einen Stil für die Sternennacht. Farben und Schrift ändern sich in der Tabelle, auf der Folie und in der Einladung zugleich.</p>
       <fieldset>
         <legend>Stil ausprobieren</legend>
         <label><input name="look-style" type="radio" value="sun" checked>Abendrot</label>
@@ -1185,7 +1219,7 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
       <i class="look-dome"></i>
       <span>12. September &nbsp;·&nbsp; 20 Uhr</span>
     </div>
-  </section>`;
+  </section></div>`;
   const local = () => `
   <section class="tour-local" aria-labelledby="local-title">
     <svg viewBox="0 0 96 100" aria-hidden="true" fill="none" stroke="url(#lock-color)" stroke-width="6">
@@ -1462,7 +1496,7 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
     <p>Starte im Browser oder installiere Toolkit auf deinem Windows-PC.</p>
     <div class="portal-actions">
       ${launchLink()}
-      ${windows ? windowsLink(windows,'secondary',true) : link(updateRoot,'Downloads','download','secondary')}
+      ${windows ? windowsLink(request, windows) : link(updateRoot,'Downloads','download','secondary')}
     </div>
     ${link(updateRoot,'Alle Downloads und Systemhinweise','arrow')}
   </section>`;
@@ -1624,7 +1658,7 @@ function portalUpdates(request, { browser, windows }, assetRevision, info) {
        <p>Herausgeber · ${installer.publisher || 'Für Windows unbekannt'}</p>`
     : repairNotice(windows) || '<p>Setup für Windows mit x64-Prozessor. Für ein Oberflächenupdate wähle in „Konto und Updates“ zuerst „Nach Updates suchen“, dann „Speichern &amp; Updaten“. Das Setup brauchst du für die erste Installation und neue Windows-Funktionen. Windows kann beim unsignierten Setup einen unbekannten Herausgeber melden.</p>';
   const entries = [
-    windows && `<li><div><h2>Windows</h2>${winDetails}</div>${windowsLink(windows, 'primary')}</li>`,
+    windows && `<li><div><h2>Windows</h2>${winDetails}</div>${windowsLink(request, windows, 'primary')}</li>`,
     browser && `<li><div><h2>Browser</h2><p>Öffne das Toolkit direkt im Browser. Für eine lokale Kopie lade die HTML-Datei herunter.</p></div>
       <div class="portal-actions">${launchLink()}${link(toolkitAsset(browser, 'kulinna-toolkit.html'), 'HTML-Datei ' + browser, 'file', 'secondary', ' download')}</div></li>`,
   ].filter(Boolean);

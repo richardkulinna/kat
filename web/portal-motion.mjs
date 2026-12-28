@@ -158,41 +158,97 @@ if (screen) {
       const cover = document.querySelector('.stage-demo');
       const image = cover.querySelector('img');
       const feedback = document.querySelector('.cover-feedback');
-      const controls = [...picker.querySelectorAll('button')];
+      const controls = [...picker.querySelectorAll('[data-cover]')];
+      const toggle = picker.querySelector('.stage-cycle');
+      const motion = matchMedia('(prefers-reduced-motion: reduce)');
+      const connection = navigator.connection;
+      const limited = () => motion.matches || connection?.saveData || /2g/.test(connection?.effectiveType);
+      let rotating = !limited(), visible = false, inspecting = false;
+      let timer, request = 0, index = controls.findIndex(el=>el.getAttribute('aria-pressed')==='true');
       for (const control of controls) anticipateShot(control, control, image);
       const describe = chosen => {
         for (const control of controls) control.setAttribute('aria-pressed',String(control === chosen));
         cover.setAttribute('aria-label', chosen.textContent.trim()+' – Demo starten');
       };
-      describe(controls.find(el=>el.getAttribute('aria-pressed')==='true'));
-      let request = 0;
+      describe(controls[index]);
       picker.hidden = false;
-      picker.addEventListener('click',async event=>{
-        const chosen = event.target.closest('button');
-        if (!chosen) return;
+      // Only cycle stills. The editor always opens on explicit activation.
+      const canCycle = () => rotating && visible && !inspecting && !document.hidden;
+      function schedule() {
+        clearTimeout(timer);
+        if (canCycle()) timer = setTimeout(() => selectCover(controls[(index + 1) % controls.length], true), 5000);
+      }
+      function rotate(enabled) {
+        rotating = enabled;
+        const label = enabled ? 'Automatischen Wechsel pausieren' : 'Automatischen Wechsel starten';
+        toggle.toggleAttribute('data-paused', !enabled);
+        toggle.setAttribute('aria-label', label);
+        toggle.title = label;
+        schedule();
+      }
+      async function selectCover(chosen, automatic = false) {
+        if (!automatic) rotate(false);
         const id = ++request;
         const next = prepareShot(chosen, image);
-        next.fetchPriority = 'high';
+        if (!automatic) next.fetchPriority = 'high';
         feedback.textContent = '';
         picker.setAttribute('aria-busy','true');
         try {
           await next.decode();
-          if (id !== request) return;
+          if (id !== request || (automatic && !canCycle())) return;
           const changed = image.src !== next.src;
           setShot(image, chosen);
           describe(chosen);
+          index = controls.indexOf(chosen);
           chosenCover = chosen.dataset.cover;
-          if (changed && matchMedia('(prefers-reduced-motion:no-preference)').matches) {
+          if (changed && !motion.matches) {
             image.getAnimations().forEach(animation=>animation.cancel());
-            image.animate([{opacity:.55,transform:'translateY(4px)'},{opacity:1,transform:'none'}],
-              {duration:230,easing:'cubic-bezier(.15,.85,.25,1)'});
+            image.animate([{opacity:.7,transform:'translateY(3px)'},{opacity:1,transform:'translateY(-.5px)',offset:.75},
+              {opacity:1,transform:'none'}],{duration:280,easing:'ease-out'});
           }
         } catch {
-          if (id === request) feedback.textContent = 'Vorschau konnte nicht geladen werden. Versuche es erneut.';
+          if (id !== request) return;
+          // Keep the last working image and its matching demo on a failed transfer.
+          if (automatic) rotate(false);
+          else feedback.textContent = 'Vorschau konnte nicht geladen werden. Versuche es erneut.';
         } finally {
-          if (id === request) picker.removeAttribute('aria-busy');
+          if (id === request) {
+            picker.removeAttribute('aria-busy');
+            schedule();
+          }
         }
+      }
+      rotate(rotating);
+      toggle.addEventListener('click', () => rotate(!rotating));
+      picker.addEventListener('click', event => {
+        const chosen = event.target.closest('[data-cover]');
+        if (chosen) selectCover(chosen);
       });
+      picker.addEventListener('keydown', event => {
+        const from = controls.indexOf(event.target);
+        if (from < 0 || event.altKey || event.ctrlKey || event.metaKey) return;
+        const n = controls.length;
+        const to = {ArrowRight:(from+1)%n, ArrowLeft:(from+n-1)%n, Home:0, End:n-1}[event.key];
+        if (!Number.isInteger(to)) return;
+        event.preventDefault();
+        controls[to].focus();
+        selectCover(controls[to]);
+      });
+      for (const target of [cover, ...controls]) {
+        target.addEventListener('focus', () => rotate(false));
+        target.addEventListener('pointerenter', event => {
+          if (event.pointerType === 'mouse') { inspecting = true; schedule(); }
+        });
+        target.addEventListener('pointerleave', () => { inspecting = false; schedule(); });
+      }
+      const applyLimits = () => { if (limited()) rotate(false); };
+      motion.addEventListener('change', applyLimits);
+      connection?.addEventListener?.('change', applyLimits);
+      document.addEventListener('visibilitychange', schedule);
+      new IntersectionObserver(([entry]) => {
+        visible = entry.intersectionRatio >= .4;
+        schedule();
+      }, {threshold:.4}).observe(cover);
       cover.addEventListener('click',()=>{
         ++request;
         picker.removeAttribute('aria-busy');
@@ -1605,30 +1661,75 @@ if (styleTour && document.querySelector('#marke:not([hidden])')) {
   styleTour.querySelector('a[href="#marke"]').hidden = false;
 }
 
-// The short illustration mirrors the editable source, including reset. The
-// exercise can independently freeze a snapshot without freezing this preview.
+// The tour shows the source even when the exercise freezes its own snapshot.
+// Keep partially typed numbers local until they are valid.
 function drawAttendance(values) {
   const panel = document.querySelector('.night-example');
   if (!panel) return;
-  const slider = panel.querySelector('input');
-  slider.value = panel.querySelector('output').value = values[0];
-  panel.querySelectorAll('.night-chart div').forEach((row,i)=>{
-    row.style.setProperty('--attendance', (values[i] / Number(slider.max) * 100) + '%');
-    row.querySelector('span').textContent = values[i];
+  const slider = panel.querySelector('#night-guests');
+  const bars = panel.querySelectorAll('.night-chart div');
+  panel.querySelectorAll('tbody tr').forEach((row,i)=>{
+    const value = values[i];
+    const input = row.querySelector('input');
+    if (input.valueAsNumber !== value && document.activeElement !== input) input.value = value;
+    const free = row.querySelector('[data-free]');
+    if (Number(free.textContent) !== slider.max - value) free.textContent = slider.max - value;
+    if (row.hasAttribute('data-active')) {
+      slider.value = value;
+      const output = panel.querySelector('output');
+      if (output.value !== String(value)) output.value = value;
+    }
+    const bar = bars[i];
+    if (bar.querySelector('span').textContent === String(value)) return;
+    bar.querySelector('i').style.setProperty('--fraction', value / slider.max);
+    bar.querySelector('span').textContent = value;
   });
 }
 const guests = document.getElementById('night-guests');
 if (guests && chart) {
+  const panel = guests.closest('.night-input');
   const sources = [...chart.querySelectorAll('.portal-counts input')];
+  const cells = [...panel.querySelectorAll('tbody input')];
+  const note = panel.querySelector('#night-note');
+  const hint = note.textContent;
+  // Dropping focus must not replay the entrance animation or reset live bars.
+  const plot = panel.closest('.night-example').querySelector('.night-chart');
+  panel.addEventListener('focusin',()=>plot.classList.remove('chart-arrived'));
+  let active = 0;
+  const refresh = () => drawAttendance(sources.map(el=>el.validity.valid ? el.valueAsNumber : Number(el.defaultValue)));
+  function selectDay(i) {
+    if (active === i) return;
+    cells[active].closest('tr').removeAttribute('data-active');
+    active = i;
+    cells[i].closest('tr').setAttribute('data-active','');
+    guests.labels[0].textContent = cells[i].getAttribute('aria-label');
+    refresh();
+  }
+  function changeGuests(i, value) {
+    sources[i].value = value;
+    sources[i].dispatchEvent(new Event('input'));
+    if (chart.querySelector('[data-chart-demo]').hidden || sources.some(el=>!el.validity.valid)) refresh();
+  }
   guests.disabled = false;
-  guests.addEventListener('input',()=>{
-    sources[0].value = guests.value;
-    sources[0].dispatchEvent(new Event('input'));
-    if (chart.querySelector('[data-chart-demo]').hidden || sources.some(el=>!el.validity.valid)) {
-      drawAttendance(sources.map(el=>el.validity.valid ? el.valueAsNumber : Number(el.defaultValue)));
-    }
+  guests.addEventListener('input',()=>changeGuests(active,guests.value));
+  cells.forEach((cell,i)=>{
+    cell.disabled = false;
+    cell.addEventListener('focus',()=>selectDay(i));
+    cell.addEventListener('input',()=>{
+      selectDay(i);
+      if (!cell.validity.valid) {
+        note.textContent = 'Gib eine ganze Zahl von 0 bis 200 ein.';
+        return;
+      }
+      note.textContent = hint;
+      changeGuests(i,cell.value);
+    });
+    cell.addEventListener('blur',()=>{
+      if (!cell.validity.valid) cell.value = sources[i].validity.valid ? sources[i].value : sources[i].defaultValue;
+      note.textContent = hint;
+    });
   });
-  drawAttendance(sources.map(el=>Number(el.value)));
+  refresh();
 }
 
 if (matchMedia('(prefers-reduced-motion:no-preference)').matches) {
@@ -1640,6 +1741,23 @@ if (matchMedia('(prefers-reduced-motion:no-preference)').matches) {
     }
   },{threshold:.18});
   document.querySelectorAll('.tour-visual').forEach(element=>showOnce.observe(element));
+  // Start the bars when the chart itself enters the viewport.
+  const bars = new IntersectionObserver(entries=>{
+    for (const entry of entries) {
+      const target = entry.target;
+      if (entry.intersectionRatio >= .45) {
+        target.classList.remove('chart-waiting');
+        if (!target.closest('.night-example')?.matches(':focus-within')) target.classList.add('chart-arrived');
+      } else if (!entry.isIntersecting) {
+        target.classList.remove('chart-arrived');
+        target.classList.add('chart-waiting');
+      }
+    }
+  },{threshold:[0,.45]});
+  document.querySelectorAll('.tour-bars, .night-chart').forEach(element=>{
+    element.classList.add('chart-waiting');
+    bars.observe(element);
+  });
 }
 
 // Keep both examples mounted so selections, undo and scroll positions survive.

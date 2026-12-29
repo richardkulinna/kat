@@ -58,6 +58,40 @@ async function run(){
         }).map(el=>el.id||el.textContent.trim().slice(0,40)));
         assert.deepEqual(outside,[],label+' @ '+width);
       };
+      if(n>=123){
+        if(n===123)assert(updates.includes('/toolkit/beispiele/#preise123'));
+        await open('/toolkit/beispiele/#preise123');
+        const prices=page.locator('#preise123');
+        const checks=prices.locator('input[type=checkbox]');
+        const save=prices.locator('[data-save123]');
+        const amount=async n=>(await prices.locator('tbody tr td:nth-child('+n+')').allTextContents()).map(s=>s.split('€')[0].trim());
+        const baseline=['50,00','162,00','212,00','40,28','252,28'];
+        const preview=['58,00','162,00','220,00','41,80','261,80'];
+        assert(await save.isDisabled());
+        await prices.locator('[data-propose123]').click();
+        await checks.first().press('Space');
+        assert.deepEqual(await amount(2),baseline);
+        assert.deepEqual(await amount(3),preview);
+        await check('#preise123','prices');
+        await save.click();
+        assert.deepEqual(await amount(2),preview);
+        assert(await checks.first().isDisabled());
+        assert(await checks.last().isEnabled());
+        await prices.locator('[data-undo123]').click();
+        assert.deepEqual(await amount(2),baseline);
+        await prices.locator('#price123-0').fill('99,99');
+        await prices.locator('#price123-1').fill('99.99');
+        for(const box of await checks.all())await box.check();
+        assert.equal((await amount(3)).at(-1),'16.658,33');
+        await save.click();
+        await check('#preise123','prices-large');
+        assert.equal(await prices.locator('article').evaluate(el=>el.scrollWidth>el.clientWidth+1),false);
+        assert.equal(await prices.evaluate(el=>el.scrollWidth>el.clientWidth+1),false);
+        await prices.locator('#price123-1').fill('0.009');
+        assert(await save.isDisabled());
+        await prices.locator('[data-reset123]').click();
+        assert.deepEqual(await amount(3),baseline);
+      }
       if(n>=122) {
         if(n===122)assert(updates.includes('/toolkit/beispiele/#kommentare122'));
         await open('/toolkit/beispiele/#kommentare122');

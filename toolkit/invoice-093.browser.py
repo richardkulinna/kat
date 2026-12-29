@@ -10,7 +10,15 @@ src=src.replace(anchor,'''window.invoice93=async()=>{
   const form=Object.assign(toolkitInvoiceTemplateForm("studio"),{smallBusiness:false,items:["19","19","7"].map((rate,i)=>({description:"Test",unit:"Stk.",price:i===2?"10":"0,01",quantity:i===2?"1":"1,5",rate}))});
   const total=toolkitInvoiceTotals(form);
   if(total.net!==1004||total.tax!==71||total.gross!==1075)throw Error("rounding");
-  auditInvoice93(form,total);
+  const info=auditInvoice93(form,total);
+  if(info.explanation123){
+    if(!info.explanation123[0].detail.includes("1 Cent höher")||!info.explanation123[1].detail.includes("denselben Betrag"))throw Error("rounding direction");
+    const lower={...form,items:form.items.slice(0,2).map(row=>({...row,price:"0,03",quantity:"1"}))};
+    const check=auditInvoice93(lower,toolkitInvoiceTotals(lower));
+    if(!check.explanation123[0].detail.includes("1 Cent niedriger"))throw Error("downward delta");
+    const exempt={...form,smallBusiness:true};
+    if(toolkitInvoiceTotals(exempt).tax!==0)throw Error("zero VAT");
+  }
   total.groups[0].tax++;
   let rejected=false;
   try{auditInvoice93(form,total)}catch{rejected=true}
@@ -24,7 +32,7 @@ with sync_playwright() as pw:
  p.on('pageerror',lambda e:errors.append(str(e)))
  p.route("**/*",lambda r:r.fulfill(body=src,content_type='text/html; charset=utf-8') if r.request.resource_type=='document' else r.abort())
  p.add_init_script('if(window===top)localStorage.setItem("kulinna-tour-v1","done")')
- p.goto("https://tools.kulinna.art/toolkit/studio/")
+ p.goto("https://tools.kulinna.art/toolkit/studio/",timeout=90000)
  p.set_default_timeout(5500)
  p.evaluate("invoice93()")
  review=p.locator(".invoice-check93")
@@ -34,6 +42,15 @@ with sync_playwright() as pw:
  p.wait_for_timeout(350)
  if len(sys.argv)>2:p.screenshot(path=sys.argv[2])
  target=p.locator('[data-invoice-draft-line="2"] [data-toolkit-comment-invoice-column="price"]').first
+ if p.locator(".rounding123").count():
+  expect(review.locator(".rounding123")).to_have_count(2)
+  expect(review).to_contain_text("1 Cent höher")
+  p.evaluate("""()=>{window.first123=document.querySelector('#invoice-editor .invoice-editorial-paper text')}""")
+  target.fill("20")
+  expect(review).to_contain_text("30,02")
+  p.wait_for_function("""()=>[...document.querySelectorAll('#invoice-editor .invoice-editorial-paper')].some(n=>n.textContent.includes('30,00'))""")
+  assert p.evaluate("first123?.isConnected")
+  print("Grouped rounding, edited preview and retained title OK",flush=True)
  target.fill("")
  review.locator("button").first.click()
  expect(target).to_be_focused()

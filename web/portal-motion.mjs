@@ -2706,3 +2706,99 @@ for(const demo of document.querySelectorAll('#kommentare122')){
   demo.querySelector('.review122').hidden=save.hidden=reset.hidden=false;
   render();
 }
+
+for(const demo of document.querySelectorAll('#preise123')){
+  const rows=Array.from(demo.querySelectorAll('.item123'),row=>({
+    count:Number(row.dataset.units), input:row.querySelector('input'), check:row.querySelector('[type=checkbox]'), note:row.querySelector('small')
+  }));
+  const lines=Array.from(demo.querySelectorAll('tbody tr'));
+  const save=demo.querySelector('[data-save123]'),undo=demo.querySelector('[data-undo123]');
+  const reset=demo.querySelector('[data-reset123]'),status=demo.querySelector('[role=status]');
+  const reduced=matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active)');
+  const fmt=new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'});
+  const euros=cents=>fmt.format(cents/100);
+  const decimal=cents=>(cents/100).toFixed(2).replace('.',',');
+  function parse(value){
+    const match=/^(\d{1,2})(?:[,.](\d{1,2}))?$/.exec(value.trim());
+    return match?Number(match[1])*100+Number((match[2]||'').padEnd(2,'0')):null;
+  }
+  function totals(prices){
+    const positions=rows.map(({count},i)=>prices[i]*count);
+    const net=positions.reduce((a,b)=>a+b,0);
+    const tax=Math.floor((net*19+50)/100);
+    return [...positions,net,tax,net+tax];
+  }
+  const initial=rows.map(({input})=>parse(input.defaultValue));
+  let saved=initial,history=[];
+  function render(message){
+    let invalid=false,count=0,pending=0;
+    const next=rows.map(({input,check,note},i)=>{
+      const value=parse(input.value);
+      input.setAttribute('aria-invalid',String(value===null));
+      if(value===null)invalid=true;
+      check.disabled=value===null||value===saved[i];
+      if(check.disabled)check.checked=false;
+      else pending++;
+      note.textContent='Bisher '+euros(saved[i]);
+      if(!check.checked)return saved[i];
+      count++;
+      return value;
+    });
+    const before=totals(saved),after=totals(next);
+    for(const [i,row] of lines.entries()){
+      const [old,preview]=row.querySelectorAll('td');
+      old.textContent=euros(before[i]);
+      const value=euros(after[i]);
+      preview.classList.toggle('changed123',before[i]!==after[i]);
+      if(preview.textContent===value)continue;
+      if(preview.textContent&&!reduced.matches){
+        preview.getAnimations().forEach(animation=>animation.cancel());
+        preview.animate([{backgroundColor:'#04dea650'},{backgroundColor:'transparent'}],{duration:240,easing:'ease-out'});
+      }
+      preview.textContent=value;
+    }
+    const change=after.at(-1)-before.at(-1);
+    save.disabled=invalid||!count;
+    undo.hidden=!history.length;
+    status.textContent=invalid?'Gib einen Preis von 0 bis 99,99 Euro mit höchstens zwei Nachkommastellen ein.':
+      message||(!pending?'Ändere die Preise in Data oder setze die Beispielpreise ein.':
+        !count?'Wähle die Preise für die Vorschau.':
+        (count===1?'Ein Preis':'Beide Preise')+' ausgewählt. '+(change===0?'Der Gesamtbetrag bleibt gleich.':
+          'Brutto '+euros(Math.abs(change))+(change>0?' mehr.':' weniger.')));
+    return next;
+  }
+  function set(prices){
+    rows.forEach(({input,check},i)=>{input.value=decimal(prices[i]);check.checked=false;});
+    render();
+  }
+  for(const {input,check} of rows){
+    input.addEventListener('input',()=>render());
+    input.addEventListener('change',()=>{const n=parse(input.value);if(n!==null)input.value=decimal(n);});
+    check.addEventListener('change',()=>render());
+  }
+  demo.querySelector('[data-propose123]').addEventListener('click',()=>{
+    set([290,150]);
+    (rows.find(row=>!row.check.disabled)?.check||rows[0].input).focus();
+  });
+  save.addEventListener('click',()=>{
+    const next=render();
+    if(save.disabled)return;
+    history.push(saved);
+    saved=next;
+    render('Auswahl übernommen. Alle übrigen Preise im Entwurf bleiben erhalten.');
+    undo.focus({preventScroll:true});
+  });
+  undo.addEventListener('click',()=>{
+    saved=history.pop();
+    render('Der vorherige Entwurf ist wiederhergestellt.');
+    if(undo.hidden)rows[0].input.focus();
+  });
+  reset.addEventListener('click',()=>{
+    history=[];
+    saved=initial;
+    set(initial);
+    rows[0].input.focus();
+  });
+  demo.querySelector('.prices123').hidden=save.hidden=reset.hidden=false;
+  set(initial);
+}

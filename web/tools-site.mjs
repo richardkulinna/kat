@@ -765,6 +765,8 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.123.0': () => `<p>Vergleiche neue Preise, Mengen und Steuersätze aus Data mit deinem Rechnungsentwurf. Wähle die Änderungen einzeln aus und prüfe vorab den Gesamtbetrag.</p>
+    <a href="/toolkit/beispiele/#preise123">Zwei Preise ändern und einen übernehmen</a>`,
   '0.122.0': () => `<p>Übertrage Kommentare auf eine neue PDF-Fassung. Wenn derselbe Satz mehrmals vorkommt, wählst du die passende Stelle selbst.</p>
     <a href="/toolkit/beispiele/#kommentare122">Kommentare zuordnen und PDF herunterladen</a>`,
   '0.121.0': () => `<p>Exportiere einen Absatz aus Write zusammen mit seinen Fußnoten und Quellen. In der Vorschau siehst du vorab, welche Belege mitkommen.</p>
@@ -1244,6 +1246,48 @@ function practice117() {
         <p><strong>Browserstart mit leerem Profil</strong> · Ein einzelner Durchlauf dauerte bei 0.107 rund 2,39 Sekunden, bei 0.115 rund 3,38 und bei 0.116 rund 3,15 Sekunden. Ein um 20 % schnellerer Start ist nicht belegt.</p>
         <p>Der Vergleich auf zwei physischen Windows-Geräten einschließlich Kaltstart, erster Eingabe, langer Einzelbilder und Speicher nach einer Stunde steht noch aus.</p>
       </details>
+    </section>
+  </div>`;
+}
+
+function prices123(revision) {
+  const rows=[['Plakate',20,'2,50'],['Einladungen',120,'1,35']];
+  return `<div class="spotlight-page" aria-label="Preise in den Entwurf übernehmen" role="region">
+    <a class="spotlight-back" href="#entdecken">${icon('arrow')}Zur Übersicht</a>
+    <section id="preise123" aria-labelledby="prices-title123" data-private>
+      <h2 class="section-title" id="prices-title123">Welche Preise gelten?</h2>
+      <p class="section-lead">Die Druckerei hat zwei Preise geändert. Für die Einladungen gilt noch das alte Angebot. Übernimm nur den neuen Plakatpreis.</p>
+      <noscript>Aktiviere JavaScript, um die Preise abzugleichen.</noscript>
+      <div class="prices123" hidden>
+        <div>
+          <h3><img src="${assetRoot}apps/data.svg?v=${revision}" alt="" width="34" height="34" loading="lazy">Data</h3>
+          <p>Netto je Stück in Euro</p>
+          ${rows.map(([name,count,unit],i)=>`<div class="item123" data-units="${count}">
+            <label for="price123-${i}">${count} ${name}<small></small></label>
+            <input id="price123-${i}" value="${unit}" inputmode="decimal" autocomplete="off" required aria-label="${name} · Nettopreis je Stück in Euro" aria-describedby="hint123">
+            <label><input type="checkbox" autocomplete="off" disabled aria-label="${name} in die Vorschau übernehmen">Übernehmen</label>
+          </div>`).join('')}
+          <button type="button" class="portal-link portal-link--quiet" data-propose123>${icon('grid')}Neue Preise einsetzen</button>
+        </div>
+        <div>
+          <h3><img src="${assetRoot}apps/rechnungen.svg?v=${revision}" alt="" width="34" height="34" loading="lazy">Rechnungen</h3>
+          <article>
+            <h4>Sternennacht</h4>
+            <p>Druckauftrag · Entwurf</p>
+            <table aria-label="Beträge in Euro vor und nach der Auswahl">
+              <thead><tr><th>Posten</th><th>Bisher</th><th>Vorschau</th></tr></thead>
+              <tbody>${['Plakate','Einladungen','Netto','USt. 19 %','Brutto'].map(title=>`<tr><th scope="row">${title}</th><td></td><td></td></tr>`).join('')}</tbody>
+            </table>
+          </article>
+        </div>
+      </div>
+      <p role="status" id="hint123"></p>
+      <div class="restore115-actions">
+        <button type="button" class="portal-link portal-link--primary" data-save123 hidden>${icon('enter')}Auswahl übernehmen</button>
+        <button type="button" class="portal-link portal-link--quiet" data-undo123 hidden>${icon('reset')}Rückgängig</button>
+        <button type="button" class="portal-link portal-link--quiet" data-reset123 hidden>${icon('reset')}Zurücksetzen</button>
+      </div>
+      <p class="note123">In Rechnungen findest du „Data abgleichen“ unter „Positionen“. Ausgestellte Rechnungen bleiben unverändert.</p>
     </section>
   </div>`;
 }
@@ -1989,6 +2033,7 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
     <h2>Weitere Übungen</h2>
     <nav aria-label="Übung auswählen">
       ${link('#praxis117','Übungsplan für den Alltag','play')}
+      ${link('#preise123','Preise aus Data abgleichen','grid')}
       ${link('#kommentare122','PDF-Kommentare zuordnen','comment')}
       ${link('#auszug121','Einen Absatz mit Quellen exportieren','write')}
       ${link('#einzeldatei120','Eine Datei aus einer Sicherung holen','file')}
@@ -2022,7 +2067,7 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
     tour: () => [heading('Rundgang','Vom ersten Entwurf bis zur fertigen Folie. Probiere aus, wie Write, Present, Data und References zusammenarbeiten.'),
       chapters(),productTour(assetRevision),tour(),documentPairDemo(assetRevision,back),demo(),lessons(),start()],
     examples: () => [heading('Beispiele','Probiere die Übungen mit Beispieldateien direkt im Browser aus.'),
-      samples(),lessonIndex(),practice117(),transfer122(assetRevision),excerpt121(assetRevision),singleFile120(),restoreExample115(),orderExample114(),focalExample113(),invoiceExample111(),pdfCompare110(),documentPairDemo(assetRevision,back),exercises(),projects(),formats(),paper(),timing(),lessons()],
+      samples(),lessonIndex(),practice117(),prices123(assetRevision),transfer122(assetRevision),excerpt121(assetRevision),singleFile120(),restoreExample115(),orderExample114(),focalExample113(),invoiceExample111(),pdfCompare110(),documentPairDemo(assetRevision,back),exercises(),projects(),formats(),paper(),timing(),lessons()],
     help: () => [heading('Hilfe','Hier findest du Hilfe beim Speichern, beim Umzug auf einen neuen PC und bei Updates.'),helpLinks(),support(),transfer(),formats(),timing(),lessons()]
   };
   return page(request, key, views[key]().join('\n'), assetRevision);
@@ -2045,6 +2090,7 @@ function portalReleaseNotes(version, index, browser, windows) {
 // Installer facts apply to these exact releases only. The site switches its
 // Windows and browser feeds independently, including during a staged rollout.
 const installerFacts = new Map([
+  ['0.123.0', {signed:false, bridge:5, publisher:null}],
   ['0.122.0', {signed:false, bridge:5, publisher:null}],
   ['0.121.0', {signed:false, bridge:5, publisher:null}],
   ['0.120.0', {signed:false, bridge:5, publisher:null}],

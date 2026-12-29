@@ -3079,3 +3079,90 @@ for(const demo of document.querySelectorAll('#vorlagen125')){
   window.addEventListener('hashchange',open);
   open();
 }
+
+for(const demo of document.querySelectorAll('#material126')){
+  const note=demo.querySelector('textarea');
+  const start=demo.querySelector('[data-start126]'),apply=demo.querySelector('[data-apply126]');
+  const cancel=demo.querySelector('[data-cancel126]'),reset=demo.querySelector('[data-reset126]');
+  const status=demo.querySelector('[role=status]'),preview=demo.querySelector('ol');
+  const empty=demo.querySelector('.empty126'),options=demo.querySelector('.duplicates126');
+  const collator=new Intl.Collator('de',{numeric:true});
+  let before=null,after;
+  function clear(message){
+    before=null;
+    after=null;
+    options.replaceChildren();
+    preview.replaceChildren();
+    empty.hidden=start.hidden=false;
+    options.hidden=apply.hidden=cancel.hidden=true;
+    status.textContent=message;
+  }
+  function review(){
+    before=note.value;
+    const groups=new Map();
+    before.split('\n').forEach((value,i)=>{
+      const name=value.trim();
+      if(!name)return;
+      // Only propose removing exact duplicates. Similar words remain separate.
+      if(!groups.has(name))groups.set(name,{name,lines:[],keep:false});
+      groups.get(name).lines.push(i+1);
+    });
+    if(!groups.size){
+      clear('Gib mindestens einen Gegenstand ein.');
+      note.focus();
+      return;
+    }
+    const items=[...groups.values()].sort((a,b)=>collator.compare(a.name,b.name));
+    const duplicates=items.filter(item=>item.lines.length>1);
+    function draw(){
+      after=[];
+      const lines=[];
+      for(const {name,lines:refs,keep} of items){
+        for(let i=0;i<(keep?refs.length:1);i++){
+          after.push(name);
+          const line=document.createElement('li');
+          line.textContent=name;
+          if(i)line.dataset.retained126='';
+          lines.push(line);
+        }
+      }
+      preview.replaceChildren(...lines);
+      const difference=items.reduce((sum,item)=>sum+item.lines.length,0)-after.length;
+      status.textContent=(difference===1?'Eine Zeile entfällt.':difference?difference+' Zeilen entfallen.':'Alle Einträge bleiben erhalten.')+' Die Notiz ist noch unverändert.';
+    }
+    for(const item of duplicates){
+      const option=demo.querySelector('template').content.firstElementChild.cloneNode(true);
+      option.querySelector('b').textContent=item.name;
+      option.querySelector('small').textContent='Zeilen '+item.lines.join(' und ');
+      const toggle=option.querySelector('button');
+      function label(){
+        const action=item.keep?'Doch zusammenfassen':'Löschung verwerfen';
+        toggle.querySelector('span').textContent=action;
+        toggle.setAttribute('aria-label',action+' · '+item.name);
+        option.classList.toggle('kept126',item.keep);
+      }
+      toggle.addEventListener('click',()=>{item.keep=!item.keep;label();draw();});
+      label();
+      options.append(option);
+    }
+    if(!duplicates.length)options.textContent='Keine doppelten Einträge.';
+    options.hidden=apply.hidden=cancel.hidden=false;
+    start.hidden=empty.hidden=true;
+    draw();
+    (options.querySelector('button')||apply).focus({preventScroll:true});
+  }
+  start.addEventListener('click',review);
+  note.addEventListener('input',()=>{
+    if(before!==null)clear('Die Notiz hat sich geändert. Sortiere sie erneut.');
+    else status.textContent='';
+  });
+  apply.addEventListener('click',()=>{
+    if(note.value!==before)return clear('Die Notiz hat sich geändert. Sortiere sie erneut.');
+    note.value=after.join('\n');
+    clear('Die sortierte Liste steht jetzt in Notes. Nur die Übung in diesem Tab wurde geändert.');
+    note.focus();
+  });
+  cancel.addEventListener('click',()=>{clear('Vorschlag verworfen. Die Notiz bleibt unverändert.');start.focus();});
+  reset.addEventListener('click',()=>{note.value=note.defaultValue;clear('');note.focus();});
+  demo.querySelector('.materials126').hidden=reset.hidden=false;
+}

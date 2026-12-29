@@ -58,6 +58,37 @@ async function run(){
         }).map(el=>el.id||el.textContent.trim().slice(0,40)));
         assert.deepEqual(outside,[],label+' @ '+width);
       };
+      if(n>=126){
+        if(n===126)assert(updates.includes('/toolkit/beispiele/#material126'));
+        await open('/toolkit/beispiele/#material126');
+        const panel=page.locator('#material126');
+        const note=panel.locator('textarea'), start=panel.locator('[data-start126]');
+        const after=panel.locator('ol li');
+        const original=await note.inputValue();
+        await start.click();
+        assert.deepEqual(await after.allTextContents(),['Akku','Kamera','Ladekabel','Stativ']);
+        const keep=panel.getByRole('button',{name:'Löschung verwerfen · Stativ'});
+        await keep.press('Space');
+        const expected=['Akku','Kamera','Ladekabel','Stativ','Stativ'];
+        assert.deepEqual(await after.allTextContents(),expected);
+        assert.equal(await note.inputValue(),original);
+        await check('#material126','materials');
+        await panel.locator('[data-cancel126]').click();
+        assert.equal(await note.inputValue(),original);
+        assert.equal(await after.count(),0);
+        await start.click();
+        await keep.click();
+        await panel.locator('[data-apply126]').click();
+        assert.equal(await note.inputValue(),expected.join('\n'));
+        await start.click();
+        await note.fill('<img src=x>\nKabel 10\nKabel 2');
+        assert(await panel.locator('[data-apply126]').isHidden());
+        await start.click();
+        assert.deepEqual(await after.allTextContents(),['<img src=x>','Kabel 2','Kabel 10']);
+        assert.equal(await after.locator('img').count(),0);
+        await panel.locator('[data-reset126]').click();
+        assert.equal(await note.inputValue(),original);
+      }
       async function dragNumber(field,dx){
         await field.scrollIntoViewIfNeeded();
         const b=await field.boundingBox(),x=b.x+b.width/2,y=b.y+b.height/2;

@@ -765,6 +765,8 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.126.0': () => `<p>Öffne das Ergebnis von Flow in Code. Vergleiche die Änderungen und übernimm nur die Abschnitte, die du behalten möchtest.</p>
+    <a href="/toolkit/beispiele/#material126">Doppelte Einträge vergleichen</a>`,
   '0.125.0': () => `<p>Prüfe eine neue Schrift und Akzentfarbe in Design, Present und Rechnungsvorlagen. Übernimm Änderungen je Vorlage und kontrolliere, ob der Text hineinpasst.</p>
     <a href="/toolkit/beispiele/#vorlagen125">Drei Layouts vergleichen und exportieren</a>`,
   '0.124.0': () => `<p>Probe einen Abschnitt in Present erneut, ohne das Timing der übrigen Folien zu ändern. In der Zeitleiste siehst du, wie sich die Bewegungen überlappen.</p>
@@ -1250,6 +1252,48 @@ function practice117() {
         <p><strong>Browserstart mit leerem Profil</strong> · Ein einzelner Durchlauf dauerte bei 0.107 rund 2,39 Sekunden, bei 0.115 rund 3,38 und bei 0.116 rund 3,15 Sekunden. Ein um 20 % schnellerer Start ist nicht belegt.</p>
         <p>Der Vergleich auf zwei physischen Windows-Geräten einschließlich Kaltstart, erster Eingabe, langer Einzelbilder und Speicher nach einer Stunde steht noch aus.</p>
       </details>
+    </section>
+  </div>`;
+}
+
+function materials126(revision) {
+  return `<div class="spotlight-page" aria-label="Materialliste vergleichen" role="region">
+    <a class="spotlight-back" href="#entdecken">${icon('arrow')}Zur Übersicht</a>
+    <section id="material126" aria-labelledby="material-title126" data-private>
+      <h2 class="section-title" id="material-title126">Zwei Stative, eine Kamera</h2>
+      <p class="section-lead">Für die Sternennacht braucht ihr beide Stative. Die Kamera steht versehentlich zweimal auf der Liste. Sortiere die Notiz mit Flow und verwirf nur die Löschung des zweiten Stativs.</p>
+      <noscript>Aktiviere JavaScript, um die Liste zu vergleichen.</noscript>
+      <div class="materials126" hidden>
+        <div>
+          <h3><img src="${assetRoot}apps/notes.svg?v=${revision}" alt="" width="34" height="34" loading="lazy">Notes</h3>
+          <textarea aria-label="Materialliste der Sternwarte" rows="7" maxlength="1500" autocomplete="off" spellcheck="false">Stativ
+Kamera
+Akku
+Stativ
+Kamera
+Ladekabel</textarea>
+        </div>
+        <div>
+          <h3><img src="${assetRoot}apps/flow.svg?v=${revision}" alt="" width="34" height="34" loading="lazy">Flow</h3>
+          <p>Sortiere alphabetisch und prüfe gleiche Einträge.</p>
+          <button type="button" class="portal-link portal-link--primary" data-start126>${icon('flow')}Liste sortieren</button>
+          <div class="duplicates126" hidden></div>
+          <template><div><b></b><small></small>
+            <button type="button" class="portal-link portal-link--quiet">${icon('reset')}<span></span></button>
+          </div></template>
+        </div>
+        <div>
+          <h3><img src="${assetRoot}apps/code.svg?v=${revision}" alt="" width="34" height="34" loading="lazy">Code</h3>
+          <ol aria-label="Vorschau der sortierten Liste"></ol>
+          <p class="empty126">Hier erscheint dein Vorschlag.</p>
+        </div>
+      </div>
+      <p role="status"></p>
+      <div class="restore115-actions">
+        <button type="button" class="portal-link portal-link--primary" data-apply126 hidden>${icon('enter')}In Notes übernehmen</button>
+        <button type="button" class="portal-link portal-link--quiet" data-cancel126 hidden>${icon('clear')}Abbrechen</button>
+        <button type="button" class="portal-link portal-link--quiet" data-reset126 hidden>${icon('reset')}Zurücksetzen</button>
+      </div>
     </section>
   </div>`;
 }
@@ -2107,6 +2151,7 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
     <h2>Weitere Übungen</h2>
     <nav aria-label="Übung auswählen">
       ${link('#praxis117','Übungsplan für den Alltag','play')}
+      ${link('#material126','Eine Materialliste mit Flow sortieren','flow')}
       ${link('#vorlagen125','Drei Vorlagen vergleichen','colors')}
       ${link('#probe124','Einen Abschnitt erneut proben','play')}
       ${link('#preise123','Preise aus Data abgleichen','grid')}
@@ -2143,7 +2188,7 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
     tour: () => [heading('Rundgang','Vom ersten Entwurf bis zur fertigen Folie. Probiere aus, wie Write, Present, Data und References zusammenarbeiten.'),
       chapters(),productTour(assetRevision),tour(),documentPairDemo(assetRevision,back),demo(),lessons(),start()],
     examples: () => [heading('Beispiele','Probiere die Übungen mit Beispieldateien direkt im Browser aus.'),
-      samples(),lessonIndex(),practice117(),formats125(assetRevision),rehearse124(assetRevision),prices123(assetRevision),transfer122(assetRevision),excerpt121(assetRevision),singleFile120(),restoreExample115(),orderExample114(),focalExample113(),invoiceExample111(),pdfCompare110(),documentPairDemo(assetRevision,back),exercises(),projects(),formats(),paper(),timing(),lessons()],
+      samples(),lessonIndex(),practice117(),materials126(assetRevision),formats125(assetRevision),rehearse124(assetRevision),prices123(assetRevision),transfer122(assetRevision),excerpt121(assetRevision),singleFile120(),restoreExample115(),orderExample114(),focalExample113(),invoiceExample111(),pdfCompare110(),documentPairDemo(assetRevision,back),exercises(),projects(),formats(),paper(),timing(),lessons()],
     help: () => [heading('Hilfe','Hier findest du Hilfe beim Speichern, beim Umzug auf einen neuen PC und bei Updates.'),helpLinks(),support(),transfer(),formats(),timing(),lessons()]
   };
   return page(request, key, views[key]().join('\n'), assetRevision);
@@ -2166,6 +2211,7 @@ function portalReleaseNotes(version, index, browser, windows) {
 // Installer facts apply to these exact releases only. The site switches its
 // Windows and browser feeds independently, including during a staged rollout.
 const installerFacts = new Map([
+  ['0.126.0', {signed:false, bridge:5, publisher:null}],
   ['0.125.0', {signed:false, bridge:5, publisher:null}],
   ['0.124.0', {signed:false, bridge:5, publisher:null}],
   ['0.123.0', {signed:false, bridge:5, publisher:null}],

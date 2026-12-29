@@ -1102,10 +1102,11 @@ function connectedExample(revision) {
             <label for="night-guests">Gäste am Freitag</label>
             <input id="night-guests" type="number" inputmode="numeric" min="0" max="200" value="120" aria-describedby="night-note" required disabled>
           </div>
+          <div class="night-scroll" tabindex="0" role="region" aria-label="Gäste und Auslastung" aria-describedby="night-note">
           <table aria-label="Kartenverkauf der Sternwarte">
             <thead>
-              <tr aria-hidden="true"><th></th><th>A</th><th>B</th><th>C</th></tr>
-              <tr><td aria-hidden="true">1</td><th scope="col">Tag</th><th scope="col">Gäste</th><th scope="col">Freie Plätze</th></tr>
+              <tr aria-hidden="true"><th></th><th>A</th><th>B</th><th>C</th><th>D</th></tr>
+              <tr><td aria-hidden="true">1</td><th scope="col">Tag</th><th scope="col">Gäste</th><th scope="col">Freie Plätze</th><th scope="col">Auslastung</th></tr>
             </thead>
             <tbody>${attendanceDays.map(([day,n],i)=>`
               <tr${i===0?' data-active':''}>
@@ -1114,10 +1115,13 @@ function connectedExample(revision) {
                 <td><input id="guests-${i}" type="number" inputmode="numeric" min="0" max="200" step="1" value="${n}" required disabled
                   aria-label="Gäste am ${day}" aria-describedby="night-note"></td>
                 <td data-free>${200-n}</td>
+                <td data-occupancy>${n/2} %</td>
               </tr>`).join('')}
             </tbody>
           </table>
-          <p id="night-note" role="status">Pro Abend gibt es 200 Plätze. Ziehe eine Gästezahl nach links oder rechts, um sie zu ändern.</p>
+          </div>
+          <div class="night-track" hidden aria-hidden="true"><i></i></div>
+          <p id="night-note" role="status">Ziehe eine Gästezahl, um sie zu ändern. Rechts siehst du die Auslastung der 200 Plätze.</p>
         </div>
 
       </div>
@@ -1126,8 +1130,57 @@ function connectedExample(revision) {
         <div class="night-poster">
           <b>Sternennacht</b>
           <time datetime="2027-09-10T20:00">10.–12. September 2027 · 20 Uhr</time>
-          <i class="look-moon" aria-hidden="true"></i><i class="look-range" aria-hidden="true"></i>
-          <i class="look-dome" aria-hidden="true"></i>
+          <svg class="look-scene" data-slide-scene="sun" viewBox="0 0 640 360" aria-hidden="true">
+            <defs>
+              <linearGradient id="sunset-disc" x2="0" y2="1">
+                <stop stop-color="#fffad9"/><stop offset="1" stop-color="#ffac66"/>
+              </linearGradient>
+            </defs>
+            <circle cx="512" cy="155" r="77" fill="url(#sunset-disc)"/>
+            <path fill="#f98383" d="M288 169l88-4 86 5 71-1-47 4-77-1zM521 139l60-5 59 1v5z"/>
+            <path fill="#ad527b" d="M0 214L118 180 231 204 378 178 452 204 550 180 577 185 640 165V360H0Z"/>
+            <path fill="#583060" d="M0 194Q174 179 315 230T640 199V360H0Z"/>
+            <g fill="#221337">
+              <path d="M0 242Q175 226 328 275C466 322 510 232 640 241V360H0Z"/>
+              <path d="M490 278v-44a32 32 0 0 1 64 0v44zM532 209l39-31 9 12-39 29z"/>
+              <path d="M486 236h72" stroke="#fd9b83" stroke-width="2"/>
+              <path d="M499 248h5v9h-5zM511 248h5v9h-5z" fill="#ffdb8d"/>
+            </g>
+          </svg>
+          <svg class="look-scene" data-slide-scene="ice" viewBox="0 0 640 360" aria-hidden="true">
+            <defs>
+              <linearGradient id="polar-veil" x1="0" x2=".28" y1="0" y2="1">
+                <stop stop-color="#05e4dc" stop-opacity="0"/><stop offset=".66" stop-color="#04dea6" stop-opacity=".45"/>
+                <stop offset="1" stop-color="#d0ff9a"/>
+              </linearGradient>
+            </defs>
+            <g fill="url(#polar-veil)">
+              <path d="M210-40H660V95C556 86 532 208 401 128S350 35 210-40Z"/>
+              <path d="M336-30H640V34C470 30 543 175 395 103Q362 77 336-30Z"/>
+              <path d="M485-5H640V155Q602 125 534 153T485-5Z" opacity=".58"/>
+            </g>
+            <path d="M0 277L209 166 294 208 335 192 396 232 497 122 531 171 542 159 640 236V360H0Z" fill="#316382"/>
+            <path d="M497 122L448 211 486 187 498 214 508 199 531 215 512 174 540 191Z" fill="#afebe4"/>
+            <path d="M497 122L493 169 461 195 472 176 431 194Z" fill="#effffa"/>
+            <path d="M0 226L211 208 392 290 478 254 541 197 583 210 640 178V360H0Z" fill="#0c3950"/>
+            <path d="M0 264Q131 233 385 317L471 304 518 279 540 269 540 238 533 240 544 207 555 240 548 238 548 266 565 260 559 260 570 222 565 224 576 187 589 224 584 222 595 255 586 255 640 223V360H0Z" fill="#062039"/>
+          </svg>
+          <svg class="look-scene" data-slide-scene="blue" viewBox="0 0 640 360" aria-hidden="true">
+            <defs>
+              <linearGradient id="twilight-orb" x2=".75" y2="1">
+                <stop stop-color="#ffe2f7"/><stop offset=".55" stop-color="#ad9dff"/><stop offset="1" stop-color="#4949b2"/>
+              </linearGradient>
+            </defs>
+            <g transform="rotate(-28 506 145)">
+              <ellipse cx="506" cy="145" rx="131" ry="23" fill="none" stroke="#a99ffb" stroke-width="8"/>
+              <circle cx="506" cy="145" r="77" fill="url(#twilight-orb)"/>
+              <path d="M375 145a131 23 0 0 0 262 0" fill="none" stroke="#ffdef8" stroke-width="8"/>
+              <ellipse cx="506" cy="145" rx="145" ry="29" fill="none" stroke="#f8eeff" stroke-width="1.5" stroke-dasharray="228 230"/>
+            </g>
+            <path fill="#f8faff" d="M406 45l3 13 13 3-13 3-3 13-3-13-13-3 13-3zM588 198l2 9 9 2-9 2-2 9-2-9-9-2 9-2z"/>
+            <path d="M0 247Q146 186 320 271T640 214V360H0Z" fill="#37398c"/>
+            <path d="M0 217Q129 318 348 296T640 267V360H0Z" fill="#18194c"/>
+          </svg>
           <div class="night-chart" role="list" aria-label="Gäste pro Abend">
             ${attendanceDays.map(([day,n],i)=>`<div role="listitem"><button type="button" aria-controls="guests-${i}" aria-label="Gäste am ${day} bearbeiten"><abbr title="${day}">${day.slice(0,2)}</abbr><i aria-hidden="true"></i><span>${n}</span></button></div>`).join('')}
           </div>
@@ -1136,25 +1189,11 @@ function connectedExample(revision) {
     </div>
     <div class="look-tour" id="gestaltung">
       <fieldset>
-        <legend>Folienfarbe</legend>
+        <legend>Folienvorlage</legend>
         <label><input name="look-style" type="radio" value="sun" checked>Abendrot</label>
         <label><input name="look-style" type="radio" value="ice">Polarlicht</label>
         <label><input name="look-style" type="radio" value="blue">Blaustunde</label>
       </fieldset>
-      <label>Schrift
-        <select id="slide-font">
-          <option value="brand">Montserrat ExtraBold</option>
-          <option value="book">Georgia</option>
-          <option value="light">Montserrat Regular</option>
-        </select>
-      </label>
-      <label>Termin
-        <select id="slide-date">
-          <option value="2027-09-10T20:00">10.–12. September 2027 · 20 Uhr</option>
-          <option value="2027-10-08T19:00">8.–10. Oktober 2027 · 19 Uhr</option>
-          <option value="2027-11-12T18:00">12.–14. November 2027 · 18 Uhr</option>
-        </select>
-      </label>
       <button type="button" class="portal-link" data-reset118 hidden>${icon('reset')}Zurücksetzen</button>
       <nav aria-label="Mit den Beispieldaten weiterarbeiten">
         <a href="#diagramm">${icon('grid')}Verknüpfungen ausprobieren</a>

@@ -73,14 +73,26 @@ async function run() {
     }
     // Data stays readable in brand green even when the slide changes.
     const palettes = new Set(), sheets = new Set();
+    const slide = page.locator('.night-poster');
     for (const style of await tour.locator('.look-tour input[type=radio]').all()) {
       await style.check();
-      palettes.add(await page.locator('.night-poster').evaluate(el=>getComputedStyle(el).backgroundImage));
+      palettes.add(await slide.evaluate(el=>getComputedStyle(el).backgroundImage));
+      assert.equal(await slide.locator('.look-scene:visible').getAttribute('data-slide-scene'),await style.inputValue());
       sheets.add(await page.locator('.night-input thead tr:nth-child(2) th').first().evaluate(el=>[
         getComputedStyle(el).backgroundColor,getComputedStyle(el).fontFamily].join(' ')));
     }
     assert.equal(sheets.size,1);
     assert.equal(palettes.size,3,'Three distinct slide palettes');
+    const sheet = tour.locator('.night-scroll');
+    assert.deepEqual(await sheet.locator('thead th').evaluateAll(nodes=>nodes
+      .filter(el=>el.scrollWidth>el.clientWidth+1).map(el=>el.textContent)),[],'Complete column headings at '+width);
+    await sheet.focus();
+    await page.keyboard.press('ArrowRight');
+    // The static tour runs with page scripts disabled, including waitForFunction.
+    for(let i=0;i<20 && await sheet.evaluate(el=>el.scrollLeft===0);i++) await page.waitForTimeout(25);
+    assert(await sheet.evaluate(el=>el.scrollLeft>0),'ArrowRight scrolls the Data sheet at '+width);
+    assert.equal(await page.evaluate(()=>window.scrollX),0);
+    await sheet.evaluate(el=>el.scrollTo({left:0,behavior:'instant'}));
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1), 'Page overflow at '+width);
     assert.equal(await page.locator('iframe[src*="/toolkit/vorschau/"]').count(),0);
   }
@@ -89,6 +101,18 @@ async function run() {
     for (const [width,height] of [[320,740],[390,844],[768,1024],[1024,768],[1440,960]]) {
       const page = await visit(width,height);
       await checkLayout(page);
+      const sheet=page.locator('.night-scroll'),thumb=page.locator('.night-track i');
+      if(await sheet.evaluate(el=>el.clientHeight===el.offsetHeight)){
+        await thumb.scrollIntoViewIfNeeded();
+        await thumb.hover();
+        const grab=await thumb.boundingBox();
+        await page.mouse.down();
+        await page.mouse.move(grab.x+grab.width/2+40,grab.y+grab.height/2,{steps:4});
+        await page.mouse.up();
+        assert(await sheet.evaluate(el=>el.scrollLeft>0),'Thumb drag moves the sheet at '+width);
+        assert.equal(await page.evaluate(()=>window.scrollX),0);
+        await sheet.evaluate(el=>el.scrollTo({left:0,behavior:'instant'}));
+      }
       const dialog = page.locator('#werkzeuge dialog[open]');
       // A filtered-out app must still open from its own feature section.
       await page.locator('#werkzeuge input[type=search]').fill('Projektbudget');

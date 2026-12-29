@@ -441,21 +441,40 @@ async function run(){
         await page.mouse.move(2,2);
       }
       const current=await sheet();
-      const colors=new Set(),fonts=new Set(),dates=new Set();
-      for(const [i,tone] of ['sun','ice','blue'].entries()){
+      const poster=page.locator('.night-poster');
+      const scroll=table.locator('.night-scroll');
+      const colors=new Set(),fonts=new Set();
+      assert.equal(await page.locator('#slide-font,#slide-date').count(),0);
+      assert.equal(await table.locator('#night-guests').evaluate(el=>getComputedStyle(el).color),'rgb(4, 222, 166)');
+      for(const tone of ['sun','ice','blue']){
         await page.locator('[name=look-style][value='+tone+']').check();
-        await page.locator('#slide-font').selectOption({index:i});
-        await page.locator('#slide-date').selectOption({index:i});
-        colors.add(await page.locator('.night-poster').evaluate(el=>getComputedStyle(el).backgroundImage));
-        fonts.add(await page.locator('.night-poster b').evaluate(el=>getComputedStyle(el).fontFamily));
-        dates.add(await page.locator('.night-poster time').textContent());
+        colors.add(await poster.evaluate(el=>getComputedStyle(el).backgroundImage));
+        fonts.add(await poster.locator('b').evaluate(el=>{
+          const s=getComputedStyle(el);
+          return [s.fontFamily,s.fontWeight,s.fontStyle].join(' ');
+        }));
+        assert.deepEqual(await poster.locator('.look-scene:visible').evaluateAll(nodes=>nodes.map(el=>el.dataset.slideScene)),[tone]);
+        assert.equal(await poster.locator('time').getAttribute('datetime'),'2027-09-10T20:00');
+        assert.equal(await poster.locator('time').textContent(),'10.–12. September 2027 · 20 Uhr');
         assert.deepEqual(await sheet(),current);
       }
-      assert.equal(colors.size,3); assert.equal(fonts.size,3);assert.equal(dates.size,3);
+      assert.equal(colors.size,3); assert.equal(fonts.size,3);
+      const scrollToEnd=async()=>{
+        const [overflow,moved,pageX]=await scroll.evaluate(el=>{
+          el.scrollTo({left:el.scrollWidth,behavior:'instant'});
+          return [getComputedStyle(el).overflowX,el.scrollLeft,window.scrollX];
+        });
+        assert.match(overflow,/^(auto|scroll)$/);
+        assert(moved>0,'Data table scrolls horizontally at '+width);
+        assert.equal(pageX,0,'Only the sheet moves horizontally');
+      };
+      await scrollToEnd();
       await page.locator('.night-chart button').nth(1).click();
       assert.equal(await page.evaluate(()=>document.activeElement.id),'guests-1');
+      assert.equal(await scroll.evaluate(el=>el.scrollLeft),0);
       await page.locator('#night-guests').fill('94');
       assert.equal(await page.locator('#guests-1').inputValue(),'94');
+      assert.match(await table.locator('[data-occupancy]').nth(1).textContent(),/^47\s*%$/);
       await page.locator('#guests-1').press('Enter');
       await page.keyboard.type('77');
       assert.equal(await page.locator('.night-chart span').last().textContent(),'77');
@@ -463,10 +482,14 @@ async function run(){
       await page.locator('#guests-2').fill('999');
       await page.locator('#guests-2').blur();
       assert.equal(await page.locator('#guests-2').inputValue(),'77');
+      assert.match(await table.locator('[data-occupancy]').last().textContent(),/^38,5\s*%$/);
       const bars=await page.locator('.night-chart i').evaluateAll(nodes=>nodes.map(el=>el.getBoundingClientRect().left));
       assert(Math.max(...bars)-Math.min(...bars)<1);
       await check('#zusammenspiel','styled');
+      await scrollToEnd();
       await page.locator('[data-reset118]').click();
+      assert.equal(await scroll.evaluate(el=>el.scrollLeft),0);
+      assert(await poster.locator('.look-scene[data-slide-scene=sun]').isVisible());
       assert.deepEqual(await sheet(),current);
       await open('/toolkit/beispiele/#dokumentenpaar');
       const editor=page.locator('#dokumentenpaar');

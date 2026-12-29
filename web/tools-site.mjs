@@ -765,6 +765,8 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.113.0': () => `<p>Setze in Design einen gemeinsamen Bildmittelpunkt für drei Formate und passe den Ausschnitt bei Bedarf für eine einzelne Ausgabe an.</p>
+    <a href="/toolkit/beispiele/#ausschnitt113">Drei Bildausschnitte ausprobieren und herunterladen</a>`,
   '0.112.0': () => `<p>Zeichne in Present die Klicks deiner Probe auf und spiele die Folie im selben Rhythmus erneut ab. Nach einer Pause laufen die Effekte gemeinsam weiter.</p>
     <a href="/toolkit/beispiele/#zeitsteuerung">Zwei Tempi auf derselben Folie vergleichen</a>`,
   '0.111.0': () => `<p>Öffne aus einer Rechnungsposition die zugehörigen Tabellenzeilen. Vergleiche geänderte Preise mit dem Entwurf, bevor du sie übernimmst.</p>
@@ -1130,6 +1132,42 @@ export function pdfSheets110(revised) {
     'Bei bewölktem Himmel zeigen wir im Vortragssaal, wie die letzten Aufnahmen des Saturn entstanden sind.'
   ]);
   return [invitation,directions,programme];
+}
+
+function focalExample113() {
+  const formats=[['Querformat',1920,1080],['Quadrat',1080,1080],['Hochformat',1080,1350]];
+  return `<div class="spotlight-page" aria-label="Bildausschnitt wählen" role="region">
+    <a class="spotlight-back" href="#entdecken">${icon('arrow')}Zur Übersicht</a>
+    <section id="ausschnitt113" aria-labelledby="focal-title113">
+      <div class="focal113-top">
+        <div>
+          <h2 class="section-title" id="focal-title113">Was bleibt im Bild?</h2>
+          <p class="section-lead">Tippe auf den Mond oder die Kuppel. Alle drei Ausschnitte richten sich nach diesem Punkt.</p>
+          <div class="focal113-controls" hidden>
+            <label>Horizontal<input type="range" min="0" max="100" value="79"></label>
+            <label>Vertikal<input type="range" min="0" max="100" value="57"></label>
+            <label>Zoom<input type="range" min="100" max="225" value="115"></label>
+            <button type="button">${icon('reset')}Zurücksetzen</button>
+          </div>
+          <p role="status"></p>
+          <noscript>Aktiviere JavaScript, um den Bildausschnitt zu wählen. <a href="/muster/sternenhimmel.svg">Original öffnen</a></noscript>
+        </div>
+        <div class="focal113-image">
+          <img width="3840" height="2160" loading="lazy" decoding="async" draggable="false" src="/muster/sternenhimmel.svg" alt="Vollmond über der Kuppel der Sternwarte">
+          <i hidden aria-hidden="true"></i>
+        </div>
+      </div>
+      <div class="focal113-formats" hidden>
+        ${formats.map(([name,width,height])=>`<figure>
+          <canvas width="${width/3}" height="${height/3}" role="img" aria-label="Sternwarte im Format ${width} × ${height}"></canvas>
+          <figcaption>
+            <button type="button" data-focal113="${name}" aria-label="${name} als PNG herunterladen">${icon('download')}${name}</button>
+            <small>${width} × ${height} px</small>
+          </figcaption>
+        </figure>`).join('')}
+      </div>
+    </section>
+  </div>`;
 }
 
 function invoiceExample111() {
@@ -1662,6 +1700,7 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
   const lessonIndex = () => `<section class="lesson-index">
     <h2>Weitere Übungen</h2>
     <nav aria-label="Übung auswählen">
+      ${link('#ausschnitt113','Ein Bild für drei Formate zuschneiden','colors')}
       ${link('#abschlag111','Eine Abschlagsrechnung erstellen','grid')}
       ${link('#vergleich110','Zwei PDF-Fassungen vergleichen','file')}
       ${link('#arbeit91','Eine Arbeit vor der Abgabe prüfen','file')}
@@ -1688,7 +1727,7 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
     tour: () => [heading('Rundgang','Vom ersten Entwurf bis zur fertigen Folie. Probiere aus, wie Write, Present, Data und References zusammenarbeiten.'),
       chapters(),tour(),documentPairDemo(assetRevision,back),demo(),lessons(),start()],
     examples: () => [heading('Beispiele','Probiere die Übungen mit Beispieldateien direkt im Browser aus.'),
-      samples(),lessonIndex(),invoiceExample111(),pdfCompare110(),documentPairDemo(assetRevision,back),exercises(),projects(),formats(),paper(),timing(),lessons()],
+      samples(),lessonIndex(),focalExample113(),invoiceExample111(),pdfCompare110(),documentPairDemo(assetRevision,back),exercises(),projects(),formats(),paper(),timing(),lessons()],
     help: () => [heading('Hilfe','Hier findest du Hilfe beim Speichern, beim Umzug auf einen neuen PC und bei Updates.'),helpLinks(),support(),transfer(),formats(),timing(),lessons()]
   };
   return page(request, key, views[key]().join('\n'), assetRevision);
@@ -1711,6 +1750,7 @@ function portalReleaseNotes(version, index, browser, windows) {
 // Installer facts apply to these exact releases only. The site switches its
 // Windows and browser feeds independently, including during a staged rollout.
 const installerFacts = new Map([
+  ['0.113.0', {signed:false, bridge:5, publisher:null}],
   ['0.112.0', {signed:false, bridge:5, publisher:null}],
   ['0.111.0', {signed:false, bridge:5, publisher:null}],
   ['0.110.0', {signed:false, bridge:5, publisher:null}],
@@ -1917,10 +1957,11 @@ async function addVersionNote(response, env, loadRelease, pathname) {
   return new Response(marked, { status: response.status, headers });
 }
 
-function observatory95(moving, header) {
+function observatory95(moving, header, artOnly=false) {
   const width = moving ? 540 : 960;
   const name = header || (moving ? 'film95' : 'slide95');
-  return `<svg id="${name}" ${header?'width="960" height="540"':''} viewBox="0 0 ${width} 540" role="img" aria-label="Unter den Sternen. Offene Nacht der Sternwarte am 12. September 2026. Über der Kuppel steht der Mond.">
+  const background = artOnly ? 'xmlns="http://www.w3.org/2000/svg" width="3840" height="2160"' : '';
+  return `<svg id="${name}" ${background || (header?'width="960" height="540"':'')} viewBox="0 0 ${width} 540" role="img" aria-label="${artOnly?'':'Unter den Sternen. Offene Nacht der Sternwarte am 12. September 2026. '}Über der Kuppel steht der Mond.">
     <defs>
       <linearGradient id="sky-${name}" x1=".2" y1=".1" x2=".8" y2="1">
         <stop stop-color="#0e1626"/><stop offset=".44" stop-color="#3d2862"/><stop offset=".79" stop-color="#96225f"/><stop offset="1" stop-color="#ee697b"/>
@@ -1931,19 +1972,19 @@ function observatory95(moving, header) {
       </pattern>
     </defs>
     <path fill="url(#sky-${name})" d="M0 0H960V540H0Z"/>
-    <path data-drift95 fill="url(#stars-${name})" d="M-70 0H960V540H-70Z"/>
+    <path data-drift95="" fill="url(#stars-${name})" d="M-70 0H960V540H-70Z"/>
     <g transform="translate(${width-150} ${moving?285:159})">
-      <g data-rise95 fill="#fff9f6">
+      <g data-rise95="" fill="#fff9f6">
         <circle r="102" opacity=".09"/><circle r="75" opacity=".15"/><circle r="52"/>
       </g>
     </g>
-    <g data-heading103 fill="#fff" font-family="Inter,sans-serif" transform="translate(${moving?32:64} ${moving?48:82})">
+    ${artOnly ? '<path stroke="#ffdef8" stroke-linecap="round" stroke-width="2.4" d="M296 100l-92 60m450 104-50 33" />' : `<g data-heading103 fill="#fff" font-family="Inter,sans-serif" transform="translate(${moving?32:64} ${moving?48:82})">
       <text fill="#ffd7f1" font-size="${moving?16:21}" letter-spacing="1.5" font-weight="700">STERNWARTE / OFFENE NACHT</text>
       <g data-title95 font-family="Kulinna,Inter,sans-serif" font-size="${moving?60:92}" font-weight="800" letter-spacing=".005em">
         <text y="${moving?72:120}">Unter den</text><text y="${moving?133:213}">Sternen</text>
       </g>
       <text y="${moving?188:279}" font-size="${moving?21:28}">12. September 2026</text>
-    </g>
+    </g>`}
     <g transform="translate(${width-540} 0)">
       <path fill="#44214f" d="M-420 458L-200 407 20 443 150 416 320 468 540 387V540H-420Z"/>
       <path fill="#221a3e" d="M-420 408L-190 482 46 450 75 464 209 436 337 459 540 426V540H-420Z"/>
@@ -2038,6 +2079,9 @@ export function withToolsSite(base, assets, {
         'Content-Disposition':'attachment; filename="'+pathname.slice(8)+'"',
         'X-Content-Type-Options':'nosniff'
       }});
+    }
+    if (read && pathname === '/muster/sternenhimmel.svg') {
+      return result(request, observatory95(false, null, true),'image/svg+xml; charset=utf-8');
     }
     if (read && pathname === '/muster/druckauftraege.csv') {
       return new Response(request.method==='HEAD' ? null : printOrders93(),{headers:{

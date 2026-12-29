@@ -6,6 +6,8 @@
   font-display: swap;
 }
 
+::highlight(fall109) {color:transparent;text-shadow:none}
+
 :root {
   --x: calc(1.6vh * tan(atan2(100vw, 100vw + 100vh)));
   --space-unit: var(--x);
@@ -2463,4 +2465,42 @@ body main#content .portal-link[aria-disabled=true] {
 @media (max-width:48rem) {
   .timing-demo {grid-template-columns:1fr}
   .timing-demo .timing-slide {grid-row:1}
+}
+
+#ausschnitt113 {width:min(100%,70rem);margin-inline:auto;--space:max(12px,2 * var(--x))}
+#ausschnitt113 .section-title {font-size:clamp(2rem,3vw,2.7rem)}
+#ausschnitt113 [role=status]:empty {display:none}
+.focal113-top {display:grid;grid-template-columns:1fr 1.25fr;align-items:center;gap:calc(2 * var(--space))}
+.focal113-image {position:relative;overflow:hidden;border-radius:var(--x)}
+.focal113-image img {display:block;width:100%;height:auto;touch-action:none;cursor:crosshair;user-select:none}
+.focal113-image i {
+  position:absolute;transform:translate(-50%,-50%);pointer-events:none;
+  width:24px;height:24px;border-radius:50%;border:3px solid white;
+  box-shadow:0 0 0 1px #101117,inset 0 0 0 1px #101117
+}
+.focal113-controls {margin-top:var(--space)}
+.focal113-controls label {display:grid;grid-template-columns:6rem 1fr;align-items:center;gap:var(--x);min-height:44px}
+.focal113-controls input {width:100%;margin:0;accent-color:var(--pink);height:44px;cursor:pointer}
+#ausschnitt113 button {
+  display:inline-flex;align-items:center;justify-content:center;gap:var(--x);
+  min-height:44px;padding:0;border:none;background:none;cursor:pointer;
+  font:700 .95rem/1.35 Inter,sans-serif;color:var(--ink)
+}
+#ausschnitt113 button:hover {color:var(--pink-ink)}
+#ausschnitt113 button svg {width:1.3em;height:1.3em}
+.focal113-formats:not([hidden]) {
+  margin-top:calc(2 * var(--space));display:grid;grid-template-columns:1.778fr 1fr .8fr;
+  align-items:end;gap:var(--space)
+}
+.focal113-formats figure {margin:0;min-width:0}
+.focal113-formats canvas {display:block;width:100%;height:auto;border-radius:var(--x)}
+.focal113-formats small {display:block;color:var(--quiet);font:400 .9rem/1.4 Inter,sans-serif}
+@media (max-width:52rem) {
+  .focal113-top {grid-template-columns:1fr;gap:var(--space)}
+  .focal113-image {grid-row:1}
+}
+@media (max-width:42rem) {
+  .focal113-formats:not([hidden]) {grid-template-columns:1fr;gap:var(--space)}
+  .focal113-formats figure {display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:var(--space)}
+  .focal113-formats canvas {max-height:12rem;width:auto;max-width:100%;justify-self:center}
 }

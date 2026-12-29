@@ -1902,3 +1902,88 @@ for (const example of document.querySelectorAll('#abschlag111')) {
   form.hidden=false;
   update();
 }
+
+// Draw small previews only after the visitor opens the example. Exports use
+// exactly the same source coordinates and allocate a full canvas on demand.
+for (const demo of document.querySelectorAll('#ausschnitt113')) {
+  const img=demo.querySelector('img');
+  const marker=demo.querySelector('i');
+  const controls=demo.querySelector('.focal113-controls');
+  const fields=[...controls.querySelectorAll('input')];
+  const formats=demo.querySelector('.focal113-formats');
+  const previews=[...formats.querySelectorAll('canvas')];
+  const status=demo.querySelector('[role=status]');
+  const clamp=(n,max)=>Math.max(0,Math.min(n,max));
+  let frame=0;
+
+  function draw(canvas) {
+    const [x,y,zoom]=fields.map(field=>field.valueAsNumber/100);
+    const w=img.naturalWidth,h=img.naturalHeight;
+    const scale=Math.min(w/canvas.width,h/canvas.height)/zoom;
+    const sw=canvas.width*scale,sh=canvas.height*scale;
+    canvas.getContext('2d').drawImage(img,clamp(x*w-sw/2,w-sw),clamp(y*h-sh/2,h-sh),
+      sw,sh,0,0,canvas.width,canvas.height);
+  }
+  function preview() {
+    frame=0;
+    for(const field of fields) field.setAttribute('aria-valuetext',field.value+' %');
+    marker.style.left=fields[0].value+'%';
+    marker.style.top=fields[1].value+'%';
+    previews.forEach(draw);
+  }
+  function schedule() {
+    if(!frame) frame=requestAnimationFrame(preview);
+  }
+  function choose(event) {
+    const box=img.getBoundingClientRect();
+    fields[0].value=String(100*(event.clientX-box.left)/box.width);
+    fields[1].value=String(100*(event.clientY-box.top)/box.height);
+    schedule();
+  }
+  img.addEventListener('pointerdown',event=>{
+    if(event.button!==0 || !event.isPrimary) return;
+    img.setPointerCapture(event.pointerId);
+    choose(event);
+  });
+  img.addEventListener('pointermove',event=>{
+    if(img.hasPointerCapture(event.pointerId)) choose(event);
+  });
+  controls.addEventListener('input',schedule);
+  controls.querySelector('button').addEventListener('click',()=>{
+    for(const field of fields) field.value=field.defaultValue;
+    schedule();
+  });
+  for (const button of formats.querySelectorAll('button')) button.addEventListener('click',async()=>{
+    const preview=button.closest('figure').querySelector('canvas');
+    const full=document.createElement('canvas');
+    full.width=preview.width*3;
+    full.height=preview.height*3;
+    button.disabled=true;
+    status.textContent='';
+    try {
+      draw(full);
+      const blob=await new Promise(resolve=>full.toBlob(resolve,'image/png'));
+      if (!blob) throw new Error('PNG');
+      const link=document.createElement('a');
+      link.download='Sternwarte-'+button.dataset.focal113+'.png';
+      link.href=URL.createObjectURL(blob);
+      link.click();
+      setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+    } catch {
+      status.textContent='Das Bild ließ sich nicht als PNG speichern. Versuche es bitte erneut.';
+    } finally {button.disabled=false}
+  });
+  function ready() {
+    if(!img.naturalWidth) {
+      status.textContent='Die Sternwarte konnte nicht geladen werden. Lade die Seite bitte neu.';
+      return;
+    }
+    marker.hidden=controls.hidden=formats.hidden=false;
+    preview();
+  }
+  if(img.complete) ready();
+  else {
+    img.addEventListener('load',ready,{once:true});
+    img.addEventListener('error',ready,{once:true});
+  }
+}

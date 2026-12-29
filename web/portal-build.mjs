@@ -34,7 +34,13 @@ const assets = Object.fromEntries(await Promise.all(Object.entries(inputs).map(a
   key, await readFile(new URL(path, import.meta.url), encoding),
 ])));
 const viewport = await readFile(new URL('../toolkit/viewport-102.js', import.meta.url), 'utf8');
-const fall109 = await readFile(new URL('../toolkit/fall109.js',import.meta.url),'utf8');
+// The portal's CSP allows only external stylesheets. Keep the shared animation
+// but serve its highlight rule from portal.css instead of injecting a style tag.
+const fallSource = await readFile(new URL('../toolkit/fall109.js',import.meta.url),'utf8');
+const fall109 = fallSource.replace('document.head.append(css);','');
+if (fall109 === fallSource || !assets.css.includes('::highlight(fall109)')) {
+  throw new Error('Das externe Stylesheet für die Buchstabenanimation fehlt oder die Einbindung hat sich geändert.');
+}
 assets.motion = viewport + '\n' + fall109 + '\n' + assets.motion;
 const capture = JSON.parse(await readFile(new URL('site-media/apps/manifest.json', import.meta.url), 'utf8'));
 if (!/^\d+\.\d+\.\d+$/.test(capture.version)) throw new Error('Ungültige Version der Bildschirmaufnahmen.');

@@ -765,6 +765,8 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.120.0': () => `<p>Vergleiche einzelne Dateien aus einer Sicherung mit dem aktuellen Ordner in Documents. Hole eine Kopie zurück oder aktualisiere eine geschlossene lokale Datei. Die bisherige Fassung bleibt dann als „Vorher“ erhalten. Das Windows-Setup erkennt auch getrennte Laufwerke.</p>
+    <a href="/toolkit/beispiele/#einzeldatei120">Eine Datei aus der Sicherung holen</a>`,
   '0.119.0': windows => `<p>Beim Start öffnen sich die verfügbaren Dokumente. Fehlt eine Datei, kannst du ihren neuen Speicherort suchen.</p>
     ${windows==='0.119.0'?'<a href="#updatewege116">Wiederherstellung ausprobieren</a>':''}`,
   '0.118.0': () => `<p>Springe zur letzten Bearbeitungsstelle und schreib dort weiter. Probiere auf der Website den Wechsel zwischen drei Dokumenten aus.</p>
@@ -1238,6 +1240,27 @@ function practice117() {
         <p><strong>Browserstart mit leerem Profil</strong> · Ein einzelner Durchlauf dauerte bei 0.107 rund 2,39 Sekunden, bei 0.115 rund 3,38 und bei 0.116 rund 3,15 Sekunden. Ein um 20 % schnellerer Start ist nicht belegt.</p>
         <p>Der Vergleich auf zwei physischen Windows-Geräten einschließlich Kaltstart, erster Eingabe, langer Einzelbilder und Speicher nach einer Stunde steht noch aus.</p>
       </details>
+    </section>
+  </div>`;
+}
+
+function singleFile120() {
+  return `<div class="spotlight-page" aria-label="Einzelne Dateien wiederherstellen" role="region">
+    <a class="spotlight-back" href="#entdecken">${icon('arrow')}Zur Übersicht</a>
+    <section id="einzeldatei120" aria-labelledby="file-title120">
+      <h2 class="section-title" id="file-title120">Eine Datei zurückholen</h2>
+      <p class="section-lead">In der Anfahrt fehlt die Buslinie. Wähle nur „Anfahrt.txt“ aus dem Testarchiv. Der neue Treffpunkt am Südtor soll bleiben.</p>
+      <p class="path120">${icon('file')}Documents / Einladungen</p>
+      <noscript>Aktiviere JavaScript, um die Dateien im Testarchiv zu vergleichen.</noscript>
+      <fieldset hidden>
+        <legend>Dateien für die Wiederherstellung auswählen</legend>
+      </fieldset>
+      <p role="status" aria-atomic="true"></p>
+      <div class="restore115-actions">
+        <button type="button" class="portal-link portal-link--primary" data-create120 hidden>${icon('enter')}Als Kopie wiederherstellen</button>
+        <button type="button" class="portal-link portal-link--quiet" data-reset120 hidden>${icon('reset')}Zurücksetzen</button>
+      </div>
+      <p class="note120">Die Übung ändert nur die Beispieldaten in diesem Tab. <a href="#sicherung115">Einen ganzen Ordner zurückholen</a></p>
     </section>
   </div>`;
 }
@@ -1878,6 +1901,7 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
     <h2>Weitere Übungen</h2>
     <nav aria-label="Übung auswählen">
       ${link('#praxis117','Übungsplan für den Alltag','play')}
+      ${link('#einzeldatei120','Eine Datei aus einer Sicherung holen','file')}
       ${link('#sicherung115','Einen Ordner wiederherstellen','file')}
       ${link('#protokoll114','Aufgaben aus einem Protokoll übernehmen','boards')}
       ${link('#ausschnitt113','Ein Bild für drei Formate zuschneiden','colors')}
@@ -1908,7 +1932,7 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
     tour: () => [heading('Rundgang','Vom ersten Entwurf bis zur fertigen Folie. Probiere aus, wie Write, Present, Data und References zusammenarbeiten.'),
       chapters(),productTour(assetRevision),tour(),documentPairDemo(assetRevision,back),demo(),lessons(),start()],
     examples: () => [heading('Beispiele','Probiere die Übungen mit Beispieldateien direkt im Browser aus.'),
-      samples(),lessonIndex(),practice117(),restoreExample115(),orderExample114(),focalExample113(),invoiceExample111(),pdfCompare110(),documentPairDemo(assetRevision,back),exercises(),projects(),formats(),paper(),timing(),lessons()],
+      samples(),lessonIndex(),practice117(),singleFile120(),restoreExample115(),orderExample114(),focalExample113(),invoiceExample111(),pdfCompare110(),documentPairDemo(assetRevision,back),exercises(),projects(),formats(),paper(),timing(),lessons()],
     help: () => [heading('Hilfe','Hier findest du Hilfe beim Speichern, beim Umzug auf einen neuen PC und bei Updates.'),helpLinks(),support(),transfer(),formats(),timing(),lessons()]
   };
   return page(request, key, views[key]().join('\n'), assetRevision);
@@ -1931,6 +1955,7 @@ function portalReleaseNotes(version, index, browser, windows) {
 // Installer facts apply to these exact releases only. The site switches its
 // Windows and browser feeds independently, including during a staged rollout.
 const installerFacts = new Map([
+  ['0.120.0', {signed:false, bridge:5, publisher:null}],
   ['0.119.0', {signed:false, bridge:5, publisher:null}],
   ['0.118.0', {signed:false, bridge:5, publisher:null}],
   ['0.117.0', {signed:false, bridge:5, publisher:null}],

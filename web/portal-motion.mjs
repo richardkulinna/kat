@@ -2179,6 +2179,10 @@ for(const demo of document.querySelectorAll('#protokoll114')) {
   });
 }
 
+// File names, byte counts and live examples must remain readable while they
+// change. Opt out of per-character display effects in these regions.
+for(const view of document.querySelectorAll('#einzeldatei120,#sicherung115,#recovery119,#zusammenspiel')) view.dataset.private='';
+
 // Read only the text records from the bundled KTF1 exercise. There is no
 // local profile access, file picker or write-back to the archive.
 async function readSample115(signal) {
@@ -2213,7 +2217,7 @@ async function readSample115(signal) {
     if(doc.kind==='folder') folders.set(doc.id,{name:doc.name,files:[]});
     else {
       if(!files.has(doc.blob[1])) throw Error();
-      folders.get(doc.folder).files.push({name:doc.filename,...files.get(doc.blob[1])});
+      folders.get(doc.folder).files.push({name:doc.filename,modified:doc.modified,...files.get(doc.blob[1])});
     }
   }
   return folders;
@@ -2457,4 +2461,102 @@ for (const demo of document.querySelectorAll('#recovery119')) {
   });
   transfer();
   demo.hidden=false;
+}
+
+// Compare the same verified KTF1 fixture as the folder exercise. Only read it
+// when this page is opened. All changes below affect the in-memory sample.
+for (const demo of document.querySelectorAll('#einzeldatei120')) {
+  const panel=demo.querySelector('fieldset');
+  const status=demo.querySelector('[role=status]');
+  const create=demo.querySelector('[data-create120]');
+  const reset=demo.querySelector('[data-reset120]');
+  const originals=[
+    {name:'Anfahrt.txt',text:'Die Haltestelle liegt vor dem Nordtor.',modified:'2026-09-09'},
+    {name:'Treffpunkt.txt',text:'Wir treffen uns um 19 Uhr am Südtor.',modified:'2026-09-11'},
+    {name:'Kontakt.txt',text:'Bitte im Sekretariat der Sternwarte melden.',modified:'2026-09-10'}
+  ];
+  const date=new Intl.DateTimeFormat('de-DE',{day:'numeric', month:'short',year:'numeric',timeZone:'UTC'});
+  const el=(name,value)=>{
+    const node=document.createElement(name);
+    node.textContent=value;
+    return node;
+  };
+  function version(title,file){
+    const block=el('span','');
+    block.append(el('small',title+' · '+date.format(new Date(file.modified))),file.text);
+    return block;
+  }
+  let controller,rows;
+  function show(commit=false){
+    const choices=rows.filter(row=>row.input.checked);
+    create.disabled=!choices.length;
+    const copies=choices.map(({source})=>source.name.replace(/\.txt$/,' (Sicherung).txt'));
+    status.textContent=choices.length===0?'Wähle die Datei, die du zurückholen möchtest.':
+      (commit?'Wiederhergestellt in':'Kopie in')+' Documents / Einladungen · '+copies.join(', ');
+    if(!commit) return;
+    for(const {node,input,source,current} of rows){
+      input.disabled=true;
+      if(input.checked){
+        node.dataset.saved120='';
+        node.querySelector('strong').textContent='Kopie erstellt';
+        const copy=version('Kopie',source);
+        copy.prepend(el('b',source.name.replace(/\.txt$/,' (Sicherung).txt')));
+        current.append(copy);
+      }
+    }
+    create.hidden=true;
+    reset.focus({preventScroll:true});
+  }
+  function display(files){
+    panel.querySelectorAll('label').forEach(label=>label.remove());
+    rows=originals.map(file=>{
+      const source=files.find(item=>item.name===file.name);
+      const same=source.text===file.text;
+      const recent=new Date(file.modified).getTime()>source.modified;
+      const node=el('label','');
+      const input=document.createElement('input');
+      input.type='checkbox';
+      input.disabled=same;
+      input.autocomplete='off';
+      input.setAttribute('aria-label',file.name);
+      const title=el('span','');
+      title.append(input,el('b',file.name),el('strong',same?'Unverändert':recent?'Im Ziel neuer':'Geändert'));
+      const current=version('Im Ziel',file);
+      node.append(title,version('Sicherung',source),current);
+      panel.append(node);
+      return {node,input,source,current};
+    });
+    reset.hidden=panel.hidden=create.hidden=false;
+    show();
+  }
+  async function load(){
+    if(location.hash!=='#einzeldatei120'){
+      controller?.abort();
+      controller=null;
+      return;
+    }
+    if(rows||controller) return;
+    controller=new AbortController();
+    const {signal}=controller;
+    status.textContent='Testarchiv wird geprüft …';
+    try {
+      const archive=await readSample115(signal);
+      if(!signal.aborted) display(archive.get('Einladungen').files);
+    } catch {
+      if(signal.aborted) return;
+      status.textContent='Das Testarchiv ließ sich nicht prüfen. Setze die Übung zurück und versuche es erneut.';
+      reset.hidden=false;
+    } finally {
+      if(!signal.aborted) controller=null;
+    }
+  }
+  panel.addEventListener('change',()=>show());
+  create.addEventListener('click',()=>show(true));
+  reset.addEventListener('click',()=>{
+    if(!rows) return load();
+    display(rows.map(row=>row.source));
+    rows[0].input.focus();
+  });
+  window.addEventListener('hashchange',load);
+  load();
 }

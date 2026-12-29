@@ -20,7 +20,9 @@ def apply(host_source, setup_source):
          '''found ??= LinkedFileMoves.Find(identity, entry.origin, AllowedTrackingFolders(entry));
             if (found == null && !entry.inferredIdentity && string.IsNullOrEmpty(entry.pendingPath) && string.IsNullOrEmpty(entry.trash))
                 entry.deleted109 = LinkedFileMoves.DeletedById(identity, entry.path);'''),
-        ('locationState = item.removed ?', 'locationState = item.deleted109 ? "deleted" : item.removed ?'),
+        ('available ? "available" : "missing",',
+         '''available ? "available" : LinkedFileMoves.VolumeUnavailable120(item.identity, item.path) ?
+                    "offline" : item.deleted109 ? "deleted" : "missing",'''),
         ('Reply(requestId, "moved", "", new[] { Describe(MoveNative(entry, Path.Combine(folder, Path.GetFileName(entry.path)))) });',
          'MoveToSelectedFolder(requestId, entry, folder);'),
         ('private static Entry MoveNative(Entry entry, string target)', '''private static Entry MoveNative(Entry entry, string target) =>

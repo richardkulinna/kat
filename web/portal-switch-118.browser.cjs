@@ -58,6 +58,33 @@ async function run(){
         }).map(el=>el.id||el.textContent.trim().slice(0,40)));
         assert.deepEqual(outside,[],label+' @ '+width);
       };
+      if(n>=120){
+        if(n===120)assert(updates.includes('/toolkit/beispiele/#einzeldatei120'));
+        await open('/toolkit/beispiele/#einzeldatei120');
+        const restore=page.locator('#einzeldatei120');
+        const create=restore.locator('[data-create120]');
+        const files=restore.locator('input');
+        await files.first().waitFor();
+        assert.equal(await files.count(),3);
+        assert(await files.nth(2).isDisabled());
+        assert(await create.isDisabled());
+        const retained=await restore.locator('label').allTextContents();
+        await restore.locator('label').nth(1).click();
+        assert.match(await restore.locator('[role=status]').textContent(),/Treffpunkt \(Sicherung\)/);
+        await restore.locator('[data-reset120]').click();
+        assert(await create.isDisabled());
+        await page.keyboard.press('Space');
+        assert(await files.first().isChecked());
+        await check('#einzeldatei120','select');
+        await create.click();
+        assert.equal(await restore.locator('[data-saved120]').count(),1);
+        assert.equal(await restore.evaluate(el=>[...CSS.highlights?.get('fall109')||[]].some(range=>el.contains(range.startContainer))),false);
+        assert.match(await restore.locator('label').first().textContent(),/Anfahrt \(Sicherung\).*Buslinie 5/);
+        assert.deepEqual((await restore.locator('label').allTextContents()).slice(1),retained.slice(1));
+        await check('#einzeldatei120','selected');
+        await restore.locator('[data-reset120]').click();
+        assert.deepEqual(await restore.locator('label').allTextContents(),retained);
+      }
       if(n>=119 && [320,1440,640].includes(width)){
         await open('/toolkit/updates/#updatewege116');
         const host=page.locator('[data-host116]'),from=page.locator('[data-from116]');

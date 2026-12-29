@@ -19,15 +19,26 @@
   for(const name of ['scroll','resize','pagehide','pointerdown'])window.addEventListener(name,clear,{capture:true,passive:true});
   reduced.addEventListener('change',clear);
   const targets='button,output,[role=status],[role=menuitem],[role=tab],.dialog-actions,label,summary,.toolkit-status,#app-overview h2,#home-title,[data-fall109]';
-  const skip='[contenteditable],textarea,pre,.writer-paper,.cm-editor,.docs-paper,svg,[hidden],[inert],[aria-hidden=true],[data-private],.toolkit-home-filename,.global-document-tab,.toolkit-work-file-name';
+  const skip='[contenteditable],textarea,pre,.writer-paper,.cm-editor,.docs-paper,svg,[hidden],[inert],[aria-hidden=true],[data-private],.toolkit-home-filename,.global-document-tab,.toolkit-work-file-name,[role=status],[aria-live],.toolkit-status,[data-preview-project],[data-preview],#archive115,.docs-thumbnail,.toolkit-document-peek,.toolkit-rail-preview,[data-progress]';
   // Pair numeric runs from the units column, not the first digit.
   const groups=s=>s.match(/[0-9]+|[^0-9]+/gu)||[];
   function change(el,old){
     const node=el.firstChild;
-    if(!node||node.nodeType!==3||el.childNodes.length!==1)return;
+    if(!node||node.nodeType!==3||el.childNodes.length!==1){
+      for(const run of active.get(el)?.values()||[])stop(run);
+      return;
+    }
     const text=node.data;
     if(!old||!text||text===old||
        !el.isConnected||!el.closest(targets)||el.closest(skip))return;
+    // Keep changing commands and long messages readable at their real width.
+    // Brand display counters and short staged labels retain their full sequence.
+    if(!el.closest('[data-fall109]') &&
+      (text.length>36 || old.length>36 || (el.closest('button,[role=tab],[role=menuitem],label,summary')&&
+       text.replace(/[0-9]+/g,'')!==old.replace(/[0-9]+/g,'')))){
+      for(const run of active.get(el)?.values()||[])stop(run);
+      return;
+    }
     const a=groups(old),b=groups(text);
     let aligned=old;
     if(a.length===b.length)aligned=b.map((part,i)=>/^\d/.test(part)?a[i].padStart(part.length).slice(-part.length):a[i].padEnd(part.length).slice(0,part.length)).join('');

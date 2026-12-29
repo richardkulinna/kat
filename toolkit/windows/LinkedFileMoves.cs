@@ -122,6 +122,30 @@ internal static class LinkedFileMoves
         return Scan(identity, pending, includeRecycled: true);
     }
 
+    // Called only for unresolved links. A drive letter can point at a different
+    // disk after reconnecting a USB device. Use the same volume serial as the
+    // file identity, not GetVolumeInformation's shorter display number.
+    internal static bool VolumeUnavailable120(string identity, string oldPath)
+    {
+        try
+        {
+            string? root = Path.GetPathRoot(oldPath);
+            if (root == null || root.Length != 3 || root[1] != ':') return false;
+            var drive = new DriveInfo(root);
+            var kind = drive.DriveType;
+            if (kind == DriveType.NoRootDirectory) return true;
+            if (kind != DriveType.Fixed && kind != DriveType.Removable && kind != DriveType.Unknown) return false;
+            if (!drive.IsReady) return true;
+            if (string.IsNullOrEmpty(identity) || identity.IndexOf(':') != 16) return false;
+            using var volume = OpenPath(root, ReadAttributes, 7, IntPtr.Zero, 3, BackupSemantics, IntPtr.Zero);
+            if (volume.IsInvalid) return false;
+            string mounted = DocumentFiles.PhysicalIdentity(volume);
+            return mounted.IndexOf(':') == 16 &&
+                string.Compare(mounted, 0, identity, 0, 16, StringComparison.OrdinalIgnoreCase) != 0;
+        }
+        catch (Exception error) when (IsUnavailable(error)) { return false; }
+    }
+
     // A vanished path is not a deletion. Require the original, mounted NTFS
     // volume and a verified stable file ID. Never interpret error 87 on its own.
     // Access errors, unsupported APIs, cloud placeholders and unavailable

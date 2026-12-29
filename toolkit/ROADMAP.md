@@ -192,9 +192,11 @@ Vorschlag für Windows, Browser und tools.kulinna.art. In der 0.x-Serie bleiben 
 ### 0.116 · Installation und Updates
 
 - [ ] **Tempo** · Kalten Windows-Start und Browserstart mit leerem Profil getrennt gegen 0.107 messen. Jeweils mindestens 20 % schneller starten. Wiederanlauf mit zwei und zehn Dokumenten separat ausweisen.
-- [ ] **Neu** · Einen lokalen Updatebericht mit Ausgangsversion, tatsächlicher Hostkennung, gewähltem Weg und Prüfergebnis zum Kopieren anbieten.
-- [ ] **Drei Verbesserungen** · Kompatible native Änderungen automatisch mitliefern. Unterbrochene Downloads nach Integritätsprüfung fortsetzen. Beim Neustart veraltete Updatehinweise verwerfen.
-- [ ] **Website** · Die getesteten Wege ab jeder Ausgangsversion aus den Freigabedaten anzeigen. Ausnahmen, Signatur und Ersatzpaket klar benennen.
+- [x] **Neu** · Einen lokalen Updatebericht mit Ausgangsversion, tatsächlicher Hostkennung, gewähltem Weg und Prüfergebnis zum Kopieren anbieten.
+- [x] **Drei Verbesserungen** · Kompatible native Änderungen automatisch mitliefern. Unterbrochene Downloads nach Integritätsprüfung fortsetzen. Beim Neustart veraltete Updatehinweise verwerfen.
+- [x] **Website** · Die getesteten Wege ab jeder Ausgangsversion aus den Freigabedaten anzeigen. Ausnahmen, Signatur und Ersatzpaket klar benennen.
+
+[Abnahme 0.116](verification/116.md) · Browser, Windows und Website live. Kopierbarer Bericht und 36 Updatewege geprüft. Neue Downloadfortsetzung erfordert manuelles Setup. Automatisches natives Update bleibt auf passende Signaturen begrenzt. Setup unsigniert. Browserstart 2.958 ms gegenüber 2.906 ms in 0.107. Ziel und Windows-Kaltstart offen. Weiter mit Alltag und Übungsmodus.
 
 ### 0.117 · Gemeinsame Bedienung im Alltag
 

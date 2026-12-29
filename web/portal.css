@@ -2447,3 +2447,20 @@ body main#content .portal-link[aria-disabled=true] {
 .invoice111-actions button:first-child {background:#c0005e}
 .invoice111-actions button:hover {filter:brightness(1.1)}
 .invoice111-actions button:disabled {background:var(--surface);color:var(--quiet);cursor:default}
+
+/* The same slide can be rehearsed with two different click intervals. */
+.tempo112:not([hidden]) {display:inline-flex;flex-wrap:wrap;gap:4px;margin-bottom:var(--space-2)}
+.tempo112 button {
+  display:flex;align-items:center;gap:var(--x);min-height:44px;
+  padding:var(--x) max(10px,1.5 * var(--x));border-radius:var(--x);border:0;
+  background:transparent;color:var(--ink);font:700 .94rem/1.3 Inter,sans-serif;cursor:pointer
+}
+.tempo112 button span {color:var(--quiet);font-weight:400;font-variant-numeric:tabular-nums}
+.tempo112 button:hover {background:var(--wash)}
+.tempo112 button[aria-pressed=true] {background:var(--ink);color:var(--canvas)}
+.tempo112 button[aria-pressed=true] span {color:inherit}
+.timing-demo .manual112 {font-size:.92rem;color:var(--quiet);max-width:44ch}
+@media (max-width:48rem) {
+  .timing-demo {grid-template-columns:1fr}
+  .timing-demo .timing-slide {grid-row:1}
+}

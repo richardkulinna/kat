@@ -765,6 +765,8 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.112.0': () => `<p>Zeichne in Present die Klicks deiner Probe auf und spiele die Folie im selben Rhythmus erneut ab. Nach einer Pause laufen die Effekte gemeinsam weiter.</p>
+    <a href="/toolkit/beispiele/#zeitsteuerung">Zwei Tempi auf derselben Folie vergleichen</a>`,
   '0.111.0': () => `<p>Öffne aus einer Rechnungsposition die zugehörigen Tabellenzeilen. Vergleiche geänderte Preise mit dem Entwurf, bevor du sie übernimmst.</p>
     <a href="/toolkit/beispiele/#abschlag111">Eine Abschlagsrechnung ausprobieren</a>`,
   '0.110.0': () => `<p>Blättere in zwei PDF-Fassungen gemeinsam durch das Dokument und erkenne eingefügte Seiten. Kommentare öffnen sich direkt an der Textstelle.</p>
@@ -1563,8 +1565,12 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
     <a class="spotlight-back" href="#${back}">${icon('arrow')}Zur Übersicht</a>
     <section class="timing-demo" id="zeitsteuerung" aria-labelledby="timing-title">
     <div>
-      <h2 id="timing-title">Zwei Klicks, eine Folie</h2>
-      <p>Klicke zweimal schnell auf die Folie. Der Balken für Juni startet, während sich der für Mai noch bewegt. Mit der Leertaste geht es auch.</p>
+      <h2 id="timing-title">Eine Folie, zwei Tempi</h2>
+      <p>Wähle den Abstand zwischen zwei Klicks und starte die Probe mit „Vorführen“. Bei der schnellen Probe wächst der Balken für Mai noch, wenn Juni erscheint.</p>
+      <div class="tempo112" role="group" aria-label="Abstand zwischen zwei Klicks" hidden>
+        <button type="button" aria-pressed="true" data-gap112="300">Schnell <span>0,3 s</span></button>
+        <button type="button" aria-pressed="false" data-gap112="1800">Ruhig <span>1,8 s</span></button>
+      </div>
       <div class="cue-actions104" hidden>
         <button type="button" data-auto104 aria-controls="cue104">
           <span>${icon('play')}Vorführen</span>
@@ -1575,6 +1581,8 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
       </div>
       <label class="cue-setting104" hidden><input type="checkbox" data-still104> Ohne Bewegung</label>
       <p role="status" aria-atomic="true">0 von 2</p>
+      <p class="manual112">Für dein eigenes Tempo klicke direkt auf die Folie oder drücke dort die Leertaste.</p>
+      <noscript>Aktiviere JavaScript für die Probe. Die Folie zeigt im Mai 56.000 € und im Juni 68.000 €.</noscript>
       <a href="#pptx104">${icon('file')}Was bleibt in PowerPoint?</a>
     </div>
     <button class="timing-slide" id="cue104" type="button" aria-label="Beispielfolie Umsatz, nächste Klickgruppe">
@@ -1703,6 +1711,7 @@ function portalReleaseNotes(version, index, browser, windows) {
 // Installer facts apply to these exact releases only. The site switches its
 // Windows and browser feeds independently, including during a staged rollout.
 const installerFacts = new Map([
+  ['0.112.0', {signed:false, bridge:5, publisher:null}],
   ['0.111.0', {signed:false, bridge:5, publisher:null}],
   ['0.110.0', {signed:false, bridge:5, publisher:null}],
   ['0.109.0', {signed:false, bridge:5, publisher:null}],

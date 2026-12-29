@@ -1234,11 +1234,23 @@ for (const demo of document.querySelectorAll('.timing-demo')) {
   const still = demo.querySelector('[data-still104]');
   const auto = demo.querySelector('[data-auto104]');
   const labels = [...auto.querySelectorAll('span')];
+  const tempo = demo.querySelector('.tempo112');
+  let gap = Number(tempo.querySelector('[aria-pressed=true]').dataset.gap112);
+  let announce;
+  const report = count => {status.textContent = count + ' von 2 · ' + bars[count-1].textContent};
   let step = 0;
   let paused = false;
   const active = new Set();
   function controls() {
+    clearTimeout(announce);
     if (!active.size) paused = false;
+    // The second animation is scheduled immediately. Announce it only when its bar appears.
+    if (step === bars.length) {
+      const second = [...active].find(effect=>effect.effect.target===bars[1]);
+      const remaining = second ? second.effect.getTiming().delay - second.currentTime : 0;
+      if (remaining <= 0) report(2);
+      else if (!paused) announce=setTimeout(()=>report(2),remaining);
+    }
     const index = !active.size ? 0 : paused ? 2 : 1;
     labels.forEach((label,i)=>label.hidden = i!==index);
     const action = paused ? 'fortsetzen' : step < bars.length ? (step ? 'Juni' : 'Mai') + ' einblenden'
@@ -1260,7 +1272,7 @@ for (const demo of document.querySelectorAll('.timing-demo')) {
   function advance(delay=0) {
     const bar = bars[step++];
     bar.hidden = false;
-    status.textContent = step + ' von 2 · ' + bar.textContent;
+    if (step===1) report(1);
     if (!still.checked && bar.animate) {
       // Reveal from the chart origin. Moving the entire bar used to clip its label.
       const effect = bar.animate([{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0% 0 0)'}],
@@ -1286,7 +1298,14 @@ for (const demo of document.querySelectorAll('.timing-demo')) {
     if (active.size) return playing(paused);
     resetSlide();
     advance();
-    advance(300);
+    advance(gap);
+  });
+  tempo.hidden=false;
+  for (const choice of tempo.querySelectorAll('button')) choice.addEventListener('click',()=>{
+    if (gap===Number(choice.dataset.gap112)) return;
+    resetSlide();
+    gap=Number(choice.dataset.gap112);
+    for (const option of tempo.querySelectorAll('button')) option.setAttribute('aria-pressed',String(option===choice));
   });
   still.checked = reduced.matches;
   still.addEventListener('change',stop);

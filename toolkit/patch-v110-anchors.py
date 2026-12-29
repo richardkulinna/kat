@@ -66,22 +66,12 @@ def apply(header,bundle):
     edit('  const cold100=new Set();','  const cold100=new Set(),recent110=new Map();')
     edit('''      f.firstChild.width=f.firstChild.height=0;''','''      const canvas=f.firstChild;
       recent110.set(f,canvas);
-      f.replaceChildren();reserve100(f);
       if(recent110.size>10){
         const [old,surface]=recent110.entries().next().value;
         recent110.delete(old);surface.width=surface.height=0;
       }''')
     edit('''          cold100.delete(f);
           keep(f);''','''          cold100.delete(f);
-          if(recent110.has(f)){
-            const canvas=recent110.get(f);recent110.delete(f);
-            if(!f.firstChild?.width&&!sheet100(f))f.replaceChildren(canvas);
-          }
+          recent110.delete(f);
           keep(f);''')
-    edit('''            const canvas=f.firstChild;
-            canvas.width=raster.width;
-            canvas.height=raster.height;
-            canvas.getContext("2d").drawImage(raster,0,0);''','''            raster.style.cssText=f.firstChild.style.cssText;
-            raster.setAttribute("aria-hidden","true");
-            f.replaceChildren(raster);''')
     return header,bundle

@@ -230,11 +230,22 @@ if ($IconStyles) {
                 $path86 = ([ToolkitTaskbarProbe]::RelaunchIcon($entry.Window) -replace ',0$','').Trim('"')
                 $cache86 = Join-Path $env:LOCALAPPDATA ("Kulinna\Toolkit\ShortcutIcons\" + $entry.Stem + ".ico")
                 $expected86 = (Get-FileHash -LiteralPath $path86).Hash
+                # Explorer may replace the ICO between two reads. Hash one snapshot
+                # without denying the native host permission to replace it.
+                $observed86 = $null
                 do {
-                    if ((Test-Path -LiteralPath $cache86) -and (Get-FileHash -LiteralPath $cache86).Hash -eq $expected86) { break }
+                    try {
+                        $share86 = [IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete
+                        $stream86 = [IO.File]::Open($cache86, 'Open', 'Read', $share86)
+                        try { $observed86 = (Get-FileHash -InputStream $stream86 -ErrorAction Stop).Hash }
+                        finally { $stream86.Dispose() }
+                        if ($observed86 -eq $expected86) { break }
+                    } catch [System.IO.IOException] {
+                        if ((Get-Date) -ge $deadline) { throw }
+                    }
                     Start-Sleep -Milliseconds 100
                 } while ((Get-Date) -lt $deadline)
-                if ((Get-FileHash -LiteralPath $cache86).Hash -ne $expected86) { throw "Stale shortcut cache for $path86" }
+                if ($observed86 -ne $expected86) { throw "Stale shortcut cache for $path86" }
             }
             Write-Host "Updated small and large icons for 4 windows and 3 tab proxies, plus shortcut cache for $variant."
         }

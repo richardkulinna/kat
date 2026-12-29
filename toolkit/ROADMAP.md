@@ -251,9 +251,11 @@ Vor und nach jeder Änderung denselben Ablauf mit 0.117 und der unmittelbaren Vo
 ### 0.121 · Write und References vor dem Versand
 
 - [ ] **Tempo** · 150 Seiten, 300 Quellen. Eingabe höchstens 50 ms und Sprung zur Fundstelle höchstens 100 ms p95. Seitenumbruch und Quellenabgleich getrennt messen.
-- [ ] **Neu** · Einen ausgewählten Absatz samt zugehörigen Quellen und Fußnoten als eigenständigen Auszug exportieren.
-- [ ] **Drei Verbesserungen** · Nur betroffene Absätze neu umbrechen. Nach einer Quellenkorrektur zur ursprünglichen Textauswahl zurückkehren. Nummerierung, Tabellen und Fußnoten in DOCX und PDF mit unabhängigen Lesern prüfen.
-- [ ] **Website** · Einen Beleg korrigieren, den Absatz exportieren und die enthaltenen Quellen neben der Vorschau prüfen.
+- [x] **Neu** · Einen ausgewählten Absatz samt zugehörigen Quellen und Fußnoten als eigenständigen Auszug exportieren.
+- [x] **Drei Verbesserungen** · Nur betroffene Absätze neu umbrechen. Nach einer Quellenkorrektur zur ursprünglichen Textauswahl zurückkehren. Nummerierung, Tabellen und Fußnoten in DOCX und PDF mit unabhängigen Lesern prüfen.
+- [x] **Website** · Einen Beleg korrigieren, den Absatz exportieren und die enthaltenen Quellen neben der Vorschau prüfen.
+
+[Abnahme 0.121](verification/121.md) · Write exportiert Absätze mit Quellen und Fußnoten als DOCX oder über Drucken als PDF. Auswahl und Fokus kehren nach der Korrektur zurück. Website mit HTML-Auszug. Umbruch schneller, Eingabe 83 und Zitatsprung 686 ms p95, beide Ziele offen. Unsigniertes Setup und Web geprüft.
 
 ### 0.122 · PDF über mehrere Korrekturrunden
 

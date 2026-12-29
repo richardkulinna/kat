@@ -1,8 +1,16 @@
-# Kulinna Toolkit · Roadmap 0.77–0.117 · Tempo und Bedienung
+# Kulinna Toolkit · Roadmap 0.77–0.127 · Tempo und Bedienung
 
 ## Verbindliche Abnahme ab 0.81
 
 Vor Beginn jeder Version alle zugesagten Aufgaben und messbaren Ziele einzeln auflisten. Vor der Veröffentlichung jeden Punkt vollständig umsetzen, testen und mit Ergebnis dokumentieren. Bei offenen Aufgaben, verfehlten Zielen oder fehlenden Nachweisen bleibt die Version in Arbeit. Keine Teilfreigabe und kein Verschieben ohne Richards ausdrückliche Zustimmung. Erst nach erfolgreicher Live-Prüfung aller Kanäle abhaken und die nächste Version beginnen.
+
+## 0.117 ist veröffentlicht · Nächster Schritt 0.118
+
+[Browser-App](https://tools.kulinna.art/toolkit/studio/) · [Windows-Setup](https://tools.kulinna.art/toolkit/updates/v0.117.0/Kulinna%20Toolkit%20Setup.exe) · [HTML](https://tools.kulinna.art/toolkit/updates/v0.117.0/kulinna-toolkit.html) · [Übungen](https://tools.kulinna.art/toolkit/beispiele/#praxis117)
+
+0.110 bis 0.117 sind einzeln veröffentlicht. Jede Ausgabe wurde mit unabhängiger Browserprüfung sowie Web- und Windows-Tests abgenommen. Die acht Setups sind unsigniert. Für die neuen nativen Funktionen aus 0.116 ist das vollständige Setup erforderlich. Die 37 inkrementellen Wege ab 0.81 einschließlich 0.89.1 liefern die Oberfläche. Ältere Hosts vor Bridge 5 bleiben offen.
+
+Im gleichen Chromium-Vergleich sank der Median beim Erststart von 4.212 ms in 0.107 auf 3.978 ms in 0.117. Das Ziel von 20 % Verbesserung bleibt bestehen. Physische Windows-Geräte, echte Testsignaturen und die drei Gruppen freiwilliger Personen fehlen. Den nächsten Schwerpunkt bilden zehn gleichzeitig offene Dokumente und die erste sichtbare Eingabe nach dem Wechsel.
 
 ## 0.98 bis 0.107 · Veröffentlichungen und offene Prüfungen
 
@@ -114,7 +122,7 @@ Offen bleibt das Ziel von 32 ms pro Bild für 2.000 Karten. Bei p95 sank die Zei
 
 Im seriellen Chromium-Test mit je 60 Wechseln pro Weg sank p95 bei den Tabs von 170,3 auf 143,8 ms. In der Seitenleiste stieg p95 von 157,5 auf 162 ms. Beide verfehlen die 100 ms. Die Wiederherstellung zweier Dokumente sank im Median von 2.976 auf 2.583 ms. Der Speicherkurztest über rund 62 Sekunden ergab bei 0.107 einen Anstieg von 24,96 auf 25,27 MiB JS-Heap. Die Stunde, der Windows-Kaltstart auf realer Hardware, ein externer Screenreader und freiwillige Tests stehen aus. Die nächste Runde 0.108 priorisiert die erste Eingabe nach dem Wechsel.
 
-## 0.108 bis 0.117 · Die nächsten zehn Versionen
+## 0.108 bis 0.117 · Veröffentlichungen und offene Prüfungen
 
 Vorschlag für Windows, Browser und tools.kulinna.art. In der 0.x-Serie bleiben weitere Betriebssysteme außen vor. Jede Runde mit der Vorversion und 0.107 vergleichen. Zeiten für Eingabe und sichtbares Ergebnis getrennt erfassen. Je Bedienweg drei Durchläufe mit mindestens 20 Messungen, abwechselnd mit und ohne parallele Last. Alle Versionen werden einzeln gebaut, unabhängig geprüft, veröffentlicht und auf den Live-Kanälen getestet. Erst nach der Live-Prüfung abhaken.
 
@@ -206,6 +214,82 @@ Vorschlag für Windows, Browser und tools.kulinna.art. In der 0.x-Serie bleiben 
 - [ ] **Website** · Die Aufgaben mit je fünf freiwilligen Personen aus Schule, Studium und Verwaltung nach Einwilligung prüfen. Ziel sind mindestens vier selbstständige Abschlüsse je Gruppe. Nur anonymisierte Ergebnisse zeigen, fehlende Teilnahmen und automatische Tests getrennt ausweisen.
 
 [Abnahme 0.117](verification/117.md) · Browser, Website und Windows live. 13 isolierte Beispiele, Tastaturwege, Orca-Ausgaben, 11 Dialoge und neun Übungswege auf der Website geprüft. Erststart in Chromium 3.978 statt 4.212 ms bei 0.107. Ziele für Tempo, zwei echte Windows-Geräte und 15 freiwillige Teilnahmen bleiben offen. Setup unsigniert.
+
+## 0.118 bis 0.127 · Die nächsten zehn Versionen
+
+Zuerst soll der aktive Editor auf Eingaben reagieren. Die nächsten Ausgaben räumen deshalb Start, Fensterwechsel und Speichern vor weiteren Funktionen auf. Jede Version bekommt eine neue Funktion am Ort der Aufgabe, drei Verbesserungen und ein überprüfbares Beispiel auf der Website. Geplant sind Windows und Browser einschließlich der eigenständigen HTML-Datei. Weitere native Plattformen bleiben für 0.x ausgenommen.
+
+Vor und nach jeder Änderung denselben Ablauf mit 0.117 und der unmittelbaren Vorversion messen. Für p95 jeweils mindestens 30 Vorgänge, bei Starts mindestens fünf getrennte Durchläufe und den Median angeben. Eingabe, sichtbares Ergebnis, lange Einzelbilder und Speicher getrennt ausweisen. Last und Geräte angeben. Einen Fehllauf mit Ursache protokollieren. Nach jeder Version Bedienung, Tastatur, 320 px und 200 % Zoom, Dateitreue, Offline-Betrieb und Updatewege prüfen. Nach der Veröffentlichung die öffentlichen Dateien mit den geprüften Builds abgleichen. Nur bestätigte Ergebnisse abhaken. Die bisherige Teilfreigabe endet mit 0.117.
+
+### 0.118 · Sofort im richtigen Dokument schreiben
+
+- [ ] **Tempo** · Zehn gemischte Dokumente. Vom Klick bis zur sichtbar eingefügten Eingabe höchstens 100 ms p95, getrennt für Tab und Seitenleiste. Ohne nachträglich erzwungenen Fokus messen. Nach 60 Minuten höchstens 10 % mehr belegter Speicher als nach zehn Minuten.
+- [ ] **Neu** · Mit einer Rücksprungliste die letzten Bearbeitungsstellen samt Cursor, Auswahl und Zoom erneut öffnen.
+- [ ] **Drei Verbesserungen** · Nur die gewählte Arbeitsfläche sofort aktualisieren. Überholte Vorschauen bei schnellen Wechseln abbrechen. Beim Wechsel die erste Eingabe im richtigen Dokument und die Rücknahmehistorie erhalten.
+- [ ] **Website** · Zwischen drei Beispieldokumenten wechseln und zur geänderten Stelle springen. Wartezeit bis zur ersten sichtbaren Eingabe lokal anzeigen.
+
+### 0.119 · Start und Wiederherstellung
+
+- [ ] **Tempo** · 20 % kürzerer Erststart gegenüber 0.107 auf derselben Maschine. Kaltstart nach Herunterfahren, leeres Browserprofil und Wiederanlauf mit zwei sowie zehn Dateien getrennt messen.
+- [ ] **Neu** · Wenn eine Datei den Start blockiert, die übrigen Dokumente öffnen und für genau diese Datei „Erneut versuchen“ oder „Speicherort suchen“ anbieten.
+- [ ] **Drei Verbesserungen** · Hintergrundeditoren erst nach dem aktiven Dokument starten. Doppelte Taskleistensymbole im Wiederanlauf abfangen. Unterbrochene Updates mit signierten Testpaketen, defektem Delta und altem Host prüfen.
+- [ ] **Website** · Eine fehlende Datei und einen unterbrochenen Download simulieren. Den möglichen Ersatzweg anhand von Ausgangsversion und Host erklären.
+
+### 0.120 · Documents und verlässliche Kopien
+
+- [ ] **Tempo** · Bei 1.000 Dateien und 500 MiB erste Rückmeldung unter einer Sekunde. Eingabe und Abbruch unter 100 ms p95. Große Vorschauen außerhalb des sichtbaren Bereichs pausieren.
+- [ ] **Neu** · Vor der Rücksicherung die Unterschiede zum aktuellen Ordner anzeigen und einzelne Änderungen zur Übernahme markieren.
+- [ ] **Drei Verbesserungen** · Fehlende Laufwerke und echte Löschungen unterscheiden. Bei Namenskonflikten den Zielpfad und beide Änderungsdaten zeigen. Nach Abbruch Index, Original und Autosave unverändert nachweisen.
+- [ ] **Website** · Eine geänderte Datei aus dem Beispielarchiv zurückholen. Eine unveränderte und eine neuere Datei im Ziel zum Vergleich stehen lassen.
+
+### 0.121 · Write und References vor dem Versand
+
+- [ ] **Tempo** · 150 Seiten, 300 Quellen. Eingabe höchstens 50 ms und Sprung zur Fundstelle höchstens 100 ms p95. Seitenumbruch und Quellenabgleich getrennt messen.
+- [ ] **Neu** · Einen ausgewählten Absatz samt zugehörigen Quellen und Fußnoten als eigenständigen Auszug exportieren.
+- [ ] **Drei Verbesserungen** · Nur betroffene Absätze neu umbrechen. Nach einer Quellenkorrektur zur ursprünglichen Textauswahl zurückkehren. Nummerierung, Tabellen und Fußnoten in DOCX und PDF mit unabhängigen Lesern prüfen.
+- [ ] **Website** · Einen Beleg korrigieren, den Absatz exportieren und die enthaltenen Quellen neben der Vorschau prüfen.
+
+### 0.122 · PDF über mehrere Korrekturrunden
+
+- [ ] **Tempo** · 300 Seiten bei 200 % Zoom. In beiden Richtungen höchstens 32 ms p95 pro Bild, ohne leere Seitenmitte. Auswahl und Kommentar beim schnellen Richtungswechsel erhalten.
+- [ ] **Neu** · Kommentare einer alten Fassung in die neue übernehmen. Eindeutige Fundstellen vorab zeigen und unklare Zuordnungen einzeln bestätigen lassen.
+- [ ] **Drei Verbesserungen** · Sichtbare Seiten beim Rendern vorziehen. Markierung auf gedrehten Seiten an der Zeichenhöhe ausrichten. Position und Antwortbezug mit zwei unabhängigen PDF-Lesern prüfen.
+- [ ] **Website** · Einen verschobenen Absatz und einen mehrdeutigen Treffer gegenüberstellen. Die kommentierte Beispielfassung als PDF anbieten.
+
+### 0.123 · Data und Rechnungen vor dem Ausstellen
+
+- [ ] **Tempo** · Filter und Summen bei 100.000 Zeilen höchstens 100 ms p95, auch bei bisher unbenutzten Filtern. Erste Seite einer Rechnung mit 100 Positionen unter einer Sekunde.
+- [ ] **Neu** · Änderungen aus Data als Vergleich von Menge, Preis und Steuer zeigen. Nur ausgewählte Änderungen in einen Rechnungsentwurf übernehmen.
+- [ ] **Drei Verbesserungen** · Verschobene Zeilen anhand eindeutiger Schlüssel erkennen. Rundungsdifferenzen für jeden Steuersatz erläutern. Ausgestellte Rechnungen beim erneuten Abgleich schreibgeschützt halten.
+- [ ] **Website** · Zwei Preise verändern und nur einen davon in einen Musterentwurf übernehmen. Die Auswirkung auf Netto, Steuer und Brutto live anzeigen.
+
+### 0.124 · Present und Motion vor Publikum
+
+- [ ] **Tempo** · 50 Objekte, zehn überlappende Effekte. Erste sichtbare Bewegung auf Bühne und Publikumsfenster jeweils höchstens 50 ms p95. Wiedergabe mit schnellen Folgeklicks und zwei Bildschirmen prüfen.
+- [ ] **Neu** · Einen Abschnitt der letzten Probe markieren, separat wiederholen und nur dessen Zeitpunkte ersetzen.
+- [ ] **Drei Verbesserungen** · Die nächsten sichtbaren Objekte vorladen. Klickreihenfolge und Überlappungen in der Zeitleiste gemeinsam zeigen. Bei reduzierter Bewegung die Inhalte ohne Verzögerung lesbar halten.
+- [ ] **Website** · Einen Übergang zweimal auslösen, überlappende Bewegungen prüfen und den gewählten Abschnitt erneut proben.
+
+### 0.125 · Design und einheitliche Vorlagen
+
+- [ ] **Tempo** · Bei 100 Ebenen Verschieben und Skalieren jeweils höchstens 32 ms p95 pro Bild. Die Ausgabe in hoher Auflösung getrennt messen. Laufende Exporte innerhalb von 100 ms auf Abbruch reagieren lassen.
+- [ ] **Neu** · Eine Änderung an einem verknüpften Markenstandard vorab in Design, Present und Rechnungsvorlagen vergleichen und je Vorlage übernehmen.
+- [ ] **Drei Verbesserungen** · Lokale Ausnahmen für Farben und Schriften bewahren. Abgeschnittene Texte direkt auf der betroffenen Ebene zeigen. Bildmittelpunkte und Abstände über Hochformat, Querformat und Quadrat erhalten.
+- [ ] **Website** · Eine gemeinsame Schrift und Akzentfarbe in drei echten Layouts wechseln. Export und Vorschau auf abgeschnittenen Text vergleichen.
+
+### 0.126 · Notes, Boards, Flow und Code
+
+- [ ] **Tempo** · Bei 2.000 Karten Schwenken, Ziehen und Zoom jeweils höchstens 32 ms p95 pro Bild. Große Textvorschauen in Code in Abschnitten laden und die erste Eingabe unter 100 ms p95 halten.
+- [ ] **Neu** · Ein Flow-Ergebnis als bearbeitbaren Änderungsvorschlag in Code öffnen und einzelne geänderte Abschnitte zurückübernehmen.
+- [ ] **Drei Verbesserungen** · Verknüpfungen zu Notizen nach Absatzverschiebungen prüfen. Beim Schwenken nur sichtbare Karten und Verbindungen aktualisieren. Abgebrochene Vorschläge vollständig verwerfen und den ursprünglichen Text erhalten.
+- [ ] **Website** · Eine Materialliste aus Notes sortieren, doppelte Einträge vergleichen und eine Änderung bewusst verwerfen.
+
+### 0.127 · Alltagstest und gemeinsame Bedienung
+
+- [ ] **Tempo** · Alle offenen Werte gegen 0.107, 0.117 und 0.126 erneut messen. Eine Stunde Arbeiten mit zehn Dokumenten im Browser und auf zwei physischen Windows-Geräten separat ausweisen. Auch Verzögerungen über 200 ms zeigen.
+- [ ] **Neu** · Im Übungsmodus nach einer Unterbrechung an der letzten Aufgabe fortsetzen und auf Wunsch nur den nächsten Arbeitsschritt einblenden.
+- [ ] **Drei Verbesserungen** · Suchtreffer mit Orca und einem Windows-Bildschirmleser prüfen. Hilfetexte und Rollennamen sprachlich trennen. Die drei häufigsten beobachteten Bedienhürden mit Vorher-Nachher-Aufnahmen beheben.
+- [ ] **Website** · Je fünf freiwillige Personen aus Schule, Studium und Verwaltung nach Einwilligung testen lassen. Mindestens vier selbstständige Abschlüsse je Gruppe anstreben. Nur anonymisierte Ergebnisse veröffentlichen und fehlende Teilnahmen offenlassen.
 
 ## Architektur und Bedienung · neue Reihenfolge ab 0.79
 

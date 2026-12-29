@@ -1,0 +1,34 @@
+html:root body #practice117[open] {
+  box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr);
+  grid-template-rows:auto auto minmax(12rem,1fr) auto;gap:var(--x);padding:calc(2 * var(--x));
+  width:98vw!important;max-width:98vw!important;height:97dvh!important;max-height:97dvh!important;
+  margin:auto;overflow:auto!important;overscroll-behavior:contain;border:0;border-radius:var(--x);
+  color:CanvasText;background:color-mix(in srgb,Canvas 70%,transparent);backdrop-filter:blur(24px);
+}
+#practice117::backdrop {background:#08091270}
+#practice117 header {display:flex;align-items:center;gap:var(--x);flex-wrap:wrap}
+#practice117 :is(h2,p,small) {font:inherit;margin:0;line-height:1.45;overflow-wrap:anywhere}
+#practice117 h2 {font-size:1.12rem;font-weight:650;margin-inline-end:var(--x)}
+#practice117 small {font-size:.875rem}
+#practice117 :is(label,button,select),.practice-entry117 {
+  display:inline-flex;align-items:center;justify-content:center;gap:var(--x);min-height:36px;
+  max-width:100%;margin:0;padding:var(--x);border-radius:var(--x);font:inherit;white-space:normal;
+}
+#practice117 select {min-width:0;flex:0 1 14rem;cursor:pointer}
+#practice117 label {cursor:pointer}
+#practice117 input {width:18px;height:18px;accent-color:#b40759}
+#practice117 button svg {width:1em;height:1em;flex:none}
+#practice117 [data-exit] {order:4;margin-inline-start:auto;background:#b40759!important;color:white!important}
+#practice117 section {min-width:0;min-height:0;overflow:hidden}
+#practice117 iframe {display:block;width:100%;height:100%;border:none}
+#practice117 iframe[inert] {opacity:.01}
+@media (max-width:760px) {
+  #practice117 [data-exit] {order:0}
+  #practice117 select {flex:1 0 100%;width:100%}
+  #practice117 header {justify-content:space-between}
+  #practice117 label {padding-inline:0}
+}
+@media (prefers-reduced-transparency:reduce),(forced-colors:active) {#practice117 {background:Canvas!important}}
+@supports not (backdrop-filter:blur(2px)) {#practice117 {background:Canvas!important}}
+.practice-row117 {display:flex;align-items:center;gap:calc(2 * var(--x));flex-wrap:wrap;margin-block-end:var(--x)}
+.practice-row117 h2 {margin:0!important}

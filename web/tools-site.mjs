@@ -765,6 +765,8 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.117.0': () => `<p>Übe mit Beispieldokumenten und setze sie bei Bedarf zurück. Auf der Website findest du neun Aufgaben für Schule, Studium und Verwaltung.</p>
+    <a href="/toolkit/beispiele/#praxis117">Übungsplan öffnen</a>`,
   '0.116.0': windows => `<p>Der lokale Updatebericht zeigt die Ausgangsversion, die Kennung der Windows-App und das Prüfergebnis. Du kannst ihn für Rückfragen kopieren.</p>
     ${windows==='0.116.0'?'<a href="#updatewege116">Mein Windows-Update prüfen</a>':''}`,
   '0.115.0': () => `<p>Öffne eine Sicherung schreibgeschützt. Wähle einzelne Ordner, prüfe den Platzbedarf und löse Namenskonflikte gemeinsam, bevor du Kopien anlegst.</p>
@@ -1138,6 +1140,74 @@ export function pdfSheets110(revised) {
     'Bei bewölktem Himmel zeigen wir im Vortragssaal, wie die letzten Aufnahmen des Saturn entstanden sind.'
   ]);
   return [invitation,directions,programme];
+}
+
+function practice117() {
+  const groups=[
+    ['Schule',[
+      ['projekte97','Klassenbesuch planen','Wähle „Schule“. Lade die Klasse 8b zum Nordtor ein und exportiere die Einladung als TXT.'],
+      ['ausschnitt113','Ein Plakat gestalten','Rücke den Mond in den Mittelpunkt und lade das Hochformat herunter.'],
+      ['zeitsteuerung','Ein Referat proben','Spiele die Folie mit der ruhigen Klickfolge ab und halte die Probe an. Bei reduzierter Bewegung kannst du die Balken einzeln einblenden.']
+    ]],
+    ['Studium',[
+      ['projekte97','Eine Lesekarte schreiben','Wähle „Studium“. Formuliere eine Frage zu Platon und exportiere die Karte als Markdown.'],
+      ['arbeit91','Quellen prüfen','Vervollständige den Text, bis alle drei Punkte der Abgabeprüfung erledigt sind.'],
+      ['vergleich110','Eine Fußnote finden','Vergleiche die PDF-Fassungen. Auf welcher Seite steht jetzt der Hinweis zum Westtor?']
+    ]],
+    ['Verwaltung',[
+      ['protokoll114','Aufgaben verteilen','Übernimm drei Aufgaben. Lege die Adressprüfung vor den Versand und gib die Liste in Flow aus.'],
+      ['abschlag111','Eine Rechnung prüfen','Erstelle den Entwurf, ändere den Stückpreis der Einladungen auf 1,50 € und prüfe den neuen Abschlag.'],
+      ['sicherung115','Einen Ordner retten','Stelle die Einladungen als Kopie wieder her und prüfe, ob der Termin am Südtor erhalten bleibt.']
+    ]]
+  ];
+  // Historical measurements from toolkit/verification/108.md through 116.md.
+  const timings=[
+    ['0.108 · Zehn Tabs','Eingabe nach 307,5 ms, zweites Bild nach 351,5 ms. Ziel für den Wechsel sind 100 ms.'],
+    ['0.109 · Write','Bei 150 Seiten und 300 Quellen dauerte die Eingabe 41,4 ms und der Sprung zum Zitat 389,8 ms. Ziele sind 50 und 100 ms.'],
+    ['0.110 · PDF','Bei 300 Seiten und 200 % Zoom vergingen in beiden Richtungen 33,4 ms pro Bild. Ziel sind 32 ms.'],
+    ['0.111 · Data','Bei 100.000 Zeilen benötigte der Filterwechsel 138,5 ms. Ziel sind 100 ms.'],
+    ['0.112 · Present','Bei zehn parallelen Effekten lag der Start auf der Bühne zwischen 54,9 und 77,8 ms, beim Publikum zwischen 43,3 und 68,6 ms. Ziel sind 50 ms.'],
+    ['0.113 · Design','Beim Verschieben lagen 83,4 ms und beim Skalieren 116,8 ms zwischen zwei Bildern. Ziel sind 32 ms.'],
+    ['0.114 · Boards','Bei 2.000 Karten dauerten Schwenken, Ziehen und Zoomen je 50 ms pro Bild. Ziel sind 32 ms.'],
+    ['0.115 · Documents','Der Abbruch einer Prüfung von 500 MiB dauerte 3,9 ms, unter paralleler Last 140,9 ms. Ziel sind weniger als 100 ms.']
+  ];
+  return `<div class="spotlight-page" aria-label="Übungsplan" role="region">
+    <a class="spotlight-back" href="#entdecken">${icon('arrow')}Zur Übersicht</a>
+    <section id="praxis117" aria-labelledby="practice-title117">
+      <h2 class="section-title" id="practice-title117">Dein Übungsplan</h2>
+      <p class="section-lead">Wähle deinen Bereich und probiere drei Aufgaben aus. Über „Zum Übungsplan“ kommst du nach jeder Aufgabe hierher zurück.</p>
+      <div class="practice117-progress" hidden>
+        <label><input type="checkbox" autocomplete="off">Meine Einschätzung in diesem Tab festhalten</label>
+        <p>Freiwillig. Deaktiviere die Auswahl oder lade die Seite neu, um deine Angaben zu löschen. Die Seite sendet deine Antworten an niemanden.</p>
+        <output aria-live="polite"></output>
+      </div>
+      ${groups.map(([group,tasks],index)=>`<details class="practice117-group" name="practice117" ${index?'':'open'}>
+        <summary>${group}</summary>
+        <ol>${tasks.map(([target,title,instruction])=>`<li>
+          <div><a href="#${target}" data-task117>${title}${icon('arrow')}</a><p>${instruction}</p></div>
+          <label hidden>Meine Einschätzung
+            <select autocomplete="off" aria-label="Meine Einschätzung für „${title}“">
+              <option value="open">Noch offen</option>
+              <option value="alone">Ohne Hilfe geschafft</option>
+              <option value="help">Mit Hilfe geschafft</option>
+              <option value="stuck">Nicht geschafft</option>
+            </select>
+          </label>
+        </li>`).join('')}</ol>
+      </details>`).join('')}
+      <noscript>Mit der Zurück-Taste des Browsers gelangst du wieder zu diesem Plan. Für interaktive Aufgaben brauchst du JavaScript.</noscript>
+      <details class="practice117-report">
+        <summary>Prüfstand und offene Ziele</summary>
+        <h3>Freiwillige Tests</h3>
+        <p>Für Schule, Studium und Verwaltung sind jeweils fünf Personen vorgesehen. Bisher haben in allen drei Gruppen jeweils 0 von 5 Personen teilgenommen. Vor jedem Test ist die Einwilligung der Person nötig. Das Ziel von vier selbstständigen Abschlüssen pro Gruppe ist noch ungeprüft. Deine eigene Einschätzung fließt hier nicht ein.</p>
+        <h3>Technische Messungen</h3>
+        <p>Die Werte stammen aus automatisierten Chromium-Tests der genannten Versionen. Beim 95. Perzentil lagen 95 % der gemessenen Zeiten höchstens beim angegebenen Wert. Bei PDF und Design steht hier der mittlere der drei Durchlaufwerte. Die Last war unterschiedlich.</p>
+        <dl>${timings.map(([label,value])=>`<dt>${label}</dt><dd>${value}</dd>`).join('')}</dl>
+        <p><strong>Browserstart mit leerem Profil</strong> · Ein einzelner Durchlauf dauerte bei 0.107 rund 2,39 Sekunden, bei 0.115 rund 3,38 und bei 0.116 rund 3,15 Sekunden. Ein um 20 % schnellerer Start ist nicht belegt.</p>
+        <p>Der Vergleich auf zwei physischen Windows-Geräten einschließlich Kaltstart, erster Eingabe, langer Einzelbilder und Speicher nach einer Stunde steht noch aus.</p>
+      </details>
+    </section>
+  </div>`;
 }
 
 function restoreExample115() {
@@ -1785,6 +1855,7 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
   const lessonIndex = () => `<section class="lesson-index">
     <h2>Weitere Übungen</h2>
     <nav aria-label="Übung auswählen">
+      ${link('#praxis117','Übungsplan für den Alltag','play')}
       ${link('#sicherung115','Einen Ordner wiederherstellen','file')}
       ${link('#protokoll114','Aufgaben aus einem Protokoll übernehmen','boards')}
       ${link('#ausschnitt113','Ein Bild für drei Formate zuschneiden','colors')}
@@ -1801,6 +1872,7 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
     </nav>
   </section>`;
   const helpLinks = () => `<nav class="help-shortcuts" aria-label="Häufige Aufgaben">
+    ${link('/toolkit/beispiele/#praxis117','Übungsplan öffnen','play')}
     ${link('#umzug106','Daten übertragen','download')}
     ${link('#formate96','Dateiformate vergleichen','file')}
     ${link(updateRoot,'Toolkit aktualisieren','reset')}
@@ -1814,7 +1886,7 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
     tour: () => [heading('Rundgang','Vom ersten Entwurf bis zur fertigen Folie. Probiere aus, wie Write, Present, Data und References zusammenarbeiten.'),
       chapters(),tour(),documentPairDemo(assetRevision,back),demo(),lessons(),start()],
     examples: () => [heading('Beispiele','Probiere die Übungen mit Beispieldateien direkt im Browser aus.'),
-      samples(),lessonIndex(),restoreExample115(),orderExample114(),focalExample113(),invoiceExample111(),pdfCompare110(),documentPairDemo(assetRevision,back),exercises(),projects(),formats(),paper(),timing(),lessons()],
+      samples(),lessonIndex(),practice117(),restoreExample115(),orderExample114(),focalExample113(),invoiceExample111(),pdfCompare110(),documentPairDemo(assetRevision,back),exercises(),projects(),formats(),paper(),timing(),lessons()],
     help: () => [heading('Hilfe','Hier findest du Hilfe beim Speichern, beim Umzug auf einen neuen PC und bei Updates.'),helpLinks(),support(),transfer(),formats(),timing(),lessons()]
   };
   return page(request, key, views[key]().join('\n'), assetRevision);
@@ -1837,6 +1909,7 @@ function portalReleaseNotes(version, index, browser, windows) {
 // Installer facts apply to these exact releases only. The site switches its
 // Windows and browser feeds independently, including during a staged rollout.
 const installerFacts = new Map([
+  ['0.117.0', {signed:false, bridge:5, publisher:null}],
   ['0.116.0', {signed:false, bridge:5, publisher:null}],
   ['0.115.0', {signed:false, bridge:5, publisher:null}],
   ['0.114.0', {signed:false, bridge:5, publisher:null}],

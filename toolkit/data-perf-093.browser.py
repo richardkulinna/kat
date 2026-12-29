@@ -30,10 +30,12 @@ with sync_playwright() as pw:
  p.locator('#csv93 input[type=file]').set_input_files({'name':'test.csv','mimeType':'text/csv','buffer':rows.encode()})
  p.wait_for_timeout(1200);print(p.locator('#csv93 [role=status]').text_content())
  p.wait_for_function("()=>document.querySelector('#csv93 [role=status]').textContent.includes('4.999.950.000')")
- print(p.evaluate("""async()=>{
+ print(p.evaluate("""async rounds=>{
  const panel=document.querySelector('#csv93');
  const times=[];
- for(const [sel,value] of [['input[type=search]','99'],['input[type=search]',''],['select:last-of-type','-1']]){
+ const steps=Array.from({length:rounds},()=>[['input[type=search]','99'],['input[type=search]','']]).flat();
+ steps.push(['select:last-of-type','-1']);
+ for(const [sel,value] of steps){
  const node=Array.from(panel.querySelectorAll(sel)).at(-1);
  const t=performance.now();
  node.value=value;
@@ -41,13 +43,14 @@ with sync_playwright() as pw:
  const results=panel.querySelector('[role=status]');
  const visible=await new Promise(r=>requestAnimationFrame(()=>r(performance.now()-t)));
  while(panel.querySelector('[aria-busy]'))await new Promise(r=>requestAnimationFrame(r));
+ if(!results.textContent.includes(value==='99'?'233.552.709':'4.999.950.000'))throw Error('wrong filtered total');
  times.push([visible,performance.now()-t,results.textContent]);
  }
  return times;
- }"""))
+ }""",15 if '--repeat' in sys.argv else 1))
  assert p.locator('#csv93 [role=cell]').first.text_content()=='99999'
  assert p.locator('#csv93 [role=row]').count()<=23
- if len(sys.argv)>2:p.screenshot(path=sys.argv[2])
+ if len(sys.argv)>2 and sys.argv[2]!='--repeat':p.screenshot(path=sys.argv[2])
  p.locator('#csv93 [role=table]').evaluate('t=>t.scrollTop=t.scrollHeight')
  p.wait_for_timeout(250)
  assert p.locator('#csv93 [role=cell]').nth(-2).text_content()=='0'

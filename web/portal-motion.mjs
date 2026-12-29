@@ -1573,8 +1573,10 @@ for (const projects of document.querySelectorAll('#projekte97')) {
     const syncClock = () => {
       const now = performance.now();
       if (start !== null) elapsed += now-start;
-      start = measuring() && !panel.hidden && !document.hidden ? now : null;
+      start = measuring() && !panel.hidden && !document.hidden && panel.getClientRects().length ? now : null;
     };
+    // A return to the exercise plan hides the whole section, not the inner panel.
+    window.addEventListener('hashchange', syncClock);
     document.addEventListener('visibilitychange', syncClock);
     function preview() {
       const a = one.value.trim(), b = two.value.trim();
@@ -2245,4 +2247,52 @@ for(const controls of document.querySelectorAll('#updatewege116 .paths116-contro
   controls.addEventListener('change',showPath);
   controls.hidden=false;
   showPath();
+}
+
+// Practice answers live only in these controls, never in storage or reports.
+for(const practice of document.querySelectorAll('#praxis117')) {
+  const box=practice.querySelector('.practice117-progress');
+  const consent=box.querySelector('input');
+  const summary=box.querySelector('output');
+  const fields=[...practice.querySelectorAll('select')];
+  function feedback() {
+    const count=value=>fields.filter(field=>field.value===value).length;
+    summary.textContent=consent.checked
+      ? [count('alone')+' ohne Hilfe',count('help')+' mit Hilfe',count('stuck')+' nicht geschafft',count('open')+' offen'].join(' · ')
+      : '';
+  }
+  function toggle() {
+    for(const field of fields) {
+      field.parentElement.hidden=!consent.checked;
+      if(!consent.checked) field.value='open';
+    }
+    feedback();
+  }
+  consent.checked=false;
+  consent.addEventListener('change',toggle);
+  for(const field of fields) field.addEventListener('change',feedback);
+  toggle();
+  box.hidden=false;
+
+  // Keep the normal navigation intact when an exercise is opened directly.
+  let back,original,source;
+  function returnLink() {
+    if(!back) return;
+    if(location.hash===source.hash) return;
+    back.replaceWith(original);
+    if(location.hash==='#praxis117') source.focus();
+    back=source=original=null;
+  }
+  window.addEventListener('hashchange',returnLink);
+  practice.addEventListener('click',event=>{
+    const link=event.target.closest('a[data-task117]');
+    if(!link||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||event.button!==0) return;
+    const target=document.getElementById(link.hash.slice(1));
+    original=target.closest('.spotlight-page').querySelector('.spotlight-back');
+    source=link;
+    back=original.cloneNode(true);
+    back.href='#praxis117';
+    back.lastChild.textContent='Zum Übungsplan';
+    original.replaceWith(back);
+  });
 }

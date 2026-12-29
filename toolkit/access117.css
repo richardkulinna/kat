@@ -1,0 +1,68 @@
+.sr117 {
+  position:absolute!important;inline-size:1px!important;block-size:1px!important;
+  overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important;
+  margin:-1px!important;padding:0!important;border:0!important;pointer-events:none;
+}
+html:root body dialog[open][data-compact117]:not(#slides-presentation) {
+  box-sizing:border-box!important;
+  max-width:var(--width117)!important; min-width:0!important;
+  max-height:var(--height117)!important; min-height:0!important;
+  margin:auto!important;
+  & :is(button,input,textarea,select,.dialog-actions,.command-footer,footer) {
+    box-sizing:border-box;min-width:0;max-width:100%;
+  }
+  & :is(.dialog-actions,.command-footer,footer) {
+    flex-wrap:wrap!important;gap:6px!important;
+  }
+  & :is(.dialog-actions,.command-footer,footer) button {
+    overflow-wrap:anywhere!important;white-space:normal!important;height:auto!important;line-height:1.28!important;
+  }
+  & :focus-visible {scroll-margin:5px}
+  & :is(h1,h2,h3,label,p,output,li){overflow-wrap:anywhere}
+  & :is(pre,code){white-space:pre-wrap;overflow-wrap:anywhere}
+  &:is(.tool-form,#save-dialog,#close-dialog,.pdf-extract-dialog,#toolkit-shortcuts,#toolkit-home-privacy,#toolkit-sync-import,#toolkit-diagnostics,#account-dialog,#grid86){
+    overflow:auto!important;overscroll-behavior:contain;
+    & > form{min-width:0;max-width:100%;overflow:visible!important;max-height:none!important}
+  }
+  &#toolkit-shortcuts .dialog-actions{position:static!important}
+  &#command-palette {
+    display:flex!important;flex-direction:column!important;
+    & .command-field, & .command-footer{flex:none!important}
+    & #command-results{overflow-y:auto!important;flex:1 1 auto!important;min-height:0!important}
+    & .command-footer>span{font-size:11px;white-space:normal;line-height:1.25}
+  }
+}
+html:root body dialog[open][data-tiny117]:not(#slides-presentation){
+  overflow:auto!important;padding:5px!important;
+  & :is(.dialog-actions,footer,.command-footer){display:flex!important;flex-direction:column;align-items:stretch}
+  & :is(.dialog-actions,footer,.command-footer) > * {width:100%!important;padding-inline:3px!important}
+  & :is(button,label,input,select,textarea){min-width:0!important;max-width:100%!important;overflow-wrap:anywhere!important;white-space:normal!important}
+  & :is(input,textarea){white-space:pre-wrap!important}
+  & #command-results li{display:flex!important;flex-wrap:wrap!important;gap:4px!important}
+  & #command-results li > small{flex:1 1 100%;text-align:left}
+  & .command-footer > span{display:none!important}
+}
+html:root body dialog[open][data-compact117]:not(#slides-presentation) {
+  inset:0!important;
+  translate:none!important;
+  &.toolkit-dialog :is(header,.dialog-actions), & .media-header { flex-wrap:wrap;min-width:0 }
+  &#team-standards :is(.standards-grid,.standards-library,.standards-identity) {
+    display:grid!important;grid-template-columns:minmax(0,1fr)!important;min-width:0!important;
+  }
+  &#team-standards :is(.standards-body,.standards-grid,form) > * { min-width:0;max-width:100% }
+  &#team-standards .standards-body{overflow:auto!important}
+  & #shortcut-list>*,& .guided-head,& .guided-foot{flex-wrap:wrap!important;min-width:0!important}
+  & #shortcut-list>*{grid-template-columns:minmax(0,1fr)!important}
+}
+html:root body dialog[open][data-tiny117]:not(#slides-presentation){
+  & :is(h1,h2,h3){font-size:15px!important}
+  & :is(.guided-screen,.guided-main,.guided-head,.guided-foot,.guided-body,#shortcut-list,.standards-body,.standards-grid,.standards-library,form) {
+    min-width:0!important;max-width:100%!important;
+    padding-inline:4px!important;box-sizing:border-box!important;
+  }
+  & #shortcut-list button{white-space:normal!important}
+  &#team-standards > form{height:auto!important;max-height:none!important;display:block!important;overflow:visible!important}
+  & :is(.guided-screen,.guided-main,.guided-head,.guided-foot){display:block!important;overflow:visible!important;height:auto!important;max-height:none!important}
+  & #command-results li > span {line-height:1.22!important}
+  & .command-field {padding:4px!important}
+}

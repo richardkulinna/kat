@@ -2587,3 +2587,36 @@ body main#content .portal-link[aria-disabled=true] {
 #updatewege116 :is(caption,th,td) {text-align:left;padding-block:max(8px,var(--x));border-bottom:1px solid var(--line)}
 #updatewege116 tbody th {font-weight:400}
 #updatewege116 tr :last-child {text-align:right}
+
+#praxis117 {width:min(100%,54rem);margin-inline:auto;--space:max(12px,2 * var(--x));overflow-wrap:anywhere}
+#praxis117 .section-lead {max-width:60ch}
+#praxis117 p {line-height:1.55;color:var(--quiet);margin:0}
+.practice117-progress {margin:var(--space) 0}
+.practice117-progress label {display:flex;align-items:center;gap:var(--space);min-height:44px;font-weight:700;cursor:pointer}
+.practice117-progress input {accent-color:var(--pink);flex:none;width:20px;height:20px;margin:0}
+.practice117-progress p {font-size:.92rem;max-width:70ch}
+.practice117-progress output:not(:empty) {display:block;margin-top:var(--space);line-height:1.55;font-variant-numeric:tabular-nums}
+#praxis117 details {border-top:1px solid var(--line)}
+#praxis117 summary {cursor:pointer;min-height:44px;padding:var(--space) 0;font:700 clamp(1.05rem,2vw,1.3rem)/1.35 Inter,sans-serif}
+#praxis117 summary::marker {color:var(--pink-ink)}
+#praxis117 ol {margin:0;padding:0;counter-reset:practice}
+#praxis117 li {display:flex;align-items:center;gap:var(--space);margin:0 0 var(--space);counter-increment:practice}
+#praxis117 li div {flex:1}
+#praxis117 li a {display:inline-flex;align-items:center;gap:var(--x);min-height:44px;color:var(--focus);font-weight:700;text-decoration:none}
+#praxis117 li a {margin-bottom:max(6px,var(--x))}
+#praxis117 li a:hover {text-decoration:underline;text-underline-offset:.25em}
+#praxis117 li a::before {content:counter(practice) '.'}
+#praxis117 li a svg {flex:none;width:1.1em;height:1.1em}
+#praxis117 li label {max-width:100%;font-size:.9rem;color:var(--quiet)}
+#praxis117 select {
+  display:block;min-height:44px;width:100%;margin-top:var(--x);padding:var(--x);font:400 1rem/1.35 Inter,sans-serif;
+  background:var(--canvas);color:var(--ink);border:1px solid var(--quiet);border-radius:var(--x);cursor:pointer
+}
+#praxis117 :is(a,select,summary,input) {scroll-margin-block:6rem}
+#praxis117 :focus-visible {outline:2px solid var(--focus);outline-offset:3px}
+#praxis117 .practice117-report summary {font-size:1rem}
+#praxis117 .practice117-report :is(p,dd) {margin:0 0 var(--space);color:var(--quiet);line-height:1.55}
+#praxis117 .practice117-report dt {font-weight:700}
+@media (max-width:44rem) {
+  #praxis117 li {align-items:stretch;flex-direction:column;margin-bottom:calc(2 * var(--space))}
+}

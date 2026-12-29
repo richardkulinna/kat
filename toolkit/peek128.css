@@ -1,0 +1,26 @@
+html:root body .toolkit-document-peek[data-tab86]{
+  --peek-gutter128:clamp(6px,var(--x),11px);
+  border-radius:var(--x);padding:var(--peek-gutter128);
+  max-block-size:min(37rem,calc(var(--toolkit-interface-height,100dvh) - 1rem));
+}
+html:root body .toolkit-document-peek[data-held128]{
+  width:min(35rem,calc(var(--toolkit-interface-width,100vw) - 1rem));
+  pointer-events:none;
+}
+html:root body .toolkit-document-peek[data-tab86] .toolkit-document-peek-content:not(:empty){
+  max-block-size:clamp(48px,min(27rem,62dvh),calc(var(--toolkit-interface-height,100dvh) - 6.25rem));
+}
+html:root body .toolkit-document-peek[data-held128] .toolkit-document-peek-content:not(:empty){overflow:hidden}
+.toolkit-document-peek .caption128{
+  display:flex;align-items:center;gap:var(--peek-gutter128);font-size:13px;
+  margin:2px 3px var(--peek-gutter128);
+}
+.toolkit-document-peek .caption128 strong{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-inline-size:0}
+.toolkit-document-peek .caption128 span{font-variant-numeric:tabular-nums;font-size:12px;white-space:nowrap}
+.toolkit-document-peek .help128{margin:var(--peek-gutter128) 3px 2px;font-size:12px;line-height:1.35;text-align:center}
+.toolkit-document-peek :is(.caption128 span,.help128){color:inherit;opacity:.85}
+html:root body #global-document-tabs [data-peeking128]{outline:2px solid var(--studio-action,#ff1670)!important;outline-offset:-2px}
+html:root body .peek-note128{position:fixed;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none}
+@media (forced-colors:active){
+  html:root body #global-document-tabs [data-peeking128]{outline-color:Highlight!important}
+}

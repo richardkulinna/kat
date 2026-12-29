@@ -1716,7 +1716,6 @@ if (guests && chart) {
   const cells = [...panel.querySelectorAll('tbody input')];
   const note = panel.querySelector('#night-note');
   const hint = note.textContent;
-  const output = panel.querySelector('output');
   const slide = panel.closest('.night-example').querySelector('.night-poster');
   const plot = slide.querySelector('.night-chart');
   const font = styleTour.querySelector('#slide-font');
@@ -1739,16 +1738,12 @@ if (guests && chart) {
       const value = values[i];
       if (cell.valueAsNumber !== value && document.activeElement !== cell) cell.value = value;
       if (Number(free.textContent) !== capacity - value) free.textContent = capacity - value;
-      if (i===active && (output.value!==String(value) || guests.valueAsNumber!==value)) {
-        guests.value = value;
-        output.value = value;
-      }
+      if (i===active && document.activeElement!==guests && guests.valueAsNumber!==value) guests.value = value;
       if (count.textContent!==String(value)) {
         ink.style.setProperty('--fraction',value/capacity);
         count.textContent = value;
       }
     });
-    guests.style.setProperty('--filled',100*values[active]/capacity+'%');
   };
   const refresh = () => drawAttendance(sources.map(el=>el.validity.valid ? el.valueAsNumber : Number(el.defaultValue)));
   function selectDay(i) {
@@ -1785,7 +1780,14 @@ if (guests && chart) {
   // Direct manipulation always takes priority over an entrance effect.
   panel.addEventListener('focusin',()=>plot.classList.remove('chart-waiting','chart-arrived'));
   guests.disabled = false;
-  guests.addEventListener('input',()=>changeGuests(active,guests.value));
+  guests.addEventListener('input',()=>{
+    note.textContent=guests.validity.valid ? hint : 'Gib eine ganze Zahl von 0 bis 200 ein.';
+    if(guests.validity.valid)changeGuests(active,guests.value);
+  });
+  guests.addEventListener('blur',()=>{
+    if(!guests.validity.valid)guests.value=sources[active].validity.valid?sources[active].value:sources[active].defaultValue;
+    note.textContent=hint;
+  });
   cells.forEach((cell,i)=>{
     cell.disabled = false;
     cell.addEventListener('focus',()=>selectDay(i));
@@ -2019,9 +2021,9 @@ for (const demo of document.querySelectorAll('#ausschnitt113')) {
   const status=demo.querySelector('[role=status]');
   const clamp=(n,max)=>Math.max(0,Math.min(n,max));
   let frame=0;
-
+  const values=fields.map(field=>field.valueAsNumber);
   function draw(canvas) {
-    const [x,y,zoom]=fields.map(field=>field.valueAsNumber/100);
+    const [x,y,zoom]=values.map(value=>value/100);
     const w=img.naturalWidth,h=img.naturalHeight;
     const scale=Math.min(w/canvas.width,h/canvas.height)/zoom;
     const sw=canvas.width*scale,sh=canvas.height*scale;
@@ -2030,18 +2032,22 @@ for (const demo of document.querySelectorAll('#ausschnitt113')) {
   }
   function preview() {
     frame=0;
-    for(const field of fields) field.setAttribute('aria-valuetext',field.value+' %');
-    marker.style.left=fields[0].value+'%';
-    marker.style.top=fields[1].value+'%';
+    fields.forEach((field,i)=>field.setAttribute('aria-valuetext',values[i]+' %'));
+    marker.style.left=values[0]+'%';
+    marker.style.top=values[1]+'%';
     previews.forEach(draw);
   }
   function schedule() {
+    fields.forEach((field,i)=>{if(field.validity.valid)values[i]=field.valueAsNumber});
     if(!frame) frame=requestAnimationFrame(preview);
   }
+  fields.forEach((field,i)=>field.addEventListener('blur',()=>{
+    if(!field.validity.valid)field.value=values[i];
+  }));
   function choose(event) {
     const box=img.getBoundingClientRect();
-    fields[0].value=String(100*(event.clientX-box.left)/box.width);
-    fields[1].value=String(100*(event.clientY-box.top)/box.height);
+    fields[0].value=Math.round(clamp(100*(event.clientX-box.left)/box.width,100));
+    fields[1].value=Math.round(clamp(100*(event.clientY-box.top)/box.height,100));
     schedule();
   }
   img.addEventListener('pointerdown',event=>{
@@ -2987,7 +2993,32 @@ for(const field of document.querySelectorAll('input:is([type=number],[inputmode=
   const min=field.min?Number(field.min):field.inputMode==='numeric'&&field.type!=='number'?1:0;
   const max=field.max?Number(field.max):limit;
   const step=Number(field.step)>0?Number(field.step):decimal ? .01 : 1;
-  let drag;
+  let drag,entry;
+  field.addEventListener('focus',()=>{entry=field.value});
+  field.addEventListener('keydown',e=>{
+    if(e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+    if(e.key==='Escape'&&entry!=null&&field.value!==entry){
+      e.preventDefault();
+      e.stopPropagation();
+      field.value=entry;
+      field.dispatchEvent(new Event('input',{bubbles:true}));
+      return;
+    }
+    const edge=field.closest('.focal113-controls')&&['Home','End'].includes(e.key);
+    const arrow=field.type!=='number'&&['ArrowUp','ArrowDown'].includes(e.key);
+    if(!edge&&!arrow)return;
+    e.preventDefault();
+    const current=Number(field.value.replace(',','.'));
+    const next=edge?(e.key==='Home'?min:max):(Number.isFinite(current)?current:min)+(e.key==='ArrowUp'?step:-step);
+    setValue(next);
+  });
+  function setValue(next){
+    const value=Math.max(min,Math.min(max,next));
+    const text=decimal?value.toFixed(2).replace('.',','):String(Number(value.toFixed(8)));
+    if(text===field.value)return;
+    field.value=text;
+    field.dispatchEvent(new Event('input',{bubbles:true}));
+  }
   function end(e){
     if(!drag||drag.id!==e.pointerId)return;
     const was=drag;
@@ -3008,6 +3039,14 @@ for(const field of document.querySelectorAll('input:is([type=number],[inputmode=
     drag?.events.abort();
     drag={id:e.pointerId,x:e.clientX,y:e.clientY,value,number,moved:false,events:new AbortController()};
     const options={signal:drag.events.signal,capture:true};
+    const cancel=()=>{if(drag)end({type:'pointercancel',pointerId:drag.id})};
+    window.addEventListener('keydown',event=>{
+      if(event.key!=='Escape')return;
+      event.stopImmediatePropagation();
+      event.preventDefault();
+      cancel();
+    },options);
+    window.addEventListener('blur',cancel,{signal:drag.events.signal});
     window.addEventListener('pointermove',move,options);
     for(const name of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(name,end,options);
   });
@@ -3022,11 +3061,7 @@ for(const field of document.querySelectorAll('input:is([type=number],[inputmode=
       field.focus({preventScroll:true});
       drag.moved=true;
     }
-    const value=Math.max(min,Math.min(max,drag.number+Math.trunc(dx/8)*step));
-    const text=decimal?value.toFixed(2).replace('.',','):String(Number(value.toFixed(8)));
-    if(text===field.value)return;
-    field.value=text;
-    field.dispatchEvent(new Event('input',{bubbles:true}));
+    setValue(drag.number+Math.trunc(dx/8)*step);
   }
 }
 
@@ -3241,4 +3276,117 @@ for(const demo of document.querySelectorAll('#material126')){
   cancel.addEventListener('click',()=>{clear('Vorschlag verworfen. Die Notiz bleibt unverändert.');start.focus();});
   reset.addEventListener('click',()=>{note.value=note.defaultValue;clear('');note.focus();});
   demo.querySelector('.materials126').hidden=reset.hidden=false;
+}
+
+// A peek borrows the other view. The editor and its selection stay local.
+// Only the public citation is fetched, once, on first use.
+for(const panel of document.querySelectorAll('#wechsel128')){
+  const desk=panel.querySelector('.desk128');
+  const [write,refs]=desk.querySelectorAll('.bar128 strong');
+  const action=desk.querySelector('button');
+  const text=desk.querySelector('textarea');
+  const source=desk.querySelector('article');
+  let showing=false,hold=null,point,top=0,request;
+  async function load(){
+    if(request||source.childElementCount)return;
+    const controller=request=new AbortController();
+    source.textContent='Quelle wird geladen …';
+    try{
+      const response=await fetch('/muster/quelle-128.json',{signal:controller.signal,credentials:'omit'});
+      if(!response.ok)throw Error();
+      const p=await response.json();
+      if(controller.signal.aborted)return;
+      const title=document.createElement('h3'),finding=document.createElement('p'),cite=document.createElement('cite');
+      title.textContent=p.title;
+      finding.textContent=p.finding+'.';
+      cite.textContent='Roediger & Karpicke (2006) · '+p.journal+' '+p.volume+' ('+p.issue+'), S. '+p.pages.join('–')+' · DOI '+p.doi;
+      source.replaceChildren(finding,title,cite);
+    }catch{
+      if(!controller.signal.aborted)source.textContent='Quelle nicht erreichbar. Gehe zurück und öffne sie erneut.';
+    }finally{
+      if(request===controller)request=null;
+    }
+  }
+  function show(next){
+    if(showing===next)return;
+    if(next){
+      point={start:text.selectionStart,end:text.selectionEnd,direction:text.selectionDirection,top:text.scrollTop,left:text.scrollLeft};
+      load();
+    }else{
+      top=source.scrollTop;
+      request?.abort();
+      request=null;
+    }
+    showing=next;
+    write.hidden=text.hidden=next;
+    refs.hidden=source.hidden=!next;
+    action.textContent=next?'Zurück':'Quelle';
+    action.setAttribute('aria-expanded',String(next));
+    if(next)source.scrollTop=top;
+    else{
+      text.setSelectionRange(point.start,point.end,point.direction);
+      text.scrollTop=point.top;
+      text.scrollLeft=point.left;
+    }
+  }
+  function finish(stay,focus=true){
+    if(!hold)return;
+    const before=hold;
+    hold=null;
+    before.events.abort();
+    if(!stay)show(!showing);
+    if(focus){
+      const target=stay?(showing?source:text):before.focus;
+      target.focus({preventScroll:true});
+      if(target===text){text.scrollTop=point.top;text.scrollLeft=point.left}
+    }
+  }
+  function start(pointer){
+    if(hold)return;
+    const focus=desk.contains(document.activeElement)?document.activeElement:action;
+    const events=new AbortController();
+    const options={signal:events.signal,capture:true};
+    hold={focus,events};
+    show(!showing);
+    window.addEventListener('keydown',e=>{
+      if(!['Escape','Enter','F9','Tab'].includes(e.key))return;
+      if(e.key!=='Tab')e.preventDefault();
+      if(e.key!=='F9')finish(e.key==='Enter');
+    },options);
+    for(const name of ['blur','pagehide','hashchange'])window.addEventListener(name,()=>finish(false,false),{signal:events.signal});
+    if(pointer){
+      const id=pointer.pointerId;
+      action.setPointerCapture(id);
+      const release=e=>{
+        if(e.pointerId===id)finish(e.type==='pointerup'&&e.timeStamp-pointer.timeStamp<350);
+      };
+      for(const name of ['pointerup','pointercancel','lostpointercapture'])action.addEventListener(name,release,options);
+    }else{
+      window.addEventListener('keyup',e=>{if(e.key==='F9')finish(false)},options);
+    }
+  }
+  desk.addEventListener('keydown',e=>{
+    if(e.key!=='F9'||e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return;
+    e.preventDefault();
+    if(!e.repeat)start();
+  });
+  action.addEventListener('pointerdown',e=>{
+    if(e.button!==0||!e.isPrimary)return;
+    e.preventDefault();
+    start(e);
+  });
+  action.addEventListener('contextmenu',e=>e.preventDefault());
+  action.addEventListener('click',e=>{
+    if(e.detail||hold)return;
+    show(!showing);
+    (showing?source:text).focus({preventScroll:true});
+  });
+  desk.addEventListener('keydown',e=>{
+    if(!hold&&showing&&e.key==='Escape'){
+      e.preventDefault();
+      show(false);
+      text.focus({preventScroll:true});
+    }
+  });
+  desk.hidden=false;
 }

@@ -765,6 +765,8 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.128.0': () => `<p>Halte F9 gedrückt, um kurz ins letzte Dokument zu schauen. Lass los, um an derselben Stelle weiterzuschreiben. Mit der Eingabetaste bleibst du im anderen Dokument.</p>
+    <a href="/toolkit/beispiele/#wechsel128">Beim Schreiben eine Quelle prüfen</a>`,
   '0.127.0': () => `<p>Setze den Übungsplan bei der letzten Aufgabe fort. Wenn du möchtest, siehst du jeweils nur den nächsten Schritt.</p>
     <a href="/toolkit/beispiele/#praxis117">Übungsplan öffnen</a>`,
   '0.126.0': () => `<p>Öffne das Ergebnis von Flow in Code. Vergleiche die Änderungen und übernimm nur die Abschnitte, die du behalten möchtest.</p>
@@ -1098,9 +1100,8 @@ function connectedExample(revision) {
         <div class="night-source">
           <div class="night-control">
             <label for="night-guests">Gäste am Freitag</label>
-            <output for="night-guests" aria-live="off">120</output>
+            <input id="night-guests" type="number" inputmode="numeric" min="0" max="200" value="120" aria-describedby="night-note" required disabled>
           </div>
-          <input type="range" min="0" max="200" value="120" id="night-guests" disabled>
           <table aria-label="Kartenverkauf der Sternwarte">
             <thead>
               <tr aria-hidden="true"><th></th><th>A</th><th>B</th><th>C</th></tr>
@@ -1188,6 +1189,33 @@ export function pdfSheets110(revised) {
     'Bei bewölktem Himmel zeigen wir im Vortragssaal, wie die letzten Aufnahmen des Saturn entstanden sind.'
   ]);
   return [invitation,directions,programme];
+}
+
+function compare128(revision) {
+  return `<div class="spotlight-page" aria-label="Quelle nachschlagen" role="region">
+    <a class="spotlight-back" href="#entdecken">${icon('arrow')}Zur Übersicht</a>
+    <section id="wechsel128" aria-labelledby="wechsel-title128" data-private>
+      <h2 class="section-title" id="wechsel-title128">Wie lange war es noch mal?</h2>
+      <p class="section-lead">Schau in der Quelle nach und ersetze die Lücke im Text durch den richtigen Zeitraum.</p>
+      <noscript>Aktiviere JavaScript, um die Quelle einzublenden.</noscript>
+      <div class="desk128" hidden>
+        <div class="bar128">
+          <strong><img alt="" width="32" height="32" src="${assetRoot}apps/write.svg?v=${revision}" loading="lazy">Write</strong>
+          <strong hidden><img alt="" width="32" height="32" src="${assetRoot}apps/references.svg?v=${revision}" loading="lazy">References</strong>
+          <button type="button" aria-controls="source128" aria-expanded="false" aria-describedby="keys128" aria-keyshortcuts="F9">Quelle</button>
+        </div>
+        <textarea aria-label="Beispieltext in Write" aria-describedby="keys128" spellcheck="false" autocomplete="off">Was bleibt vom Lesen?
+
+Eine Gruppe las den Text mehrmals. Eine andere Gruppe versuchte, den Inhalt aus dem Gedächtnis wiederzugeben.
+
+Nach […] erinnerte sich die zweite Gruppe an mehr Inhalte als die erste.
+
+(Roediger &amp; Karpicke, 2006)</textarea>
+        <article id="source128" tabindex="0" hidden aria-label="Quelle in References" aria-live="polite"></article>
+        <p id="keys128">Halte „Quelle“ oder <kbd>F9</kbd> gedrückt. Lass los, um weiterzuschreiben. Ein kurzer Tipp oder die Eingabetaste beim Halten wechselt dauerhaft.</p>
+      </div>
+    </section>
+  </div>`;
 }
 
 function practice117() {
@@ -1624,9 +1652,10 @@ function focalExample113() {
           <h2 class="section-title" id="focal-title113">Was bleibt im Bild?</h2>
           <p class="section-lead">Tippe auf den Mond oder die Kuppel. Alle drei Ausschnitte richten sich nach diesem Punkt.</p>
           <div class="focal113-controls" hidden>
-            <label>Horizontal<input type="range" min="0" max="100" value="79"></label>
-            <label>Vertikal<input type="range" min="0" max="100" value="57"></label>
-            <label>Zoom<input type="range" min="100" max="225" value="115"></label>
+            <p>Ziehe eine Zahl nach links oder rechts, oder gib den Wert direkt ein.</p>
+            <label>Horizontal<input type="number" inputmode="numeric" min="0" max="100" value="79" required>%</label>
+            <label>Vertikal<input type="number" inputmode="numeric" min="0" max="100" value="57" required>%</label>
+            <label>Zoom<input type="number" inputmode="numeric" min="100" max="225" value="115" required>%</label>
             <button type="button">${icon('reset')}Zurücksetzen</button>
           </div>
           <p role="status"></p>
@@ -2170,6 +2199,7 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
   const lessonIndex = () => `<section class="lesson-index">
     <h2>Weitere Übungen</h2>
     <nav aria-label="Übung auswählen">
+      ${link('#wechsel128','Beim Schreiben eine Quelle prüfen','write')}
       ${link('#praxis117','Übungsplan für den Alltag','play')}
       ${link('#material126','Eine Materialliste mit Flow sortieren','flow')}
       ${link('#vorlagen125','Drei Vorlagen vergleichen','colors')}
@@ -2208,7 +2238,7 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
     tour: () => [heading('Rundgang','Vom ersten Entwurf bis zur fertigen Folie. Probiere aus, wie Write, Present, Data und References zusammenarbeiten.'),
       chapters(),productTour(assetRevision),tour(),documentPairDemo(assetRevision,back),demo(),lessons(),start()],
     examples: () => [heading('Beispiele','Probiere die Übungen mit Beispieldateien direkt im Browser aus.'),
-      samples(),lessonIndex(),practice117(),materials126(assetRevision),formats125(assetRevision),rehearse124(assetRevision),prices123(assetRevision),transfer122(assetRevision),excerpt121(assetRevision),singleFile120(),restoreExample115(),orderExample114(),focalExample113(),invoiceExample111(),pdfCompare110(),documentPairDemo(assetRevision,back),exercises(),projects(),formats(),paper(),timing(),lessons()],
+      samples(),lessonIndex(),compare128(assetRevision),practice117(),materials126(assetRevision),formats125(assetRevision),rehearse124(assetRevision),prices123(assetRevision),transfer122(assetRevision),excerpt121(assetRevision),singleFile120(),restoreExample115(),orderExample114(),focalExample113(),invoiceExample111(),pdfCompare110(),documentPairDemo(assetRevision,back),exercises(),projects(),formats(),paper(),timing(),lessons()],
     help: () => [heading('Hilfe','Hier findest du Hilfe beim Speichern, beim Umzug auf einen neuen PC und bei Updates.'),helpLinks(),support(),transfer(),formats(),timing(),lessons()]
   };
   return page(request, key, views[key]().join('\n'), assetRevision);
@@ -2231,6 +2261,7 @@ function portalReleaseNotes(version, index, browser, windows) {
 // Installer facts apply to these exact releases only. The site switches its
 // Windows and browser feeds independently, including during a staged rollout.
 const installerFacts = new Map([
+  ['0.128.0', {signed:false, bridge:5, publisher:null}],
   ['0.127.0', {signed:false, bridge:5, publisher:null}],
   ['0.126.0', {signed:false, bridge:5, publisher:null}],
   ['0.125.0', {signed:false, bridge:5, publisher:null}],
@@ -2689,6 +2720,10 @@ export function withToolsSite(base, assets, {
       const response=result(request,bytes,'application/pdf');
       response.headers.set('content-disposition','attachment; filename="Sternennacht-'+version110[1].toUpperCase()+'.pdf"');
       return response;
+    }
+    if (read && pathname==='/muster/quelle-128.json') {
+      const {title,journal,volume,issue,pages,doi,finding}=researchPapers[0];
+      return result(request,JSON.stringify({title,journal,volume,issue,pages,doi,finding}),'application/json; charset=utf-8');
     }
     const work101 = read && /^\/muster\/lernen\.(docx|pdf|ris)$/.exec(pathname);
     if (work101) {

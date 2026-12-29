@@ -32,6 +32,7 @@
   window.ktCancelRail118=dismiss;
   function crossGap() {
     cancel118();
+    target?.closest("nav")?.removeAttribute("data-point128");
     target?.removeAttribute("data-kt-pointed");
     target = null;
     if (!peek.hidden && !gapTimer) gapTimer = setTimeout(dismiss, hoverGrace);
@@ -40,6 +41,7 @@
     clearTimeout(gapTimer);
     gapTimer = displayed = undefined;
     cancel118();
+    target?.closest("nav")?.removeAttribute("data-point128");
     target?.removeAttribute("data-kt-pointed");
     target = null;
     peek.hidden = true;
@@ -81,8 +83,10 @@
     cancel118();
     clearTimeout(gapTimer);
     gapTimer = undefined;
+    target?.closest("nav")?.removeAttribute("data-point128");
     target?.removeAttribute("data-kt-pointed");
     target = button;
+    button.closest("nav")?.setAttribute("data-point128","");
     button.setAttribute("data-kt-pointed", "");
     if (displayed === button && !peek.hidden && !peek.querySelector("[data-rail118]") && button.dataset.at && button.dataset.at !== "home") return;
     previewTimer = setTimeout(() => {

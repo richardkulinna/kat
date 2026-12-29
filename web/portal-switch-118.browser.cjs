@@ -58,6 +58,59 @@ async function run(){
         }).map(el=>el.id||el.textContent.trim().slice(0,40)));
         assert.deepEqual(outside,[],label+' @ '+width);
       };
+      if(n>=128){
+        if(n===128)assert(updates.includes('/toolkit/beispiele/#wechsel128'));
+        let queries=0;
+        page.on('request',req=>{if(req.url().endsWith('/muster/quelle-128.json'))queries++});
+        await open('/toolkit/beispiele/#wechsel128');
+        const panel=page.locator('#wechsel128'),action=panel.locator('button'),text=panel.locator('textarea'),source=panel.locator('article');
+        const point=()=>text.evaluate(t=>[t.selectionStart,t.selectionEnd,t.selectionDirection,t.scrollTop,t.value]);
+        await check('#wechsel128','writing');
+        await text.evaluate(t=>{t.focus({preventScroll:true});t.value+='\n'.repeat(20);const i=t.value.indexOf('[…]');t.setSelectionRange(i,i+3,'backward');t.scrollTop=34});
+        const point1=await point();
+        assert.equal(queries,0);
+        const box=await action.boundingBox();
+        await page.keyboard.down('F9');
+        await source.locator('cite').waitFor();
+        assert.match(await source.textContent(),/einer Woche/);
+        assert.equal(queries,1);
+        assert.deepEqual(await action.boundingBox(),box);
+        await check('#wechsel128','citation');
+        await page.keyboard.up('F9');
+        assert(await text.evaluate(t=>t===document.activeElement));
+        assert.deepEqual(await point(),point1);
+        await page.keyboard.down('F9');
+        await page.keyboard.press('Enter');
+        await page.keyboard.up('F9');
+        assert(await source.isVisible());
+        await page.keyboard.press('Escape');
+        assert.deepEqual(await point(),point1);
+        await page.keyboard.type('einer Woche');
+        assert((await text.inputValue()).includes('Nach einer Woche'));
+        const tap=()=>width<500?action.tap():action.click();
+        await tap();
+        assert(await source.isVisible());
+        await tap();
+        assert(await text.isVisible());
+        await action.hover();
+        await page.mouse.down();
+        assert(await source.isVisible());
+        await page.waitForTimeout(360);
+        await page.mouse.up();
+        assert(await text.isVisible());
+        assert.equal(queries,1);
+        await open('/toolkit/beispiele/#ausschnitt113');
+        const controls=page.locator('.focal113-controls'),zoomField=controls.locator('input').last();
+        await zoomField.waitFor();
+        assert.equal(await page.locator('input[type=range]:not(.portal-timeline input)').count(),0);
+        assert.equal(await dragNumber(zoomField,17),'117');
+        await zoomField.press('ArrowDown');
+        assert.equal(await zoomField.inputValue(),'116');
+        await zoomField.fill('0');
+        await zoomField.blur();
+        assert.equal(await zoomField.inputValue(),'116');
+        await check('.focal113-controls','focal');
+      }
       if(n>=127){
         if(n===127)assert(updates.includes('/toolkit/beispiele/#praxis117'));
         await open('/toolkit/beispiele/#praxis117');
@@ -350,6 +403,24 @@ async function run(){
       await open('/');
       assert.equal(await page.locator('.portal-hero + .observatory-tour #zusammenspiel').count(),1);
       await check('#zusammenspiel','example');
+      if(n>=128){
+        const field=page.locator('#night-guests');
+        assert.equal(await field.getAttribute('type'),'number');
+        assert.equal(await dragNumber(field,17),'122');
+        assert.equal(await dragNumber(field,-17),'120');
+        await field.hover();
+        await page.mouse.down();
+        const b=await field.boundingBox();
+        await page.mouse.move(b.x+b.width/2-9,b.y+b.height/2);
+        assert.equal(await field.inputValue(),'119');
+        await page.keyboard.press('Escape');
+        await page.mouse.up();
+        assert.equal(await field.inputValue(),'120');
+        await field.fill('222');
+        await field.blur();
+        assert.equal(await field.inputValue(),'120');
+        await page.mouse.move(2,2);
+      }
       const table=page.locator('.night-input');
       const sheet=()=>table.evaluate(t=>[...t.querySelectorAll('table,th,td,label,input,output')].map(e=>{
         const s=getComputedStyle(e);

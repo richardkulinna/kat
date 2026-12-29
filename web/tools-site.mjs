@@ -765,6 +765,8 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.122.0': () => `<p>Übertrage Kommentare auf eine neue PDF-Fassung. Wenn derselbe Satz mehrmals vorkommt, wählst du die passende Stelle selbst.</p>
+    <a href="/toolkit/beispiele/#kommentare122">Kommentare zuordnen und PDF herunterladen</a>`,
   '0.121.0': () => `<p>Exportiere einen Absatz aus Write zusammen mit seinen Fußnoten und Quellen. In der Vorschau siehst du vorab, welche Belege mitkommen.</p>
     <a href="/toolkit/beispiele/#auszug121">Beleg korrigieren und Auszug herunterladen</a>`,
   '0.120.0': () => `<p>Vergleiche einzelne Dateien aus einer Sicherung mit dem aktuellen Ordner in Documents. Hole eine Kopie zurück oder aktualisiere eine geschlossene lokale Datei. Die bisherige Fassung bleibt dann als „Vorher“ erhalten. Das Windows-Setup erkennt auch getrennte Laufwerke.</p>
@@ -1242,6 +1244,47 @@ function practice117() {
         <p><strong>Browserstart mit leerem Profil</strong> · Ein einzelner Durchlauf dauerte bei 0.107 rund 2,39 Sekunden, bei 0.115 rund 3,38 und bei 0.116 rund 3,15 Sekunden. Ein um 20 % schnellerer Start ist nicht belegt.</p>
         <p>Der Vergleich auf zwei physischen Windows-Geräten einschließlich Kaltstart, erster Eingabe, langer Einzelbilder und Speicher nach einer Stunde steht noch aus.</p>
       </details>
+    </section>
+  </div>`;
+}
+
+function transfer122(revision) {
+  return `<div class="spotlight-page" aria-label="PDF-Kommentare übertragen" role="region">
+    <a class="spotlight-back" href="#entdecken">${icon('arrow')}Zur Übersicht</a>
+    <section id="kommentare122" aria-labelledby="review-title122" data-private>
+      <h2 class="section-title" id="review-title122">Wohin gehört die Frage?</h2>
+      <p class="section-lead">Der Rundgang im Programm der Sternwarte ist nach hinten gerückt. Zwei Gruppen treffen sich jetzt am selben Ort. Ordne die Frage zur Abholung einer Gruppe zu.</p>
+      <noscript>Aktiviere JavaScript, um die Kommentare zu übertragen.</noscript>
+      <div class="review122" hidden>
+        <div>
+          <h3>${icon('comment')}Kommentare der ersten Fassung</h3>
+          <p>Rundgang · bisher an erster Stelle</p>
+          <blockquote>„Ist die Kuppel stufenlos erreichbar?“</blockquote>
+          <p class="reply122">${icon('enter')}Ja, mit dem Aufzug.</p>
+          <p>Südtor · zwei Fundstellen</p>
+          <blockquote>„Wer holt die Gruppe ab?“</blockquote>
+          <fieldset>
+            <legend>Die Frage gehört zur …</legend>
+            ${['Schulgruppe','Abendgruppe'].map((name,i)=>`<label><input name="destination122" type="radio" autocomplete="off" value="${i}">${name}</label>`).join('')}
+          </fieldset>
+        </div>
+        <div>
+          <h3><img src="${assetRoot}apps/pdf.svg?v=${revision}" alt="" width="34" height="34" loading="lazy">Neue PDF-Fassung</h3>
+          <article>
+            <h4>Sternennacht</h4>
+            <time datetime="2027-09-11">Samstag, 11. September 2027</time>
+            <p><b>18 Uhr · Schulgruppe</b><span>Bitte am Südtor warten.</span></p>
+            <p><b>19 Uhr · Rundgang</b><mark>Der Rundgang beginnt in der Kuppel.</mark></p>
+            <p><b>21 Uhr · Abendgruppe</b><span>Bitte am Südtor warten.</span></p>
+          </article>
+        </div>
+      </div>
+      <p role="status"></p>
+      <div class="restore115-actions">
+        <button type="button" class="portal-link portal-link--primary" data-save122 hidden>${icon('download')}PDF mit Kommentaren</button>
+        <button type="button" class="portal-link portal-link--quiet" data-reset122 hidden>${icon('reset')}Zurücksetzen</button>
+      </div>
+      <p class="note122">Die PDF enthält zwei Kommentare und eine Antwort. Öffne sie in einem PDF-Reader mit Kommentarliste, um den Gesprächsverlauf zu sehen.</p>
     </section>
   </div>`;
 }
@@ -1946,6 +1989,7 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
     <h2>Weitere Übungen</h2>
     <nav aria-label="Übung auswählen">
       ${link('#praxis117','Übungsplan für den Alltag','play')}
+      ${link('#kommentare122','PDF-Kommentare zuordnen','comment')}
       ${link('#auszug121','Einen Absatz mit Quellen exportieren','write')}
       ${link('#einzeldatei120','Eine Datei aus einer Sicherung holen','file')}
       ${link('#sicherung115','Einen Ordner wiederherstellen','file')}
@@ -1978,7 +2022,7 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
     tour: () => [heading('Rundgang','Vom ersten Entwurf bis zur fertigen Folie. Probiere aus, wie Write, Present, Data und References zusammenarbeiten.'),
       chapters(),productTour(assetRevision),tour(),documentPairDemo(assetRevision,back),demo(),lessons(),start()],
     examples: () => [heading('Beispiele','Probiere die Übungen mit Beispieldateien direkt im Browser aus.'),
-      samples(),lessonIndex(),practice117(),excerpt121(assetRevision),singleFile120(),restoreExample115(),orderExample114(),focalExample113(),invoiceExample111(),pdfCompare110(),documentPairDemo(assetRevision,back),exercises(),projects(),formats(),paper(),timing(),lessons()],
+      samples(),lessonIndex(),practice117(),transfer122(assetRevision),excerpt121(assetRevision),singleFile120(),restoreExample115(),orderExample114(),focalExample113(),invoiceExample111(),pdfCompare110(),documentPairDemo(assetRevision,back),exercises(),projects(),formats(),paper(),timing(),lessons()],
     help: () => [heading('Hilfe','Hier findest du Hilfe beim Speichern, beim Umzug auf einen neuen PC und bei Updates.'),helpLinks(),support(),transfer(),formats(),timing(),lessons()]
   };
   return page(request, key, views[key]().join('\n'), assetRevision);
@@ -2001,6 +2045,7 @@ function portalReleaseNotes(version, index, browser, windows) {
 // Installer facts apply to these exact releases only. The site switches its
 // Windows and browser feeds independently, including during a staged rollout.
 const installerFacts = new Map([
+  ['0.122.0', {signed:false, bridge:5, publisher:null}],
   ['0.121.0', {signed:false, bridge:5, publisher:null}],
   ['0.120.0', {signed:false, bridge:5, publisher:null}],
   ['0.119.0', {signed:false, bridge:5, publisher:null}],

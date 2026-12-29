@@ -58,6 +58,32 @@ async function run(){
         }).map(el=>el.id||el.textContent.trim().slice(0,40)));
         assert.deepEqual(outside,[],label+' @ '+width);
       };
+      if(n>=122) {
+        if(n===122)assert(updates.includes('/toolkit/beispiele/#kommentare122'));
+        await open('/toolkit/beispiele/#kommentare122');
+        const pdf=page.locator('#kommentare122');
+        const save=pdf.locator('[data-save122]');
+        assert(await save.isDisabled());
+        await pdf.locator('input').first().press('Space');
+        for(const [index,group,y] of [[0,'Schulgruppe',565],[1,'Abendgruppe',303]]){
+          if(index)await pdf.locator('input').first().press('ArrowDown');
+          assert((await pdf.locator('p:has(.picked122) b').textContent()).includes(group));
+          assert((await pdf.locator('[role=status]').textContent()).includes(group));
+          const [result]=await Promise.all([page.waitForEvent('download'),save.click()]);
+          assert.equal(result.suggestedFilename(),'Sternennacht-Kommentare.pdf');
+          const bytes=await fs.readFile(await result.path(),'latin1');
+          assert(bytes.startsWith('%PDF-1.7'));
+          assert.equal(bytes.split('/Subtype /Highlight').length,3);
+          assert(bytes.includes('/IRT 7 0 R /RT /R'));
+          assert(bytes.includes('/Rect [52 '+y+' 208.74 '));
+          assert(bytes.includes('/QuadPoints [52 449 '));
+          if(out)await result.saveAs(out+'/'+group+'.pdf');
+        }
+        await check('#kommentare122','comments');
+        await pdf.locator('[data-reset122]').click();
+        assert(await save.isDisabled());
+        assert.equal(await pdf.locator('.picked122').count(),0);
+      }
       if(n>=121){
         if(n===121)assert(updates.includes('/toolkit/beispiele/#auszug121'));
         await open('/toolkit/beispiele/#auszug121');

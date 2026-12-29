@@ -2618,3 +2618,91 @@ for(const demo of document.querySelectorAll('#auszug121')){
   demo.querySelector('.proof121').hidden=save.hidden=reset.hidden=false;
   render();
 }
+
+// The exercise has two possible destinations. Emit standard PDF review
+// annotations, not screenshots. No document text or paths come from the user.
+function reviewPDF122(evening) {
+  // Octal escapes keep the WinAnsi text and the byte offsets ASCII-safe.
+  const literal=text=>'('+text.replace(/[()\\\u0080-\u00ff]/g,c=>'\\'+c.charCodeAt(0).toString(8).padStart(3,'0'))+')';
+  const ink='0.059 0.090 0.157',pink='0.984 0.047 0.498',quiet='0.28 0.33 0.40';
+  const ops=[];
+  function line(y,size,text,bold=false,color=ink){
+    ops.push('BT /'+(bold?'F2':'F1')+' '+size+' Tf '+color+' rg 52 '+y+' Td '+literal(text)+' Tj ET');
+  }
+  line(776,13,'STERNWARTE    /    PROGRAMM',true,quiet);
+  line(718,36,'Sternennacht',true);
+  line(687,15,'Samstag, 11. September 2027');
+  ops.push(pink+' rg 52 655 491 3 re f');
+  const stops=['18 Uhr   /   Schulgruppe','19 Uhr   /   Rundgang','21 Uhr   /   Abendgruppe'];
+  for(const [i,title] of stops.entries()) {
+    line(600-i*131,19,title,true);
+    line(568-i*131,15,i===1?'Der Rundgang beginnt in der Kuppel.':'Bitte am Südtor warten.');
+  }
+  ops.push('0.78 0.80 0.83 rg 52 219 491 1 re f');
+  line(187,13,'Zur Durchsicht',true);
+  line(162,12,'Die beiden Markierungen enthalten Kommentare zum Ablauf.',false,quiet);
+  line(140,12,'Öffne die Kommentarliste, um auch die Antwort zu lesen.',false,quiet);
+  line(54,11,'Kulinna Toolkit   /   PDF                                                Beispielfassung   02',false,quiet);
+  const stream=(body,options='')=>'<< '+options+' /Length '+body.length+' >>\nstream\n'+body+'\nendstream';
+  // Standard Helvetica advances at 15 pt for these two lines.
+  const highlight=(id,y,width,comment,ap)=>{
+    const x2=52+width,top=y+12,bottom=y-3;
+    return '<< /Type /Annot /Subtype /Highlight /P 3 0 R /F 4 /C [0.984 0.047 0.498] /CA 0.32 '+
+      '/Rect [52 '+bottom+' '+x2+' '+top+'] /QuadPoints [52 '+top+' '+x2+' '+top+' 52 '+bottom+' '+x2+' '+bottom+'] '+
+      '/T (Nora) /NM ('+id+') /Contents '+literal(comment)+' /AP << /N '+ap+' 0 R >> >>';
+  };
+  const paint=w=>stream('q /GS gs '+pink+' rg 0 0 '+w+' 15 re f Q',
+    '/Type /XObject /Subtype /Form /BBox [0 0 '+w+' 15] /Resources << /ExtGState << /GS << /ca 0.32 /BM /Multiply >> >> >>');
+  const objects=[
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Count 1 /Kids [3 0 R] >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R /Annots [7 0 R 8 0 R 9 0 R] >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>',
+    stream(ops.join('\n')),
+    highlight('kuppel',437,247.64,'Ist die Kuppel stufenlos erreichbar?',10),
+    '<< /Type /Annot /Subtype /Text /P 3 0 R /Rect [320 432 338 450] /T (Ali) /NM (zugang) /F 4 /Contents (Ja, mit dem Aufzug.) /IRT 7 0 R /RT /R >>',
+    highlight('treffpunkt',evening?306:568,156.74,'Wer holt die Gruppe ab?',11),
+    paint(247.64),paint(156.74)
+  ];
+  let pdf='%PDF-1.7\n';
+  const offsets=objects.map((obj,i)=>{
+    const offset=pdf.length;
+    pdf+=(i+1)+' 0 obj\n'+obj+'\nendobj\n';
+    return offset.toString().padStart(10,'0')+' 00000 n \n';
+  });
+  const start=pdf.length,count=objects.length+1;
+  pdf+='xref\n0 '+count+'\n0000000000 65535 f \n'+offsets.join('');
+  pdf+='trailer\n<< /Size '+count+' /Root 1 0 R >>\nstartxref\n'+start+'\n%%EOF\n';
+  return new Blob([pdf],{type:'application/pdf'});
+}
+
+for(const demo of document.querySelectorAll('#kommentare122')){
+  const choices=Array.from(demo.querySelectorAll('input'));
+  const targets=Array.from(demo.querySelectorAll('article span'));
+  const status=demo.querySelector('[role=status]');
+  const save=demo.querySelector('[data-save122]');
+  const reset=demo.querySelector('[data-reset122]');
+  function render(){
+    targets.forEach((target,i)=>target.classList.toggle('picked122',choices[i].checked));
+    const selected=choices.find(choice=>choice.checked);
+    status.textContent=selected?'Die Frage zur Abholung steht bei der '+selected.parentNode.textContent+'. Die Antwort zum Rundgang bleibt erhalten.':'Der Rundgang ist zugeordnet. Wähle die Gruppe für die zweite Frage.';
+    save.disabled=!selected;
+  }
+  demo.querySelector('fieldset').addEventListener('change',render);
+  reset.addEventListener('click',()=>{
+    for(const choice of choices) choice.checked=false;
+    render();
+    choices[0].focus();
+  });
+  save.addEventListener('click',()=>{
+    if(!choices.some(choice=>choice.checked))return;
+    const link=document.createElement('a');
+    link.download='Sternennacht-Kommentare.pdf';
+    link.href=URL.createObjectURL(reviewPDF122(choices[1].checked));
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+  });
+  demo.querySelector('.review122').hidden=save.hidden=reset.hidden=false;
+  render();
+}

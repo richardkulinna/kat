@@ -104,7 +104,7 @@ with sync_playwright() as pw:
     url="https://tools.kulinna.art/toolkit/studio/"
     p.route("**/*",lambda r:r.fulfill(body=html,content_type="text/html; charset=utf-8") if r.request.url==url else r.abort())
     p.add_init_script('if(window===top)localStorage.setItem("kulinna-tour-v1","done")')
-    p.goto(url)
+    p.goto(url,timeout=60000)
     spans=p.locator('[data-pdf77="0"] .textLayer span[role=presentation]')
     for native in (0,90,180,270):
         p.evaluate("r=>geometry100.open(r)",native)
@@ -123,6 +123,21 @@ with sync_playwright() as pw:
                 }""",arg=quote,timeout=4000)
                 text,copy,boxes=p.evaluate("geometry100.read()")
                 assert text==copy==quote and len(boxes)==(4 if a==6 else 3), (text,copy,boxes)
+                if p.evaluate("!!document.querySelector('.pdf81-selection')?.pdf82Boxes?.some(box=>box.ink122)"):
+                    # Trim on the glyph-height axis, including subsequent editor rotation.
+                    checks=p.evaluate("""turn=>{
+                      const host=document.querySelector('[data-pdf77="0"] .pdf81-selection');
+                      return [...host.children].map((e,i)=>{
+                        const b=host.pdf82Boxes[i];
+                        if(!b.ink122)return true;
+                        const vertical=((b.turn||0)+turn)%180!==0;
+                        const m=e.style.clipPath.match(/[.0-9]+(?=%)/g)?.map(Number)||[];
+                        if(!m.length)return false;
+                        const [top,right=top,bottom=top,left=right]=m;
+                        return vertical?top+bottom===0&&right+left>0:right+left===0&&top+bottom>0;
+                      });
+                    }""",turn)
+                    assert all(checks),(checks,native,turn)
                 if a==0:
                     # Invert native /Rotate to compare the line to the source CropBox.
                     x,y=boxes[0]['x'],boxes[0]['y']

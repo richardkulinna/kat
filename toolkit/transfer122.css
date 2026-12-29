@@ -1,0 +1,23 @@
+#dialog122{width:min(94vw,750px);max-width:94vw;max-height:92dvh;box-sizing:border-box;padding:calc(3 * var(--x));border:none;border-radius:var(--x);color:CanvasText;background:color-mix(in srgb,Canvas 70%,transparent);backdrop-filter:blur(30px);box-shadow:2px 4px 12px #0001;overscroll-behavior:contain}
+#dialog122[open]{display:grid;grid-template-columns:minmax(0,1fr);gap:calc(2 * var(--x))}
+#dialog122 [hidden]{display:none!important}
+#dialog122 :is(header,footer,[data-open],form){display:flex;gap:var(--x);align-items:center;justify-content:space-between}
+#dialog122 :is(footer,[data-open]){flex-wrap:wrap}
+#dialog122 :is(h2,p,small,strong,summary,label){color:inherit;margin:0;line-height:1.4;overflow-wrap:anywhere}
+#dialog122 h2{font-size:1.25rem}
+#dialog122 section{min-height:84px;max-height:51dvh;overflow:auto;overscroll-behavior:contain}
+#dialog122 article{padding:calc(2 * var(--x)) var(--x);display:grid;grid-template-columns:minmax(0,1fr);gap:var(--x)}
+#dialog122 article+article{border-top:1px solid #8886}
+#dialog122 article label{display:grid;gap:var(--x);grid-template-columns:minmax(0,1fr)}
+#dialog122 :is(button,input,select){min-height:max(36px,calc(5 * var(--x)));padding:var(--x);border-radius:var(--x);height:auto;max-width:100%}
+#dialog122 :is(input,select){width:100%;min-width:0}
+#dialog122 [data-open] select{flex:1 1 11rem}
+#dialog122 summary{cursor:pointer;font-size:.9em}
+#dialog122 mark{background:color-mix(in srgb,var(--studio-action,#0c7ffb) 35%,transparent);color:inherit}
+#toolkit-comment-review small.reply122{display:block;white-space:pre-wrap;overflow-wrap:anywhere}
+#dialog122 button{display:inline-flex;justify-content:center;align-items:center;gap:var(--x);min-width:36px;border:none}
+#dialog122 button svg{height:1.2em;width:1.2em}
+html:root body #dialog122 [data-save]:enabled{background:#155bbb!important;color:white!important}
+@media (max-width:430px){#dialog122 section{max-height:40dvh}#dialog122 button{font-size:.875rem}}
+@media(prefers-reduced-transparency:reduce),(forced-colors:active){#dialog122{background:Canvas!important}}
+@supports not (backdrop-filter:blur(2px)){#dialog122{background:Canvas!important}}

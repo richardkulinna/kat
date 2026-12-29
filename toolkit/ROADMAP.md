@@ -147,9 +147,11 @@ Vorschlag für Windows, Browser und tools.kulinna.art. In der 0.x-Serie bleiben 
 ### 0.111 · Data und Rechnungen nachvollziehbar verbinden
 
 - [ ] **Tempo** · Bei 100.000 Zeilen Filter und Zwischensummen mit p95 höchstens 100 ms aktualisieren. Erste Rechnungsseite mit 100 Positionen innerhalb einer Sekunde anzeigen.
-- [ ] **Neu** · Für eine Rechnungsposition die zugrunde liegenden Tabellenzeilen öffnen und spätere Abweichungen vor einer Übernahme prüfen.
-- [ ] **Drei Verbesserungen** · Doppelte Übernahmen erkennen. Rundungsdifferenzen je Steuersatz ausweisen. Festgeschriebene Rechnungen vor Änderungen der Quelldaten schützen.
-- [ ] **Website** · Aus einer Beispieltabelle eine Abschlagsrechnung erstellen und eine nachträgliche Preisänderung im Entwurf prüfen.
+- [x] **Neu** · Für eine Rechnungsposition die zugrunde liegenden Tabellenzeilen öffnen und spätere Abweichungen vor einer Übernahme prüfen.
+- [x] **Drei Verbesserungen** · Doppelte Übernahmen erkennen. Rundungsdifferenzen je Steuersatz ausweisen. Festgeschriebene Rechnungen vor Änderungen der Quelldaten schützen.
+- [x] **Website** · Aus einer Beispieltabelle eine Abschlagsrechnung erstellen und eine nachträgliche Preisänderung im Entwurf prüfen.
+
+[Abnahme 0.111](verification/111.md) · Windows, Browser und Website live. Data mit 100.000 Zeilen im Median bei 57,6 ms. Mit 138,5 ms im 95. Perzentil bleibt das Ziel offen. Erste Seite mit 100 Positionen nach 448 ms im Median. 31 Deltas geprüft. Setup unsigniert. Als Nächstes folgt 0.112 mit Present und Motion.
 
 ### 0.112 · Present und Motion im Probelauf
 

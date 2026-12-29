@@ -174,9 +174,11 @@ Vorschlag für Windows, Browser und tools.kulinna.art. In der 0.x-Serie bleiben 
 ### 0.114 · Von Notes über Boards zu Flow
 
 - [ ] **Tempo** · Bei 2.000 Karten Schwenken, Ziehen und Zoom jeweils mit p95 höchstens 32 ms pro Bild. Nach einem Richtungswechsel bleiben alle sichtbaren Verbindungen erhalten.
-- [ ] **Neu** · Markierte Absätze einer Notiz als verknüpfte Karten anlegen und als geordnete Auswahl an Flow übergeben.
-- [ ] **Drei Verbesserungen** · Karten per Tastatur umsortieren. Zur ursprünglichen Textstelle zurückspringen. Vor dem Ausführen von Flow nur geänderte Eingaben hervorheben.
-- [ ] **Website** · Aus einem Sitzungsprotokoll drei Aufgaben ableiten und die Reihenfolge bis zur Ausgabe verfolgen.
+- [x] **Neu** · Markierte Absätze einer Notiz als verknüpfte Karten anlegen und als geordnete Auswahl an Flow übergeben.
+- [x] **Drei Verbesserungen** · Karten per Tastatur umsortieren. Zur ursprünglichen Textstelle zurückspringen. Vor dem Ausführen von Flow nur geänderte Eingaben hervorheben.
+- [x] **Website** · Aus einem Sitzungsprotokoll drei Aufgaben ableiten und die Reihenfolge bis zur Ausgabe verfolgen.
+
+[Abnahme 0.114](verification/114.md) · Browser, Windows und Website live. Notes-Auszüge, Kartensortierung, Rücksprung und geänderte Flow-Eingaben geprüft. Bei 2.000 Karten blieben Verbindungen erhalten. 50 ms Bildzeit p95 statt angestrebter 32 ms. Setup unsigniert. Weiter mit schreibgeschützter Wiederherstellung einzelner Ordner.
 
 ### 0.115 · Documents und Datensicherung
 

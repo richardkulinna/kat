@@ -287,9 +287,11 @@ Vor und nach jeder Änderung denselben Ablauf mit 0.117 und der unmittelbaren Vo
 ### 0.125 · Design und einheitliche Vorlagen
 
 - [ ] **Tempo** · Bei 100 Ebenen Verschieben und Skalieren jeweils höchstens 32 ms p95 pro Bild. Die Ausgabe in hoher Auflösung getrennt messen. Laufende Exporte innerhalb von 100 ms auf Abbruch reagieren lassen.
-- [ ] **Neu** · Eine Änderung an einem verknüpften Markenstandard vorab in Design, Present und Rechnungsvorlagen vergleichen und je Vorlage übernehmen.
-- [ ] **Drei Verbesserungen** · Lokale Ausnahmen für Farben und Schriften bewahren. Abgeschnittene Texte direkt auf der betroffenen Ebene zeigen. Bildmittelpunkte und Abstände über Hochformat, Querformat und Quadrat erhalten.
-- [ ] **Website** · Eine gemeinsame Schrift und Akzentfarbe in drei echten Layouts wechseln. Export und Vorschau auf abgeschnittenen Text vergleichen.
+- [x] **Neu** · Eine Änderung an einem verknüpften Markenstandard vorab in Design, Present und Rechnungsvorlagen vergleichen und je Vorlage übernehmen.
+- [x] **Drei Verbesserungen** · Lokale Ausnahmen für Farben und Schriften bewahren. Abgeschnittene Texte direkt auf der betroffenen Ebene zeigen. Bildmittelpunkte und Abstände über Hochformat, Querformat und Quadrat erhalten.
+- [x] **Website** · Eine gemeinsame Schrift und Akzentfarbe in drei echten Layouts wechseln. Export und Vorschau auf abgeschnittenen Text vergleichen.
+
+[Abnahme 0.125](verification/125.md) · Vorlagen in Design, Present und Rechnungen vergleichen. Zahleneingaben ziehen, Zoomleiste überarbeitet, einheitliche 1x-Radien. Website mit drei prüfbaren PNG-Layouts. 100 Ebenen p95 16,7 ms bei ruhiger Umgebung, unter Last über 32 ms. PNG-Abbruch 1,6 ms. Web und unsigniertes Setup geprüft.
 
 ### 0.126 · Notes, Boards, Flow und Code
 

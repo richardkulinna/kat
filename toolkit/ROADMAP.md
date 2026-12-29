@@ -233,9 +233,11 @@ Vor und nach jeder Änderung denselben Ablauf mit 0.117 und der unmittelbaren Vo
 ### 0.119 · Start und Wiederherstellung
 
 - [ ] **Tempo** · 20 % kürzerer Erststart gegenüber 0.107 auf derselben Maschine. Kaltstart nach Herunterfahren, leeres Browserprofil und Wiederanlauf mit zwei sowie zehn Dateien getrennt messen.
-- [ ] **Neu** · Wenn eine Datei den Start blockiert, die übrigen Dokumente öffnen und für genau diese Datei „Erneut versuchen“ oder „Speicherort suchen“ anbieten.
-- [ ] **Drei Verbesserungen** · Hintergrundeditoren erst nach dem aktiven Dokument starten. Doppelte Taskleistensymbole im Wiederanlauf abfangen. Unterbrochene Updates mit signierten Testpaketen, defektem Delta und altem Host prüfen.
-- [ ] **Website** · Eine fehlende Datei und einen unterbrochenen Download simulieren. Den möglichen Ersatzweg anhand von Ausgangsversion und Host erklären.
+- [x] **Neu** · Wenn eine Datei den Start blockiert, die übrigen Dokumente öffnen und für genau diese Datei „Erneut versuchen“ oder „Speicherort suchen“ anbieten.
+- [x] **Drei Verbesserungen** · Hintergrundeditoren erst nach dem aktiven Dokument starten. Doppelte Taskleistensymbole im Wiederanlauf abfangen. Unterbrochene Updates mit signierten Testpaketen, defektem Delta und altem Host prüfen.
+- [x] **Website** · Eine fehlende Datei und einen unterbrochenen Download simulieren. Den möglichen Ersatzweg anhand von Ausgangsversion und Host erklären.
+
+[Abnahme 0.119](verification/119.md) · Einzelne Dateien wiederfinden, übrige Sitzung weiter öffnen und doppelte Fenster abfangen. Website mit Abbruchprobe. Browserstart im Median 3.016 statt 4.489 ms in 0.107. Physischer Kaltstart offen. Für die native Fensterkorrektur das getestete unsignierte Setup verwenden.
 
 ### 0.120 · Documents und verlässliche Kopien
 

@@ -58,6 +58,43 @@ async function run(){
         }).map(el=>el.id||el.textContent.trim().slice(0,40)));
         assert.deepEqual(outside,[],label+' @ '+width);
       };
+      if(n>=124){
+        if(n===124)assert(updates.includes('/toolkit/beispiele/#probe124'));
+        await open('/toolkit/beispiele/#probe124');
+        const rehearsal=page.locator('#probe124');
+        const stage=rehearsal.locator('.stage124');
+        const parts=rehearsal.locator('.parts124 button');
+        const tracks=rehearsal.locator('.tracks124 span');
+        const moving=()=>stage.evaluate(el=>el.getAnimations({subtree:true}).length);
+        await stage.dblclick({delay:33});
+        assert.equal(await moving(),width===1440?2:0);
+        const first=await tracks.allTextContents();
+        assert.match(await rehearsal.locator('.result124').textContent(),/Überlappung/);
+        await parts.last().click();
+        await stage.press('Space');
+        await stage.press('Space');
+        const second=await tracks.allTextContents();
+        await parts.first().click();
+        assert.deepEqual(await tracks.allTextContents(),first);
+        await rehearsal.locator('[data-arm124]').click();
+        await stage.click();
+        await parts.last().click();
+        assert.deepEqual(await tracks.allTextContents(),second);
+        await parts.first().click();
+        assert.deepEqual(await tracks.allTextContents(),first);
+        await rehearsal.locator('[data-arm124]').click();
+        await stage.click();
+        await page.waitForTimeout(170);
+        await stage.click();
+        assert.notDeepEqual(await tracks.allTextContents(),first);
+        await parts.last().click();
+        assert.deepEqual(await tracks.allTextContents(),second);
+        await rehearsal.locator('[data-play124]').click();
+        assert.equal(await moving(),width===1440?2:0);
+        if(width===1440)await page.waitForTimeout(1050);
+        await check('#probe124','rehearsal');
+        assert.equal(await stage.locator('[hidden]').count(),0);
+      }
       if(n>=123){
         if(n===123)assert(updates.includes('/toolkit/beispiele/#preise123'));
         await open('/toolkit/beispiele/#preise123');

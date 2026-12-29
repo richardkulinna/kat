@@ -138,7 +138,11 @@ def build(html_file, output, baselines, bridge, full_archive=None, compatible=()
     while len(serialize()) > 8192:
         if not manifest["patches"]:
             raise ValueError("Manifest exceeds the client size limit.")
-        dropped = manifest["patches"].pop()
+        # 0.81 was the last host without protocol 1 on bridge 5. Keep
+        # its entry available when newer sources can negotiate separately.
+        keep81 = (bridge == 5 and len(manifest["patches"]) > 1 and
+                  manifest["patches"][-1]["from"] == "0.81.0")
+        dropped = manifest["patches"].pop(-2 if keep81 else -1)
         # Protocol 1 can request a specific additional patch while older
         # clients retain their original manifest size and fallback behavior.
         for tested in {bridge, *compatible}:

@@ -2802,3 +2802,102 @@ for(const demo of document.querySelectorAll('#preise123')){
   demo.querySelector('.prices123').hidden=save.hidden=reset.hidden=false;
   set(initial);
 }
+
+for(const demo of document.querySelectorAll('#probe124')){
+  const stage=demo.querySelector('.stage124');
+  const sections=[...demo.querySelectorAll('.parts124 button')];
+  const tracks=[...demo.querySelectorAll('.tracks124 p')];
+  const status=demo.querySelector('[role=status]');
+  const result=demo.querySelector('.result124');
+  const arm=demo.querySelector('[data-arm124]');
+  const play=demo.querySelector('[data-play124]');
+  const still=demo.querySelector('input');
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const names=[['Mond','Titel'],['Datum','Treffpunkt']];
+  const effects=[...stage.querySelectorAll('.moon124,b,.date124,.place124')];
+  const duration=1000,gaps=[null,null];
+  let section=0,start=null,ready=false;
+  const seconds=ms=>(ms/1000).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:3})+' s';
+  function draw(){
+    const gap=gaps[section];
+    for(const [i,track] of tracks.entries()){
+      track.querySelector('span').textContent=(i+1)+' · '+names[section][i]+' · '+(gap===null?'–':seconds(i*gap));
+      const bar=track.querySelector('i');
+      bar.style.marginInlineStart=gap===null?'0%':(100*i*gap/(duration+gap))+'%';
+      bar.style.width=gap===null?'0%':(100*duration/(duration+gap))+'%';
+    }
+    result.textContent=gap===null?'Jeder Effekt dauert eine Sekunde.':
+      gap<duration?seconds(duration-gap)+' Überlappung':gap===duration?'Direkter Anschluss':seconds(gap-duration)+' Pause';
+  }
+  function stop(){
+    for(const effect of effects)effect.getAnimations().forEach(animation=>animation.cancel());
+    start=null;
+  }
+  function prepare(rehearse){
+    stop();
+    ready=rehearse||gaps[section]===null;
+    for(const [i,effect] of effects.entries())effect.hidden=i>=2*section+2||(!still.checked&&ready&&i>=2*section);
+    stage.disabled=!ready;
+    stage.setAttribute('aria-label',ready?'Erster Klick · '+names[section][0]:'Probe abgeschlossen');
+    status.textContent=ready?'Zweimal klicken oder zweimal die Leertaste drücken.':'Gespeicherte Probe für diesen Abschnitt.';
+    play.disabled=gaps[section]===null;
+    arm.disabled=ready&&gaps[section]===null;
+    draw();
+  }
+  function reveal(i,delay=0){
+    const target=effects[2*section+i];
+    target.hidden=false;
+    if(still.checked)return;
+    target.animate([
+      {transform:i?'translateY(12px)':'translateX(-20px)',opacity:0},
+      {transform:i?'translateY(-2px)':'translateX(2px)',opacity:1,offset:.72},
+      {transform:'translate(0)',opacity:1}
+    ],{duration,delay,fill:'backwards',easing:'cubic-bezier(.2,.72,.28,1)'});
+  }
+  stage.addEventListener('click',event=>{
+    if(!ready)return;
+    if(start===null){
+      start=event.timeStamp;
+      reveal(0);
+      arm.disabled=false;
+      stage.setAttribute('aria-label','Zweiter Klick · '+names[section][1]);
+      status.textContent='Noch einmal für „'+names[section][1]+'“.';
+      return;
+    }
+    reveal(1);
+    // Commit the pair together. Switching away after click one preserves both
+    // the previous complete take and the timing of the other section.
+    gaps[section]=Math.max(0,Math.round(event.timeStamp-start));
+    start=null;
+    ready=false;
+    play.disabled=false;
+    stage.disabled=true;
+    stage.setAttribute('aria-label','Probe abgeschlossen');
+    draw();
+    status.textContent='Abstand zwischen beiden Klicks · '+seconds(gaps[section]);
+    if(!event.detail)play.focus({preventScroll:true});
+  });
+  arm.addEventListener('click',()=>{prepare(true);stage.focus();});
+  play.addEventListener('click',()=>{
+    prepare(false);
+    reveal(0);
+    reveal(1,gaps[section]);
+    status.textContent=still.checked?'Beide Inhalte sofort sichtbar.':'Wiedergabe · '+seconds(gaps[section])+' Klickabstand';
+  });
+  sections.forEach((button,i)=>button.addEventListener('click',()=>{
+    if(section===i)return;
+    section=i;
+    sections.forEach(target=>target.setAttribute('aria-pressed',String(target===button)));
+    prepare(false);
+  }));
+  function preference(){
+    still.checked=still.disabled=reduced.matches;
+    prepare(false);
+  }
+  still.addEventListener('change',()=>prepare(false));
+  reduced.addEventListener('change',preference);
+  window.addEventListener('hashchange',()=>{if(location.hash!=='#probe124')prepare(false);});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&location.hash==='#probe124')prepare(false);});
+  demo.querySelector('.rehearse124').hidden=false;
+  preference();
+}

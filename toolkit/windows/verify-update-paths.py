@@ -13,11 +13,14 @@ def verify(target, baselines, bridge, directory):
     html = target.read_bytes()
     version = pkg["version"](html)
 
-    def read(name):
+    def read(name, source=None):
         if directory is not None:
             return (directory / name).read_bytes()
         url = f"https://tools.kulinna.art/toolkit/components/v{version}/{name}"
-        with urlopen(Request(url, headers={"User-Agent": "Kulinna-Toolkit/1"}), timeout=40) as response:
+        headers = {"User-Agent": "Kulinna-Toolkit/1"}
+        if source is not None:
+            headers.update({"X-Toolkit-Protocol": "1", "X-Toolkit-Bridge": str(bridge), "X-Toolkit-From": source})
+        with urlopen(Request(url, headers=headers), timeout=40) as response:
             if response.url != url:
                 raise ValueError(f"Unexpected redirect for {name}")
             return response.read()
@@ -43,8 +46,22 @@ def verify(target, baselines, bridge, directory):
             raise ValueError(f"Duplicate input {source}")
         seen.add(source)
         if source not in patches:
-            print(f"{source} -> {version}: verified full interface fallback only")
-            continue
+            if directory is not None:
+                extra = json.loads(read(f"bridge{bridge}-from-{source}.json"))
+                if extra.pop("htmlSha", None) != manifest["htmlSha"]:
+                    raise ValueError(f"Wrong overflow target for {source}")
+            else:
+                reply = read("manifest.json", source)
+                negotiated = json.loads(reply)
+                if (len(reply) > 8192 or len(negotiated.get("patches", [])) != 1
+                        or any(negotiated.get(k) != manifest[k] for k in
+                               ("version", "bridge", "fullSize", "fullSha", "htmlSize", "htmlSha"))):
+                    raise ValueError(f"Wrong negotiated release for {source}")
+                extra = negotiated["patches"][0]
+            if extra.get("from") != source:
+                raise ValueError(f"Wrong overflow source for {source}")
+            patches[source] = extra
+            print(f"{source}: verified protocol 1 metadata")
         p = patches[source]
         delta = read(f"from-{source}.gz")
         if (pkg["digest"](old) != p["baseSha"] or pkg["digest"](delta) != p["sha"]

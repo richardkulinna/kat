@@ -1,0 +1,24 @@
+#segment124{width:min(94vw,800px);max-width:94vw;max-height:92dvh;box-sizing:border-box;padding:calc(3 * var(--x));border:none;border-radius:var(--x);color:CanvasText;background:color-mix(in srgb,Canvas 70%,transparent);backdrop-filter:blur(30px);box-shadow:2px 4px 12px #0001;overscroll-behavior:contain}
+#segment124[open]{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(84px,1fr) auto auto;gap:calc(2 * var(--x))}
+#segment124 [hidden]{display:none!important}
+#segment124::backdrop{background:#08091270}
+#segment124 :is(header,footer){display:flex;align-items:center;gap:var(--x);flex-wrap:wrap;justify-content:space-between}
+#segment124 :is(h2,h3,p,strong,span){margin:0;color:inherit;line-height:1.4;overflow-wrap:anywhere}
+#segment124 h2{font-size:1.25rem}
+#segment124 h3{font-size:1rem;margin:calc(2 * var(--x)) 0 var(--x)}
+#segment124 [data-timeline]{overflow:auto;overscroll-behavior:contain;max-height:48dvh}
+#segment124 :is(.columns124,.row124){display:grid;grid-template-columns:2.5rem 2.5rem minmax(0,1.3fr) minmax(0,1fr);gap:var(--x);align-items:center;padding:var(--x);min-height:36px;font-variant-numeric:tabular-nums}
+#segment124 .columns124{font-size:.875rem;border-bottom:1px solid #8886}
+#segment124 .row124[data-selected]{background:color-mix(in srgb,#2583e8 17%,transparent)}
+#segment124 .row124 label{display:grid;place-items:center;align-self:stretch;cursor:pointer}
+#segment124 .row124 input{height:20px;width:20px;margin:0;accent-color:#1470d6}
+#segment124 .overlap124{display:block;font-weight:600}
+#segment124 .lane124{position:relative;background:#8885;border-radius:var(--x);height:max(5px,var(--x));margin-top:var(--x)}
+#segment124 .lane124 i{display:block;position:absolute;inset-block:0;min-width:2px;background:#4195ed;border-radius:var(--x)}
+#segment124 .lane124 i[data-overlap]{background:#fba529}
+#segment124 button{display:inline-flex;align-items:center;justify-content:center;gap:var(--x);padding:var(--x);min-width:36px;min-height:max(36px,calc(5 * var(--x)));height:auto;max-width:100%}
+#segment124 button svg{height:1.15em;width:1.15em}
+html:root body #segment124 :is([data-apply],[data-record]):enabled{background:#155bbb!important;color:white!important}
+@media (max-width:440px){#segment124 :is(.columns124,.row124){font-size:.85rem;grid-template-columns:2rem 2rem minmax(0,1.25fr) minmax(0,1fr);padding:var(--x) 0}#segment124 footer button{width:100%}}
+@media(prefers-reduced-transparency:reduce),(forced-colors:active){#segment124{background:Canvas!important}}
+@supports not (backdrop-filter:blur(2px)){#segment124{background:Canvas!important}}

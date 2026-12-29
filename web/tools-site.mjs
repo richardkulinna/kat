@@ -765,6 +765,8 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.124.0': () => `<p>Probe einen Abschnitt in Present erneut, ohne das Timing der übrigen Folien zu ändern. In der Zeitleiste siehst du, wie sich die Bewegungen überlappen.</p>
+    <a href="/toolkit/beispiele/#probe124">Zwei Klicks auf der Folie ausprobieren</a>`,
   '0.123.0': () => `<p>Vergleiche neue Preise, Mengen und Steuersätze aus Data mit deinem Rechnungsentwurf. Wähle die Änderungen einzeln aus und prüfe vorab den Gesamtbetrag.</p>
     <a href="/toolkit/beispiele/#preise123">Zwei Preise ändern und einen übernehmen</a>`,
   '0.122.0': () => `<p>Übertrage Kommentare auf eine neue PDF-Fassung. Wenn derselbe Satz mehrmals vorkommt, wählst du die passende Stelle selbst.</p>
@@ -1246,6 +1248,44 @@ function practice117() {
         <p><strong>Browserstart mit leerem Profil</strong> · Ein einzelner Durchlauf dauerte bei 0.107 rund 2,39 Sekunden, bei 0.115 rund 3,38 und bei 0.116 rund 3,15 Sekunden. Ein um 20 % schnellerer Start ist nicht belegt.</p>
         <p>Der Vergleich auf zwei physischen Windows-Geräten einschließlich Kaltstart, erster Eingabe, langer Einzelbilder und Speicher nach einer Stunde steht noch aus.</p>
       </details>
+    </section>
+  </div>`;
+}
+
+function rehearse124(revision) {
+  return `<div class="spotlight-page" aria-label="Präsentation proben" role="region">
+    <a class="spotlight-back" href="#entdecken">${icon('arrow')}Zur Übersicht</a>
+    <section id="probe124" aria-labelledby="probe-title124" data-private>
+      <h2 class="section-title" id="probe-title124">Zwei Klicks auf der Bühne</h2>
+      <p class="section-lead">Klicke zweimal schnell auf die Folie. Sieh in der Zeitleiste, wie lange beide Bewegungen gleichzeitig laufen. Probe dann den zweiten Abschnitt.</p>
+      <noscript>Aktiviere JavaScript, um den Ablauf zu proben.</noscript>
+      <div class="rehearse124" hidden>
+        <div>
+          <h3><img src="${assetRoot}apps/present.svg?v=${revision}" alt="" width="34" height="34" loading="lazy">Present</h3>
+          <button type="button" class="stage124" aria-describedby="probe-state124">
+            <span class="star124">Sternwarte</span><i class="moon124" aria-hidden="true"></i>
+            <b>Sternennacht</b><span class="date124">11. September 2027</span><span class="place124">18 Uhr · Südtor</span>
+          </button>
+          <p role="status" id="probe-state124"></p>
+        </div>
+        <div>
+          <h3><img src="${assetRoot}apps/motion.svg?v=${revision}" alt="" width="34" height="34" loading="lazy">Motion</h3>
+          <div class="parts124" role="group" aria-label="Abschnitt wählen">
+            <button type="button" aria-pressed="true">1 · Auftakt</button>
+            <button type="button" aria-pressed="false">2 · Termin</button>
+          </div>
+          <div class="tracks124">
+            <p><span></span><i></i></p>
+            <p><span></span><i></i></p>
+          </div>
+          <p class="result124"></p>
+          <div class="restore115-actions">
+            <button type="button" class="portal-link portal-link--primary" data-arm124>${icon('reset')}Neu proben</button>
+            <button type="button" class="portal-link portal-link--quiet" data-play124>${icon('play')}Abspielen</button>
+          </div>
+          <label><input type="checkbox" autocomplete="off">Ohne Bewegung</label>
+        </div>
+      </div>
     </section>
   </div>`;
 }
@@ -2033,6 +2073,7 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
     <h2>Weitere Übungen</h2>
     <nav aria-label="Übung auswählen">
       ${link('#praxis117','Übungsplan für den Alltag','play')}
+      ${link('#probe124','Einen Abschnitt erneut proben','play')}
       ${link('#preise123','Preise aus Data abgleichen','grid')}
       ${link('#kommentare122','PDF-Kommentare zuordnen','comment')}
       ${link('#auszug121','Einen Absatz mit Quellen exportieren','write')}
@@ -2067,7 +2108,7 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
     tour: () => [heading('Rundgang','Vom ersten Entwurf bis zur fertigen Folie. Probiere aus, wie Write, Present, Data und References zusammenarbeiten.'),
       chapters(),productTour(assetRevision),tour(),documentPairDemo(assetRevision,back),demo(),lessons(),start()],
     examples: () => [heading('Beispiele','Probiere die Übungen mit Beispieldateien direkt im Browser aus.'),
-      samples(),lessonIndex(),practice117(),prices123(assetRevision),transfer122(assetRevision),excerpt121(assetRevision),singleFile120(),restoreExample115(),orderExample114(),focalExample113(),invoiceExample111(),pdfCompare110(),documentPairDemo(assetRevision,back),exercises(),projects(),formats(),paper(),timing(),lessons()],
+      samples(),lessonIndex(),practice117(),rehearse124(assetRevision),prices123(assetRevision),transfer122(assetRevision),excerpt121(assetRevision),singleFile120(),restoreExample115(),orderExample114(),focalExample113(),invoiceExample111(),pdfCompare110(),documentPairDemo(assetRevision,back),exercises(),projects(),formats(),paper(),timing(),lessons()],
     help: () => [heading('Hilfe','Hier findest du Hilfe beim Speichern, beim Umzug auf einen neuen PC und bei Updates.'),helpLinks(),support(),transfer(),formats(),timing(),lessons()]
   };
   return page(request, key, views[key]().join('\n'), assetRevision);
@@ -2090,6 +2131,7 @@ function portalReleaseNotes(version, index, browser, windows) {
 // Installer facts apply to these exact releases only. The site switches its
 // Windows and browser feeds independently, including during a staged rollout.
 const installerFacts = new Map([
+  ['0.124.0', {signed:false, bridge:5, publisher:null}],
   ['0.123.0', {signed:false, bridge:5, publisher:null}],
   ['0.122.0', {signed:false, bridge:5, publisher:null}],
   ['0.121.0', {signed:false, bridge:5, publisher:null}],

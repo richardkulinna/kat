@@ -36,6 +36,20 @@ class ComponentTests(unittest.TestCase):
             self.assertEqual(package["digest"](data), item["sha"])
             self.assertEqual(package["decode"](old, gzip.decompress(data)), self.target.read_bytes())
 
+    def test_protocol_one_overflow(self):
+        verify = runpy.run_path(str(Path(__file__).with_name("verify-update-paths.py")))["verify"]
+        sources = [self.html(i) for i in range(81, 131)]
+        target, out = self.html(131), self.root / "dist"
+        data = package["build"](target, out, sources, 5)
+        self.assertIn("0.81.0", {p["from"] for p in data["patches"]})
+        verify(target, sources, 5, out)
+        extra = out / "bridge5-from-0.82.0.json"
+        info = json.loads(extra.read_bytes())
+        info["htmlSha"] = "0"*64
+        extra.write_text(json.dumps(info))
+        with self.assertRaisesRegex(ValueError, "Wrong overflow target"):
+            verify(target, sources, 5, out)
+
     def test_old_client_limit_and_fallback(self):
         out = self.root / "dist"
         package["build"](self.target, out, [self.html(i) for i in range(50, 100)], 4)

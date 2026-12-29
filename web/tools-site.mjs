@@ -765,6 +765,8 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.127.0': () => `<p>Setze den Übungsplan bei der letzten Aufgabe fort. Wenn du möchtest, siehst du jeweils nur den nächsten Schritt.</p>
+    <a href="/toolkit/beispiele/#praxis117">Übungsplan öffnen</a>`,
   '0.126.0': () => `<p>Öffne das Ergebnis von Flow in Code. Vergleiche die Änderungen und übernimm nur die Abschnitte, die du behalten möchtest.</p>
     <a href="/toolkit/beispiele/#material126">Doppelte Einträge vergleichen</a>`,
   '0.125.0': () => `<p>Prüfe eine neue Schrift und Akzentfarbe in Design, Present und Rechnungsvorlagen. Übernimm Änderungen je Vorlage und kontrolliere, ob der Text hineinpasst.</p>
@@ -1191,19 +1193,19 @@ export function pdfSheets110(revised) {
 function practice117() {
   const groups=[
     ['Schule',[
-      ['projekte97','Klassenbesuch planen','Wähle „Schule“. Lade die Klasse 8b zum Nordtor ein und exportiere die Einladung als TXT.'],
-      ['ausschnitt113','Ein Plakat gestalten','Rücke den Mond in den Mittelpunkt und lade das Hochformat herunter.'],
-      ['zeitsteuerung','Ein Referat proben','Spiele die Folie mit der ruhigen Klickfolge ab und halte die Probe an. Bei reduzierter Bewegung kannst du die Balken einzeln einblenden.']
+      ['projekte97','Klassenbesuch planen',['Wähle „Schule“.','Lade die Klasse 8b zum Nordtor ein.','Lade die Einladung als TXT herunter.']],
+      ['ausschnitt113','Ein Plakat gestalten',['Tippe auf den Mond, um ihn in den Mittelpunkt zu rücken.','Lade das Hochformat herunter.']],
+      ['zeitsteuerung','Ein Referat proben',['Wähle „Ruhig“.','Starte die Probe mit „Vorführen“.','Halte die Probe an. Bei reduzierter Bewegung kannst du die Balken einzeln einblenden.']]
     ]],
     ['Studium',[
-      ['projekte97','Eine Lesekarte schreiben','Wähle „Studium“. Formuliere eine Frage zu Platon und exportiere die Karte als Markdown.'],
-      ['arbeit91','Quellen prüfen','Vervollständige den Text, bis alle drei Punkte der Abgabeprüfung erledigt sind.'],
-      ['vergleich110','Eine Fußnote finden','Vergleiche die PDF-Fassungen. Auf welcher Seite steht jetzt der Hinweis zum Westtor?']
+      ['projekte97','Eine Lesekarte schreiben',['Wähle „Studium“.','Formuliere eine Frage zu Platon.','Lade die Karte als Markdown herunter.']],
+      ['arbeit91','Quellen prüfen',['Verknüpfe die Quelle von Roediger und Karpicke.','Ersetze den Platzhalter durch „eine Woche“.','Zitiere die bislang ungenutzte Quelle.']],
+      ['vergleich110','Eine Fußnote finden',['Vergleiche die PDF-Fassungen.','Auf welcher Seite steht jetzt der Hinweis zum Westtor?']]
     ]],
     ['Verwaltung',[
-      ['protokoll114','Aufgaben verteilen','Übernimm drei Aufgaben. Lege die Adressprüfung vor den Versand und gib die Liste in Flow aus.'],
-      ['abschlag111','Eine Rechnung prüfen','Erstelle den Entwurf, ändere den Stückpreis der Einladungen auf 1,50 € und prüfe den neuen Abschlag.'],
-      ['sicherung115','Einen Ordner retten','Stelle die Einladungen als Kopie wieder her und prüfe, ob der Termin am Südtor erhalten bleibt.']
+      ['protokoll114','Aufgaben verteilen',['Lege drei Karten an.','Verschiebe die Adressprüfung vor den Versand.','Gib die Liste in Flow aus.']],
+      ['abschlag111','Eine Rechnung prüfen',['Erstelle den Entwurf.','Ändere den Stückpreis der Einladungen auf 1,50 €.','Prüfe den neuen Abschlag.']],
+      ['sicherung115','Einen Ordner retten',['Öffne das Testarchiv.','Stelle die Einladungen als Kopie wieder her.','Prüfe, ob der Termin am Südtor erhalten bleibt.']]
     ]]
   ];
   // Historical measurements from toolkit/verification/108.md through 116.md.
@@ -1219,18 +1221,31 @@ function practice117() {
   ];
   return `<div class="spotlight-page" aria-label="Übungsplan" role="region">
     <a class="spotlight-back" href="#entdecken">${icon('arrow')}Zur Übersicht</a>
-    <section id="praxis117" aria-labelledby="practice-title117">
+    <section id="praxis117" aria-labelledby="practice-title117" data-private>
       <h2 class="section-title" id="practice-title117">Dein Übungsplan</h2>
-      <p class="section-lead">Wähle deinen Bereich und probiere drei Aufgaben aus. Über „Zum Übungsplan“ kommst du nach jeder Aufgabe hierher zurück.</p>
-      <div class="practice117-progress" hidden>
-        <label><input type="checkbox" autocomplete="off">Meine Einschätzung in diesem Tab festhalten</label>
-        <p>Freiwillig. Deaktiviere die Auswahl oder lade die Seite neu, um deine Angaben zu löschen. Die Seite sendet deine Antworten an niemanden.</p>
-        <output aria-live="polite"></output>
+      <p class="section-lead">Wähle einen Bereich und probiere drei Aufgaben aus. Du kannst jederzeit zum Übungsplan zurückkehren.</p>
+      <div class="continue127" hidden>
+        <div class="actions127">
+          <button type="button" class="portal-link portal-link--primary" data-resume127 hidden>${icon('play')}<span></span></button>
+          <button type="button" class="portal-link portal-link--quiet" data-forget127 hidden>${icon('clear')}Position löschen</button>
+          <button type="button" class="portal-link portal-link--quiet" data-mode127 aria-pressed="false">${icon('forms')}Schritt für Schritt</button>
+        </div>
+        <p>Dieser Tab merkt sich Aufgabe, Schritt und Ansicht. Beim Neuladen gehen Eingaben in den Übungen verloren.</p>
       </div>
+      <template>
+        <aside class="guide127" data-private aria-label="Aufgabe aus dem Übungsplan">
+          <strong></strong><p role="status" aria-atomic="true"></p>
+          <div class="actions127">
+            <button type="button" class="portal-link portal-link--quiet" data-prev127>${icon('previous')}Zurück</button>
+            <button type="button" class="portal-link portal-link--primary" data-next127>${icon('next')}<span>Nächster Schritt</span></button>
+            <button type="button" class="portal-link portal-link--quiet" data-view127>${icon('forms')}<span></span></button>
+          </div>
+        </aside>
+      </template>
       ${groups.map(([group,tasks],index)=>`<details class="practice117-group" name="practice117" ${index?'':'open'}>
         <summary>${group}</summary>
         <ol>${tasks.map(([target,title,instruction])=>`<li>
-          <div><a href="#${target}" data-task117>${title}${icon('arrow')}</a><p>${instruction}</p></div>
+          <div><a href="#${target}" data-task117>${title}${icon('arrow')}</a><p>${instruction.map(step=>`<span>${step}</span>`).join(' ')}</p></div>
           <label hidden>Meine Einschätzung
             <select autocomplete="off" aria-label="Meine Einschätzung für „${title}“">
               <option value="open">Noch offen</option>
@@ -1241,15 +1256,20 @@ function practice117() {
           </label>
         </li>`).join('')}</ol>
       </details>`).join('')}
+      <div class="practice117-progress" hidden>
+        <label><input type="checkbox" autocomplete="off">Meine Einschätzung in diesem Tab festhalten</label>
+        <p>Freiwillig. Deaktiviere die Auswahl oder lade die Seite neu, um deine Angaben zu löschen. Die Seite sendet deine Antworten an niemanden.</p>
+        <output aria-live="polite"></output>
+      </div>
       <noscript>Mit der Zurück-Taste des Browsers gelangst du wieder zu diesem Plan. Für interaktive Aufgaben brauchst du JavaScript.</noscript>
       <details class="practice117-report">
         <summary>Prüfstand und offene Ziele</summary>
         <h3>Freiwillige Tests</h3>
-        <p>Für Schule, Studium und Verwaltung sind jeweils fünf Personen vorgesehen. Bisher haben in allen drei Gruppen jeweils 0 von 5 Personen teilgenommen. Vor jedem Test ist die Einwilligung der Person nötig. Das Ziel von vier selbstständigen Abschlüssen pro Gruppe ist noch ungeprüft. Deine eigene Einschätzung fließt hier nicht ein.</p>
+        <p>Für Schule, Studium und Verwaltung sind jeweils fünf Personen vorgesehen. Für jede Gruppe sind bisher 0 von 5 Teilnahmen dokumentiert. Vor jedem Test ist die Einwilligung der Person nötig. Das Ziel von vier selbstständigen Abschlüssen pro Gruppe ist noch ungeprüft. Deine eigene Einschätzung fließt hier nicht ein.</p>
         <h3>Technische Messungen</h3>
         <p>Die Werte stammen aus automatisierten Chromium-Tests der genannten Versionen. Beim 95. Perzentil lagen 95 % der gemessenen Zeiten höchstens beim angegebenen Wert. Bei PDF und Design steht hier der mittlere der drei Durchlaufwerte. Die Last war unterschiedlich.</p>
         <dl>${timings.map(([label,value])=>`<dt>${label}</dt><dd>${value}</dd>`).join('')}</dl>
-        <p><strong>Browserstart mit leerem Profil</strong> · Ein einzelner Durchlauf dauerte bei 0.107 rund 2,39 Sekunden, bei 0.115 rund 3,38 und bei 0.116 rund 3,15 Sekunden. Ein um 20 % schnellerer Start ist nicht belegt.</p>
+        <p><strong>Browserstart mit leerem Profil</strong> · Ein einzelner Durchlauf dauerte bei 0.107 rund 2,39 Sekunden, bei 0.115 rund 3,38 und bei 0.116 rund 3,15 Sekunden. Bei einer neuen Messung lag der Median aus drei Durchläufen bei 3,00 Sekunden für 0.117 und 3,84 Sekunden für 0.126. Der Wiederanlauf dauerte 5,07 und 4,69 Sekunden.</p>
         <p>Der Vergleich auf zwei physischen Windows-Geräten einschließlich Kaltstart, erster Eingabe, langer Einzelbilder und Speicher nach einer Stunde steht noch aus.</p>
       </details>
     </section>
@@ -2211,6 +2231,7 @@ function portalReleaseNotes(version, index, browser, windows) {
 // Installer facts apply to these exact releases only. The site switches its
 // Windows and browser feeds independently, including during a staged rollout.
 const installerFacts = new Map([
+  ['0.127.0', {signed:false, bridge:5, publisher:null}],
   ['0.126.0', {signed:false, bridge:5, publisher:null}],
   ['0.125.0', {signed:false, bridge:5, publisher:null}],
   ['0.124.0', {signed:false, bridge:5, publisher:null}],

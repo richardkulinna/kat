@@ -2913,3 +2913,25 @@ input:is([type=number],[inputmode=decimal],[inputmode=numeric]):not([type=range]
     & :is(textarea,ol,.empty126) {min-height:auto}
   }
 }
+
+#praxis117 .continue127,.guide127 {margin-block:var(--space);overflow-wrap:anywhere}
+#praxis117 .continue127 p {font-size:.92rem;margin-top:var(--x);max-width:65ch}
+#praxis117 .practice117-progress {padding-top:var(--space);border-top:1px solid var(--line)}
+#praxis117 .practice117-progress label {font-size:1rem}
+#praxis117 li span[hidden] {display:none}
+.guide127 {
+  --space:max(12px,2 * var(--x));max-width:54rem;margin-inline:auto;
+  padding:var(--space) 0;border-bottom:1px solid var(--line);line-height:1.55
+}
+.guide127 strong {display:block;color:var(--pink-ink);font-weight:700}
+.guide127 p {margin:var(--x) 0 var(--space);font-size:1.05rem}
+.actions127 {
+  display:flex;gap:max(8px,var(--x)) var(--space);align-items:center;flex-wrap:wrap;
+  & button {scroll-margin-block:6rem;min-height:44px;max-width:100%;white-space:normal;cursor:pointer;text-align:left}
+  & button:disabled {opacity:.55;cursor:default}
+  & .portal-link--quiet {background:transparent;color:var(--focus);padding-inline:0}
+  & .portal-link--quiet:enabled:hover {text-decoration:underline;text-underline-offset:.2em}
+  & [aria-pressed] {padding-inline:var(--space);border:1px solid var(--line);color:var(--ink);border-radius:var(--x)}
+  & [aria-pressed=true] {border-color:var(--pink-ink);background:#fb0c7f1f;color:var(--pink-ink)}
+  & svg {flex-shrink:0}
+}

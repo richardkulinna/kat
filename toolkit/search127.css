@@ -1,0 +1,35 @@
+html:root body dialog#command-palette[open] {
+  & #command-results li {
+    align-items:center;
+    grid-template-columns:17px minmax(0,1fr) minmax(0,auto)!important;
+    column-gap:9px!important;
+    & small {max-width:14em;overflow-wrap:anywhere;white-space:normal;text-align:right}
+    & span {line-height:1.35}
+  }
+  & #command-reset127 {display:none!important}
+  &[data-empty127] {
+    & #command-empty {padding-bottom:8px;margin-bottom:0}
+    & #command-reset127 {
+      display:inline-flex!important;align-self:start;align-items:center;
+      padding:6px 12px;min-height:32px;margin:0 12px 12px;
+      color:inherit;background:transparent;
+      border:1px solid currentColor;border-radius:var(--prefs-x);cursor:pointer
+    }
+    & #command-reset127:is(:hover,:focus-visible){background:color-mix(in srgb,currentColor 12%,transparent)}
+    & .command-footer>span {display:none!important}
+  }
+  &:not([data-empty127]):not([data-tiny117]) .command-footer>span {
+    order:3;flex:1 0 100%;display:flex!important;flex-wrap:wrap;gap:6px 12px;align-items:baseline;
+    &>span {white-space:nowrap;line-height:1.5}
+  }
+  &:not([data-tiny117]) .command-footer {row-gap:8px!important;justify-content:space-between!important}
+  &:not([data-compact117]) .command-footer>span {justify-content:space-between}
+  &:not([data-compact117]) #command-results li {
+    grid-template-columns:17px minmax(0,1fr) minmax(0,auto) 1.5em!important;
+    &::after {content:attr(data-jump127) / "";text-align:right;font-size:.86em;font-variant-numeric:tabular-nums;color:var(--secondary)}
+  }
+  &[data-compact117] #command-results li {
+    grid-template-columns:16px minmax(0,1fr) fit-content(34%)!important;
+    & small{max-width:100%;min-width:0}
+  }
+}

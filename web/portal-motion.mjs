@@ -2380,27 +2380,103 @@ for(const practice of document.querySelectorAll('#praxis117')) {
   toggle();
   box.hidden=false;
 
-  // Keep the normal navigation intact when an exercise is opened directly.
-  let back,original,source;
-  function returnLink() {
-    if(!back) return;
-    if(location.hash===source.hash) return;
-    back.replaceWith(original);
-    if(location.hash==='#praxis117') source.focus();
-    back=source=original=null;
+  // Persist only the location of the last exercise. The self-assessment
+  // above and the examples' editable contents never enter this record.
+  const key='kulinna.practice127';
+  const tasks=[...practice.querySelectorAll('[data-task117]')];
+  const steps=link=>[...link.nextElementSibling.children];
+  const mode=practice.querySelector('[data-mode127]');
+  const resume=practice.querySelector('[data-resume127]');
+  const forget=practice.querySelector('[data-forget127]');
+  const guide=practice.querySelector('template').content.firstElementChild.cloneNode(true);
+  const previous=guide.querySelector('[data-prev127]');
+  const next=guide.querySelector('[data-next127]');
+  const view=guide.querySelector('[data-view127]');
+  const notice=practice.querySelector('.continue127 p');
+  let back,original,source,position=0,guided=false;
+  try {
+    const saved=JSON.parse(sessionStorage.getItem(key));
+    if(Number.isInteger(saved?.task)&&tasks[saved.task]&&Number.isInteger(saved.step)
+      &&saved.step>=0&&saved.step<steps(tasks[saved.task]).length){
+      source=tasks[saved.task];
+      position=saved.step;
+      guided=saved.guided===true;
+      source.closest('details').open=true;
+    }
+  } catch { /* Continue without storage in private sessions. */ }
+  function remember(){
+    try {
+      if(!source)sessionStorage.removeItem(key);
+      else sessionStorage.setItem(key,JSON.stringify({task:tasks.indexOf(source),step:position,guided}));
+    } catch {notice.textContent='Der Browser blockiert die Speicherung. Du kannst bis zum Neuladen fortsetzen.';}
   }
-  window.addEventListener('hashchange',returnLink);
-  practice.addEventListener('click',event=>{
-    const link=event.target.closest('a[data-task117]');
-    if(!link||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||event.button!==0) return;
-    const target=document.getElementById(link.hash.slice(1));
+  function present(){
+    mode.setAttribute('aria-pressed',String(guided));
+    resume.hidden=forget.hidden=!source;
+    for(const link of tasks){
+      steps(link).forEach((part,i)=>part.hidden=guided&&i!==(link===source?position:0));
+    }
+    if(!source)return;
+    const all=steps(source);
+    const name=source.textContent.trim();
+    const progress='Schritt '+(position+1)+' von '+all.length;
+    resume.querySelector('span').textContent='Fortsetzen · '+name+(guided?' · '+(position+1)+'/'+all.length:'');
+    guide.querySelector('strong').textContent=name+(guided?' · '+progress:'');
+    guide.querySelector('p').textContent=guided?all[position].textContent:all.map(step=>step.textContent).join(' ');
+    previous.hidden=next.hidden=!guided;
+    previous.disabled=!position;
+    next.querySelector('span').textContent=position===all.length-1?'Zum Übungsplan':'Nächster Schritt';
+    view.querySelector('span').textContent=guided?'Alle Schritte':'Schritt für Schritt';
+  }
+  function mount(){
+    if(back||!source)return;
+    const target=document.getElementById(source.hash.slice(1));
     original=target.closest('.spotlight-page').querySelector('.spotlight-back');
-    source=link;
     back=original.cloneNode(true);
     back.href='#praxis117';
     back.lastChild.textContent='Zum Übungsplan';
-    original.replaceWith(back);
+    original.replaceWith(back,guide);
+  }
+  function navigate(){
+    if(!source)return;
+    if(location.hash===source.hash){mount();return;}
+    if(!back)return;
+    guide.remove();
+    back.replaceWith(original);
+    back=original=null;
+    if(location.hash==='#praxis117'){
+      source.closest('details').open=true;
+      source.focus();
+    }
+  }
+  function change(){present();remember();}
+  function toggleMode(){guided=!guided;change();}
+  mode.addEventListener('click',toggleMode);
+  view.addEventListener('click',toggleMode);
+  previous.addEventListener('click',()=>{
+    if(position>0)position--;
+    change();
+    if(previous.disabled)next.focus();
   });
+  next.addEventListener('click',()=>{
+    if(position===steps(source).length-1){location.hash='praxis117';return;}
+    position++;
+    change();
+  });
+  resume.addEventListener('click',()=>{if(source)source.click();});
+  forget.addEventListener('click',()=>{source=null;position=0;change();mode.focus();});
+  window.addEventListener('hashchange',navigate);
+  practice.addEventListener('click',event=>{
+    const link=event.target.closest('a[data-task117]');
+    if(!link||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||event.button!==0) return;
+    if(link!==source)position=0;
+    source=link;
+    change();
+    mount();
+  });
+  practice.querySelector('.continue127').hidden=false;
+  present();
+  navigate();
 }
 
 // Purely local exercise. Read the actual set of verified paths, never user files.

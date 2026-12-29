@@ -58,6 +58,45 @@ async function run(){
         }).map(el=>el.id||el.textContent.trim().slice(0,40)));
         assert.deepEqual(outside,[],label+' @ '+width);
       };
+      if(n>=127){
+        if(n===127)assert(updates.includes('/toolkit/beispiele/#praxis117'));
+        await open('/toolkit/beispiele/#praxis117');
+        const plan=page.locator('#praxis117'), guide=page.locator('.guide127');
+        const consent=plan.locator('.practice117-progress input');
+        const saved=()=>page.evaluate(()=>sessionStorage.getItem('kulinna.practice127'));
+        assert.equal(await saved(),null);
+        await consent.check();
+        await plan.locator('select').first().selectOption('help');
+        assert.equal(await saved(),null);
+        await plan.locator('[data-mode127]').click();
+        const item=plan.locator('[data-task117]').first();
+        await item.press('Enter');
+        await guide.waitFor();
+        assert.equal(await guide.locator('p').textContent(),'Wähle „Schule“.');
+        await guide.locator('[data-next127]').press('Enter');
+        assert.match(await guide.locator('p').textContent(),/Nordtor/);
+        assert.deepEqual(JSON.parse(await saved()),{task:0,step:1,guided:true});
+        await check('.guide127','step-after');
+        await page.locator('.spotlight-back:visible').click();
+        await plan.waitFor();
+        await page.reload();
+        if(zoom!==1)await page.evaluate(z=>document.body.style.zoom=z,zoom);
+        await plan.locator('[data-resume127]').waitFor();
+        assert.equal(await consent.isChecked(),false);
+        assert.equal(await plan.locator('select').first().inputValue(),'open');
+        await check('#praxis117','practice-after');
+        await plan.locator('[data-resume127]').click();
+        await guide.waitFor();
+        assert.match(await guide.locator('p').textContent(),/Nordtor/);
+        await guide.locator('[data-prev127]').click();
+        assert.equal(await guide.locator('p').textContent(),'Wähle „Schule“.');
+        await guide.locator('[data-view127]').click();
+        assert.match(await guide.locator('p').textContent(),/Schule.*Nordtor.*TXT/);
+        await page.locator('.spotlight-back:visible').click();
+        await plan.locator('[data-forget127]').click();
+        assert.equal(await saved(),null);
+        assert(await plan.locator('[data-resume127]').isHidden());
+      }
       if(n>=126){
         if(n===126)assert(updates.includes('/toolkit/beispiele/#material126'));
         await open('/toolkit/beispiele/#material126');

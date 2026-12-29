@@ -1,0 +1,24 @@
+html:root body #practice117[open] :is(.guide127,.foot127){display:flex;align-items:center;gap:var(--x);justify-content:space-between}
+html:root body #practice117[open] [data-only127][aria-pressed=true]{background:#bf085e!important;color:white!important}
+#practice117 .guide127 p{flex:1}
+#practice117 .guide127 strong{margin-inline-end:var(--x)}
+#practice117 .guide127 span:not([aria-current]){color:color-mix(in srgb,currentColor 80%,transparent)}
+#practice117 [aria-current=step]{font-weight:700}
+#practice117 [data-next127],#practice117 [data-back127]{flex:none}
+#practice117 .foot127 button{font-size:.875rem;flex-shrink:0}
+#practice117 .foot127 small{font-size:.8125rem}
+@media(max-width:760px){
+ html:root body #practice117[open] {padding:var(--x);gap:var(--x)}
+ html:root body #practice117[open] header{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--x)}
+ #practice117 h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ #practice117 select{grid-row:1;grid-column:1/3}
+ #practice117 [data-exit]{grid-row:1;grid-column:3}
+ html:root body #practice117[open] :is(button,select,label,small,.guide127 p){font-size:13px;line-height:1.28;padding-inline:var(--x);min-width:0}
+ html:root body #practice117[open] :is(button,label,select){min-height:32px}
+ #practice117 .foot127 button{width:7rem}
+ #practice117 .guide127 strong{display:block}
+ #practice117 .guide127 span:not([aria-current]){font-weight:400}
+}
+@media(max-width:390px){
+ #practice117 [data-exit] svg,#practice117 [data-reset] svg,#practice117 [data-only127] svg{display:none!important}
+}

@@ -242,9 +242,11 @@ Vor und nach jeder Änderung denselben Ablauf mit 0.117 und der unmittelbaren Vo
 ### 0.120 · Documents und verlässliche Kopien
 
 - [ ] **Tempo** · Bei 1.000 Dateien und 500 MiB erste Rückmeldung unter einer Sekunde. Eingabe und Abbruch unter 100 ms p95. Große Vorschauen außerhalb des sichtbaren Bereichs pausieren.
-- [ ] **Neu** · Vor der Rücksicherung die Unterschiede zum aktuellen Ordner anzeigen und einzelne Änderungen zur Übernahme markieren.
-- [ ] **Drei Verbesserungen** · Fehlende Laufwerke und echte Löschungen unterscheiden. Bei Namenskonflikten den Zielpfad und beide Änderungsdaten zeigen. Nach Abbruch Index, Original und Autosave unverändert nachweisen.
-- [ ] **Website** · Eine geänderte Datei aus dem Beispielarchiv zurückholen. Eine unveränderte und eine neuere Datei im Ziel zum Vergleich stehen lassen.
+- [x] **Neu** · Vor der Rücksicherung die Unterschiede zum aktuellen Ordner anzeigen und einzelne Änderungen zur Übernahme markieren.
+- [x] **Drei Verbesserungen** · Fehlende Laufwerke und echte Löschungen unterscheiden. Bei Namenskonflikten den Zielpfad und beide Änderungsdaten zeigen. Nach Abbruch Index, Original und Autosave unverändert nachweisen.
+- [x] **Website** · Eine geänderte Datei aus dem Beispielarchiv zurückholen. Eine unveränderte und eine neuere Datei im Ziel zum Vergleich stehen lassen.
+
+[Abnahme 0.120](verification/120.md) · Documents vergleicht eine Ordnerebene und übernimmt nur markierte Dateien mit Vorher-Kopie. Laufwerke sind bei fehlender Verbindung geschützt, neuer Status über geprüftes unsigniertes Setup. Website mit Dateivergleich. Bei 500 MiB Eingabe 71 und Abbruch 66 ms p95, Einhaltung unter hoher Last offen.
 
 ### 0.121 · Write und References vor dem Versand
 

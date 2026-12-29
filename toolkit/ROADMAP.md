@@ -183,9 +183,11 @@ Vorschlag für Windows, Browser und tools.kulinna.art. In der 0.x-Serie bleiben 
 ### 0.115 · Documents und Datensicherung
 
 - [ ] **Tempo** · Eine Sicherung mit 1.000 Dateien und 500 MiB prüfen. Währenddessen Eingabe und Abbruch jeweils mit p95 unter 100 ms. Zeit bis zur ersten verwertbaren Rückmeldung unter einer Sekunde.
-- [ ] **Neu** · Eine Sicherung schreibgeschützt öffnen und einzelne Ordner als Kopie wiederherstellen.
-- [ ] **Drei Verbesserungen** · Platzbedarf vor dem Import anzeigen. Namenskonflikte gemeinsam auflösen. Bei einem Abbruch den bisherigen Zustand samt Index erhalten.
-- [ ] **Website** · An einem Testarchiv die Wiederherstellung eines einzelnen Ordners üben und zeigen, welche Daten unverändert bleiben.
+- [x] **Neu** · Eine Sicherung schreibgeschützt öffnen und einzelne Ordner als Kopie wiederherstellen.
+- [x] **Drei Verbesserungen** · Platzbedarf vor dem Import anzeigen. Namenskonflikte gemeinsam auflösen. Bei einem Abbruch den bisherigen Zustand samt Index erhalten.
+- [x] **Website** · An einem Testarchiv die Wiederherstellung eines einzelnen Ordners üben und zeigen, welche Daten unverändert bleiben.
+
+[Abnahme 0.115](verification/115.md) · Browser, Windows und Website live. Schreibgeschütztes Öffnen und Kopieren einzelner Ordner aus ZIP und Direkttransfer geprüft. Bei 500 MiB Abbruch p95 3,9 ms separat und 140,9 ms unter Last. Setup unsigniert. Weiter mit Installation und Updates.
 
 ### 0.116 · Installation und Updates
 

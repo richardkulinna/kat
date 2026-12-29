@@ -138,9 +138,11 @@ Vorschlag für Windows, Browser und tools.kulinna.art. In der 0.x-Serie bleiben 
 ### 0.110 · PDF zwischen Lesen und Prüfen
 
 - [ ] **Tempo** · Bei 300 Seiten und 200 % Zoom in beiden Richtungen p95 höchstens 32 ms pro Bild. Keine leere sichtbare Seitenmitte.
-- [ ] **Neu** · Zwei PDF-Fassungen synchron blättern und beim Wechsel der Fassung am ausgewählten Absatz bleiben.
-- [ ] **Drei Verbesserungen** · Eingefügte Seiten beim Vergleich kennzeichnen. Kommentare neben der zugehörigen Textstelle öffnen. Markierungen über Spalten und Seiten hinweg verlustfrei speichern.
-- [ ] **Website** · Zwei Fassungen mit einer hinzugefügten Seite und verschobener Fußnote vergleichen. Die Musterdateien einzeln laden.
+- [x] **Neu** · Zwei PDF-Fassungen synchron blättern und beim Wechsel der Fassung am ausgewählten Absatz bleiben.
+- [x] **Drei Verbesserungen** · Eingefügte Seiten beim Vergleich kennzeichnen. Kommentare neben der zugehörigen Textstelle öffnen. Markierungen über Spalten und Seiten hinweg verlustfrei speichern.
+- [x] **Website** · Zwei Fassungen mit einer hinzugefügten Seite und verschobener Fußnote vergleichen. Die Musterdateien einzeln laden.
+
+[Abnahme 0.110](verification/110.md) · Windows, Browser, Website und beide Updatekanäle live. Die Seitenmitte blieb durchgehend sichtbar. Die 32 ms bleiben offen.
 
 ### 0.111 · Data und Rechnungen nachvollziehbar verbinden
 

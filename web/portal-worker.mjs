@@ -111,7 +111,8 @@ export default {
       ['0.106.0', '15171d30a2eb7df3ac4398a0fee255187dba6e45', '2a5a0ee311c091a046f27196ccf9c2d063239ac9ce50b5182d55a6b5d4e95173'],
       ['0.107.0', 'ab4b247ed70a1bf09005824edac41b9f5cdddd06', '046871a69be546f2cef0501715a34e1a3db14fc30e14aaf7fd004d45058a17c2'],
       ['0.108.0', 'a9ff61b4744d508944570b465089ced4a7db924e', 'b8cba4a4922a443b507f3a24e09aa0e03ef69f6377f927ecb1060ce3cbe3bdf7'],
-      ['0.109.0', 'e5b6bee9f451f7e41ddb01a502d4e809381d8c9f', 'ff3c135d87c8809e5750e810786cf48d504516ee532a14e409583f0b0c96bf75']
+      ['0.109.0', 'e5b6bee9f451f7e41ddb01a502d4e809381d8c9f', 'ff3c135d87c8809e5750e810786cf48d504516ee532a14e409583f0b0c96bf75'],
+      ['0.110.0', 'a1fbbeea4720fb29752849eb47db283f44c709b5', '8228d9bc76cb73a9868a666603b63ca316441d3179cf3a5bc3c9be2c06399f6d']
     ];
     const build = builds.find(([version]) =>
       setupPath === `/toolkit/updates/v${version}/Kulinna%20Toolkit%20Setup.exe` ||

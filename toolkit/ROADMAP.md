@@ -278,9 +278,11 @@ Vor und nach jeder Änderung denselben Ablauf mit 0.117 und der unmittelbaren Vo
 ### 0.124 · Present und Motion vor Publikum
 
 - [ ] **Tempo** · 50 Objekte, zehn überlappende Effekte. Erste sichtbare Bewegung auf Bühne und Publikumsfenster jeweils höchstens 50 ms p95. Wiedergabe mit schnellen Folgeklicks und zwei Bildschirmen prüfen.
-- [ ] **Neu** · Einen Abschnitt der letzten Probe markieren, separat wiederholen und nur dessen Zeitpunkte ersetzen.
-- [ ] **Drei Verbesserungen** · Die nächsten sichtbaren Objekte vorladen. Klickreihenfolge und Überlappungen in der Zeitleiste gemeinsam zeigen. Bei reduzierter Bewegung die Inhalte ohne Verzögerung lesbar halten.
-- [ ] **Website** · Einen Übergang zweimal auslösen, überlappende Bewegungen prüfen und den gewählten Abschnitt erneut proben.
+- [x] **Neu** · Einen Abschnitt der letzten Probe markieren, separat wiederholen und nur dessen Zeitpunkte ersetzen.
+- [x] **Drei Verbesserungen** · Die nächsten sichtbaren Objekte vorladen. Klickreihenfolge und Überlappungen in der Zeitleiste gemeinsam zeigen. Bei reduzierter Bewegung die Inhalte ohne Verzögerung lesbar halten.
+- [x] **Website** · Einen Übergang zweimal auslösen, überlappende Bewegungen prüfen und den gewählten Abschnitt erneut proben.
+
+[Abnahme 0.124](verification/124.md) · Teilproben in Present, überlappende Effekte und pixelgleiche Motion-Vorschau. Web-Beispiel und unsigniertes Setup geprüft. Bewegung im Paarvergleich p95 Bühne 47 ms, Publikum 43,3 ms. Unter Last über 50 ms, zwei echte Bildschirme offen. Erstmals separater Delta-Eintrag, 44 Updatewege geprüft.
 
 ### 0.125 · Design und einheitliche Vorlagen
 

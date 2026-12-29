@@ -260,9 +260,11 @@ Vor und nach jeder Änderung denselben Ablauf mit 0.117 und der unmittelbaren Vo
 ### 0.122 · PDF über mehrere Korrekturrunden
 
 - [ ] **Tempo** · 300 Seiten bei 200 % Zoom. In beiden Richtungen höchstens 32 ms p95 pro Bild, ohne leere Seitenmitte. Auswahl und Kommentar beim schnellen Richtungswechsel erhalten.
-- [ ] **Neu** · Kommentare einer alten Fassung in die neue übernehmen. Eindeutige Fundstellen vorab zeigen und unklare Zuordnungen einzeln bestätigen lassen.
-- [ ] **Drei Verbesserungen** · Sichtbare Seiten beim Rendern vorziehen. Markierung auf gedrehten Seiten an der Zeichenhöhe ausrichten. Position und Antwortbezug mit zwei unabhängigen PDF-Lesern prüfen.
-- [ ] **Website** · Einen verschobenen Absatz und einen mehrdeutigen Treffer gegenüberstellen. Die kommentierte Beispielfassung als PDF anbieten.
+- [x] **Neu** · Kommentare einer alten Fassung in die neue übernehmen. Eindeutige Fundstellen vorab zeigen und unklare Zuordnungen einzeln bestätigen lassen.
+- [x] **Drei Verbesserungen** · Sichtbare Seiten beim Rendern vorziehen. Markierung auf gedrehten Seiten an der Zeichenhöhe ausrichten. Position und Antwortbezug mit zwei unabhängigen PDF-Lesern prüfen.
+- [x] **Website** · Einen verschobenen Absatz und einen mehrdeutigen Treffer gegenüberstellen. Die kommentierte Beispielfassung als PDF anbieten.
+
+[Abnahme 0.122](verification/122.md) · PDF-Kommentare zwischen Fassungen übertragen, mit Fundstellenvergleich, Antworten und Beispiel-PDF auf der Website. Beim Scrollen 134 statt 153 Bilder über 32 ms und keine leeren Seitenmitten im Test. 50 ms p95, Ziel offen. Web und unsigniertes Setup geprüft.
 
 ### 0.123 · Data und Rechnungen vor dem Ausstellen
 

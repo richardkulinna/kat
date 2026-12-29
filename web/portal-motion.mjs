@@ -176,67 +176,69 @@ if (screen) {
       const image = cover.querySelector('img');
       const feedback = document.querySelector('.cover-feedback');
       const controls = [...picker.querySelectorAll('[data-cover]')];
-      const toggle = picker.querySelector('.stage-cycle');
+      const stage = picker.closest('.product-stage');
       const motion = matchMedia('(prefers-reduced-motion: reduce)');
       const connection = navigator.connection;
       const limited = () => motion.matches || connection?.saveData || /2g/.test(connection?.effectiveType);
-      let rotating = !limited(), visible = false, inspecting = false;
-      let timer, request = 0, index = controls.findIndex(el=>el.getAttribute('aria-pressed')==='true');
+      let visible = false, keyboardFocus = false;
+      let hovering = matchMedia('(hover: hover)').matches && stage.matches(':hover');
+      let timer, pendingShot, index = controls.findIndex(el=>el.getAttribute('aria-pressed')==='true');
       for (const control of controls) anticipateShot(control, control, image);
       const describe = chosen => {
         for (const control of controls) control.setAttribute('aria-pressed',String(control === chosen));
-        cover.setAttribute('aria-label', chosen.textContent.trim()+' – Demo starten');
+        cover.setAttribute('aria-label', chosen.getAttribute('aria-label')+' – Demo starten');
       };
       describe(controls[index]);
       picker.hidden = false;
       // Only cycle stills. The editor always opens on explicit activation.
-      const canCycle = () => rotating && visible && !inspecting && !document.hidden;
+      const canCycle = () => visible && !hovering && !keyboardFocus && !document.hidden && !limited();
+      function stopShot() {
+        pendingShot = null;
+        picker.removeAttribute('aria-busy');
+      }
       function schedule() {
         clearTimeout(timer);
-        if (canCycle()) timer = setTimeout(() => selectCover(controls[(index + 1) % controls.length], true), 5000);
-      }
-      function rotate(enabled) {
-        rotating = enabled;
-        const label = enabled ? 'Automatischen Wechsel pausieren' : 'Automatischen Wechsel starten';
-        toggle.toggleAttribute('data-paused', !enabled);
-        toggle.setAttribute('aria-label', label);
-        toggle.title = label;
-        schedule();
+        if (!canCycle()) {
+          // A decode begun before a pause must not replace the image after it.
+          if (pendingShot?.automatic) stopShot();
+          return;
+        }
+        if (!pendingShot) timer = setTimeout(() => {
+          if (canCycle()) selectCover(controls[(index + 1) % controls.length], true);
+        }, 5000);
       }
       async function selectCover(chosen, automatic = false) {
-        if (!automatic) rotate(false);
-        const id = ++request;
+        clearTimeout(timer);
+        const shot = pendingShot = {automatic};
         const next = prepareShot(chosen, image);
         if (!automatic) next.fetchPriority = 'high';
         feedback.textContent = '';
         picker.setAttribute('aria-busy','true');
         try {
           await decodeShot(next);
-          if (id !== request || (automatic && !canCycle())) return;
+          if (pendingShot !== shot || (automatic && !canCycle())) return;
           const changed = image.src !== next.src;
           setShot(image, chosen);
           describe(chosen);
           index = controls.indexOf(chosen);
           chosenCover = chosen.dataset.cover;
+          if (changed) image.getAnimations().forEach(animation=>animation.cancel());
           if (changed && !motion.matches) {
-            image.getAnimations().forEach(animation=>animation.cancel());
             image.animate([{opacity:.7,transform:'translateY(3px)'},{opacity:1,transform:'translateY(-.5px)',offset:.75},
               {opacity:1,transform:'none'}],{duration:280,easing:'ease-out'});
           }
         } catch {
-          if (id !== request) return;
+          if (pendingShot !== shot) return;
           // Keep the last working image and its matching demo on a failed transfer.
-          if (automatic) rotate(false);
+          if (automatic) index = controls.indexOf(chosen);
           else feedback.textContent = 'Vorschau konnte nicht geladen werden. Versuche es erneut.';
         } finally {
-          if (id === request) {
-            picker.removeAttribute('aria-busy');
+          if (pendingShot === shot) {
+            stopShot();
             schedule();
           }
         }
       }
-      rotate(rotating);
-      toggle.addEventListener('click', () => rotate(!rotating));
       picker.addEventListener('click', event => {
         const chosen = event.target.closest('[data-cover]');
         if (chosen) selectCover(chosen);
@@ -245,30 +247,59 @@ if (screen) {
         const from = controls.indexOf(event.target);
         if (from < 0 || event.altKey || event.ctrlKey || event.metaKey) return;
         const n = controls.length;
-        const to = {ArrowRight:(from+1)%n, ArrowLeft:(from+n-1)%n, Home:0, End:n-1}[event.key];
+        const key = matchMedia('(width > 850px)').matches
+          ? ({ArrowUp:'ArrowLeft',ArrowDown:'ArrowRight'}[event.key] || event.key)
+          : event.key;
+        const to = {ArrowRight:(from+1)%n, ArrowLeft:(from+n-1)%n, Home:0, End:n-1}[key];
         if (!Number.isInteger(to)) return;
         event.preventDefault();
         controls[to].focus();
         selectCover(controls[to]);
       });
-      for (const target of [cover, ...controls]) {
-        target.addEventListener('focus', () => rotate(false));
-        target.addEventListener('pointerenter', event => {
-          if (event.pointerType === 'mouse') { inspecting = true; schedule(); }
-        });
-        target.addEventListener('pointerleave', () => { inspecting = false; schedule(); });
-      }
-      const applyLimits = () => { if (limited()) rotate(false); };
-      motion.addEventListener('change', applyLimits);
-      connection?.addEventListener?.('change', applyLimits);
+      // The stage includes the space between the preview and the picker. A
+      // button focused by a click can stay focused after the pointer leaves.
+      stage.addEventListener('pointerenter', event => {
+        if (event.pointerType !== 'mouse') return;
+        hovering = true;
+        schedule();
+      });
+      stage.addEventListener('pointerleave', event => {
+        if (event.pointerType !== 'mouse') return;
+        hovering = false;
+        schedule();
+      });
+      stage.addEventListener('pointerdown', event => {
+        keyboardFocus = false;
+        hovering = event.pointerType === 'mouse';
+        schedule();
+      });
+      stage.addEventListener('focusin', event => {
+        keyboardFocus = event.target.matches(':focus-visible');
+        schedule();
+      });
+      stage.addEventListener('keydown', () => {
+        keyboardFocus = true;
+        schedule();
+      }, true);
+      stage.addEventListener('focusout', event => {
+        if (!stage.contains(event.relatedTarget)) {
+          keyboardFocus = false;
+          schedule();
+        }
+      });
+      motion.addEventListener('change', () => {
+        if (motion.matches) image.getAnimations().forEach(animation=>animation.cancel());
+        schedule();
+      });
+      connection?.addEventListener?.('change', schedule);
       document.addEventListener('visibilitychange', schedule);
       new IntersectionObserver(([entry]) => {
         visible = entry.intersectionRatio >= .4;
         schedule();
       }, {threshold:.4}).observe(cover);
       cover.addEventListener('click',()=>{
-        ++request;
-        picker.removeAttribute('aria-busy');
+        stopShot();
+        schedule();
         if (chosenCover) {
           pending = chosenCover;
           chosenCover = null;

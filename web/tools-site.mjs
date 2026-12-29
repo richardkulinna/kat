@@ -70,7 +70,7 @@ const titles = {
   updates: ['Downloads · Kulinna Toolkit', 'Aktuelle Kulinna-Toolkit-Version für Windows und als eigenständige HTML-Datei herunterladen.'],
 };
 
-const coverSizes = '(max-width: 900px) 90vw, min(54vw, 820px)';
+const coverSizes = '(max-width: 850px) 90vw, min(66vw, 935px)';
 
 function page(request, key, content, assetRevision, status = 200) {
   const [title, description] = titles[key];
@@ -616,8 +616,8 @@ function toolFinder(revision, captureVersion, planning, flow, forms, standalone 
   const hasPlanningShots = major > 0 || minor >= 83;
   const initial = portalApps[0];
   return `<section class="portal-finder" id="werkzeuge" aria-label="Werkzeugfinder">
-    ${standalone ? '' : `<h2 class="section-title">Die Apps im Überblick</h2>
-    <p class="section-lead">Wähle eine App für die interaktive Demo.</p>`}
+    ${standalone ? '' : `<h2 class="section-title">Alle Apps</h2>
+    <p class="section-lead">Wähle eine App und probiere sie direkt aus.</p>`}
     <div class="portal-choices">
       <div role="search" aria-label="App finden" hidden>
         ${icon('search')}
@@ -1054,22 +1054,22 @@ function productTour(revision) {
   const chapters = [
     {
       area: 'writer', lead: 'Der rote Faden', accent: 'bleibt im Blick.',
-      copy: 'In Write wird aus einzelnen Notizen ein Bericht. Über die Gliederung springst du direkt zum richtigen Kapitel, auch wenn der Text länger wird.',
+      copy: 'Mach aus deinen Notizen einen Bericht. Mit einem Klick in die Gliederung springst du zum passenden Kapitel.',
       detail: '<div class="tour-paper"><small>Stadtarchiv Westkai &nbsp; / &nbsp; Projektvereinbarung</small><b>Stimmen vom Westkai</b><i></i><i></i><i></i></div>'
     },
     {
       area: 'slides', lead: 'Ein Auftritt', accent: 'in deinem Takt.',
-      copy: 'Lass erst das Bild erscheinen und dann die Überschrift. In Present bestimmst du für jedes Element, wann die Animation beginnt und wie lange sie dauert.',
+      copy: 'Erst das Bild, dann die Überschrift. Wähle für jedes Element, wann es erscheint und wie lange die Animation dauert.',
       detail: '<div class="tour-poster"><b>Raumzeichen</b><span>Entwurf und Art Direction</span><i></i><i></i><i></i><i></i></div>'
     },
     {
       area: 'data', lead: 'Wo bleibt', accent: 'das Budget?',
-      copy: 'Vergleiche geplante und tatsächliche Kosten direkt in Data. Markiere die Spalten und sieh im Diagramm, welche Posten aus dem Rahmen fallen.',
+      copy: 'Markiere die Spalten für Plan und Ist. Im Diagramm erkennst du, welche Posten teurer waren als geplant.',
       detail: '<div class="tour-bars"><b>Plan und Ist</b><span>Projektbudget</span><div><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>'
     },
     {
       area: 'references', lead: 'Die Quelle', accent: 'zur Hand.',
-      copy: 'Sammle Bücher, Artikel und Webseiten in References. Wähle einen Zitierstil und übernimm den passenden Beleg in deine Arbeit.',
+      copy: 'Sammle Bücher, Artikel und Webseiten. Wähle deinen Zitierstil und füge den fertigen Beleg in deine Arbeit ein.',
       detail: '<div class="tour-quote"><i>“</i><span>APA 7</span><b>WHATWG. (o. D.).<br><em>HTML Living Standard.</em></b></div>'
     }
   ];
@@ -1092,8 +1092,8 @@ function productTour(revision) {
 
 function connectedExample(revision) {
   return `<section id="zusammenspiel" aria-labelledby="together-title">
-    <h2 id="together-title">Eine Zahl ändern.<br><span>Die Folie zieht mit.</span></h2>
-    <p>Die Sternwarte hat 200 Plätze pro Abend. Ändere die Gästezahl, die freien Plätze oder die Auslastung. Present aktualisiert die Folie sofort.</p>
+    <h2 id="together-title">Von der <span>Tabelle</span> zur <span>Folie.</span></h2>
+    <p>Die Sternwarte hat 200 Plätze pro Abend. Wie sieht die Folie aus, wenn am Freitag nur noch 15 Plätze frei sind?</p>
     <div class="night-example">
       <div class="night-input">
         <h3><img src="${assetRoot}apps/data.svg?v=${revision}" alt="" width="36" height="36" loading="lazy">Data</h3>
@@ -1128,7 +1128,7 @@ function connectedExample(revision) {
             <input id="night-slider" type="range" min="0" max="200" step="1" value="120" aria-labelledby="night-day" aria-describedby="night-note" disabled>
             <span aria-hidden="true">200</span>
           </div>
-          <p id="night-note" role="status">Tippe eine Zahl ein oder zieh sie nach links oder rechts. Der Regler ändert die Gästezahl des gewählten Tages.</p>
+          <p id="night-note" role="status">Ändere eine Zahl direkt in der Tabelle oder zieh am Regler. Die Folie übernimmt die Gästezahl sofort.</p>
         </div>
 
       </div>
@@ -1841,80 +1841,6 @@ Treffpunkt ist der Haupteingang.</textarea>
   </div>`;
 }
 
-// The same night sky frames the product and the five stops in the site navigation.
-// Each page emits just its own drawing. Use the existing app assets for the Apps orbit.
-function nightSky(key, revision) {
-  const stars = points => points.map(([x,y,size]) =>
-    `<use href="#spark" transform="translate(${x} ${y}) scale(${size})"/>`).join('');
-  const spark = '<path id="spark" d="M0-12C1-2 2-1 10 0 2 1 1 2 0 12-1 2-2 1-10 0-2-1-1-2 0-12" fill="#F8FAFB"/>';
-  if (key === 'home') return `<svg class="ribbon" viewBox="-200 -200 1400 962" aria-hidden="true" focusable="false">
-    <defs>
-      ${spark}
-      <linearGradient id="trail" x2="1" y2=".35">
-        <stop stop-color="#FB0C7F" stop-opacity=".12"/><stop offset=".18" stop-color="#FF86BF"/>
-        <stop offset=".5" stop-color="#7D67FC"/><stop offset=".84" stop-color="currentColor"/><stop offset="1" stop-color="#fff" stop-opacity=".24"/>
-      </linearGradient>
-      <radialGradient id="moon" cx=".28" cy=".18" r=".84">
-        <stop stop-color="#fff"/><stop offset=".24" stop-color="currentColor"/><stop offset=".92" stop-color="#352279"/><stop offset="1" stop-color="#9f88fc"/>
-      </radialGradient>
-    </defs>
-    <g fill="none" stroke="url(#trail)" transform="rotate(-18 500 281)">
-      <ellipse cx="500" cy="281" rx="651" ry="316" stroke-width="2"/>
-      <ellipse cx="500" cy="281" rx="665" ry="327" opacity=".65"/>
-      <ellipse cx="500" cy="281" rx="683" ry="342" opacity=".35"/>
-    </g>
-    <circle cx="805" cy="-60" r="32" fill="url(#moon)"/>
-    ${stars([[129,-38,.8],[884,-63,1.35],[953,-22,.5],[-73,241,1.55],[-108,290,.5],[1044,335,1],[506,-74,.45]])}
-  </svg>`;
-  const motif = {
-    apps: () => [['write',117,96,98,-12],['data',303,64,96,13],['present',190,35,131,5]].map(([asset,x,y,w,a]) =>
-      `<image href="${assetRoot}apps/${asset}.svg?v=${revision}" x="${x}" y="${y}" width="${w}" height="${w}" transform="rotate(${a} ${x+w/2} ${y+w/2})"/>`).join(''),
-    tour: () => `<path d="M45 177C99 133 146 236 197 154" fill="none" stroke="#F8FAFB" stroke-dasharray="4 7" stroke-width="2"/>
-      <path d="M120 83 357 29 213 157Z" fill="url(#ice)"/>
-      <path d="m193 126 21 73 143-170Z" fill="url(#violet)"/>
-      <path d="m214 199 24-57 119-113Z" fill="#49328c"/>
-      <path d="M223 133 357 29l-60 168Z" fill="url(#rose)" stroke="#ffb5ce"/> `,
-    examples: () => `<g transform="rotate(-16 244 140)">
-      <rect x="131" y="46" width="172" height="116" rx="8" fill="url(#rose)" stroke="#ffb5ce"/>
-      <rect x="154" y="68" width="172" height="116" rx="8" fill="url(#violet)" stroke="#c3bbff"/>
-      <rect x="177" y="90" width="172" height="116" rx="8" fill="#232558" stroke="#c3bbff"/>
-      <circle cx="280" cy="141" r="33" fill="url(#sun)"/>
-      <path d="M178 157Q230 144 287 204H185Q178 204 178 197Z" fill="url(#rose)"/>
-      <path d="M218 205Q282 145 348 172V197Q348 205 341 205Z" fill="url(#violet)"/>
-      ${stars([[208,119,.75],[231,132,.35],[325,110,.48]])}</g>`,
-    help: () => `<path d="m279 147 61 54" stroke="#181932" stroke-width="36" stroke-linecap="round"/>
-      <path d="m279 147 61 54" stroke="url(#rose)" stroke-width="31" stroke-linecap="round"/>
-      <circle cx="221" cy="103" r="79" fill="url(#ice)"/>
-      <circle cx="221" cy="103" r="66" fill="url(#violet)" stroke="#293685" stroke-width="3"/>
-      <path d="M167 111a55 55 0 0 1 43-62" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none" opacity=".65"/>
-      ${stars([[220,109,2.7],[250,77,.82],[259,124,.52]])}`,
-    updates: () => `<g transform="rotate(-9 248 116)">
-      <rect x="150" y="145" width="195" height="62" rx="10" fill="url(#violet)" stroke="#9185ff"/>
-      <path d="M165 162H330" stroke="#242356" stroke-linecap="round" stroke-width="10"/>
-      <path d="M225 22h45v65h50l-72 74-73-74h50Z" fill="url(#ice)" stroke="#d6e8ff"/>
-      <path d="M248 161V22h22v65h50Z" fill="#fff" opacity=".31"/>
-      <circle cx="320" cy="186" r="6" fill="#04DEA6"/></g>`,
-  };
-  return `<svg class="chapter-art" viewBox="0 0 480 240" aria-hidden="true" focusable="false">
-    <defs>
-      ${spark}
-      <linearGradient id="ice" x2=".7" y2="1"><stop stop-color="white"/><stop offset=".46" stop-color="#96dcff"/><stop offset="1" stop-color="#0C7FFB"/></linearGradient>
-      <linearGradient id="rose" x2=".4" y2="1"><stop stop-color="#ffc89e"/><stop offset=".6" stop-color="#FB0C7F"/><stop offset="1" stop-color="#9e165d"/></linearGradient>
-      <linearGradient id="violet" x2=".35" y2="1"><stop stop-color="#bfb3ff"/><stop offset=".58" stop-color="#7D67FC"/><stop offset="1" stop-color="#38348a"/></linearGradient>
-      <linearGradient id="sun" x2=".25" y2="1"><stop stop-color="#fffacc"/><stop offset="1" stop-color="#FBA529"/></linearGradient>
-      <radialGradient id="haze"><stop stop-color="#7D67FC" stop-opacity=".45"/><stop offset="1" stop-color="#7D67FC" stop-opacity="0"/></radialGradient>
-    </defs>
-    <ellipse cx="245" cy="120" rx="236" ry="120" fill="url(#haze)"/>
-    <g fill="none" stroke="url(#violet)" transform="rotate(-14 240 120)">
-      <ellipse cx="240" cy="120" rx="234" ry="63" opacity=".5"/>
-      <ellipse cx="240" cy="120" rx="216" ry="51" opacity=".85"/>
-    </g>
-    <circle cx="87" cy="108" r="9" fill="url(#rose)"/><circle cx="403" cy="119" r="12" fill="url(#sun)"/>
-    ${stars([[128,46,.86],[51,147,.57],[372,175,1.3],[431,84,.58],[116,212,.45]])}
-    <g class="chapter-motif">${motif[key]()}</g>
-  </svg>`;
-}
-
 function portalContent(request, { browser, windows }, assetRevision, captureVersion, key) {
   const [current] = portalReleases(browser, windows);
   const planning = supportsPlanning(browser);
@@ -1935,36 +1861,27 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
   <section class="portal-hero" aria-labelledby="toolkit-title">
     <div class="portal-hero-heading">
       <h1 id="toolkit-title">Kulinna <em>Toolkit</em></h1>
-      <p class="toolkit-intro">Schreib deinen Bericht, plane das Budget und bring die Zahlen direkt auf die Folie.</p>
+      <p class="toolkit-intro">Texte, Tabellen und Präsentationen an einem Ort.</p>
     </div>
     <div class="portal-actions">
       ${launchLink()}
       ${windows ? windowsLink(request, windows) : link(updateRoot,'Downloads','download','secondary')}
     </div>
     <div class="product-stage">
-      ${nightSky(key,assetRevision)}
+      ${supportsToolkitPreview(browser) && supportsOriginalPreview(browser) ? `<div class="stage-picker" role="group" aria-label="App im Titelbild auswählen" hidden>
+        ${portalApps.filter(({area})=>['writer','slides','data','references'].includes(area)).map(({area,name,asset,screenshot,task})=>
+          `<button type="button" aria-label="${name}" aria-pressed="${area==='slides'}" data-cover="${area}" data-srcset="${previewSet(asset, assetRevision)}" data-cover-src="${assetRoot}apps/${asset}.webp?v=${assetRevision}" data-alt="${screenshot}">
+            <img src="${assetRoot}apps/${asset}.svg?v=${assetRevision}" width="52" height="52" alt=""><strong>${name}</strong><small>${task}</small>
+          </button>`).join('')}
+      </div><p class="cover-feedback" role="status"></p>` : ''}
       <a class="stage-demo" href="${supportsToolkitPreview(browser) ? '#vorschau' : '#werkzeuge'}" data-portal-demo-nav>
         <img sizes="${coverSizes}" srcset="${previewSet('present',assetRevision)}" src="${assetRoot}apps/present.webp?v=${assetRevision}" width="1920" height="1080" alt="Present mit der Präsentation Raumzeichen" fetchpriority="high">
         <span class="stage-play">${icon('play')}Demo starten</span>
       </a>
-      ${supportsToolkitPreview(browser) && supportsOriginalPreview(browser) ? `<div class="stage-picker" role="group" aria-label="App im Titelbild auswählen" hidden>
-        ${portalApps.filter(({area})=>['writer','slides','data','references'].includes(area)).map(({area,name,asset,screenshot})=>
-          `<button type="button" aria-pressed="${area==='slides'}" data-cover="${area}" data-srcset="${previewSet(asset, assetRevision)}" data-cover-src="${assetRoot}apps/${asset}.webp?v=${assetRevision}" data-alt="${screenshot}">
-            <img src="${assetRoot}apps/${asset}.svg?v=${assetRevision}" width="22" height="22" alt="">${name}
-          </button>`).join('')}
-        <button type="button" class="stage-cycle" aria-label="Automatischen Wechsel pausieren">
-          ${icon('pause')}${icon('play')}
-        </button>
-      </div><p class="cover-feedback" role="status"></p>` : ''}
     </div>
   </section>
   ${tour()}
-  ${repairNotice(windows)}
-  <div class="tour-benefits">
-    <div>${icon('browser')}<h2>Direkt im Browser</h2><p>Öffne eine Datei oder nutze eine Vorlage. Du brauchst keine Installation.</p></div>
-    <div>${icon('grid')}<h2>Verknüpfte Diagramme</h2><p>Ändere die Zahlen in Data. Present aktualisiert die Folie.</p></div>
-    <div>${icon('download')}<h2>Offline auf Windows</h2><p>Bearbeite lokale Dateien auch ohne Internetverbindung.</p></div>
-  </div>`;
+  ${repairNotice(windows)}`;
   const finder = () => toolFinder(assetRevision, captureVersion, planning, flow, forms, key==='apps');
   const demo = () => `
   <div class="spotlight-page" aria-label="Live-Demo" role="region">
@@ -1977,18 +1894,14 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
   </div>`;
   const local = () => `
   <section class="tour-local" aria-labelledby="local-title">
-    <svg viewBox="0 0 96 100" aria-hidden="true" fill="none" stroke="url(#lock-color)" stroke-width="6">
-      <defs><linearGradient id="lock-color" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffab98"/><stop offset=".48" stop-color="#fa5caf"/><stop offset="1" stop-color="#9a87ff"/></linearGradient></defs>
-      <path d="M27 44V29a21 21 0 0 1 42 0v15"/><rect x="14" y="44" width="68" height="48" rx="11"/><path d="M48 64v10" stroke-linecap="round"/>
-    </svg>
-    <h2 id="local-title">Auf deinem Gerät.</h2>
-    <p>Im Browser liegt deine lokale Ablage im jeweiligen Browserprofil. Sichere wichtige Dateien zusätzlich, bevor du die Websitedaten löschst. Beim Gerätewechsel kannst du Dokumente und Einstellungen zusammen übertragen.</p>
+    <h2 id="local-title">Deine Dateien.</h2>
+    <p>Toolkit speichert deine Dokumente im aktuellen Browserprofil. Sichere sie, bevor du die Websitedaten löschst. Auf einen neuen Rechner kannst du auch deine Einstellungen mitnehmen.</p>
     ${link('#umzug106','So nimmst du deine Daten mit','arrow')}
   </section>`;
   const samples = () => `
   <section id="entdecken" aria-labelledby="${key==='home'?'showcase-title':'page-title'}">
     ${key==='home' ? `<h2 class="section-title" id="showcase-title">Toolkit ausprobieren</h2>
-    <p class="section-lead">Wähle ein Beispiel und probiere es direkt im Browser aus.</p>` : ''}
+    <p class="section-lead">Arbeite mit Beispieldateien und probiere die Werkzeuge im Browser aus.</p>` : ''}
     <div class="stories">
       <a href="#projekte97">
         <span>Schule, Studium &amp; Büro</span><strong>Ein Dokument<br>erstellen</strong>
@@ -2253,8 +2166,8 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
   const start = () => `
   <section id="starten" aria-labelledby="start-title">
     <img src="${assetRoot}apps/documents.svg?v=${assetRevision}" loading="lazy" width="96" height="96" alt="">
-    <h2 id="start-title">Dein nächstes Projekt.</h2>
-    <p>Starte im Browser oder installiere Toolkit auf deinem Windows-PC.</p>
+    <h2 id="start-title">Mit Toolkit starten</h2>
+    <p>Öffne Toolkit direkt im Browser oder arbeite mit der Windows-App offline.</p>
     <div class="portal-actions">
       ${launchLink()}
       ${windows ? windowsLink(request, windows) : link(updateRoot,'Downloads','download','secondary')}
@@ -2294,8 +2207,7 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
     </nav>
   </div>`;
   const heading = (title, copy) => `<header class="section-intro">
-    ${nightSky(key,assetRevision)}
-    <p class="portal-eyebrow"><a href="/">Kulinna Toolkit</a>${icon('arrow')}${navigation.find(([id])=>id===key)[2]}</p>
+    <p class="portal-eyebrow"><a href="/">${icon('arrow')}Zur Übersicht</a></p>
     <h1 id="page-title">${title}</h1>
     <p>${copy}</p>
   </header>`;
@@ -2352,13 +2264,13 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
   const views = {
     home: () => [homeIntro(),finder(),demo(),productTour(assetRevision),local(),samples(),exercises(),transfer(),
       projects(),formats(),paper(),timing(),lessons(),start(),support(),directory()],
-    apps: () => [heading('Apps','Wähle eine App oder suche nach einer Aufgabe wie „Brief schreiben“.'),
+    apps: () => [heading('Apps','Finde die passende App für deine Aufgabe. Such zum Beispiel nach „Brief“ oder „Budget“.'),
       finder(),demo(),directory(),lessons()],
-    tour: () => [heading('Rundgang','Vom ersten Entwurf bis zur fertigen Folie. Probiere aus, wie Write, Present, Data und References zusammenarbeiten.'),
+    tour: () => [heading('Rundgang','Schreib einen Bericht, prüfe die Quellen und zeige die wichtigsten Zahlen auf einer Folie.'),
       chapters(),productTour(assetRevision),tour(),documentPairDemo(assetRevision,back),demo(),lessons(),start()],
-    examples: () => [heading('Beispiele','Probiere die Übungen mit Beispieldateien direkt im Browser aus.'),
+    examples: () => [heading('Beispiele','Wähle ein Projekt oder suche weiter unten nach einer einzelnen Übung.'),
       samples(),lessonIndex(),compare128(assetRevision),practice117(),materials126(assetRevision),formats125(assetRevision),rehearse124(assetRevision),prices123(assetRevision),transfer122(assetRevision),excerpt121(assetRevision),singleFile120(),restoreExample115(),orderExample114(),focalExample113(),invoiceExample111(),pdfCompare110(),documentPairDemo(assetRevision,back),exercises(),projects(),formats(),paper(),timing(),lessons()],
-    help: () => [heading('Hilfe','Hier findest du Hilfe beim Speichern, beim Umzug auf einen neuen PC und bei Updates.'),helpLinks(),support(),transfer(),formats(),timing(),lessons()]
+    help: () => [heading('Hilfe','Hier findest du Antworten zu Dateien, Gerätewechsel und Updates.'),helpLinks(),support(),transfer(),formats(),timing(),lessons()]
   };
   return page(request, key, views[key]().join('\n'), assetRevision);
 
@@ -2547,8 +2459,7 @@ function portalUpdates(request, { browser, windows }, assetRevision, info) {
   ].filter(Boolean);
   return page(request, 'updates', `<section class="portal-downloads">
     <div class="downloads-title">
-      ${nightSky('updates',assetRevision)}
-      <p class="portal-eyebrow"><a href="/">Kulinna Toolkit</a>${icon('arrow')}Downloads</p>
+      <p class="portal-eyebrow"><a href="/">${icon('arrow')}Zur Übersicht</a></p>
       <h1>Downloads</h1>
       ${portalReleases(browser,windows).length ? link('#neu','Was ist neu?', 'arrow') : ''}</div>
     ${entries.length ? `<ul class="portal-release-list">${entries.join('')}</ul>` : '<p role="status">Die Downloads sind gerade nicht erreichbar.</p>'}

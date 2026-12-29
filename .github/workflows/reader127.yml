@@ -1,0 +1,27 @@
+name: Toolkit 0.127 Windows screen reader
+on:
+  push:
+    branches: ['ci/reader-toolkit-0127-*']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Check release HTML and prepare NVDA in an isolated profile
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ((Get-FileHash release.html).Hash -ne '141a02046455aa236c259059ef4910fab52b21a1ffac19a858224e4306da1cf3') { throw 'Unexpected HTML' }
+          curl.exe -fsSL --retry 2 --max-time 100 'https://github.com/nvaccess/nvda/releases/download/release-2026.3/nvda_2026.3.exe' -o "$env:RUNNER_TEMP\setup-nvda.exe"
+          if ($LASTEXITCODE -ne 0 -or (Get-FileHash "$env:RUNNER_TEMP\setup-nvda.exe").Hash -ne 'A8A87CB823DA0C62CFBAE4A444AE5AE238D54DC82AD6D46D3FDB3FEF082799B2') {throw 'NVDA digest mismatch'}
+          $setup=Start-Process -PassThru -Wait "$env:RUNNER_TEMP\setup-nvda.exe" -ArgumentList @('--create-portable-silent','--portable-path',"$env:RUNNER_TEMP\nvda",'--minimal')
+          if ($setup.ExitCode -ne 0) {throw "NVDA portable preparation failed $($setup.ExitCode)"}
+          python -m pip install --no-input --disable-pip-version-check playwright==1.56.0
+      - name: Test German search with portable NVDA and Edge
+        shell: pwsh
+        run: python reader127.py

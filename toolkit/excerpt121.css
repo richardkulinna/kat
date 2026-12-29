@@ -1,0 +1,19 @@
+#excerpt121{--s121:calc(var(--x)/11.0592);width:min(94vw,740px);max-width:94vw;max-height:92dvh;box-sizing:border-box;padding:calc(3 * var(--x));border:none;border-radius:var(--x);color:CanvasText;background:color-mix(in srgb,Canvas 70%,transparent);backdrop-filter:blur(30px);box-shadow:calc(2 * var(--s121)) calc(4 * var(--s121)) calc(12 * var(--s121)) #0001;overscroll-behavior:contain}
+#excerpt121[open]{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(70px,1fr) auto auto;gap:calc(2 * var(--x))}
+#excerpt121::backdrop{background:#08091270}
+#excerpt121 :is(header,footer){display:flex;gap:var(--x);align-items:center;justify-content:space-between}
+#excerpt121 footer{justify-content:flex-end;flex-wrap:wrap}
+#excerpt121 :is(h2#title121,[data-summary121],[data-info121]){color:inherit;margin:0;line-height:1.4}
+#excerpt121 h2#title121{font-size:1.25rem}
+#excerpt121 [data-info121]{font-size:.875rem}
+#excerpt121 [data-paper121]{max-height:53dvh;overflow:auto;overscroll-behavior:contain;border-radius:var(--x)}
+#excerpt121 .writer-print-content{padding:calc(3 * var(--x));overflow-wrap:anywhere;min-height:100%;background:var(--document-paper,#fff)}
+#excerpt121 .writer-print-content>:first-child{margin-block-start:0}
+#excerpt121 button{display:inline-flex;justify-content:center;align-items:center;gap:var(--x);min-height:max(36px,calc(5 * var(--x)));min-width:36px;border:none;padding:var(--x);border-radius:var(--x);height:auto}
+#excerpt121 button svg{height:1.2em;width:1.2em}
+html:root body #excerpt121 [data-word121]:enabled{background:#155bbb!important;color:white!important}
+@media(max-width:430px){#excerpt121 footer button{width:100%}}
+@media(prefers-reduced-transparency:reduce),(forced-colors:active){#excerpt121{background:Canvas!important}}
+@supports not (backdrop-filter:blur(2px)){#excerpt121{background:Canvas!important}}
+html:root body #excerpt121 .writer-print-content h1{color:var(--heading-color,var(--document-color))!important}
+html:root body #excerpt121 .writer-print-content :is(h2,h3,h4,h5,h6){color:var(--subtitle-color,var(--heading-color,var(--document-color)))!important}

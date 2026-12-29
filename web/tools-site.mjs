@@ -765,6 +765,8 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.121.0': () => `<p>Exportiere einen Absatz aus Write zusammen mit seinen Fußnoten und Quellen. In der Vorschau siehst du vorab, welche Belege mitkommen.</p>
+    <a href="/toolkit/beispiele/#auszug121">Beleg korrigieren und Auszug herunterladen</a>`,
   '0.120.0': () => `<p>Vergleiche einzelne Dateien aus einer Sicherung mit dem aktuellen Ordner in Documents. Hole eine Kopie zurück oder aktualisiere eine geschlossene lokale Datei. Die bisherige Fassung bleibt dann als „Vorher“ erhalten. Das Windows-Setup erkennt auch getrennte Laufwerke.</p>
     <a href="/toolkit/beispiele/#einzeldatei120">Eine Datei aus der Sicherung holen</a>`,
   '0.119.0': windows => `<p>Beim Start öffnen sich die verfügbaren Dokumente. Fehlt eine Datei, kannst du ihren neuen Speicherort suchen.</p>
@@ -1240,6 +1242,49 @@ function practice117() {
         <p><strong>Browserstart mit leerem Profil</strong> · Ein einzelner Durchlauf dauerte bei 0.107 rund 2,39 Sekunden, bei 0.115 rund 3,38 und bei 0.116 rund 3,15 Sekunden. Ein um 20 % schnellerer Start ist nicht belegt.</p>
         <p>Der Vergleich auf zwei physischen Windows-Geräten einschließlich Kaltstart, erster Eingabe, langer Einzelbilder und Speicher nach einer Stunde steht noch aus.</p>
       </details>
+    </section>
+  </div>`;
+}
+
+function excerpt121(revision) {
+  const sources=researchPapers.slice(0,2);
+  return `<div class="spotlight-page" aria-label="Absatz mit Quellen exportieren" role="region">
+    <a class="spotlight-back" href="#entdecken">${icon('arrow')}Zur Übersicht</a>
+    <section id="auszug121" aria-labelledby="excerpt-title121" data-private>
+      <h2 class="section-title" id="excerpt-title121">Der richtige Beleg</h2>
+      <p class="section-lead">Im Absatz ist die falsche Studie zitiert. Wähle in References den Artikel von 2006 und prüfe, was im Auszug steht.</p>
+      <noscript>Aktiviere JavaScript, um den Beleg zu korrigieren.</noscript>
+      <div class="proof121" hidden>
+        <div>
+          <h3><img src="${assetRoot}apps/write.svg?v=${revision}" alt="" width="34" height="34" loading="lazy">Write</h3>
+          <article>
+            <h4>Was bleibt nach einer Woche?</h4>
+            <p>${sources[0].finding} <strong data-cite121></strong>.<sup>1</sup></p>
+            <p class="note121"><sup>1</sup> Mit „Abruf“ ist das Erinnern ohne Blick in die Vorlage gemeint.</p>
+          </article>
+        </div>
+        <div>
+          <h3><img src="${assetRoot}apps/references.svg?v=${revision}" alt="" width="34" height="34" loading="lazy">References</h3>
+          <fieldset>
+            <legend>Welche Studie belegt den Absatz?</legend>
+            ${sources.map((source,i)=>`<label>
+              <input type="radio" name="source121" value="${i}" autocomplete="off" ${i?'checked':''}>
+              <span><b>${source.short}</b><small>${source.title}</small></span>
+            </label>`).join('')}
+          </fieldset>
+          <h4>Quelle im Auszug</h4>
+          ${sources.map(source=>`<p class="source121" hidden>
+            <b>${source.short}</b> · ${source.journal}, ${source.volume}(${source.issue}), S. ${source.pages.join('–')}
+            <a href="https://doi.org/${source.doi}" target="_blank" rel="noopener noreferrer">${source.doi}${icon('external')}</a>
+          </p>`).join('')}
+        </div>
+      </div>
+      <p role="status"></p>
+      <div class="restore115-actions">
+        <button type="button" class="portal-link portal-link--primary" data-save121 hidden>${icon('download')}Auszug als HTML</button>
+        <button type="button" class="portal-link portal-link--quiet" data-reset121 hidden>${icon('reset')}Zurücksetzen</button>
+      </div>
+      <p class="note121">In Write findest du „Auszug exportieren“ unter „Datei“. Dort kannst du auch DOCX wählen oder den Auszug als PDF drucken.</p>
     </section>
   </div>`;
 }
@@ -1901,6 +1946,7 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
     <h2>Weitere Übungen</h2>
     <nav aria-label="Übung auswählen">
       ${link('#praxis117','Übungsplan für den Alltag','play')}
+      ${link('#auszug121','Einen Absatz mit Quellen exportieren','write')}
       ${link('#einzeldatei120','Eine Datei aus einer Sicherung holen','file')}
       ${link('#sicherung115','Einen Ordner wiederherstellen','file')}
       ${link('#protokoll114','Aufgaben aus einem Protokoll übernehmen','boards')}
@@ -1932,7 +1978,7 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
     tour: () => [heading('Rundgang','Vom ersten Entwurf bis zur fertigen Folie. Probiere aus, wie Write, Present, Data und References zusammenarbeiten.'),
       chapters(),productTour(assetRevision),tour(),documentPairDemo(assetRevision,back),demo(),lessons(),start()],
     examples: () => [heading('Beispiele','Probiere die Übungen mit Beispieldateien direkt im Browser aus.'),
-      samples(),lessonIndex(),practice117(),singleFile120(),restoreExample115(),orderExample114(),focalExample113(),invoiceExample111(),pdfCompare110(),documentPairDemo(assetRevision,back),exercises(),projects(),formats(),paper(),timing(),lessons()],
+      samples(),lessonIndex(),practice117(),excerpt121(assetRevision),singleFile120(),restoreExample115(),orderExample114(),focalExample113(),invoiceExample111(),pdfCompare110(),documentPairDemo(assetRevision,back),exercises(),projects(),formats(),paper(),timing(),lessons()],
     help: () => [heading('Hilfe','Hier findest du Hilfe beim Speichern, beim Umzug auf einen neuen PC und bei Updates.'),helpLinks(),support(),transfer(),formats(),timing(),lessons()]
   };
   return page(request, key, views[key]().join('\n'), assetRevision);
@@ -1955,6 +2001,7 @@ function portalReleaseNotes(version, index, browser, windows) {
 // Installer facts apply to these exact releases only. The site switches its
 // Windows and browser feeds independently, including during a staged rollout.
 const installerFacts = new Map([
+  ['0.121.0', {signed:false, bridge:5, publisher:null}],
   ['0.120.0', {signed:false, bridge:5, publisher:null}],
   ['0.119.0', {signed:false, bridge:5, publisher:null}],
   ['0.118.0', {signed:false, bridge:5, publisher:null}],

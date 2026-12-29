@@ -2697,3 +2697,34 @@ body main#content .portal-link[aria-disabled=true] {
   }
   @media(max-width:500px) { & label {grid-template-columns:1fr} }
 }
+
+#auszug121 {
+  width:min(100%,65rem);margin-inline:auto;overflow-wrap:anywhere;line-height:1.5;
+  --space:max(12px,2 * var(--x));
+  & .section-title {font-size:clamp(2rem,4vw,3.8rem)}
+  & .section-lead {max-width:60ch}
+  & .proof121:not([hidden]) {display:grid;grid-template-columns:1.2fr 1fr;gap:max(24px,5 * var(--x));margin-block:var(--space)}
+  & h3 {display:flex;align-items:center;gap:var(--x);margin:0 0 var(--space);font:700 1.2rem/1.3 Inter,sans-serif}
+  & h4 {margin:var(--space) 0 0;font:700 1rem/1.4 Inter,sans-serif}
+  & article {font:clamp(1.05rem,1.45vw,1.23rem)/1.6 Georgia,serif;color:#0f1728;background:#f8fafb;padding:max(18px,3 * var(--x));border-radius:var(--x)}
+  & article h4 {margin:0;font:700 clamp(1.35rem,2.2vw,2rem)/1.25 Georgia,serif}
+  & article strong {color:#82425e}
+  & article .note121 {border-top:1px solid #bec7d0;padding-top:var(--space);font-size:.875em;margin-bottom:0}
+  & fieldset {border:none;margin:0;padding:0;min-width:0}
+  & legend {font-weight:700;padding:0 0 var(--x)}
+  & label {display:flex;gap:max(8px,var(--x));min-height:44px;padding-block:var(--x);border-bottom:1px solid var(--line);cursor:pointer}
+  & input {flex-shrink:0;margin:.2rem 0 0;accent-color:var(--pink);width:18px;height:18px;min-height:0;cursor:inherit}
+  & label:has(:checked) b {color:var(--pink-ink)}
+  & label:is(:hover,:focus-within) b {text-decoration:underline;text-underline-offset:.2em}
+  & small,& .note121:not(article p) {color:var(--quiet);font-size:.9375rem}
+  & small {display:block}
+  & .source121 {margin:var(--x) 0 0}
+  & .source121 a {display:flex;align-items:center;gap:var(--x);color:var(--focus);min-height:44px;text-underline-offset:.2em}
+  & .source121 svg {width:18px;height:18px;flex-shrink:0}
+  & :is(button,input,a) {scroll-margin-block:6rem}
+  & button {min-height:44px;max-width:100%;white-space:normal}
+  & button:disabled {opacity:.55;cursor:default}
+  & [data-reset121] {background:transparent;color:var(--focus);padding-inline:0}
+  & [data-reset121]:hover {text-decoration:underline;text-underline-offset:.2em}
+  @media(max-width:850px) { & .proof121:not([hidden]) {grid-template-columns:1fr} }
+}

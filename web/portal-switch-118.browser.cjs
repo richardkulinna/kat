@@ -58,6 +58,31 @@ async function run(){
         }).map(el=>el.id||el.textContent.trim().slice(0,40)));
         assert.deepEqual(outside,[],label+' @ '+width);
       };
+      if(n>=121){
+        if(n===121)assert(updates.includes('/toolkit/beispiele/#auszug121'));
+        await open('/toolkit/beispiele/#auszug121');
+        const excerpt=page.locator('#auszug121');
+        const save=excerpt.locator('[data-save121]');
+        assert(await save.isDisabled());
+        await excerpt.locator('input').last().press('ArrowUp');
+        assert.equal(await excerpt.locator('[data-cite121]').textContent(),'(Roediger & Karpicke, 2006)');
+        assert.equal(await excerpt.locator('.source121:visible a').textContent(),'10.1111/j.1467-9280.2006.01693.x');
+        await check('#auszug121','excerpt');
+        const [result]=await Promise.all([page.waitForEvent('download'),save.click()]);
+        assert.equal(result.suggestedFilename(),'Lernforschung-Auszug.html');
+        const text=await fs.readFile(await result.path(),'utf8');
+        assert.match(text,/Roediger &amp; Karpicke, 2006/);
+        assert.match(text,/Test-Enhanced Learning/);
+        assert.match(text,/https:\/\/doi.org\/10.1111/);
+        assert.match(text,/href="#note"/);
+        assert.match(text,/href="#ref"/);
+        assert.match(text,/ohne Blick in die Vorlage/);
+        assert.doesNotMatch(text,/Blunt|2011|<script| hidden/);
+        if(out)await result.saveAs(out+'/Lernforschung-Auszug.html');
+        await excerpt.locator('[data-reset121]').click();
+        assert(await save.isDisabled());
+        assert.match(await excerpt.locator('[data-cite121]').textContent(),/2011/);
+      }
       if(n>=120){
         if(n===120)assert(updates.includes('/toolkit/beispiele/#einzeldatei120'));
         await open('/toolkit/beispiele/#einzeldatei120');

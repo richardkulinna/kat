@@ -2560,3 +2560,61 @@ for (const demo of document.querySelectorAll('#einzeldatei120')) {
   window.addEventListener('hashchange',load);
   load();
 }
+
+for(const demo of document.querySelectorAll('#auszug121')){
+  const choices=Array.from(demo.querySelectorAll('input'));
+  const sources=Array.from(demo.querySelectorAll('.source121'));
+  const cite=demo.querySelector('[data-cite121]');
+  const status=demo.querySelector('[role=status]');
+  const save=demo.querySelector('[data-save121]');
+  const reset=demo.querySelector('[data-reset121]');
+  function render(){
+    const index=choices.findIndex(input=>input.checked);
+    sources.forEach((source,i)=>source.hidden=i!==index);
+    cite.textContent='('+sources[index].querySelector('b').textContent+')';
+    save.disabled=index!==0;
+    status.textContent=save.disabled?'Der Beleg nennt noch das Jahr 2011.':'Beleg korrigiert. Der Auszug enthält einen Absatz, eine Fußnote und eine Quelle.';
+  }
+  demo.querySelector('fieldset').addEventListener('change',render);
+  reset.addEventListener('click',()=>{
+    choices[1].checked=true;
+    render();
+    choices[1].focus();
+  });
+  // Build an independent, script-free document from the visible selection.
+  // Never clone controls or hidden bibliography records into the download.
+  save.addEventListener('click',()=>{
+    const index=choices.findIndex(input=>input.checked);
+    if(index!==0) return;
+    const doc=document.implementation.createHTMLDocument(demo.querySelector('article h4').textContent);
+    doc.documentElement.lang='de';
+    doc.head.insertAdjacentHTML('afterbegin','<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">');
+    const style='body{margin:8% auto;padding:0 6%;max-width:60ch;color:#0f1728;font:1.13rem/1.6 Georgia,serif;overflow-wrap:anywhere}h1,h2{font:700 1.5rem/1.25 system-ui}h2{font-size:1.1rem;margin-top:2rem}aside{font-size:.875em;border-top:1px solid;padding-block:1em}a{color:#004f9d}';
+    const el=(name,value)=>{
+      const node=doc.createElement(name);
+      node.textContent=value;
+      return node;
+    };
+    const paragraph=demo.querySelector('article p').cloneNode(true);
+    paragraph.querySelector('sup').innerHTML='<a href="#note" id="ref">1</a>';
+    const footnote=el('aside','');
+    footnote.id='note';
+    footnote.innerHTML='<a href="#ref" aria-label="Zum Absatz">1</a>';
+    footnote.append(demo.querySelector('article .note121').lastChild.textContent);
+    const source=sources[index].cloneNode(true);
+    source.querySelector('svg').remove();
+    source.querySelector('a').before(el('br',''));
+    source.querySelector('b').after('. '+choices[index].closest('label').querySelector('small').textContent);
+    doc.body.append(el('h1',doc.title),paragraph,footnote,el('h2','Quelle'),source);
+    const link=document.createElement('a');
+    link.download='Lernforschung-Auszug.html';
+    // Keep print CSS in the file only. The site disallows inline styles.
+    const html=doc.documentElement.outerHTML.replace('</head>','<style>'+style+'</style></head>');
+    link.href=URL.createObjectURL(new Blob(['<!doctype html>',html],{type:'text/html;charset=utf-8'}));
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+    status.textContent='Auszug vorbereitet. Öffne „Lernforschung-Auszug.html“ in deinen Downloads.';
+  });
+  demo.querySelector('.proof121').hidden=save.hidden=reset.hidden=false;
+  render();
+}

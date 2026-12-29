@@ -1,0 +1,25 @@
+#toolkit-preferences #open-report116 {
+  min-height:36px;justify-self:start;display:inline-flex;align-items:center;
+  gap:var(--x);background:transparent!important;color:inherit!important;
+}
+#report116 {
+  width:min(30rem,94vw);max-width:94vw;max-height:92dvh;overflow:auto;overscroll-behavior:contain;
+  margin:auto;box-sizing:border-box;padding:calc(3 * var(--x));border:0;border-radius:var(--x);
+  background:color-mix(in srgb,Canvas 70%,transparent);backdrop-filter:blur(24px);
+  color:CanvasText;box-shadow:2px 4px 12px #0001;
+}
+#report116[open] {display:grid;grid-template-columns:minmax(0,1fr);gap:calc(2 * var(--x))}
+#report116::backdrop {background:#08091270}
+#report116 :is(h2,p,pre,small) {margin:0;line-height:1.45;color:inherit;overflow-wrap:anywhere}
+#report116 h2 {font-size:1.25rem}
+#report116 pre {font:inherit;line-height:1.6;white-space:pre-wrap;user-select:text;cursor:text}
+#report116 small:empty {display:none}
+#report116 footer {display:flex;align-items:center;justify-content:flex-end;gap:var(--x);flex-wrap:wrap}
+#report116 button {
+  display:inline-flex;align-items:center;justify-content:center;gap:var(--x);font:inherit;
+  color:inherit;background:transparent;min-height:36px;padding:var(--x);border:0;border-radius:var(--x);
+}
+#report116 button[data-copy] {background:#b40759!important;color:white!important}
+:is(#report116 button,#open-report116) svg {width:1.1em;height:1.1em;flex:none}
+@media (prefers-reduced-transparency:reduce),(forced-colors:active) {#report116 {background:Canvas!important}}
+@supports not (backdrop-filter:blur(2px)) {#report116 {background:Canvas!important}}

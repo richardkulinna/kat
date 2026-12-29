@@ -2219,3 +2219,30 @@ for(const demo of document.querySelectorAll('#sicherung115')) {
   cancel.addEventListener('click',()=>close(true));
   again.addEventListener('click',()=>close(false));
 }
+
+// Use the same validated, server-rendered release data as the no-script table.
+for(const controls of document.querySelectorAll('#updatewege116 .paths116-controls')) {
+  const source=controls.querySelector('[data-from116]');
+  const host=controls.querySelector('[data-host116]');
+  const result=controls.nextElementSibling;
+  const {target,bridge}=result.dataset;
+  function showPath() {
+    const from=source.value;
+    const current=from==='current';
+    const older=host.value==='older';
+    const size=source.selectedOptions[0].dataset.bytes;
+    if(current) {
+      result.textContent='Die Oberfläche '+target+' ist aktuell.'+(older?' Für die ältere Windows-App brauchst du das aktuelle Setup.':'');
+    } else if(from==='earlier') {
+      result.textContent='Für diese Ausgangsversion ist kein direkter Patch freigegeben. Verwende das Windows-Setup '+target+'.';
+    } else if(older) {
+      result.textContent='Für deine ältere Bridge ist das Oberflächenupdate von '+from+' auf '+target+' nicht freigegeben. Installiere das Windows-Setup '+target+'.';
+    } else {
+      result.textContent=(host.value==='unknown'?'Falls deine Windows-App Bridge '+bridge+' verwendet, gilt dieser Weg. ':'')+
+        'Von '+from+' auf '+target+' · '+size+'. Wähle „Speichern & Updaten“, um die Oberfläche zu aktualisieren.';
+    }
+  }
+  controls.addEventListener('change',showPath);
+  controls.hidden=false;
+  showPath();
+}

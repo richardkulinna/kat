@@ -19,7 +19,9 @@ internal sealed partial class UpdateService
     private const int MaxHtml = 80 * 1024 * 1024;
     private static readonly Lazy<bool> CanStageNative = new Lazy<bool>(() =>
     {
-        if (new DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory).Name != "Desktop") return false;
+        var directory = new DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory);
+        var installed = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Kulinna Toolkit");
+        if (directory.Name != "Desktop" || !string.Equals(directory.Parent?.Parent?.FullName, installed, StringComparison.OrdinalIgnoreCase)) return false;
         try
         {
             using var certificate = System.Security.Cryptography.X509Certificates.X509Certificate.CreateFromSignedFile(
@@ -29,6 +31,75 @@ internal sealed partial class UpdateService
         catch (System.Security.Cryptography.CryptographicException) { return false; }
         catch (IOException) { return false; }
     });
+    internal static int Bridge116 => ComponentBridge;
+    internal static bool CanStage116 => CanStageNative.Value;
+    private string used116 = "full";
+    private string[]? applied116;
+    internal string[] Applied116 => applied116 ??= ReadApplied116();
+
+    private string[] ReadApplied116()
+    {
+        try
+        {
+            string? inherited = Environment.GetEnvironmentVariable("KULINNA_TOOLKIT_NATIVE_STAGE_116");
+            if (inherited != null)
+            {
+                Environment.SetEnvironmentVariable("KULINNA_TOOLKIT_NATIVE_STAGE_116", null);
+                var fields = inherited.Split('|');
+                if (fields.Length == 2 && fields[1] == running.ToString() && CanStage116 &&
+                    typeof(UpdateService).Assembly.GetName().Version!.ToString(3) == fields[1] &&
+                    Version.TryParse(fields[0], out var prior) && prior < running)
+                    RememberApplied116("native", prior, running);
+            }
+            string path = Path.Combine(Root, "last-route-116.txt");
+            var info = new FileInfo(path);
+            if (info.Exists && info.Length < 150 && (info.Attributes & FileAttributes.ReparsePoint) == 0)
+            {
+                var fields = File.ReadAllLines(path);
+                if (fields.Length == 3 && fields[2] == running.ToString() &&
+                    Version.TryParse(fields[1], out var from) && from < running &&
+                    (fields[0] == "full" || fields[0] == "delta" || fields[0] == "native" && CanStage116))
+                    return fields;
+            }
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+        return new[] { "", "", "" };
+    }
+
+    private void RememberApplied116(string route, Version from, Version target)
+    {
+        try
+        {
+            string path = Path.Combine(Root, "last-route-116.txt");
+            File.Delete(path);
+            using var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            using var writer = new StreamWriter(file, Encoding.ASCII);
+            writer.WriteLine(route);
+            writer.WriteLine(from.ToString());
+            writer.WriteLine(target.ToString());
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+    }
+
+    private string PreferredRoute116(ComponentRelease component)
+    {
+        var native = component.nativeSetup;
+        if (CanStage116 && native != null && ComponentHash(native.sha) && native.size > 0 &&
+            native.size <= 256 * 1024 * 1024 && Regex.IsMatch(native.commit ?? "", @"\A[a-f0-9]{40}\z"))
+            return "native";
+        var patch = component.patches.FirstOrDefault(item => item != null && item.from == running.ToString() &&
+            item.size > 0 && item.size < component.fullSize && ComponentHash(item.sha) && ComponentHash(item.baseSha));
+        try
+        {
+            if (patch != null && runningHtml != null && Sha256(runningHtml) == patch.baseSha) return "delta";
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+        return "full";
+    }
+
     internal Version Running => running;
     private string? runningHtml;
     private IProgress<ClosedUpdateProgress>? closedUpdateProgress;
@@ -42,6 +113,8 @@ internal sealed partial class UpdateService
             progress.Report(new ClosedUpdateProgress("Update wird geprüft …"));
             GetEntryFile(bundledHtml);
             if (target <= running) return;
+            var previous116 = running;
+            used116 = "full";
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(90));
             Version? offered = await FetchManualVersion(timeout.Token);
             if (offered != null)
@@ -70,6 +143,7 @@ internal sealed partial class UpdateService
             GetEntryFile(bundledHtml);
             if (running < target)
                 throw new InvalidDataException("Das Update konnte nicht aktiviert werden. Die vorige Version wird geöffnet.");
+            if (running == target) RememberApplied116(used116, previous116, target);
         }
         finally
         {
@@ -148,8 +222,10 @@ internal sealed partial class UpdateService
             closedUpdateProgress?.Report(new ClosedUpdateProgress("Windows-Komponenten werden geprüft …"));
             string arguments = "--native-stage " + target.ToString(3) + " " + previous.Name + " " +
                 htmlSha + " " + ClosedUpdateRunner.Isolated;
-            using var installer = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(setup, arguments)
-                { WorkingDirectory = temp.FullName, UseShellExecute = false });
+            var launch = new System.Diagnostics.ProcessStartInfo(setup, arguments)
+                { WorkingDirectory = temp.FullName, UseShellExecute = false };
+            launch.EnvironmentVariables["KULINNA_TOOLKIT_NATIVE_STAGE_116"] = running + "|" + target;
+            using var installer = System.Diagnostics.Process.Start(launch);
             // Once registration starts, never interrupt it in the middle of a rollback.
             if (installer == null) throw new IOException("Das Windows-Setup konnte nicht gestartet werden.");
             await Task.Run(() => installer.WaitForExit());
@@ -292,7 +368,7 @@ internal sealed partial class UpdateService
                     using (var compressed = new GZipStream(file, CompressionMode.Decompress))
                     using (var output = File.Create(html))
                         ApplyComponentPatch(baseline, compressed, output, release.htmlSize, token);
-                    if (ValidComponent(html, release)) { File.Delete(archive); return; }
+                    if (ValidComponent(html, release)) { File.Delete(archive); used116 = "delta"; return; }
                 }
             }
             catch (Exception error) when (error is HttpRequestException || error is IOException || error is InvalidDataException)

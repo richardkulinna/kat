@@ -2568,3 +2568,22 @@ body main#content .portal-link[aria-disabled=true] {
 #sicherung115 summary {display:list-item;padding-top:var(--space)}
 #sicherung115 details {margin-top:var(--space);border-top:1px solid var(--line)}
 #sicherung115 [data-unchanged115],#sicherung115 details p {color:var(--quiet)}
+
+#updatewege116 {scroll-margin-top:6rem;max-width:68ch;margin-top:var(--section)}
+#updatewege116 h3 {font:700 clamp(1.2rem,2vw,1.45rem)/1.3 Inter,sans-serif;letter-spacing:-.02em;margin:0}
+.paths116-controls:not([hidden]) {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));
+  gap:var(--interval);margin-top:var(--interval)
+}
+.paths116-controls label {display:grid;gap:max(6px,var(--x));font-weight:700}
+.paths116-controls select {
+  min-height:44px;width:100%;padding:var(--x);font:400 1rem/1.35 Inter,sans-serif;
+  background:var(--canvas);color:var(--ink);border:1px solid var(--quiet);border-radius:var(--x);cursor:pointer
+}
+#updatewege116 [data-result116] {color:var(--ink)}
+#updatewege116 details {margin-top:var(--interval)}
+#updatewege116 summary {min-height:44px;cursor:pointer;color:var(--focus);line-height:1.55;padding-block:var(--x)}
+#updatewege116 table {width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:clamp(.875rem,1.45vw,1rem)}
+#updatewege116 :is(caption,th,td) {text-align:left;padding-block:max(8px,var(--x));border-bottom:1px solid var(--line)}
+#updatewege116 tbody th {font-weight:400}
+#updatewege116 tr :last-child {text-align:right}

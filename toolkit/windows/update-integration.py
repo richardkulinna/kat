@@ -187,3 +187,62 @@ def apply(source: Path):
 		UpdateFailure = ClosedUpdateRunner.TakeFailure();
 		if (!ClosedUpdateRunner.WaitForUpdater()) return;'''),
     ])
+
+    integrate116(source)
+
+
+def integrate116(source: Path):
+    host = source / "Kulinna.Toolkit.Host"
+
+    def rewrite(name, changes):
+        path = host / name
+        content = path.read_text(encoding="utf-8")
+        for key, replacement in changes:
+            if content.count(key) != 1:
+                raise ValueError(f"{name}: 116 expected unique anchor {key[:90]}")
+            content = content.replace(key, replacement, 1)
+        path.write_text(content, encoding="utf-8", newline="\n")
+
+    # Preserve the pinned host's redirect checks and final whole-package digest.
+    service = (host / "UpdateService.cs").read_text(encoding="utf-8")
+    a = service.index("using (HttpResponseMessage response = await GetTrusted(url, token))",
+                      service.index("private async Task Download(string url, string archive,"))
+    b = service.index('closedUpdateProgress?.Report(new ClosedUpdateProgress("Paket wird geprüft', a)
+    rewrite("UpdateService.cs", [
+        (service[a:b], 'await Receive116(url, archive, size, digest, token);\n\t\t'),
+        ('GetTrusted(string url, CancellationToken token)',
+         'GetTrusted(string url, CancellationToken token, long offset116 = 0, string? etag116 = null)'),
+        ('HttpResponseMessage httpResponseMessage = await Client.GetAsync(next, HttpCompletionOption.ResponseHeadersRead, token);',
+         '''using var request116 = new HttpRequestMessage(HttpMethod.Get, next);
+            if (offset116 > 0 && etag116 != null)
+            {
+                request116.Headers.Range = new System.Net.Http.Headers.RangeHeaderValue(offset116, null);
+                request116.Headers.IfRange = new System.Net.Http.Headers.RangeConditionHeaderValue(
+                    new System.Net.Http.Headers.EntityTagHeaderValue(etag116));
+            }
+            HttpResponseMessage httpResponseMessage = await Client.SendAsync(request116, HttpCompletionOption.ResponseHeadersRead, token);'''),
+        ('public string? message;', '''public string? message;
+        [DataMember(EmitDefaultValue = false)] public string? updateRoute;
+        [DataMember(EmitDefaultValue = false)] public bool nativePlanned;'''),
+        ('string state = "error";', 'string? route116 = null;\n        string state = "error";'),
+        ('if (newer && await FindComponents(manualVersion, timeout.Token) is { } component)\n\t\t\t\t{',
+         '''if (newer && await FindComponents(manualVersion, timeout.Token) is { } component)
+                {
+                    route116 = PreferredRoute116(component);'''),
+        ('current = running.ToString(),', '''current = running.ToString(),
+            updateRoute = state == "available" ? route116 : null,
+            nativePlanned = state == "available" && route116 == "native",'''),
+    ])
+    rewrite("DesktopUpdates.cs", [
+        ('internal static Task<bool> IsPreparedForRestart(string requested)', '''internal static string[] Applied116 => Service.Applied116;
+    internal static Task<bool> IsPreparedForRestart(string requested)'''),
+    ])
+    rewrite("SuiteWindow.cs", [
+        ('closedUpdate = true,', '''closedUpdate = true,
+                            updateResume = true,
+                            componentBridge = UpdateService.Bridge116,
+                            nativeAutoUpdate = UpdateService.CanStage116,
+                            appliedUpdateRoute = DesktopUpdates.Applied116[0],
+                            appliedUpdateFrom = DesktopUpdates.Applied116[1],
+                            appliedUpdateVersion = DesktopUpdates.Applied116[2],'''),
+    ])

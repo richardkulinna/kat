@@ -765,6 +765,8 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.116.0': windows => `<p>Der lokale Updatebericht zeigt die Ausgangsversion, die Kennung der Windows-App und das Prüfergebnis. Du kannst ihn für Rückfragen kopieren.</p>
+    ${windows==='0.116.0'?'<a href="#updatewege116">Mein Windows-Update prüfen</a>':''}`,
   '0.115.0': () => `<p>Öffne eine Sicherung schreibgeschützt. Wähle einzelne Ordner, prüfe den Platzbedarf und löse Namenskonflikte gemeinsam, bevor du Kopien anlegst.</p>
     <a href="/toolkit/beispiele/#sicherung115">Einen Ordner aus dem Testarchiv wiederherstellen</a>`,
   '0.114.0': () => `<p>Lege aus markierten Absätzen in Notes verknüpfte Karten an. Sortiere sie in Boards und übergib die Aufgaben in dieser Reihenfolge an Flow.</p>
@@ -1835,6 +1837,7 @@ function portalReleaseNotes(version, index, browser, windows) {
 // Installer facts apply to these exact releases only. The site switches its
 // Windows and browser feeds independently, including during a staged rollout.
 const installerFacts = new Map([
+  ['0.116.0', {signed:false, bridge:5, publisher:null}],
   ['0.115.0', {signed:false, bridge:5, publisher:null}],
   ['0.114.0', {signed:false, bridge:5, publisher:null}],
   ['0.113.0', {signed:false, bridge:5, publisher:null}],
@@ -1875,14 +1878,59 @@ async function updatePackageInfo(base, env, version) {
     // A missing patch anywhere in this release must not be presented as coverage.
     const expected = ['0.89.1', ...Array.from({length:Number(version.split('.')[1])-81},(_,i) => '0.' + (81+i) + '.0')];
     if (sources.size !== expected.length || !expected.every(v => sources.has(v))) return null;
-    return {count:sources.size, bridge:m.bridge};
+    if(!facts.signed && m.nativeSetup) return null;
+    const patches=m.patches.map(({from,size})=>({from,size})).sort((a,b)=>b.from.localeCompare(a.from,'en',{numeric:true}));
+    return {count:sources.size, bridge:m.bridge, patches, fullSize:m.fullSize};
   } catch {
     // Keep both downloads usable when the manifest is temporarily unavailable.
     return null;
   }
 }
 
-function updateGuide(info) {
+function updatePaths116(info,version,installer) {
+  const size=bytes=>bytes.toLocaleString('de-DE')+' Byte';
+  const signature=installer.signed?'Das Windows-Setup ist signiert.':'Das Windows-Setup ist nicht signiert. Windows kann einen unbekannten Herausgeber melden.';
+  return `<div id="updatewege116">
+    <h3>Welches Update passt?</h3>
+    ${info?`<div class="paths116-controls" hidden>
+      <label>Version der Oberfläche
+        <select data-from116>
+          ${info.patches.map(p=>`<option value="${p.from}" data-bytes="${size(p.size)}">${p.from}</option>`).join('')}
+          <option value="current">${version} · aktuell</option>
+          <option value="earlier">0.80 oder älter</option>
+        </select>
+      </label>
+      <label>Installierte Windows-App
+        <select data-host116>
+          <option value="unknown">Weiß ich nicht</option>
+          <option value="supported">Bridge ${info.bridge}</option>
+          <option value="older">Ältere Bridge</option>
+        </select>
+      </label>
+    </div>
+    <p data-result116 aria-live="polite" aria-atomic="true" data-target="${version}" data-bridge="${info.bridge}"></p>
+    <details>
+      <summary>Bridge ${info.bridge} · ${info.count} Versionen ab 0.81 im Vergleich</summary>
+      <table>
+        <caption>Geprüfte Oberflächenupdates auf ${version}</caption>
+        <thead><tr><th scope="col">Ausgangsversion</th><th scope="col">Updategröße</th></tr></thead>
+        <tbody>${info.patches.map(p=>`<tr><th scope="row">${p.from}</th><td>${size(p.size)}</td></tr>`).join('')}</tbody>
+      </table>
+    </details>
+    <p>Fehlt ein passender Patch oder schlägt die Prüfung fehl, lädt Toolkit mit Bridge ${info.bridge} die vollständige Oberfläche als Ersatzpaket (${size(info.fullSize)}).</p>`
+       : '<p>Die Freigabedaten sind gerade nicht vollständig prüfbar. Versuche es später erneut oder verwende das vollständige Windows-Setup.</p>'}
+    <p><strong>Wann brauche ich das Setup?</strong> Für neue Windows-Dateien oder bei einer alten Bridge installiere das Setup ${version} oben auf dieser Seite. ${signature}</p>
+    <details>
+      <summary>Bridge und Sonderfälle</summary>
+      <p>Die Bridge ist die Kennung des installierten Windows-Programms. Ein Update der Oberfläche ändert sie nicht. Du findest sie ab 0.116 im lokalen Updatebericht.</p>
+      <p>Das Setup 0.81.0 enthält Bridge 5. Wer 0.81 über eine ältere Installation erhalten hat, kann noch Bridge 4 verwenden. Auch für das Sonder-Setup 0.66.0 und bei einem Absturz vor der Updatesuche empfehlen wir das aktuelle Setup.</p>
+    </details>
+  </div>`;
+}
+
+function updateGuide(info,version,installer) {
+  const legacy=info ? `<p>Mit Bridge ${info.bridge} kannst du von ${info.count} Versionen ab 0.81 direkt aktualisieren. Bei einem beschädigten Update lädt Toolkit das vollständige Ersatzpaket.</p>`
+       : '<p>Welche Versionen sich direkt aktualisieren lassen, können wir gerade nicht prüfen.</p>';
   return `<section class="update-guide" aria-labelledby="update-heading">
     <h2 id="update-heading">Toolkit schon installiert?</h2>
     <p>Öffne in den Einstellungen „Konto und Updates“.</p>
@@ -1891,9 +1939,8 @@ function updateGuide(info) {
       <li><span>Speichern &amp; Updaten</span>${icon('arrow')}</li>
       <li><span>Weiterarbeiten</span></li>
     </ol>
-    ${info ? `<p>Mit Bridge ${info.bridge} kannst du von ${info.count} Versionen ab 0.81 direkt aktualisieren. Bei einem beschädigten Update lädt Toolkit das vollständige Ersatzpaket.</p>`
-       : '<p>Welche Versionen sich direkt aktualisieren lassen, können wir gerade nicht prüfen.</p>'}
-    <p>Verlangt Toolkit ein Setup? Dann braucht deine Windows-App einmalig das neue Setup, auch wenn die Oberfläche schon aktuell ist.</p>
+    ${Number(version.split('.')[1])>=116 ? updatePaths116(info,version,installer) : `${legacy}
+    <p>Verlangt Toolkit ein Setup? Dann braucht deine Windows-App einmalig das neue Setup, auch wenn die Oberfläche schon aktuell ist.</p>`}
   </section>`;
 }
 
@@ -1915,7 +1962,7 @@ function portalUpdates(request, { browser, windows }, assetRevision, info) {
       <h1>Downloads</h1>
       ${portalReleases(browser,windows).length ? link('#neu','Was ist neu?', 'arrow') : ''}</div>
     ${entries.length ? `<ul class="portal-release-list">${entries.join('')}</ul>` : '<p role="status">Die Downloads sind gerade nicht erreichbar.</p>'}
-    ${installer ? updateGuide(info) : ''}
+    ${installer ? updateGuide(info,windows,installer) : ''}
     ${link('/#formate96','Dateiformate vergleichen','file','quiet')}
     ${supportsStarterHelp(browser) ? starterHelp() : ''}
     ${portalReleases(browser, windows).map((version,index)=>portalReleaseNotes(version,index,browser,windows)).join('')}

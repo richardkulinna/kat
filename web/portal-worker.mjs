@@ -123,9 +123,11 @@ export default {
       setupPath === `/toolkit/updates/v${version}/Kulinna%20Toolkit%20Setup.exe` ||
       setupPath === `/toolkit/updates/v${version}/Kulinna-Toolkit-${version}-Setup-win-x64.exe`);
     if (build && ['GET', 'HEAD'].includes(request.method)) {
+      const tag116 = build[2] ? '"'+build[2]+'"' : null;
+      const resume116 = request.headers.get('If-Range');
       const file = await fetch(`https://raw.githubusercontent.com/richardkulinna/kat/${build[1]}/release.exe`, {
         method:request.method, redirect:'manual',
-        headers:request.headers.has('Range') ? {Range:request.headers.get('Range')} : {}
+        headers:request.headers.has('Range') && (resume116===null || resume116===tag116) ? {Range:request.headers.get('Range')} : {}
       });
       if (!file.ok) return new Response(null,{status:file.status});
       const headers = new Headers({
@@ -142,6 +144,7 @@ export default {
       }
       for(const field of ['Content-Range','Accept-Ranges','ETag','Content-Length'])
         if(file.headers.has(field)) headers.set(field,file.headers.get(field));
+      if(tag116)headers.set('ETag',tag116);
       return new Response(file.body,{status:file.status,headers});
     }
     return site.fetch(request, env, ctx);

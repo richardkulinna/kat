@@ -82,6 +82,47 @@ export function withComponentUpdates(origin) {
       };
       if (manifest) headers.Vary = vary;
       if (Number.isSafeInteger(size) && size > 0) headers["Content-Length"] = String(size);
+      // Only immutable, digest-pinned binary components may be resumed.
+      // An unknown or changed validator requires a fresh 200 response.
+      if (!manifest && Number.isSafeInteger(size) && size > 0 &&
+          /^sha256:[0-9a-f]{64}$/.test(item.metadata?.digest ?? "")) {
+        const tag = '"' + item.metadata.digest.slice(7) + '"';
+        headers.ETag = tag;
+        headers["Accept-Ranges"] = "bytes";
+        const range = request.headers.get("Range")?.match(/^bytes=(\d*)-(\d*)$/);
+        const guard = request.headers.get("If-Range");
+        if (request.method === "GET" && range && (range[1] || range[2]) &&
+            (guard === null || guard === tag)) {
+          const start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]));
+          const end = range[1] && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1;
+          if (!Number.isSafeInteger(start) || start > end) {
+            await item.value.cancel();
+            return new Response(null,{status:416,headers:{"Content-Range":"bytes */"+size,ETag:tag}});
+          }
+          // KV delivers a stream, so drop the prefix without duplicating the archive.
+          const reader = item.value.getReader();
+          let pos = 0;
+          const body = new ReadableStream({
+            async pull(controller) {
+              while (pos <= end) {
+                const {done,value} = await reader.read();
+                if (done) throw new Error("Incomplete component");
+                const before = pos;
+                pos += value.byteLength;
+                if (pos <= start) continue;
+                controller.enqueue(value.subarray(Math.max(0,start-before), end+1-before));
+                if (pos > end) { controller.close(); await reader.cancel(); }
+                break;
+              }
+            },
+            cancel(reason) { return reader.cancel(reason); }
+          });
+          headers["Content-Length"] = String(end-start+1);
+          headers["Content-Range"] = `bytes ${start}-${end}/${size}`;
+          headers["Cache-Control"] = "private, no-store";
+          return new Response(body,{status:206,headers});
+        }
+      }
       return new Response(request.method === "HEAD" ? null : item.value, {headers});
     }
   };

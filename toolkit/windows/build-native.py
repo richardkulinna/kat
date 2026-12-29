@@ -220,7 +220,7 @@ def main():
             shutil.copyfile(HERE / "taskbar-icons" / "kulinna-toolkit.ico", folder / "app.ico")
         shutil.copyfile(HERE / "taskbar-icons" / "kulinna-toolkit.ico", setup_source / "Kulinna.ico")
         for source in ("DiskAutosave.cs", "AppIconPreference.cs", "TaskbarDocuments.cs", "LinkedFileMoves.cs", "ClipboardFiles.cs",
-                       "ComponentUpdates.cs", "ClosedUpdateRunner.cs", "StartupPreference.cs", "WindowSessionLayout.cs", "PairedAccountVault.cs"):
+                       "ComponentUpdates.cs", "Resume116.cs", "ClosedUpdateRunner.cs", "StartupPreference.cs", "WindowSessionLayout.cs", "PairedAccountVault.cs"):
             shutil.copyfile(HERE / source, host_source / source)
         icon_handler = build_explorer_icon_handler(args.zig, working, formats,
                                                    setup_source / "Kulinna.Toolkit.Explorer" / "FileKinds.cs")

@@ -1,4 +1,4 @@
-# Kulinna Toolkit · Roadmap 0.77–0.137 · Tempo und Bedienung
+# Kulinna Toolkit · Roadmap 0.77–0.138 · Tempo und Bedienung
 
 ## Verbindliche Abnahme ab 0.81
 
@@ -12,7 +12,7 @@ Vor Beginn jeder Version alle zugesagten Aufgaben und messbaren Ziele einzeln au
 
 Der Chromium-Erststart liegt in 0.127 bei 2.842 ms gegenüber 3.139 ms in 0.107. Der Wiederanlauf dauert 4.081 statt 3.930 ms. Beides sind Mediane aus fünf Läufen je Stand. Die Verbesserung des Erststarts um 9,5 % verfehlt das 20-%-Ziel. Für 0.128 hat der erste sichtbare Tastendruck nach einem Dokumentwechsel Priorität.
 
-Die nächsten zehn Versionen bis 0.137 sind geplant. Die Tests mit echten Windows-Geräten sowie die freiwilligen Praxistests aus Schule, Studium und Verwaltung sind offen.
+Nach 0.128 sind die zehn Ausgaben 0.129 bis 0.138 geplant. Ihre Umsetzung beginnt erst nach neuem Auftrag. Die Tests mit echten Windows-Geräten sowie die freiwilligen Praxistests aus Schule, Studium und Verwaltung sind offen.
 
 ## Rückblick auf 0.117
 
@@ -321,7 +321,7 @@ Vor und nach jeder Änderung denselben Ablauf mit 0.117 und der unmittelbaren Vo
 
 [Abnahme 0.127](verification/127.md) · Übungen am letzten Schritt fortsetzen, nur die nächste Anweisung zeigen und leere Suchfilter direkt zurücksetzen. Die Tests mit NVDA und Orca sind bestanden. Chromium-Start 2.842 ms statt 3.139 ms in 0.107. Das Ziel von 20 %, die Tests auf physischen Geräten und die freiwilligen Praxistests bleiben offen. Website, HTML und unsigniertes Setup veröffentlicht. Alle 47 geprüften Oberflächenupdates ab 0.81 funktionieren.
 
-## 0.128 bis 0.137 · Die nächsten zehn Versionen
+## 0.128 · Direkte Werteingabe und schneller wechseln
 
 Schneller weiterarbeiten, Änderungen schon vor der Übernahme erkennen und dieselbe Datei zuverlässig in anderen Programmen öffnen. Wir entwickeln in 0.x für Windows und Browser mit eigenständiger HTML-Datei. Die Website zeigt den jeweiligen Arbeitsgang mit Beispieldaten. Data und Present stehen weiter direkt unter dem Einstieg. Die grünen Tabellen bleiben beim Wechsel des Foliendesigns unverändert.
 
@@ -329,14 +329,18 @@ Schneller weiterarbeiten, Änderungen schon vor der Übernahme erkennen und dies
 
 Mit 0.127 und der direkten Vorversion am gleichen Dokument messen. Vor einer Optimierung die längsten Abschnitte im Zeitprofil benennen und anschließend denselben Ablauf wiederholen. Für Eingaben mindestens 30 Vorgänge, für Starts mindestens fünf getrennte Durchläufe. Median, p95, Maximalwert, Anzahl über 200 ms und Last nennen. Eingabebereitschaft, erstes sichtbares Ergebnis und Speicher getrennt messen. Kein nachträgliches Setzen des Fokus im Wechseltest. Die bisherigen, noch offenen Messziele gelten weiter.
 
-Rechteckige Bedienelemente folgen dem Radius 1x mit x = 0,016 × Breite × Höhe / (Breite + Höhe). Frei gestaltete Dokumentformen erhalten ihre eigenen Radien. Beim Ziehen eines numerischen Werts gilt links kleiner, rechts größer, ein Feldschritt je 8 CSS-Pixel. Vorschau, Bearbeitung und Export mit denselben Beispielen prüfen. Keine Bewegung an der Textauswahl. Reduzierte Bewegung, Tastatur, 320 px und 200 % Zoom abdecken. Jede Ausgabe einzeln prüfen, auf Windows installieren und nach Veröffentlichung Website, HTML, Setup und sämtliche unterstützten Updatepfade abrufen. Ungeprüfte Punkte bleiben offen.
+Rechteckige Bedienelemente folgen dem Radius 1x mit x = 0,016 × Breite × Höhe / (Breite + Höhe). Frei gestaltete Dokumentformen erhalten ihre eigenen Radien. Beim Ziehen eines numerischen Werts gilt links kleiner, rechts größer, ein Feldschritt je 8 CSS-Pixel. Ziehbare Zahlenfelder und Menüwerte haben keine sichtbare Schiene und keinen separaten Griff. Die Zahl ist selbst die Bedienfläche. Ein normaler Klick bleibt möglich. Escape verwirft die Geste. Eigenständige Zeitachsen und freie Darstellungsformen bleiben erhalten. Vorschau, Bearbeitung und Export mit denselben Beispielen prüfen. Keine Bewegung an der Textauswahl. Reduzierte Bewegung, Tastatur, 320 px und 200 % Zoom abdecken. Jede Ausgabe einzeln prüfen, auf Windows installieren und nach Veröffentlichung Website, HTML, Setup und sämtliche unterstützten Updatepfade abrufen. Ungeprüfte Punkte bleiben offen.
 
 ### 0.128 · Zwischen Aufgaben wechseln
+
+**Korrektur für 0.128** · Den zusätzlichen Zoomregler und die doppelte Schiene bei „Zu Zeile“ entfernen. Prozentzahlen direkt ziehen und per Tastatur bedienen. Auf der Website die Zahlen zur Gästezahl und zum Bildausschnitt unmittelbar verstellen. Bei 320 px und 200 % Zoom prüfen, dass keine zusätzliche Leiste entsteht.
 
 - [ ] **Tempo** · Bei zehn gemischten Dokumenten vom Klick bis zum ersten sichtbaren Zeichen höchstens 100 ms p95. Tab und Seitenleiste getrennt messen. Arbeit an versteckten Ansichten und gemeinsame Neuberechnungen mit einem Zeitprofil belegen.
 - [ ] **Neu** · Mit gedrückter Taste einen anderen offenen Tab vorübergehend ansehen. Loslassen führt an die ursprüngliche Eingabestelle zurück. Eine bewusste Bestätigung wechselt dauerhaft.
 - [ ] **Drei Verbesserungen** · Fokus sofort an den aktiven Editor übergeben. Vorschauanfragen beim Verlassen abbrechen. Letzten gültigen Ausschnitt mit Seitenstand und Zoom aktualisieren, sobald sich der Inhalt ändert.
 - [ ] **Website** · Den Wechsel zwischen Quelle und Text mit Tastatur und Touch zeigen. Die zweite Ansicht erst bei Bedarf laden. Auf schmalen Geräten bleibt die Rückkehr an derselben Stelle erreichbar.
+
+## 0.129 bis 0.138 · Die nächsten zehn Versionen
 
 ### 0.129 · Zuverlässiger Start und lokale Dateien
 
@@ -400,6 +404,13 @@ Rechteckige Bedienelemente folgen dem Radius 1x mit x = 0,016 × Breite × Höhe
 - [ ] **Neu** · Vor der Weitergabe eine lokale Liste möglicher Verluste bei DOCX, PPTX, XLSX und PDF erzeugen. Jede Abweichung führt zur betreffenden Seite, Folie oder Zelle.
 - [ ] **Drei Verbesserungen** · Sicherung mit 1.000 Dateien und 500 MiB einschließlich Wiederherstellung prüfen. Sprachführung mit Orca und NVDA erneut testen. Die häufigsten drei belegten Hürden aus freiwilligen Tests beheben und mit Vorher-Nachher-Bildern dokumentieren.
 - [ ] **Website** · Die Formatunterstützung anhand echter Beispieldateien und getesteter Programmversionen erklären. Je fünf freiwillige Personen aus Schule, Studium und Verwaltung mit Einwilligung einbeziehen. Mindestens vier selbstständige Abschlüsse je Gruppe anstreben, nur anonyme Ergebnisse veröffentlichen und fehlende Teilnahmen benennen.
+
+### 0.138 · Persönliche Arbeitsplätze
+
+- [ ] **Tempo** · Zwischen drei gespeicherten Arbeitsplätzen mit je zehn offenen Dokumenten wechseln. Erste Eingabe höchstens 100 ms p95. Nach 60 Wechseln Speicher und Zahl aktiver Vorschauen mit dem Ausgangszustand vergleichen.
+- [ ] **Neu** · Einen Arbeitsplatz aus geöffneten Tabs, Reihenfolge, Werkzeugleisten und Ansichtsgrößen lokal speichern. Beim Öffnen wählen, ob er die aktuelle Ansicht ergänzt oder ersetzt. Ungespeicherte Arbeit vor jedem Wechsel sichern.
+- [ ] **Drei Verbesserungen** · Fehlende Dateien einzeln neu zuordnen. Doppelte Tabs zusammenführen, ohne Cursor oder Auswahl zu verlieren. Eigene Ansichten über eine Vorschau in einem Schritt zurücksetzen. Beim Laden und Rückgängigmachen bleiben die Eingabefelder frei von zusätzlichen Reglern.
+- [ ] **Website** · Den Wechsel vom Schreiben zur Präsentationsprobe an zwei gespeicherten Beispielansichten zeigen. Maus, Tastatur und Touch unterstützen. Für die Demo nur lokale Beispieldaten verwenden.
 
 ## Architektur und Bedienung · neue Reihenfolge ab 0.79
 

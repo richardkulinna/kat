@@ -296,9 +296,11 @@ Vor und nach jeder Änderung denselben Ablauf mit 0.117 und der unmittelbaren Vo
 ### 0.126 · Notes, Boards, Flow und Code
 
 - [ ] **Tempo** · Bei 2.000 Karten Schwenken, Ziehen und Zoom jeweils höchstens 32 ms p95 pro Bild. Große Textvorschauen in Code in Abschnitten laden und die erste Eingabe unter 100 ms p95 halten.
-- [ ] **Neu** · Ein Flow-Ergebnis als bearbeitbaren Änderungsvorschlag in Code öffnen und einzelne geänderte Abschnitte zurückübernehmen.
-- [ ] **Drei Verbesserungen** · Verknüpfungen zu Notizen nach Absatzverschiebungen prüfen. Beim Schwenken nur sichtbare Karten und Verbindungen aktualisieren. Abgebrochene Vorschläge vollständig verwerfen und den ursprünglichen Text erhalten.
-- [ ] **Website** · Eine Materialliste aus Notes sortieren, doppelte Einträge vergleichen und eine Änderung bewusst verwerfen.
+- [x] **Neu** · Ein Flow-Ergebnis als bearbeitbaren Änderungsvorschlag in Code öffnen und einzelne geänderte Abschnitte zurückübernehmen.
+- [x] **Drei Verbesserungen** · Verknüpfungen zu Notizen nach Absatzverschiebungen prüfen. Beim Schwenken nur sichtbare Karten und Verbindungen aktualisieren. Abgebrochene Vorschläge vollständig verwerfen und den ursprünglichen Text erhalten.
+- [x] **Website** · Eine Materialliste aus Notes sortieren, doppelte Einträge vergleichen und eine Änderung bewusst verwerfen.
+
+[Abnahme 0.126](verification/126.md) · Flow-Vorschläge in Code bearbeiten, Dubletten sicher erhalten, Notes-Fundstellen wählen und große Vorschauen in Abschnitten anzeigen. Website mit einer Materialliste. Eingabe p95 80,1 statt 95,2 ms ohne parallele Builds. Boards Ziehen 16,7 ms, Schwenken 49,9 und Zoom 33,3 ms offen. Web und unsigniertes Setup geprüft.
 
 ### 0.127 · Alltagstest und gemeinsame Bedienung
 

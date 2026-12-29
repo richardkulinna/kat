@@ -1713,13 +1713,12 @@ const guests = document.getElementById('night-guests');
 if (guests && chart) {
   const panel = guests.closest('.night-input');
   const sources = [...chart.querySelectorAll('.portal-counts input')];
-  const cells = [...panel.querySelectorAll('tbody input')];
+  const cells = [...panel.querySelectorAll('[data-guests]')];
   const note = panel.querySelector('#night-note');
   const hint = note.textContent;
   const slide = panel.closest('.night-example').querySelector('.night-poster');
   const plot = slide.querySelector('.night-chart');
   const slider = panel.querySelector('#night-slider');
-  const occupancy = new Intl.NumberFormat('de-DE',{style:'percent',maximumFractionDigits:1});
   const rows = cells.map((cell,i)=>{
     const row = cell.closest('tr');
     const bar = plot.children[i];
@@ -1727,20 +1726,24 @@ if (guests && chart) {
       cell.focus();
       cell.select();
     });
-    return {row,cell,free:row.querySelector('[data-free]'),usage:row.querySelector('[data-occupancy]'),ink:bar.querySelector('i'),count:bar.querySelector('span')};
+    return {row,fields:[cell,row.querySelector('[data-free]'),row.querySelector('[data-occupancy]')],ink:bar.querySelector('i'),count:bar.querySelector('span')};
   });
   const capacity = Number(guests.max);
-  let active = 0;
+  const snapshot = sources.map(source=>Number(source.defaultValue));
+  const display = (count,column)=>[String(count),String(capacity-count),String(100*count/capacity).replace('.',',')][column];
+  let active = 0, current = cells[0];
+  current.setAttribute('data-current','');
+  // Keep the user's spelling and caret intact until they leave the edited field.
+  let editing;
   drawAttendance = values => {
-    rows.forEach(({cell,free,usage,ink,count},i)=>{
-      const value = values[i];
-      if (cell.valueAsNumber !== value && document.activeElement !== cell) cell.value = value;
-      if (Number(free.textContent) !== capacity - value) {
-        free.textContent = capacity - value;
-        usage.textContent = occupancy.format(value/capacity);
-      }
+    rows.forEach(({fields,ink,count},i)=>{
+      const value = snapshot[i] = values[i];
+      fields.forEach((field,column)=>{
+        const text=display(value,column);
+        if (field!==editing && field.value!==text) field.value=text;
+      });
       if (i === active) {
-        if (document.activeElement !== guests && guests.valueAsNumber !== value) guests.value = value;
+        if (editing !== guests && guests.valueAsNumber !== value) guests.value = value;
         if (slider.valueAsNumber !== value) slider.value = value;
         slider.style.setProperty('--filled', (100 * value / capacity) + '%');
       }
@@ -1750,8 +1753,13 @@ if (guests && chart) {
       }
     });
   };
-  const refresh = () => drawAttendance(sources.map(el=>el.validity.valid ? el.valueAsNumber : Number(el.defaultValue)));
-  function selectDay(i) {
+  const refresh = () => drawAttendance(sources.map((el,i)=>el.validity.valid ? el.valueAsNumber : snapshot[i]));
+  function selectDay(i,field=cells[i]) {
+    if(current!==field){
+      current.removeAttribute('data-current');
+      current=field;
+      current.setAttribute('data-current','');
+    }
     if (active===i) return;
     rows[active].row.removeAttribute('data-active');
     active = i;
@@ -1759,55 +1767,72 @@ if (guests && chart) {
     guests.labels[0].textContent = cells[i].getAttribute('aria-label');
     refresh();
   }
-  function changeGuests(i,value) {
+  function changeGuests(i,value,field) {
+    editing=field;
     sources[i].value = value;
     sources[i].dispatchEvent(new Event('input'));
     if (chart.querySelector('[data-chart-demo]').hidden || sources.some(el=>!el.validity.valid)) refresh();
+    editing=undefined;
   }
   slider.disabled = false;
   slider.addEventListener('input', () => {
     // On touch, the range can fire before the numeric field loses focus.
     // The explicit slider gesture supersedes any partially typed value.
-    cells[active].value = guests.value = slider.value;
+    selectDay(active);
+    for (const field of rows[active].fields) {
+      field.setCustomValidity('');
+      field.removeAttribute('aria-invalid');
+    }
     if (note.textContent !== hint) note.textContent = hint;
     changeGuests(active, slider.value);
   });
   // Direct manipulation always takes priority over an entrance effect.
   panel.addEventListener('focusin',()=>plot.classList.remove('chart-waiting','chart-arrived'));
-  guests.disabled = false;
-  guests.addEventListener('input',()=>{
-    note.textContent=guests.validity.valid ? hint : 'Gib eine ganze Zahl von 0 bis 200 ein.';
-    if(guests.validity.valid)changeGuests(active,guests.value);
-  });
-  guests.addEventListener('blur',()=>{
-    if(!guests.validity.valid)guests.value=sources[active].validity.valid?sources[active].value:sources[active].defaultValue;
-    note.textContent=hint;
-  });
-  cells.forEach((cell,i)=>{
-    cell.disabled = false;
-    cell.addEventListener('focus',()=>selectDay(i));
-    rows[i].row.addEventListener('click',()=>selectDay(i));
-    cell.addEventListener('keydown',e=>{
-      if(e.key==='Enter' && cell.validity.valid && !e.isComposing){
-        e.preventDefault();
-        const next=cells[(i+(e.shiftKey?2:1))%cells.length];
-        next.focus();
-        next.select();
-      }
+  // The number of guests is the single source of truth. At 200 seats,
+  // a half percentage point corresponds to exactly one guest.
+  function bindField(field,column,index){
+    const day=()=>index ?? active;
+    const select=()=>selectDay(day(),field===guests?cells[active]:field);
+    field.disabled=false;
+    field.addEventListener('focus',select);
+    field.addEventListener('keydown',event=>{
+      if(event.key!=='Enter'||event.isComposing||field===guests)return;
+      event.preventDefault();
+      if(!field.validity.valid)return;
+      const next=rows[(index+(event.shiftKey?-1:1)+rows.length)%rows.length].fields[column];
+      next.focus();
+      next.select();
     });
-    cell.addEventListener('input',()=>{
-      selectDay(i);
-      if (!cell.validity.valid) {
-        note.textContent = 'Gib eine ganze Zahl von 0 bis 200 ein.';
+    field.addEventListener('input',()=>{
+      const i=day();
+      select();
+      let value=field.valueAsNumber;
+      if(column===2){
+        const text=field.value.trim().replace(/\s*%$/,'').replace(',','.');
+        value=Number(text)*capacity/100;
+        const valid=/^\d+(?:\.\d+)?$/.test(text) && Number.isInteger(value) && value>=0 && value<=capacity;
+        field.setCustomValidity(valid?'':'Gib 0 bis 100 % in Schritten von 0,5 Prozentpunkten ein.');
+      }
+      if(!field.validity.valid){
+        field.setAttribute('aria-invalid','true');
+        note.textContent=column===2?field.validationMessage:'Gib eine ganze Zahl von 0 bis 200 ein.';
         return;
       }
-      note.textContent = hint;
-      changeGuests(i,cell.value);
+      field.removeAttribute('aria-invalid');
+      if(note.textContent!==hint)note.textContent=hint;
+      changeGuests(i,column===1?capacity-value:value,field);
     });
-    cell.addEventListener('blur',()=>{
-      if (!cell.validity.valid) cell.value = sources[i].validity.valid ? sources[i].value : sources[i].defaultValue;
-      note.textContent = hint;
+    field.addEventListener('blur',()=>{
+      field.value=display(snapshot[day()],column);
+      field.setCustomValidity('');
+      field.removeAttribute('aria-invalid');
+      if(note.textContent!==hint)note.textContent=hint;
     });
+  }
+  bindField(guests,0);
+  rows.forEach(({row,fields},i)=>{
+    fields.forEach((field,column)=>bindField(field,column,i));
+    row.addEventListener('click',event=>{if(!event.target.closest('input'))selectDay(i)});
   });
   refresh();
 }
@@ -2985,10 +3010,12 @@ for(const demo of document.querySelectorAll('#probe124')){
 for(const field of document.querySelectorAll('input:is([type=number],[inputmode=decimal],[inputmode=numeric])')){
   if(field.type==='range')continue;
   const decimal=field.inputMode==='decimal';
+  const percentage=field.hasAttribute('data-occupancy');
+  const night=field.closest('.night-input');
   const limit=decimal?(field.closest('#preise123')?99.99:field.closest('#abschlag111')?9999.99:99999.99):999999;
   const min=field.min?Number(field.min):field.inputMode==='numeric'&&field.type!=='number'?1:0;
-  const max=field.max?Number(field.max):limit;
-  const step=Number(field.step)>0?Number(field.step):decimal ? .01 : 1;
+  const max=percentage?100:field.max?Number(field.max):limit;
+  const step=percentage ? .5 : Number(field.step)>0 ? Number(field.step) : decimal ? .01 : 1;
   let drag,entry;
   field.addEventListener('focus',()=>{entry=field.value});
   field.addEventListener('keydown',e=>{
@@ -3004,13 +3031,13 @@ for(const field of document.querySelectorAll('input:is([type=number],[inputmode=
     const arrow=field.type!=='number'&&['ArrowUp','ArrowDown'].includes(e.key);
     if(!edge&&!arrow)return;
     e.preventDefault();
-    const current=Number(field.value.replace(',','.'));
+    const current=Number(field.value.replace(',','.').replace(/\s*%$/,''));
     const next=edge?(e.key==='Home'?min:max):(Number.isFinite(current)?current:min)+(e.key==='ArrowUp'?step:-step);
     setValue(next);
   });
   function setValue(next){
     const value=Math.max(min,Math.min(max,next));
-    const text=decimal?value.toFixed(2).replace('.',','):String(Number(value.toFixed(8)));
+    const text=percentage?String(Math.round(value*2)/2).replace('.',','):decimal?value.toFixed(2).replace('.',','):String(Number(value.toFixed(8)));
     if(text===field.value)return;
     field.value=text;
     field.dispatchEvent(new Event('input',{bubbles:true}));
@@ -3026,9 +3053,11 @@ for(const field of document.querySelectorAll('input:is([type=number],[inputmode=
       field.value=was.value;
       field.dispatchEvent(new Event('input',{bubbles:true}));
     }else if(was.value!==field.value)field.dispatchEvent(new Event('change',{bubbles:true}));
+    if(night)field.blur();
   }
   field.addEventListener('pointerdown',e=>{
     if(!e.isPrimary||e.button!==0||field.disabled||field.readOnly||e.shiftKey||e.ctrlKey||e.altKey||e.metaKey)return;
+    if(night&&field===document.activeElement)return;
     const value=field.value.trim();
     const number=Number(value.replace(',','.'));
     if(!value||!Number.isFinite(number)||number<min||number>max)return;
@@ -3385,4 +3414,54 @@ for(const panel of document.querySelectorAll('#wechsel128')){
     }
   });
   desk.hidden=false;
+}
+
+// Keep the fragment links intact so history and the unfiltered no-script index still work.
+const lessonIndex = document.querySelector('.lesson-index');
+if (lessonIndex) {
+  const search = lessonIndex.querySelector('[role=search]');
+  const input = search.querySelector('input');
+  const clear = search.querySelector('button');
+  const status = lessonIndex.querySelector('[role=status]');
+  const normalize = value => value.toLocaleLowerCase('de-DE').normalize('NFD')
+    .replace(/\p{M}/gu, '').replaceAll('ß', 'ss').replace(/([aou])e/g, '$1');
+  const lessons = Array.from(lessonIndex.querySelectorAll('nav a'),
+    link => ({link, title: normalize(link.textContent)}));
+  let matches;
+  function filter() {
+    const query = normalize(input.value).trim();
+    const words = query.split(/\s+/);
+    matches = lessons.filter(({link, title}) => {
+      const visible = words.every(word => title.includes(word));
+      if (link.hidden === visible) link.hidden = !visible;
+      return visible;
+    });
+    clear.hidden = !input.value;
+    status.textContent = !query ? '' : matches.length ? matches.length + ' Treffer' :
+      'Keine passende Übung. Probiere „PDF“, „Bild“ oder „Quellen“.';
+  }
+  function reset() {
+    input.value = '';
+    filter();
+    input.focus();
+  }
+  input.addEventListener('input', filter);
+  clear.addEventListener('click', reset);
+  lessonIndex.addEventListener('keydown', event => {
+    if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.key === 'Escape' && input.value) {
+      event.preventDefault();
+      reset();
+    } else if (event.key === 'Enter' && event.target === input && matches.length) {
+      event.preventDefault();
+      matches[0].link.click();
+    } else if (matches.length && ['ArrowDown', 'ArrowUp'].includes(event.key)) {
+      event.preventDefault();
+      const index = matches.findIndex(({link}) => link === event.target);
+      const next = event.key === 'ArrowDown' ? index + 1 : index < 0 ? matches.length - 1 : index - 1;
+      (matches[next]?.link ?? input).focus();
+    }
+  });
+  search.hidden = false;
+  filter();
 }

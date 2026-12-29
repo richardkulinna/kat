@@ -119,9 +119,11 @@ async function run() {
       }
       const field = page.locator('#night-guests');
       const slider = page.locator('#night-slider');
-      const cells = page.locator('.night-input tbody input');
+      const cells = page.locator('.night-input [data-guests]');
+      const free = page.locator('.night-input [data-free]');
+      const used = page.locator('.night-input [data-occupancy]');
       const labels = page.locator('.night-chart span');
-      assert.equal(await cells.count(),3);
+      for (const column of [cells,free,used]) assert.equal(await column.count(),3);
       if (width > 940) {
         const tops=await page.locator('.night-example h3 img').evaluateAll(nodes=>nodes.map(el=>el.getBoundingClientRect().top));
         assert(Math.abs(tops[0]-tops[1])<1,'Data and Present share a baseline');
@@ -134,7 +136,8 @@ async function run() {
         assert.equal(await labels.nth(i).textContent(),value);
         assert.equal(await field.inputValue(),value);
         assert.equal(await slider.inputValue(),value);
-        assert.equal(await page.locator('[data-free]').nth(i).textContent(),String(200-Number(value)));
+        assert.equal(await free.nth(i).inputValue(),String(200-Number(value)));
+        assert.equal(await used.nth(i).inputValue(),String(Number(value)/2));
       }
       const widths = await bars.evaluateAll(nodes => nodes.map(el=>el.getBoundingClientRect().width));
       assert(widths[0]===0 && widths[1]>0 && Math.abs(widths[1]-2*widths[2])<1,'Consistent 0–200 scale');
@@ -156,6 +159,19 @@ async function run() {
       assert.deepEqual(await labels.allTextContents(),['0','200',String(moved)]);
       const changed=await bars.last().evaluate(el=>el.getBoundingClientRect().width);
       assert(Math.abs(changed-widths[1]*moved/200)<1,'Sunday bar follows slider');
+      const percent=used.last();
+      if(width<=390) await percent.tap();
+      else await percent.click();
+      assert.equal(await percent.evaluate(el=>document.activeElement===el),true);
+      await percent.fill('38,5');
+      assert.equal(await cells.last().inputValue(),'77');
+      assert.equal(await free.last().inputValue(),'123');
+      assert.equal(await slider.inputValue(),'77');
+      assert.equal(await labels.last().textContent(),'77');
+      await free.last().fill('99');
+      assert.equal(await percent.inputValue(),'50,5');
+      assert.equal(await slider.inputValue(),'101');
+      assert.equal(await labels.last().textContent(),'101');
       await field.fill('99');
       assert.equal(await cells.last().inputValue(),'99');
       await cells.last().fill('201');
@@ -163,7 +179,7 @@ async function run() {
       await cells.last().blur();
       assert.equal(await cells.last().inputValue(),'99','Restore valid value on blur');
       for (const i of [2,1,0]) await cells.nth(i).fill(['120','180','90'][i]);
-      await field.fill('64');
+      await free.first().fill('136');
       assert.equal(await page.locator('.night-chart span').first().textContent(),'64');
       assert.equal(await page.locator('#werkzeuge input[type=search]').inputValue(),'Projektbudget');
       for (const [source,destination] of [['#zusammenspiel','#diagramm'],['.look-tour','#marke']]) {
@@ -179,6 +195,8 @@ async function run() {
         await page.goBack();
         await page.locator(source).waitFor();
         assert.equal(await slider.inputValue(),'101');
+        assert.equal(await free.first().inputValue(),'99');
+        assert.equal(await used.nth(1).inputValue(),'38,5');
         assert.equal(await page.locator('.night-chart span').nth(1).textContent(),'77');
       }
       await page.close();

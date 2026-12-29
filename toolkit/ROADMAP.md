@@ -201,9 +201,11 @@ Vorschlag für Windows, Browser und tools.kulinna.art. In der 0.x-Serie bleiben 
 ### 0.117 · Gemeinsame Bedienung im Alltag
 
 - [ ] **Tempo** · Alle offenen Grenzwerte pro App gegen 0.107 und die jeweilige Vorversion prüfen. Erste Eingabe, lange Einzelbilder und Speicher nach einer Stunde auf zwei physischen Windows-Geräten und im Browser veröffentlichen.
-- [ ] **Neu** · Einen persönlichen Übungsmodus mit zurücksetzbaren Beispieldokumenten und denselben Befehlen wie im echten Projekt anbieten.
-- [ ] **Drei Verbesserungen** · Tastaturwege anhand beobachteter Umwege kürzen. Ansagen mit einem Bildschirmleser prüfen. Dialoge bei 320 px und 200 % Zoom ohne verdeckte Aktionen bedienen.
+- [x] **Neu** · Einen persönlichen Übungsmodus mit zurücksetzbaren Beispieldokumenten und denselben Befehlen wie im echten Projekt anbieten.
+- [x] **Drei Verbesserungen** · Tastaturwege anhand beobachteter Umwege kürzen. Ansagen mit einem Bildschirmleser prüfen. Dialoge bei 320 px und 200 % Zoom ohne verdeckte Aktionen bedienen.
 - [ ] **Website** · Die Aufgaben mit je fünf freiwilligen Personen aus Schule, Studium und Verwaltung nach Einwilligung prüfen. Ziel sind mindestens vier selbstständige Abschlüsse je Gruppe. Nur anonymisierte Ergebnisse zeigen, fehlende Teilnahmen und automatische Tests getrennt ausweisen.
+
+[Abnahme 0.117](verification/117.md) · Browser, Website und Windows live. 13 isolierte Beispiele, Tastaturwege, Orca-Ausgaben, 11 Dialoge und neun Übungswege auf der Website geprüft. Erststart in Chromium 3.978 statt 4.212 ms bei 0.107. Ziele für Tempo, zwei echte Windows-Geräte und 15 freiwillige Teilnahmen bleiben offen. Setup unsigniert.
 
 ## Architektur und Bedienung · neue Reihenfolge ab 0.79
 

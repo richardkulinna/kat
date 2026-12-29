@@ -1,0 +1,28 @@
+html:root body dialog#places118 {
+  --p118:var(--x,.7vmin);--surface118:#12111c;--focus118:#ff98ca;
+  padding:max(14px,calc(3 * var(--p118)));margin:auto;
+  width:min(94vw,34rem);max-height:92dvh;overflow:auto;
+  background:var(--surface118);border:0;border-radius:var(--p118);
+  font:400 14px/1.45 Inter,system-ui,sans-serif;color:white;
+}
+html:root[data-theme=light] body dialog#places118{--surface118:white;--focus118:#ab0050;color:#181622}
+@supports (backdrop-filter:blur(20px)){
+  @media (prefers-reduced-transparency:no-preference) and (forced-colors:none){
+    html:root body dialog#places118 {background:color-mix(in srgb,var(--surface118) 70%,transparent);backdrop-filter:blur(28px) saturate(130%)}
+  }
+}
+#places118::backdrop{background:#0808124d}
+#places118 h2{margin:0;font:700 1.15rem/1.35 Montserrat,system-ui,sans-serif;overflow-wrap:anywhere}
+#places118 p{margin:var(--p118) 0}
+#places118 .locations118{max-height:48dvh;overflow:auto}
+#places118 footer{display:flex;flex-wrap:wrap;justify-content:space-between;margin-top:var(--p118)}
+#places118 button{display:flex;gap:max(6px,var(--p118));align-items:center;min-height:44px;background:transparent;color:inherit;border:0;padding:var(--p118);border-radius:var(--p118);font:inherit;cursor:pointer}
+#places118 .locations118 button{width:100%;text-align:left}
+#places118 .locations118 button>:first-child{width:30px;height:30px;flex:none}
+#places118 .locations118 button>span:nth-child(2){flex:1;min-width:0}
+#places118 .locations118 button :is(strong,small){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#places118 .locations118 button small{font-size:.9em}
+#places118 button:is(:hover,:focus-visible){outline:2px solid var(--focus118);outline-offset:-2px}
+#places118 footer button:last-child{margin-left:auto;font-weight:700}
+html:root body dialog#places118 button:not([hidden]){background:transparent!important;box-shadow:none!important}
+#places118 .locations118 button{padding-inline:max(6px,var(--p118))}

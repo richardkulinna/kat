@@ -1837,15 +1837,24 @@ main.showcase-home #werkzeuge {position:relative;padding:0}
 
 .showcase-home .spotlight-page {scroll-margin-top:64px;outline:none}
 
-/* The invitation is a scalable composition, independent of the page typography. */
+/* One control strip beneath the real data and its connected slide. */
 .look-tour {
-  display:grid;grid-template-columns:var(--columns);align-items:center;
-  gap:var(--space-3) 6%;margin:calc(5 * var(--x)) auto var(--rhythm);scroll-margin-top:96px;
+  display:flex;flex-wrap:wrap;align-items:end;justify-content:center;text-align:left;
+  gap:var(--space-3) max(20px,var(--space-3));margin:var(--space-3) auto 0;scroll-margin-top:96px;
 }
-.look-tour .section-lead {max-width:37ch}
-.look-tour fieldset {border:0;min-width:0;padding:0;margin:clamp(24px,4 * var(--x),42px) 0 0;display:flex;gap:4px 18px;flex-wrap:wrap}
-.look-tour legend {padding:0;font:600 1rem/1.5 Inter,sans-serif;margin-bottom:8px}
-.look-tour label {display:flex;align-items:center;gap:8px;cursor:pointer;min-height:44px;font:500 .875rem/1.4 Inter,sans-serif}
+.look-tour fieldset {border:0;min-width:0;padding:0;margin:0;display:flex;gap:4px max(16px,var(--space-2));flex-wrap:wrap}
+.look-tour legend,.look-tour>label {display:grid;gap:var(--x);color:var(--quiet);padding:0;font:400 .9rem/1.35 Inter,sans-serif}
+.look-tour legend {margin-bottom:var(--x)}
+.look-tour fieldset label {display:flex;align-items:center;gap:max(8px,var(--x));cursor:pointer;min-height:44px;font:400 .92rem/1.4 Inter,sans-serif}
+.look-tour select {
+  color:var(--ink);background:#24252f;border-radius:var(--x);border:0;font:400 .94rem/1.4 Inter,sans-serif;
+  padding:0 max(8px,1.5 * var(--x));max-width:100%;min-height:44px;cursor:pointer;
+}
+.look-tour select:hover {background:#323442}
+.look-tour nav {flex-basis:100%;display:flex;justify-content:center;flex-wrap:wrap;gap:0 var(--space-3)}
+.look-tour button[data-reset118] {min-height:44px;color:var(--quiet);font:500 .92rem/1 Inter,sans-serif;background:none;padding:0;gap:var(--x)}
+.look-tour button[data-reset118]:hover,.look-tour fieldset label:hover {color:var(--pink-ink)}
+.look-tour a svg,.look-tour [data-reset118] svg {width:20px;height:20px;flex-shrink:0}
 #gestaltung.look-tour input[type=radio] {
   appearance:none;margin:0;width:26px;height:26px;min-height:0;min-block-size:0;min-width:0;padding:0;cursor:pointer;border:none;border-radius:50%;
   background:linear-gradient(145deg,#702bc2,#ff8798 58%,#ffe898);
@@ -1856,18 +1865,10 @@ main.showcase-home #werkzeuge {position:relative;padding:0}
 .look-tour label:has(:focus-visible) {outline:2px solid var(--focus);outline-offset:6px;border-radius:var(--x)}
 .look-tour a:not([hidden]) {display:inline-flex;gap:8px;align-items:center;min-height:44px;margin-top:12px;color:var(--pink-ink);text-decoration:none;font-weight:500}
 .look-tour a:hover {text-decoration:underline}
-.look-tour .look-sky {
-  container-type:inline-size;position:relative;overflow:hidden;isolation:isolate;
-  border-radius:var(--x);aspect-ratio:1.55;display:flex;flex-direction:column;align-items:center;
-  background:radial-gradient(ellipse 75% 58% at 63% 73%,var(--light),var(--dusk) 33%,transparent 84%),
-    linear-gradient(var(--night),var(--sky) 51%,var(--dusk));color:white;
-}
-.look-tour .look-sky b {margin-top:7%;font:600 max(9px,2.3cqi)/1.4 Inter,sans-serif;letter-spacing:.42em;text-indent:.42em;text-transform:uppercase}
-.look-tour .look-sky strong {font:var(--poster-style) var(--poster-weight) 9.4cqi/1.16 var(--poster-type);letter-spacing:.005em}
-:is(.look-tour .look-sky,.night-poster)::before,.observatory-tour .look-range,.observatory-tour .look-range::before,.observatory-tour .look-range::after {
+.night-poster::before,.observatory-tour .look-range,.observatory-tour .look-range::before,.observatory-tour .look-range::after {
   content:"";position:absolute;inset:0;pointer-events:none;
 }
-:is(.look-tour .look-sky,.night-poster)::before {
+.night-poster::before {
   background:radial-gradient(circle,#fff 0 .11cqi,transparent .23cqi) 1cqi 3cqi/16cqi 11cqi,
     radial-gradient(circle,#fff9 0 .13cqi,transparent .24cqi) 3cqi 2cqi/9cqi 19cqi,
     radial-gradient(circle,#fff7 0 .1cqi,transparent .22cqi) 6cqi 8cqi/14cqi 7cqi;
@@ -1880,25 +1881,20 @@ main.showcase-home #werkzeuge {position:relative;padding:0}
 .observatory-tour .look-dome {position:absolute;left:25%;bottom:28%;width:14%;aspect-ratio:.96;background:var(--night);border-radius:50% 50% 0 0}
 .observatory-tour .look-dome::before {content:"";position:absolute;top:-8%;left:54%;width:70%;height:17%;background:var(--night);transform:rotate(-35deg)}
 .observatory-tour .look-dome::after {content:"";position:absolute;inset:54% -8% 39%;background:var(--night);border-top:.25cqi solid var(--dusk)}
-.look-tour .look-sky span {position:absolute;bottom:7%;border-radius:99px;background:#423e5c;padding:1.7cqi 4cqi;font:500 max(12px,3.2cqi)/1.3 Inter,sans-serif;box-shadow:var(--rest103)}
-@supports (backdrop-filter:blur(1px)) {
-  @media (prefers-reduced-transparency:no-preference) {
-    .look-tour .look-sky span {background:rgb(88 86 122 / 70%);backdrop-filter:blur(15px) saturate(155%)}
-  }
-}
-@media (max-width:840px) {
-  .look-tour {grid-template-columns:minmax(0,1fr);gap:24px}
-  .look-tour fieldset {gap:4px 14px}
-  .look-tour label {font-size:.8125rem}
+@media (max-width:940px) {
+  .look-tour {justify-content:start;gap:16px}
+  .look-tour fieldset {gap:4px 14px;padding-left:4px;flex-basis:100%}
+  .look-tour nav {justify-content:start}
+  .look-tour>label {flex:1 1 235px;min-width:0}
+  .look-tour select {min-width:0;width:100%}
 }
 @media (prefers-reduced-motion:no-preference) {
-  .observatory-tour .look-moon {transition:translate .5s cubic-bezier(.27,.75,.32,1.15)}
-  .look-tour:has([value=ice]:checked) .look-moon {translate:23% -10%}
-  .look-tour:has([value=blue]:checked) .look-moon {translate:-24% 4%}
+  .observatory-tour .look-moon {transition:translate .28s cubic-bezier(.27,.75,.32,1.15)}
+  .observatory-tour:has([value=ice]:checked) .look-moon {translate:23% -10%}
+  .observatory-tour:has([value=blue]:checked) .look-moon {translate:-24% 4%}
 }
 @media (forced-colors:active) {
   #gestaltung.look-tour input[type=radio] {appearance:auto}
-  .look-tour .look-sky span {background:Canvas;color:CanvasText}
 }
 
 /* Product tour. One decision per chapter and one accent per app. */
@@ -1998,26 +1994,24 @@ main.showcase-home #werkzeuge {position:relative;padding:0}
 #zusammenspiel h2,.tour-local h2,#starten h2 {font-size:clamp(2rem,5.4vw,4.7rem)}
 #zusammenspiel h2 span {color:#b4a1ff}
 #zusammenspiel>p,.tour-local p,#starten p {margin-inline:auto;max-width:52ch;text-wrap:balance}
-/* A single design choice drives the source sheet, slide and invitation. */
+/* Data always keeps its own brand and typography. Only Present uses the selected style. */
 .observatory-tour {
   --night:#160c39;--sky:#693e99;--dusk:#ff7988;--light:#ffdfa3;--ridge:#39215f;
   --poster-type:var(--heading);--poster-weight:800;--poster-style:normal;
-  --sheet-bg:#fff7f4;--sheet-ink:#301c46;--sheet-accent:#73357f;--sheet-head:#f7d8e1;
   --plot-2:#ffa3af;--plot-3:#dac5ff;
   --columns:minmax(0,39fr) minmax(0,55fr);
 }
 .observatory-tour:has([name=look-style][value=ice]:checked) {
   --night:#071934;--sky:#13526d;--dusk:#07c8a9;--light:#e6ffa6;--ridge:#093d53;
-  --poster-type:Montserrat,Inter,sans-serif;--poster-weight:400;
-  --sheet-bg:#f2fffc;--sheet-ink:#062e39;--sheet-accent:#00655f;--sheet-head:#c2f5e8;
   --plot-2:#56efd4;--plot-3:#a9deff
 }
 .observatory-tour:has([name=look-style][value=blue]:checked) {
   --night:#0d0e37;--sky:#4044af;--dusk:#70a0ff;--light:#ffcee6;--ridge:#20266c;
-  --poster-type:Georgia,serif;--poster-weight:400;--poster-style:italic;
-  --sheet-bg:#f5f6ff;--sheet-ink:#181842;--sheet-accent:#434494;--sheet-head:#d7deff;
   --plot-2:#92cfff;--plot-3:#cdbfff
 }
+.night-poster[data-font=book] {--poster-type:Georgia,serif;--poster-weight:400;--poster-style:italic}
+.night-poster[data-font=light] {--poster-type:Montserrat,Inter,sans-serif;--poster-weight:400}
+.night-input {--sheet-bg:#f5fffb;--sheet-ink:#092b26;--sheet-accent:#007459;--sheet-head:#a2f6d9;--light:#04dea6}
 .night-example {
   margin:calc(5 * var(--x)) auto 0;display:grid;grid-template-columns:var(--columns);column-gap:6%;
   text-align:left;align-items:start
@@ -2048,7 +2042,7 @@ main.showcase-home #werkzeuge {position:relative;padding:0}
 }
 .night-input thead tr:nth-child(2) th {
   height:38px;background:var(--sheet-head);white-space:nowrap;
-  font:var(--poster-style) var(--poster-weight) 1em/1.2 var(--poster-type);letter-spacing:.005em
+  font:700 1em/1.2 Inter,sans-serif;letter-spacing:.005em
 }
 .night-input tbody th {font-weight:400}
 .night-input tbody label {display:grid;place-items:center;min-height:44px;cursor:text}
@@ -2069,7 +2063,7 @@ main.showcase-home #werkzeuge {position:relative;padding:0}
   background:radial-gradient(ellipse 52% 85% at 82% 61%,var(--dusk),transparent 79%),
     linear-gradient(145deg,var(--night) 5%,var(--sky) 72%,var(--dusk));isolation:isolate
 }
-.night-poster .look-moon {left:72%;top:19%;width:17%}
+.night-poster .look-moon {left:75%;top:13%;width:17%}
 .night-poster .look-range {top:14%}
 .night-poster .look-dome {left:78%;bottom:22%;width:8%}
 .night-poster::after {content:"";position:absolute;inset:0;background:linear-gradient(0deg,var(--night) 0%,transparent 63%),linear-gradient(90deg,var(--night),transparent 84%);opacity:.72}
@@ -2077,11 +2071,12 @@ main.showcase-home #werkzeuge {position:relative;padding:0}
   position:absolute;z-index:1;left:8%;top:12%;color:white;
   font:var(--poster-style) var(--poster-weight) 5.55cqw/1.1 var(--poster-type);letter-spacing:.005em
 }
+.night-poster time {position:absolute;z-index:1;left:8%;top:26%;color:white;font:400 max(.67rem,2.7cqw)/1.2 Inter,sans-serif}
 .night-chart {
   position:absolute;z-index:1;left:8%;bottom:12%;width:65%;display:grid;gap:2.1cqw;
   font:700 max(.71rem,2.65cqw)/1.1 Inter,sans-serif;color:white;font-variant-numeric:tabular-nums
 }
-.night-chart div {display:grid;grid-template-columns:2ch minmax(0,1fr) 3ch;gap:2cqw;align-items:center}
+.night-chart button {display:grid;grid-template-columns:2ch minmax(0,1fr) 3ch;gap:2cqw;align-items:center}
 .night-chart abbr {text-decoration:none}
 .night-chart span {text-align:right}
 .night-chart i {
@@ -2091,7 +2086,7 @@ main.showcase-home #werkzeuge {position:relative;padding:0}
 .night-chart div:nth-child(2) i {--fraction:.9;background:var(--plot-2)}
 .night-chart div:last-child i {--fraction:.45;background:var(--plot-3)}
 @media(prefers-reduced-motion:no-preference) {
-  .night-chart i {transition:transform .18s ease-out,background-color .24s}
+  .night-chart i {transition:transform .12s ease-out,background-color .16s}
   .night-chart.chart-waiting i {scale:0 1}
   .tour-bars.chart-waiting i {transform:scaleY(0)}
   .night-chart.chart-arrived i {animation:night-grow .48s cubic-bezier(.16,.76,.26,1) backwards}
@@ -2099,7 +2094,7 @@ main.showcase-home #werkzeuge {position:relative;padding:0}
   .night-chart.chart-arrived div:last-child i {animation-delay:.12s}
   .night-input:focus-within + .night-slide .night-chart i {scale:1}
   .night-input:has(#night-guests:active) + .night-slide .night-chart i {transition:none}
-  .night-input table,.night-input thead th {transition:background-color .24s,color .24s}
+  .night-input:focus-within + .night-slide .night-chart i {transition:none}
   @keyframes night-grow {from{scale:0 1}}
 }
 .tour-local,#starten {padding:var(--rhythm) 0}
@@ -2121,8 +2116,8 @@ main.showcase-home #werkzeuge {position:relative;padding:0}
   .observatory-tour {--columns:minmax(0,1fr);max-width:660px;margin-inline:auto}
   .night-example {gap:var(--space-3)}
   .night-example h3 {margin-bottom:var(--space-2)}
-  .night-chart {width:69%}
-  .night-chart div {gap:1.6cqw}
+  .night-chart {width:57%}
+  .night-chart button {gap:1.6cqw}
 }
 @media(max-width:700px) {
   .tour-benefits {grid-template-columns:1fr;gap:28px}
@@ -2294,6 +2289,17 @@ main.section-page .portal-product-directory nav {justify-content:center}
   display:block;width:100%;margin-top:var(--pair-gap);border-radius:var(--x);padding:clamp(16px,3 * var(--x),36px);
   border:none;resize:vertical;min-height:14rem;font:400 clamp(1.05rem,1.35vw,1.2rem)/1.55 Inter,sans-serif;
   color:#1e1e26;background:#f8f6f1;caret-color:#cb0060
+}
+#dokumentenpaar .back118 {display:flex;justify-content:space-between;align-items:center;gap:var(--x);flex-wrap:wrap;padding-top:var(--x)}
+#dokumentenpaar .back118 button {padding-inline:0;color:var(--pink-ink)}
+#dokumentenpaar .back118 button:disabled {color:var(--quiet);cursor:default}
+#dokumentenpaar .back118 svg {rotate:180deg;width:20px;height:20px;flex-shrink:0}
+#dokumentenpaar .back118 output {font-size:.875rem;font-variant-numeric:tabular-nums;color:var(--quiet)}
+#dokumentenpaar #notes118 {color:#352919;background:#fff2c6}
+@media(max-width:540px){
+  #dokumentenpaar .pair-switch {column-gap:4px}
+  #dokumentenpaar .pair-switch button {padding-inline:4px;font-size:.88rem;gap:5px}
+  #dokumentenpaar .pair-switch img {width:22px;height:22px}
 }
 #dokumentenpaar #web108 {background:#171926;color:#c5e1fc;font-family:ui-monospace,monospace;caret-color:var(--pink-ink)}
 #dokumentenpaar .pair-info {color:var(--quiet);font-size:.9rem;margin:var(--pair-gap) 0}
@@ -2620,3 +2626,18 @@ body main#content .portal-link[aria-disabled=true] {
 @media (max-width:44rem) {
   #praxis117 li {align-items:stretch;flex-direction:column;margin-bottom:calc(2 * var(--space))}
 }
+
+.night-chart button {
+  width:100%;border:0;border-radius:var(--x);padding:0;text-align:left;background:transparent;
+  font:inherit;font-variant-numeric:inherit;color:inherit;cursor:pointer;min-height:24px
+}
+.night-chart button:is(:hover,:focus-visible) {background:#fff2;outline:2px solid white;outline-offset:3px}
+#night-guests {
+  --track:linear-gradient(to right,#04dea6 var(--filled,60%),#535768 var(--filled,60%));
+  appearance:none;background:none;border:none
+}
+#night-guests::-webkit-slider-runnable-track {height:8px;border-radius:12px;background:var(--track)}
+#night-guests::-moz-range-track {height:8px;border-radius:12px;background:var(--track)}
+#night-guests::-webkit-slider-thumb {appearance:none;height:22px;width:22px;border-radius:50%;background:white;margin-top:-7px}
+#night-guests::-moz-range-thumb {height:22px;width:22px;border-radius:50%;background:white;border:0}
+@media (forced-colors:active) {#night-guests {appearance:auto}}

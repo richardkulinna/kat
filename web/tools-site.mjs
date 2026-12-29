@@ -765,6 +765,8 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.118.0': () => `<p>Springe zur letzten Bearbeitungsstelle und schreib dort weiter. Probiere auf der Website den Wechsel zwischen drei Dokumenten aus.</p>
+    <a href="/toolkit/beispiele/#dokumentenpaar">Zum letzten Eintrag springen</a>`,
   '0.117.0': () => `<p>Übe mit Beispieldokumenten und setze sie bei Bedarf zurück. Auf der Website findest du neun Aufgaben für Schule, Studium und Verwaltung.</p>
     <a href="/toolkit/beispiele/#praxis117">Übungsplan öffnen</a>`,
   '0.116.0': windows => `<p>Der lokale Updatebericht zeigt die Ausgangsversion, die Kennung der Windows-App und das Prüfergebnis. Du kannst ihn für Rückfragen kopieren.</p>
@@ -785,7 +787,7 @@ const releaseNotes = {
     <p>Für die neuen Windows-Funktionen in Taskleiste, Explorer und Dateiabgleich installiere das Setup. Das inkrementelle Update aktualisiert die Oberfläche.</p>
     <a href="/toolkit/beispiele/#arbeit91">Drei Fehler in einer Arbeit finden</a>`,
   '0.108.0': () => `<p>Wähle mit Umschalt + F8 zwei Dokumente als Paar. Mit F8 wechselst du zwischen beiden und schreibst an der letzten Bearbeitungsstelle weiter.</p>
-    <a href="/toolkit/beispiele/#dokumentenpaar">Zwischen Write und Code wechseln</a>`,
+    <a href="/toolkit/beispiele/#dokumentenpaar">Zwischen Write, Code und Notes wechseln</a>`,
   '0.107.0': () => `<p>Die lokale Bedienprüfung findet schwer erreichbare Bedienelemente und schwache Kontraste im geöffneten Dokument. Nach einem Dialog kannst du direkt an der vorherigen Stelle weiterarbeiten.</p>
     <a href="/#projekte97">Drei Aufgaben mit der Tastatur ausprobieren</a>`,
   '0.106.0': () => `<p>Prüfe vor dem Umzug fehlende Dateien und speichere korrigierte Verweise in einer neuen Projektkopie. Code aktualisiert die Vorschau bei einzelnen Änderungen gezielter.</p>
@@ -1071,7 +1073,7 @@ function productTour(revision) {
 function connectedExample(revision) {
   return `<section id="zusammenspiel" aria-labelledby="together-title">
     <h2 id="together-title">Eine Zahl ändern.<br><span>Die Folie zieht mit.</span></h2>
-    <p>Wie viele Gäste kommen zur Sternennacht? Ändere die Zahlen in Data und sieh direkt, wie sich das Diagramm in Present bewegt.</p>
+    <p>Ändere die Gästezahl in Data. In Present siehst du sofort, wie viele Menschen an jedem Abend kommen.</p>
     <div class="night-example">
       <div class="night-input">
         <h3><img src="${assetRoot}apps/data.svg?v=${revision}" alt="" width="36" height="36" loading="lazy">Data</h3>
@@ -1098,19 +1100,47 @@ function connectedExample(revision) {
           </table>
           <p id="night-note" role="status">Pro Abend gibt es 200 Plätze.</p>
         </div>
-        <a href="#diagramm">${icon('arrow')}Verknüpfungen ausprobieren</a>
+
       </div>
       <div class="night-slide">
         <h3><img src="${assetRoot}apps/present.svg?v=${revision}" alt="" width="36" height="36" loading="lazy">Present</h3>
         <div class="night-poster">
-          <b>Sternennacht<br>in der Sternwarte</b>
+          <b>Sternennacht</b>
+          <time datetime="2027-09-10T20:00">10.–12. September 2027 · 20 Uhr</time>
           <i class="look-moon" aria-hidden="true"></i><i class="look-range" aria-hidden="true"></i>
           <i class="look-dome" aria-hidden="true"></i>
           <div class="night-chart" role="list" aria-label="Gäste pro Abend">
-            ${attendanceDays.map(([day,n])=>`<div role="listitem"><abbr title="${day}">${day.slice(0,2)}</abbr><i aria-hidden="true"></i><span>${n}</span></div>`).join('')}
+            ${attendanceDays.map(([day,n],i)=>`<div role="listitem"><button type="button" aria-controls="guests-${i}" aria-label="Gäste am ${day} bearbeiten"><abbr title="${day}">${day.slice(0,2)}</abbr><i aria-hidden="true"></i><span>${n}</span></button></div>`).join('')}
           </div>
         </div>
       </div>
+    </div>
+    <div class="look-tour" id="gestaltung">
+      <fieldset>
+        <legend>Folienfarbe</legend>
+        <label><input name="look-style" type="radio" value="sun" checked>Abendrot</label>
+        <label><input name="look-style" type="radio" value="ice">Polarlicht</label>
+        <label><input name="look-style" type="radio" value="blue">Blaustunde</label>
+      </fieldset>
+      <label>Schrift
+        <select id="slide-font">
+          <option value="brand">Montserrat ExtraBold</option>
+          <option value="book">Georgia</option>
+          <option value="light">Montserrat Regular</option>
+        </select>
+      </label>
+      <label>Termin
+        <select id="slide-date">
+          <option value="2027-09-10T20:00">10.–12. September 2027 · 20 Uhr</option>
+          <option value="2027-10-08T19:00">8.–10. Oktober 2027 · 19 Uhr</option>
+          <option value="2027-11-12T18:00">12.–14. November 2027 · 18 Uhr</option>
+        </select>
+      </label>
+      <button type="button" class="portal-link" data-reset118 hidden>${icon('reset')}Zurücksetzen</button>
+      <nav aria-label="Mit den Beispieldaten weiterarbeiten">
+        <a href="#diagramm">${icon('grid')}Verknüpfungen ausprobieren</a>
+        <a href="#marke" hidden>${icon('colors')}Eigene Vorlage gestalten</a>
+      </nav>
     </div>
   </section>`;
 }
@@ -1405,11 +1435,12 @@ function documentPairDemo(revision, back) {
   return `<div class="spotlight-page" role="region" aria-label="Dokumentenpaar">
     <a class="spotlight-back" href="#${back}">${icon('arrow')}Zur Übersicht</a>
     <section id="dokumentenpaar" aria-labelledby="pair-title">
-      <h2 class="section-title" id="pair-title">Zwei Dokumente, ein Projekt.</h2>
-      <p class="section-lead">Ändere die Uhrzeit in der Einladung und im Code für die Website. Wechsle zurück und schreibe an derselben Stelle weiter.</p>
+      <h2 class="section-title" id="pair-title">Drei Dokumente, ein Projekt.</h2>
+      <p class="section-lead">Ändere die Uhrzeit in der Einladung, im Code und in der Notiz. Springe zurück zu deiner letzten Änderung.</p>
       <div class="pair-switch" role="group" aria-label="Dokument auswählen" hidden>
         <button type="button" aria-controls="invite108" aria-pressed="true"><img src="${assetRoot}apps/write.svg?v=${revision}" alt="" width="28" height="28">Write</button>
         <button type="button" aria-controls="web108" aria-pressed="false"><img src="${assetRoot}apps/code.svg?v=${revision}" alt="" width="28" height="28">Code</button>
+        <button type="button" aria-controls="notes118" aria-pressed="false"><img src="${assetRoot}apps/notes.svg?v=${revision}" alt="" width="28" height="28">Notes</button>
         <span><kbd>F8</kbd> zum Wechseln</span>
       </div>
       <textarea id="invite108" rows="7" aria-label="Write · Einladung" autocomplete="off" spellcheck="false">Ein Abend in der Sternwarte
@@ -1422,11 +1453,20 @@ Treffpunkt ist der Haupteingang.</textarea>
   &lt;p&gt;12. September um 20 Uhr&lt;/p&gt;
   &lt;p&gt;Treffpunkt am Haupteingang&lt;/p&gt;
 &lt;/article&gt;</textarea>
+      <textarea id="notes118" rows="7" aria-label="Notes · Ablauf" autocomplete="off" spellcheck="false">Sternennacht
+
+19 Uhr · Teleskop einrichten
+20 Uhr · Kuppel öffnen
+21 Uhr · Fragen aus dem Publikum</textarea>
+      <div class="back118" hidden>
+        <button type="button" disabled>${icon('arrow')}<span>Zur letzten Änderung</span></button>
+        <output aria-live="polite">Tippe nach dem Wechsel ein Zeichen ein.</output>
+      </div>
       <p class="pair-info">Die Übung speichert keine Dateien und führt keinen Code aus. Beim Neuladen gehen Änderungen verloren.</p>
       <details>
         <summary>Wie schnell kann ich weiterschreiben?</summary>
-        <p>Die <b>Ladezeit</b> reicht vom Öffnen eines Dokuments bis zur Anzeige seines Inhalts. Die <b>Zeit bis zur ersten sichtbaren Eingabe</b> beginnt beim Wechsel zum anderen Dokument und endet, sobald das erste getippte Zeichen erscheint.</p>
-        <p>Die Übung verwendet zwei kleine Textfelder. Die vollständigen Editoren laden hier nicht. Ihre Geschwindigkeit lässt sich damit nicht messen.</p>
+        <p>Die <b>Ladezeit</b> reicht vom Öffnen eines Dokuments bis zur Anzeige seines Inhalts. Die <b>Zeit bis zur ersten sichtbaren Eingabe</b> beschreibt hier die Reaktion des ausgewählten Feldes auf das erste getippte Zeichen.</p>
+        <p>Die Messung hier beginnt mit der ersten Eingabe nach einem Wechsel und endet beim zweiten Bildschirmtakt des Browsers. Sie bleibt lokal und beschreibt nur die drei Textfelder dieser Übung. Die vollständigen Editoren laden separat.</p>
       </details>
     </section>
   </div>`;
@@ -1485,6 +1525,7 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
       </div><p class="cover-feedback" role="status"></p>` : ''}
     </div>
   </section>
+  ${tour()}
   ${repairNotice(windows)}
   <div class="tour-benefits">
     <div>${icon('browser')}<h2>Direkt im Browser</h2><p>Öffne eine Datei oder nutze eine Vorlage. Du brauchst keine Installation.</p></div>
@@ -1498,30 +1539,9 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
     ${productPreview(browser, assetRevision)}
   </div>`;
   const tour = () => `
-  ${productTour(assetRevision)}
   <div class="observatory-tour">
   ${connectedExample(assetRevision)}
-  <section class="look-tour" id="gestaltung" aria-labelledby="look-title">
-    <div>
-      <h2 class="section-title" id="look-title">Dein Standard<br>überall.</h2>
-      <p class="section-lead">Wähle einen Stil für die Sternennacht. Farben und Schrift ändern sich in der Tabelle, auf der Folie und in der Einladung zugleich.</p>
-      <fieldset>
-        <legend>Stil ausprobieren</legend>
-        <label><input name="look-style" type="radio" value="sun" checked>Abendrot</label>
-        <label><input name="look-style" type="radio" value="ice">Polarlicht</label>
-        <label><input name="look-style" type="radio" value="blue">Blaustunde</label>
-      </fieldset>
-      <a href="#marke" hidden>Eigene Vorlage gestalten <span aria-hidden="true">→</span></a>
-    </div>
-    <div class="look-sky" role="img" aria-label="Einladung zur Sternennacht am 12. September um 20 Uhr. Über der Sternwarte geht der Mond auf.">
-      <b>Sternwarte</b>
-      <strong>Sternennacht</strong>
-      <i class="look-moon"></i>
-      <i class="look-range"></i>
-      <i class="look-dome"></i>
-      <span>12. September &nbsp;·&nbsp; 20 Uhr</span>
-    </div>
-  </section></div>`;
+  </div>`;
   const local = () => `
   <section class="tour-local" aria-labelledby="local-title">
     <svg viewBox="0 0 96 100" aria-hidden="true" fill="none" stroke="url(#lock-color)" stroke-width="6">
@@ -1850,7 +1870,7 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
       `<a href="#tour-${asset}"><img width="34" height="34" alt="" src="${assetRoot}apps/${asset}.svg?v=${assetRevision}">${name}</a>`).join('')}
     ${link('#zusammenspiel','Zusammenspiel','grid')}
     ${link('#gestaltung','Gestaltung','colors')}
-    ${link('#dokumentenpaar','Dokumentenpaar','write')}
+    ${link('#dokumentenpaar','Dokumentwechsel','write')}
   </nav>`;
   const lessonIndex = () => `<section class="lesson-index">
     <h2>Weitere Übungen</h2>
@@ -1862,7 +1882,7 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
       ${link('#abschlag111','Eine Abschlagsrechnung erstellen','grid')}
       ${link('#vergleich110','Zwei PDF-Fassungen vergleichen','file')}
       ${link('#arbeit91','Eine Arbeit vor der Abgabe prüfen','file')}
-      ${link('#dokumentenpaar','Zwischen Write und Code wechseln','write')}
+      ${link('#dokumentenpaar','Zwischen Write, Code und Notes wechseln','write')}
       ${gallery ? link('#animationen','Animationen vergleichen','play') : ''}
       ${link('#diagramm','Ein Diagramm verknüpfen','grid')}
       ${link('#marke','Farben und Schrift anpassen','colors')}
@@ -1879,12 +1899,12 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
   </nav>`;
 
   const views = {
-    home: () => [homeIntro(),finder(),demo(),tour(),local(),samples(),exercises(),transfer(),
+    home: () => [homeIntro(),finder(),demo(),productTour(assetRevision),local(),samples(),exercises(),transfer(),
       projects(),formats(),paper(),timing(),lessons(),start(),support(),directory()],
     apps: () => [heading('Apps','Wähle eine App oder suche nach einer Aufgabe wie „Brief schreiben“.'),
       finder(),demo(),directory(),lessons()],
     tour: () => [heading('Rundgang','Vom ersten Entwurf bis zur fertigen Folie. Probiere aus, wie Write, Present, Data und References zusammenarbeiten.'),
-      chapters(),tour(),documentPairDemo(assetRevision,back),demo(),lessons(),start()],
+      chapters(),productTour(assetRevision),tour(),documentPairDemo(assetRevision,back),demo(),lessons(),start()],
     examples: () => [heading('Beispiele','Probiere die Übungen mit Beispieldateien direkt im Browser aus.'),
       samples(),lessonIndex(),practice117(),restoreExample115(),orderExample114(),focalExample113(),invoiceExample111(),pdfCompare110(),documentPairDemo(assetRevision,back),exercises(),projects(),formats(),paper(),timing(),lessons()],
     help: () => [heading('Hilfe','Hier findest du Hilfe beim Speichern, beim Umzug auf einen neuen PC und bei Updates.'),helpLinks(),support(),transfer(),formats(),timing(),lessons()]
@@ -1909,6 +1929,7 @@ function portalReleaseNotes(version, index, browser, windows) {
 // Installer facts apply to these exact releases only. The site switches its
 // Windows and browser feeds independently, including during a staged rollout.
 const installerFacts = new Map([
+  ['0.118.0', {signed:false, bridge:5, publisher:null}],
   ['0.117.0', {signed:false, bridge:5, publisher:null}],
   ['0.116.0', {signed:false, bridge:5, publisher:null}],
   ['0.115.0', {signed:false, bridge:5, publisher:null}],

@@ -9,7 +9,7 @@
   document.body.append(peek);
 
   // Keep a deliberate first hover. Once open, crossing to a neighbour is fast.
-  const dwell = 300, firstPreviewExtra = 200, switchDwell = 120;
+  const dwell = 190, firstPreviewExtra = 80, switchDwell = 65;
   const scenes = new Map();
   function previewScene(area) {
     // Folder names and counts are live. Only the immutable SVG artwork is reusable.
@@ -23,9 +23,15 @@
   }
   let expandTimer, closeTimer, previewTimer, target, selectingAcrossRail = false;
   const hoverGrace = 350;
-  let gapTimer, displayed;
-  function crossGap() {
+  let gapTimer, displayed, render118;
+  function cancel118(){
     clearTimeout(previewTimer);
+    render118?.abort();
+    render118=undefined;
+  }
+  window.ktCancelRail118=dismiss;
+  function crossGap() {
+    cancel118();
     target?.removeAttribute("data-kt-pointed");
     target = null;
     if (!peek.hidden && !gapTimer) gapTimer = setTimeout(dismiss, hoverGrace);
@@ -33,7 +39,7 @@
   function dismiss() {
     clearTimeout(gapTimer);
     gapTimer = displayed = undefined;
-    clearTimeout(previewTimer);
+    cancel118();
     target?.removeAttribute("data-kt-pointed");
     target = null;
     peek.hidden = true;
@@ -72,25 +78,32 @@
   function preview(button) {
     clearTimeout(closeTimer);
     closeTimer = undefined;
-    clearTimeout(previewTimer);
+    cancel118();
     clearTimeout(gapTimer);
     gapTimer = undefined;
     target?.removeAttribute("data-kt-pointed");
     target = button;
     button.setAttribute("data-kt-pointed", "");
-    if (displayed === button && !peek.hidden && button.dataset.at && button.dataset.at !== "home") return;
+    if (displayed === button && !peek.hidden && !peek.querySelector("[data-rail118]") && button.dataset.at && button.dataset.at !== "home") return;
     previewTimer = setTimeout(() => {
       if (!button.isConnected || button.hidden || !button.getClientRects().length || document.hidden) return dismiss();
       const zoom = Number(getComputedStyle(root).getPropertyValue("--toolkit-interface-scale")) || 1;
-      const left = rail.getBoundingClientRect().right / zoom + 10;
+      // A quick preview may open mid-transition. Anchor outside the final expanded rail.
+      const bounds118=rail.getBoundingClientRect();
+      const transition118=rail.getAnimations().find(a=>a.transitionProperty==="width");
+      const final118=parseFloat(transition118?.effect?.getKeyframes().at(-1)?.width)||0;
+      const left = Math.max(bounds118.right/zoom,bounds118.left/zoom + final118) + 10;
       const top = button.getBoundingClientRect().top / zoom - 10;
       const available = innerWidth / zoom - left - 8;
       if (available < 100) return dismiss();
       const title = document.createElement("strong");
       title.textContent = button.getAttribute("aria-label");
       displayed = button;
-      peek.replaceChildren(title, button.matches(".at-logo") && window.ktWindowPreview90
-        ? window.ktWindowPreview90() : previewScene(button.dataset.at));
+      render118=new AbortController();
+      const area=button.dataset.at;
+      const scene=button.matches(".at-logo") && window.ktWindowPreview90 ? window.ktWindowPreview90()
+        : window.ktLiveRail118?.(area,render118.signal) ?? previewScene(area);
+      peek.replaceChildren(title,scene);
       peek.style.width = Math.min(320, available) + "px";
       peek.style.left = left + "px";
       peek.hidden = false;

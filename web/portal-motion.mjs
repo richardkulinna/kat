@@ -68,17 +68,34 @@ function setShot(image, {dataset}) {
   image.src = dataset.coverSrc || dataset.image;
   image.alt = dataset.alt;
 }
-let warmShot;
+// Keep the most recent responsive images and share in-flight decode work.
+const recentShots = new Map();
+const shotLimit = navigator.connection?.saveData || navigator.deviceMemory <= 2 ? 1 : 4;
+const decoding = new WeakMap();
+function decodeShot(image) {
+  const running=decoding.get(image);
+  if(running) return running;
+  const next=image.decode().finally(()=>decoding.delete(image));
+  decoding.set(image,next);
+  return next;
+}
 function prepareShot(choice, target) {
   const src = choice.dataset.coverSrc || choice.dataset.image;
-  if (warmShot?.getAttribute('src') === src && warmShot.sizes === target.sizes) return warmShot;
+  const key = src+'|'+target.sizes;
+  const cached=recentShots.get(key);
+  if (cached) {
+    recentShots.delete(key);
+    recentShots.set(key,cached);
+    return cached;
+  }
   const image = new Image();
   image.sizes = target.sizes;
   image.decoding = 'async';
   image.fetchPriority = 'low';
   setShot(image, choice);
-  warmShot = image;
-  image.onerror = () => { if (warmShot === image) warmShot = null; };
+  recentShots.set(key,image);
+  if(recentShots.size>shotLimit) recentShots.delete(recentShots.keys().next().value);
+  image.onerror = () => { if (recentShots.get(key)===image) recentShots.delete(key) };
   return image;
 }
 function anticipateShot(control, choice, target) {
@@ -88,10 +105,10 @@ function anticipateShot(control, choice, target) {
   const warm = () => {
     cancel();
     if (choice.getAttribute('aria-pressed') === 'true') return;
-    prepareShot(choice, target).decode().catch(() => {});
+    decodeShot(prepareShot(choice, target)).catch(() => {});
   };
   control.addEventListener('pointerenter', event => {
-    if (event.pointerType === 'mouse') timer = setTimeout(warm, 80);
+    if (event.pointerType === 'mouse') timer = setTimeout(warm, 50);
   });
   control.addEventListener('pointerleave', cancel);
   control.addEventListener('pointerdown', warm);
@@ -194,7 +211,7 @@ if (screen) {
         feedback.textContent = '';
         picker.setAttribute('aria-busy','true');
         try {
-          await next.decode();
+          await decodeShot(next);
           if (id !== request || (automatic && !canCycle())) return;
           const changed = image.src !== next.src;
           setShot(image, chosen);
@@ -444,7 +461,14 @@ if (finder) {
   function enlarge(current = finder.querySelector('li[data-current]')) {
     if (!current) return;
     cleanDemo();
-    setShot(demoImage, current);
+    // A previous app must never flash through under the new title.
+    const changed = demoImage.getAttribute('src') !== current.dataset.image;
+    if (changed) {
+      demoImage.style.visibility='hidden';
+      demoImage.onload=()=>{ demoImage.style.visibility='' };
+      demoImage.onerror=()=>{ demoImage.removeAttribute('src') };
+      setShot(demoImage, current);
+    }
     dialog.querySelector('strong').textContent = current.dataset.title;
     dialog.querySelector('.shot-footer a').href=current.querySelector('a').href;
     dialog.querySelector('.shot-footer span').textContent=current.dataset.description;
@@ -636,6 +660,7 @@ onLessonOpen(brand, () => {
   filterTemplates();
 });
 
+let drawAttendance = () => {};
 const chart = document.querySelector('.portal-chart');
 onLessonOpen(chart, () => {
   const sources = [...chart.querySelectorAll('.portal-counts input')];
@@ -1684,28 +1709,6 @@ if (styleTour && document.querySelector('#marke:not([hidden])')) {
 
 // The tour shows the source even when the exercise freezes its own snapshot.
 // Keep partially typed numbers local until they are valid.
-function drawAttendance(values) {
-  const panel = document.querySelector('.night-example');
-  if (!panel) return;
-  const slider = panel.querySelector('#night-guests');
-  const bars = panel.querySelectorAll('.night-chart div');
-  panel.querySelectorAll('tbody tr').forEach((row,i)=>{
-    const value = values[i];
-    const input = row.querySelector('input');
-    if (input.valueAsNumber !== value && document.activeElement !== input) input.value = value;
-    const free = row.querySelector('[data-free]');
-    if (Number(free.textContent) !== slider.max - value) free.textContent = slider.max - value;
-    if (row.hasAttribute('data-active')) {
-      slider.value = value;
-      const output = panel.querySelector('output');
-      if (output.value !== String(value)) output.value = value;
-    }
-    const bar = bars[i];
-    if (bar.querySelector('span').textContent === String(value)) return;
-    bar.querySelector('i').style.setProperty('--fraction', value / slider.max);
-    bar.querySelector('span').textContent = value;
-  });
-}
 const guests = document.getElementById('night-guests');
 if (guests && chart) {
   const panel = guests.closest('.night-input');
@@ -1713,29 +1716,87 @@ if (guests && chart) {
   const cells = [...panel.querySelectorAll('tbody input')];
   const note = panel.querySelector('#night-note');
   const hint = note.textContent;
-  // Dropping focus must not replay the entrance animation or reset live bars.
-  const plot = panel.closest('.night-example').querySelector('.night-chart');
-  panel.addEventListener('focusin',()=>plot.classList.remove('chart-arrived'));
+  const output = panel.querySelector('output');
+  const slide = panel.closest('.night-example').querySelector('.night-poster');
+  const plot = slide.querySelector('.night-chart');
+  const font = styleTour.querySelector('#slide-font');
+  const date = styleTour.querySelector('#slide-date');
+  const when = slide.querySelector('time');
+  const reset = styleTour.querySelector('[data-reset118]');
+  const rows = cells.map((cell,i)=>{
+    const row = cell.closest('tr');
+    const bar = plot.children[i];
+    bar.querySelector('button').addEventListener('click',()=>{
+      cell.focus();
+      cell.select();
+    });
+    return {row,cell,free:row.querySelector('[data-free]'),ink:bar.querySelector('i'),count:bar.querySelector('span')};
+  });
+  const capacity = Number(guests.max);
   let active = 0;
+  drawAttendance = values => {
+    rows.forEach(({cell,free,ink,count},i)=>{
+      const value = values[i];
+      if (cell.valueAsNumber !== value && document.activeElement !== cell) cell.value = value;
+      if (Number(free.textContent) !== capacity - value) free.textContent = capacity - value;
+      if (i===active && (output.value!==String(value) || guests.valueAsNumber!==value)) {
+        guests.value = value;
+        output.value = value;
+      }
+      if (count.textContent!==String(value)) {
+        ink.style.setProperty('--fraction',value/capacity);
+        count.textContent = value;
+      }
+    });
+    guests.style.setProperty('--filled',100*values[active]/capacity+'%');
+  };
   const refresh = () => drawAttendance(sources.map(el=>el.validity.valid ? el.valueAsNumber : Number(el.defaultValue)));
   function selectDay(i) {
-    if (active === i) return;
-    cells[active].closest('tr').removeAttribute('data-active');
+    if (active===i) return;
+    rows[active].row.removeAttribute('data-active');
     active = i;
-    cells[i].closest('tr').setAttribute('data-active','');
+    rows[i].row.setAttribute('data-active','');
     guests.labels[0].textContent = cells[i].getAttribute('aria-label');
     refresh();
   }
-  function changeGuests(i, value) {
+  function changeGuests(i,value) {
     sources[i].value = value;
     sources[i].dispatchEvent(new Event('input'));
     if (chart.querySelector('[data-chart-demo]').hidden || sources.some(el=>!el.validity.valid)) refresh();
   }
+  function paint() {
+    slide.dataset.font = font.value;
+    when.dateTime = date.value;
+    when.textContent = date.selectedOptions[0].textContent;
+  }
+  font.addEventListener('input',paint);
+  date.addEventListener('input',paint);
+  paint();
+  reset.addEventListener('click',()=>{
+    font.selectedIndex = date.selectedIndex = 0;
+    styleTour.querySelector('[value=sun]').checked = true;
+    paint();
+    sources.forEach(input=>{input.value=input.defaultValue});
+    sources[0].dispatchEvent(new Event('input'));
+    selectDay(0);
+    refresh();
+  });
+  reset.hidden=false;
+  // Direct manipulation always takes priority over an entrance effect.
+  panel.addEventListener('focusin',()=>plot.classList.remove('chart-waiting','chart-arrived'));
   guests.disabled = false;
   guests.addEventListener('input',()=>changeGuests(active,guests.value));
   cells.forEach((cell,i)=>{
     cell.disabled = false;
     cell.addEventListener('focus',()=>selectDay(i));
+    cell.addEventListener('keydown',e=>{
+      if(e.key==='Enter' && cell.validity.valid && !e.isComposing){
+        e.preventDefault();
+        const next=cells[(i+(e.shiftKey?2:1))%cells.length];
+        next.focus();
+        next.select();
+      }
+    });
     cell.addEventListener('input',()=>{
       selectDay(i);
       if (!cell.validity.valid) {
@@ -1769,6 +1830,7 @@ if (matchMedia('(prefers-reduced-motion:no-preference)').matches) {
       if (entry.intersectionRatio >= .45) {
         target.classList.remove('chart-waiting');
         if (!target.closest('.night-example')?.matches(':focus-within')) target.classList.add('chart-arrived');
+        if (target.classList.contains('night-chart')) bars.unobserve(target);
       } else if (!entry.isIntersecting) {
         target.classList.remove('chart-arrived');
         target.classList.add('chart-waiting');
@@ -1781,14 +1843,23 @@ if (matchMedia('(prefers-reduced-motion:no-preference)').matches) {
   });
 }
 
-// Keep both examples mounted so selections, undo and scroll positions survive.
+// Keep each real textarea mounted to preserve its cursor, selection and undo stack.
 const pairDemo = document.getElementById('dokumentenpaar');
 if (pairDemo) {
   const toolbar = pairDemo.querySelector('.pair-switch');
   const buttons = [...toolbar.querySelectorAll('button')];
   const fields = buttons.map(button=>document.getElementById(button.getAttribute('aria-controls')));
-  const scroll = [0,0];
-  let active = 0;
+  const back = pairDemo.querySelector('.back118');
+  const jump = back.querySelector('button');
+  const status = back.querySelector('output');
+  const scroll = fields.map(()=>0);
+  const changes = [];
+  let active = 0,revision = 0,waiting = false;
+  const updateJump = ()=>{
+    const last=changes.at(-1);
+    jump.disabled=!last;
+    jump.querySelector('span').textContent=last ? 'Zur Änderung in '+buttons[last.i].textContent : 'Zur letzten Änderung';
+  };
   function showDocument(index) {
     scroll[active] = fields[active].scrollTop;
     active = index;
@@ -1798,15 +1869,46 @@ if (pairDemo) {
     });
     fields[index].focus({preventScroll:true});
     fields[index].scrollTop = scroll[index];
+    revision++;
+    waiting=true;
+    status.textContent='Tippe ein Zeichen in '+buttons[index].textContent+' ein.';
   }
+  jump.addEventListener('click',()=>{
+    const last=changes.pop();
+    if (!last) return;
+    showDocument(last.i);
+    fields[last.i].setSelectionRange(last.start,last.end);
+    fields[last.i].scrollTop=last.top;
+    updateJump();
+  });
+  fields.forEach((field,i)=>{
+    field.hidden=i!==0;
+    field.addEventListener('input',e=>{
+      const id=revision;
+      // Keep at most one cursor per document. New edits invalidate old offsets.
+      const prior=changes.findIndex(point=>point.i===i);
+      if(prior>=0) changes.splice(prior,1);
+      const point={i,start:field.selectionStart,end:field.selectionEnd,top:field.scrollTop};
+      changes.push(point);
+      if(prior<0 || prior!==changes.length-1) updateJump();
+      const measure=waiting;
+      waiting=false;
+      requestAnimationFrame(()=>{
+        if(id!==revision)return;
+        point.top=field.scrollTop;
+        if(measure)requestAnimationFrame(()=>{
+          if(id===revision) status.textContent='Erste Eingabe in '+buttons[i].textContent+' · ca. '+Math.round(performance.now()-e.timeStamp)+' ms';
+        });
+      });
+    });
+  });
   buttons.forEach((button,i)=>button.addEventListener('click',()=>showDocument(i)));
   pairDemo.closest('.spotlight-page').addEventListener('keydown',event=>{
-    if (event.key!=='F8' || event.isComposing || event.shiftKey || event.altKey || event.metaKey || event.ctrlKey) return;
+    if (event.key!=='F8' || event.isComposing || event.altKey || event.metaKey || event.ctrlKey) return;
     event.preventDefault();
-    if (!event.repeat) showDocument(1-active);
+    if (!event.repeat) showDocument((active+(event.shiftKey?fields.length-1:1))%fields.length);
   });
-  fields[1].hidden = true;
-  toolbar.hidden = false;
+  back.hidden = toolbar.hidden = false;
 }
 
 for(const form of document.querySelectorAll('.proof109')){

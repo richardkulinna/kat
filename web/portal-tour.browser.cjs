@@ -71,25 +71,16 @@ async function run() {
         await section.screenshot({path:join(screenshots,name+'-'+width+'.png')});
       }
     }
-    // The sample invitation should change both its palette and typeface, even without JS.
-    const palettes = new Set(), typefaces = new Set(), slides = new Set(), sheets = new Set();
+    // Data stays readable in brand green even when the slide changes.
+    const palettes = new Set(), sheets = new Set();
     for (const style of await tour.locator('.look-tour input[type=radio]').all()) {
       await style.check();
-      const [palette,typeface] = await tour.locator('.look-tour .look-sky').evaluate(sky=>[
-        getComputedStyle(sky).backgroundImage,getComputedStyle(sky.querySelector('strong')).fontFamily
-      ]);
-      for (const [selector,background,results] of [['.night-poster b','.night-poster',slides],['.night-input thead tr:nth-child(2) th','.night-input table',sheets]]) {
-        const face = await page.locator(selector).first().evaluate(el=>getComputedStyle(el).fontFamily);
-        assert.equal(face,typeface,selector+' follows invitation');
-        results.add(await page.locator(background).evaluate(el=>getComputedStyle(el).background));
-      }
-      palettes.add(palette);
-      typefaces.add(typeface);
+      palettes.add(await page.locator('.night-poster').evaluate(el=>getComputedStyle(el).backgroundImage));
+      sheets.add(await page.locator('.night-input thead tr:nth-child(2) th').first().evaluate(el=>[
+        getComputedStyle(el).backgroundColor,getComputedStyle(el).fontFamily].join(' ')));
     }
-    assert.equal(slides.size,3);
-    assert.equal(sheets.size,3);
-    assert.equal(palettes.size,3,'Distinct invitation palettes');
-    assert.equal(typefaces.size,3,'Distinct invitation typefaces');
+    assert.equal(sheets.size,1);
+    assert.equal(palettes.size,3,'Three distinct slide palettes');
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1), 'Page overflow at '+width);
     assert.equal(await page.locator('iframe[src*="/toolkit/vorschau/"]').count(),0);
   }
@@ -165,7 +156,7 @@ async function run() {
     await checkLayout(basic,false);
     await basic.close();
     const motion = await visit(1440,960,true,'no-preference');
-    for (const [selector,animation] of [['.tour-bars','tour-grow'],['.night-chart','night-grow']]) {
+    for (const [selector,animation] of [['.night-chart','night-grow'],['.tour-bars','tour-grow']]) {
       const chart = motion.locator(selector);
       await chart.scrollIntoViewIfNeeded();
       await motion.waitForFunction(([selector,animation])=>

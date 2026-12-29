@@ -48,7 +48,7 @@ async function run(){
       await write.press('F8');
       await page.keyboard.type('X');
       assert((await code.inputValue()).startsWith('X'));
-      await code.press('F8');
+      await code.press('Shift+F8');
       await page.keyboard.type('Y');
       assert.equal(await write.inputValue(),'YNeue Uhrzeit');
       const button=pair.getByRole('button',{name:'Code'});

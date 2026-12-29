@@ -14,7 +14,7 @@
     caret-color:currentColor;
   }
   /* Unboxed headings preserve the original outline's indentation and tab order. */
-  html:root[data-theme] body[data-active-workspace] #writer-workspace #writer-outline {
+  html:root[data-theme] body[data-workbench118] #writer-workspace #writer-outline {
     --outline-accent:color-mix(in srgb,var(--app-tint,#70aaff) 76%,var(--at-ink));
     scrollbar-width:thin;
     scrollbar-color:var(--at-line) transparent;
@@ -77,7 +77,7 @@
   }
 }
 @media screen and (forced-colors:none) {
-  html:root[data-theme] body[data-active-workspace] #writer-workspace #writer-home [data-toolkit-alignment-painted] > button[data-cmd][aria-pressed=true] {
+  html:root[data-theme] body[data-workbench118] #writer-workspace #writer-home [data-toolkit-alignment-painted] > button[data-cmd][aria-pressed=true] {
     background:transparent!important;
     box-shadow:none!important;
     border-color:transparent!important;

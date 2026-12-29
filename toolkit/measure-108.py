@@ -13,6 +13,7 @@ cli = argparse.ArgumentParser(description=__doc__)
 cli.add_argument('paths',nargs='+',type=Path)
 cli.add_argument('--rounds',type=int,default=3)
 cli.add_argument('--count',type=int,default=20)
+cli.add_argument('--channel',choices=['tab','rail'],default='tab')
 cli.add_argument("--native-focus",action="store_true",help="Require immediate input without explicit test focus")
 cli.add_argument("--soak", action="store_true",help="Measure heap at 10 and 60 min with ten documents open")
 args=cli.parse_args()
@@ -42,8 +43,10 @@ def run(browser, url, count):
     for i in range(count):
         app=['writer','text'][i%2]
         selector=base['EDITORS'][app][0]
-        page.evaluate('window.frame108=null')
-        page.locator(f'.global-document-tab[data-app-appearance="{app}"] [role=tab]').click(timeout=5000)
+        page.evaluate('window.frame108=window.input108=null')
+        target=(f'#at-rail [data-at="{app}"]' if args.channel=='rail' else
+                f'.global-document-tab[data-app-appearance="{app}"] [role=tab]')
+        page.locator(target).click(timeout=5000)
         if not args.native_focus: page.evaluate("""sel=>{
           const editor=[...document.querySelectorAll(sel)].find(e=>e.getClientRects().length&&!e.closest('[inert]'));
           if (!editor) throw Error('Missing editor '+sel);
@@ -52,7 +55,9 @@ def run(browser, url, count):
         token=chr(0x410+i%30)
         page.keyboard.insert_text(token)
         page.evaluate('new Promise(resolve=>{function tick(){if(window.frame108!==null||performance.now()-window.begin108>3000)resolve();else requestAnimationFrame(tick)}tick()})')
-        samples.append(page.evaluate('[window.input108,window.frame108]'))
+        sample=page.evaluate('[window.input108,window.frame108]')
+        assert None not in sample,(app,i,sample)
+        samples.append(sample)
         page.wait_for_timeout(220)
         assert token in page.locator(selector+':visible').first.inner_text(),(app,i)
     if args.soak:

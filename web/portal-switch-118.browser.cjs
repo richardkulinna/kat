@@ -1,0 +1,119 @@
+// Run against the built site. Pass KULINNA_MANIFEST_118 for the real release.
+const {chromium}=require('playwright-core');
+const assert=require('node:assert/strict');
+const fs=require('node:fs/promises');
+const origin='https://tools.kulinna.art';
+async function run(){
+  const {default:assets}=await import('./generated/portal-assets.mjs');
+  const {default:worker}=await import('./portal-worker.mjs');
+  const version=process.env.PORTAL_TEST_VERSION || assets.captureVersion;
+  const n=Number(version.split('.')[1]);
+  const out=process.argv[2];
+  if(out) await fs.mkdir(out,{recursive:true});
+  const sources=['0.89.1',...Array.from({length:n-81},(_,i)=>'0.'+(81+i)+'.0')];
+  const hash='b'.repeat(64);
+  const fixture={version,bridge:5,htmlSize:8901001,fullSize:2236123,htmlSha:hash,fullSha:hash,
+    patches:sources.map((from,i)=>({from,sha:hash,baseSha:hash,size:8730+i*1293}))};
+  const real=process.env['KULINNA_MANIFEST_'+n];
+  const release=real?JSON.parse(await fs.readFile(real,'utf8')):fixture;
+  const env={TOOLS_ORIGIN:{fetch:()=>Response.json({version})},KT_COMPONENTS:{getWithMetadata(key){
+    assert.equal(key,'component:v'+version+':manifest.json');
+    return {value:new Blob([JSON.stringify(release)]).stream()};
+  }}};
+  const get=url=>worker.fetch(new Request(url),env,{});
+  const updates=await (await get(origin+'/toolkit/updates/')).text();
+  assert(updates.includes('v'+version+'/Kulinna%20Toolkit%20Setup.exe'));
+  assert(updates.includes('Bridge 5 · '+sources.length+' Versionen ab 0.81'));
+  if(n===118)assert(updates.includes('/toolkit/beispiele/#dokumentenpaar'));
+  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/chromium'});
+  try {
+    const errors=[];
+    for(const [width,zoom] of [[1440,1],[320,1],[390,1],[768,1],[1024,1],[640,2]]) {
+      const page=await browser.newPage({viewport:{width,height:960},hasTouch:width<500,reducedMotion:width===1440?'no-preference':'reduce'});
+      page.setDefaultTimeout(16000);
+      page.on('pageerror',error=>errors.push(error.message));
+      page.on('console',m=>{if(m.text().includes('Content Security Policy')) errors.push(m.text())});
+      await page.route('**/*',async r=>{
+        const url=r.request().url();
+        if (!url.startsWith(origin+'/')||r.request().method()!=='GET') {
+          errors.push('Unexpected request '+url);
+          return r.abort();
+        }
+        const response=await get(url);
+        await r.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:Buffer.from(await response.arrayBuffer())});
+      });
+      const open=async path=>{
+        await page.goto(origin+path);
+        if(zoom!==1)await page.evaluate(z=>document.body.style.zoom=z,zoom);
+        await page.evaluate(()=>document.fonts.ready);
+      };
+      const check=async (sel,label)=>{
+        const root=page.locator(sel);
+        await root.scrollIntoViewIfNeeded();
+        await page.waitForTimeout(170);
+        if(out)await root.screenshot({path:out+'/'+label+'-'+width+'.png'});
+        const outside=await root.evaluate(panel=>[...panel.querySelectorAll('h2,h3,label,input,button,time,select,textarea,a,output')].filter(el=>{
+          const r=el.getBoundingClientRect();
+          return r.width && (r.left < -1 || r.right > innerWidth+1);
+        }).map(el=>el.id||el.textContent.trim().slice(0,40)));
+        assert.deepEqual(outside,[],label+' @ '+width);
+      };
+      await open('/');
+      assert.equal(await page.locator('.portal-hero + .observatory-tour #zusammenspiel').count(),1);
+      await check('#zusammenspiel','example');
+      const table=page.locator('.night-input');
+      const sheet=()=>table.evaluate(t=>[...t.querySelectorAll('table,th,td,label,input,output')].map(e=>{
+        const s=getComputedStyle(e);
+        return [s.backgroundColor,s.color,s.fontFamily,s.fontSize,s.accentColor,e.value];
+      }));
+      const current=await sheet();
+      const colors=new Set(),fonts=new Set(),dates=new Set();
+      for(const [i,tone] of ['sun','ice','blue'].entries()){
+        await page.locator('[name=look-style][value='+tone+']').check();
+        await page.locator('#slide-font').selectOption({index:i});
+        await page.locator('#slide-date').selectOption({index:i});
+        colors.add(await page.locator('.night-poster').evaluate(el=>getComputedStyle(el).backgroundImage));
+        fonts.add(await page.locator('.night-poster b').evaluate(el=>getComputedStyle(el).fontFamily));
+        dates.add(await page.locator('.night-poster time').textContent());
+        assert.deepEqual(await sheet(),current);
+      }
+      assert.equal(colors.size,3); assert.equal(fonts.size,3);assert.equal(dates.size,3);
+      await page.locator('.night-chart button').nth(1).click();
+      assert.equal(await page.evaluate(()=>document.activeElement.id),'guests-1');
+      await page.locator('#night-guests').fill('94');
+      assert.equal(await page.locator('#guests-1').inputValue(),'94');
+      await page.locator('#guests-1').press('Enter');
+      await page.keyboard.type('77');
+      assert.equal(await page.locator('.night-chart span').last().textContent(),'77');
+      assert.equal(await page.locator('[data-free]').last().textContent(),'123');
+      await page.locator('#guests-2').fill('999');
+      await page.locator('#guests-2').blur();
+      assert.equal(await page.locator('#guests-2').inputValue(),'77');
+      const bars=await page.locator('.night-chart i').evaluateAll(nodes=>nodes.map(el=>el.getBoundingClientRect().left));
+      assert(Math.max(...bars)-Math.min(...bars)<1);
+      await check('#zusammenspiel','styled');
+      await page.locator('[data-reset118]').click();
+      assert.deepEqual(await sheet(),current);
+      await open('/toolkit/beispiele/#dokumentenpaar');
+      const editor=page.locator('#dokumentenpaar');
+      await editor.locator('#invite108').fill('Einladung');
+      await editor.locator('#invite108').press('F8');
+      await page.keyboard.type('X');
+      await editor.locator('.back118 output').filter({hasText:/Code.*ms/}).waitFor();
+      await editor.locator('#web108').press('F8');
+      await page.keyboard.type('Y');
+      await editor.locator('#notes118').press('F8');
+      const jump=editor.locator('.back118 button');
+      for(const [id,index] of [['notes118',1],['web108',1],['invite108',9]]){
+        await jump.click();
+        assert.deepEqual(await page.evaluate(()=>[document.activeElement.id,document.activeElement.selectionStart]),[id,index]);
+      }
+      await check('#dokumentenpaar','return');
+      assert(await jump.isDisabled());
+      assert.deepEqual(errors,[]);
+      await page.close();
+      console.log(width+' px · '+zoom+'x passed');
+    }
+  }finally{await browser.close()}
+}
+run().catch(error=>{console.error(error);process.exitCode=1});

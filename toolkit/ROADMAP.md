@@ -4,7 +4,19 @@
 
 Vor Beginn jeder Version alle zugesagten Aufgaben und messbaren Ziele einzeln auflisten. Vor der Veröffentlichung jeden Punkt vollständig umsetzen, testen und mit Ergebnis dokumentieren. Bei offenen Aufgaben, verfehlten Zielen oder fehlenden Nachweisen bleibt die Version in Arbeit. Keine Teilfreigabe und kein Verschieben ohne Richards ausdrückliche Zustimmung. Erst nach erfolgreicher Live-Prüfung aller Kanäle abhaken und die nächste Version beginnen.
 
-## 0.127 ist veröffentlicht · Nächster Schritt 0.128
+## 0.128 ist veröffentlicht · Entwicklung pausiert
+
+[Website](https://tools.kulinna.art/) · [Browser-App](https://tools.kulinna.art/toolkit/studio/) · [Windows-Setup](https://tools.kulinna.art/toolkit/updates/v0.128.0/Kulinna%20Toolkit%20Setup.exe) · [HTML](https://tools.kulinna.art/toolkit/updates/v0.128.0/kulinna-toolkit.html) · [F9 ausprobieren](https://tools.kulinna.art/toolkit/beispiele/#wechsel128)
+
+Die Zahl selbst ist die Bedienfläche. Bei gedrückter Taste F9 lässt sich ein anderes Dokument ansehen, ohne die eigene Textstelle zu verlieren. Die [Bedienregel für Zahlen](https://www.notion.so/41f2804dbc6981458064c9d32684a228) gilt für Apps und Web-Apps.
+
+Die Ausgaben 0.118 bis 0.128 sind einzeln geprüft und veröffentlicht. Windows und Web haben die Funktionsprüfungen für 0.128 bestanden. Beide Updatekanäle sind live. Die 48 Oberflächenupdates ab 0.81 einschließlich 0.89.1 wurden rekonstruiert und geprüft. Für die nativen Verbesserungen aus 0.119 und 0.120 ist auf älteren Installationen das aktuelle vollständige Setup erforderlich. Das Setup ist mit Freigabe unsigniert. Windows kann eine Herausgeberwarnung zeigen.
+
+Der Erststart in Chromium stieg im Vergleich mit 0.127 von 2.950 auf 3.267 ms, der Wiederanlauf von 3.636 auf 4.825 ms. Die Ergebnisse stammen aus je fünf Läufen bei wechselnder Last. Das 100-ms-Ziel beim Dokumentwechsel bleibt offen. Beim einstündigen Test der Version 0.127 wuchs der JavaScript-Speicher nach Bereinigung von Minute 10 bis Minute 60 um 3,07 %. Windows-Kaltstarts nach dem Herunterfahren und die freiwilligen Praxistests stehen aus.
+
+**Planungsstand** · Auf Richards Wunsch endet die Entwicklung mit 0.128. Für 0.129 bis 0.138 sind jeweils ein neues Feature, drei Verbesserungen, messbare Geschwindigkeitsziele und die Arbeit an der Website festgelegt. Alle zehn Versionen bleiben bis zum nächsten Auftrag vollständig in Planung.
+
+## Rückblick auf 0.127
 
 [Website](https://tools.kulinna.art/) · [Browser-App](https://tools.kulinna.art/toolkit/studio/) · [Windows-Setup](https://tools.kulinna.art/toolkit/updates/v0.127.0/Kulinna%20Toolkit%20Setup.exe) · [HTML](https://tools.kulinna.art/toolkit/updates/v0.127.0/kulinna-toolkit.html) · [Übungen](https://tools.kulinna.art/toolkit/beispiele/#praxis117)
 
@@ -336,9 +348,11 @@ Rechteckige Bedienelemente folgen dem Radius 1x mit x = 0,016 × Breite × Höhe
 **Korrektur für 0.128** · Den zusätzlichen Zoomregler und die doppelte Schiene bei „Zu Zeile“ entfernen. Prozentzahlen direkt ziehen und per Tastatur bedienen. Auf der Website die Zahlen zur Gästezahl und zum Bildausschnitt unmittelbar verstellen. Bei 320 px und 200 % Zoom prüfen, dass keine zusätzliche Leiste entsteht.
 
 - [ ] **Tempo** · Bei zehn gemischten Dokumenten vom Klick bis zum ersten sichtbaren Zeichen höchstens 100 ms p95. Tab und Seitenleiste getrennt messen. Arbeit an versteckten Ansichten und gemeinsame Neuberechnungen mit einem Zeitprofil belegen.
-- [ ] **Neu** · Mit gedrückter Taste einen anderen offenen Tab vorübergehend ansehen. Loslassen führt an die ursprüngliche Eingabestelle zurück. Eine bewusste Bestätigung wechselt dauerhaft.
-- [ ] **Drei Verbesserungen** · Fokus sofort an den aktiven Editor übergeben. Vorschauanfragen beim Verlassen abbrechen. Letzten gültigen Ausschnitt mit Seitenstand und Zoom aktualisieren, sobald sich der Inhalt ändert.
-- [ ] **Website** · Den Wechsel zwischen Quelle und Text mit Tastatur und Touch zeigen. Die zweite Ansicht erst bei Bedarf laden. Auf schmalen Geräten bleibt die Rückkehr an derselben Stelle erreichbar.
+- [x] **Neu** · Mit gedrückter Taste einen anderen offenen Tab vorübergehend ansehen. Loslassen führt an die ursprüngliche Eingabestelle zurück. Eine bewusste Bestätigung wechselt dauerhaft.
+- [x] **Drei Verbesserungen** · Fokus sofort an den aktiven Editor übergeben. Vorschauanfragen beim Verlassen abbrechen. Letzten gültigen Ausschnitt mit Seitenstand und Zoom aktualisieren, sobald sich der Inhalt ändert.
+- [x] **Website** · Den Wechsel zwischen Quelle und Text mit Tastatur und Touch zeigen. Die zweite Ansicht erst bei Bedarf laden. Auf schmalen Geräten bleibt die Rückkehr an derselben Stelle erreichbar.
+
+[Abnahme 0.128](verification/128.md) · Zahlenwerte lassen sich direkt ohne sichtbare Schiene ziehen. F9 zeigt vorübergehend einen anderen Tab, Enter wechselt dauerhaft. Im Chromium-Vergleich mit zehn offenen Dokumenten sank die Zeit bis zum Folgebild über die Seitenleiste im 95. Perzentil von 548 auf 340 ms. Bei Tabs stieg sie von 409 auf 459 ms. Das Ziel von 100 ms bleibt offen. Website, Browser, HTML und unsigniertes Windows-Setup sind veröffentlicht. Alle 48 geprüften Oberflächenupdates ab 0.81 sind verfügbar.
 
 ## 0.129 bis 0.138 · Die nächsten zehn Versionen
 

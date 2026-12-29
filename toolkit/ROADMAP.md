@@ -224,9 +224,11 @@ Vor und nach jeder Änderung denselben Ablauf mit 0.117 und der unmittelbaren Vo
 ### 0.118 · Sofort im richtigen Dokument schreiben
 
 - [ ] **Tempo** · Zehn gemischte Dokumente. Vom Klick bis zur sichtbar eingefügten Eingabe höchstens 100 ms p95, getrennt für Tab und Seitenleiste. Ohne nachträglich erzwungenen Fokus messen. Nach 60 Minuten höchstens 10 % mehr belegter Speicher als nach zehn Minuten.
-- [ ] **Neu** · Mit einer Rücksprungliste die letzten Bearbeitungsstellen samt Cursor, Auswahl und Zoom erneut öffnen.
-- [ ] **Drei Verbesserungen** · Nur die gewählte Arbeitsfläche sofort aktualisieren. Überholte Vorschauen bei schnellen Wechseln abbrechen. Beim Wechsel die erste Eingabe im richtigen Dokument und die Rücknahmehistorie erhalten.
-- [ ] **Website** · Zwischen drei Beispieldokumenten wechseln und zur geänderten Stelle springen. Wartezeit bis zur ersten sichtbaren Eingabe lokal anzeigen.
+- [x] **Neu** · Mit einer Rücksprungliste die letzten Bearbeitungsstellen samt Cursor, Auswahl und Zoom erneut öffnen.
+- [x] **Drei Verbesserungen** · Nur die gewählte Arbeitsfläche sofort aktualisieren. Überholte Vorschauen bei schnellen Wechseln abbrechen. Beim Wechsel die erste Eingabe im richtigen Dokument und die Rücknahmehistorie erhalten.
+- [x] **Website** · Zwischen drei Beispieldokumenten wechseln und zur geänderten Stelle springen. Wartezeit bis zur ersten sichtbaren Eingabe lokal anzeigen.
+
+[Abnahme 0.118](verification/118.md) · Browser, Windows und Website live. Letzte Bearbeitungsstellen mit Alt+F8, echte Vorschauen und interaktive Data-Present-Demo. Write in der Leiste in zwei Läufen nach rund 312 statt 522 ms. Bei zehn Tabs sind 100 ms p95 offen. Setup unsigniert.
 
 ### 0.119 · Start und Wiederherstellung
 

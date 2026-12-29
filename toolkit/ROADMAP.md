@@ -156,9 +156,11 @@ Vorschlag für Windows, Browser und tools.kulinna.art. In der 0.x-Serie bleiben 
 ### 0.112 · Present und Motion im Probelauf
 
 - [ ] **Tempo** · Bei 50 Objekten und zehn gleichzeitigen Effekten p95 höchstens 50 ms bis zur ersten Bewegung. Bühne und Publikum getrennt testen.
-- [ ] **Neu** · Klickzeitpunkte einer Probe lokal aufzeichnen und den Ablauf mit denselben Abständen wiederholen.
-- [ ] **Drei Verbesserungen** · Den nächsten Übergang vorladen. Nach einer Pause alle laufenden Effekte synchron fortsetzen. Die Wiedergabe mit reduzierter Bewegung vorab prüfen.
-- [ ] **Website** · Eine schnelle und eine ruhige Probe derselben Folie abspielen. Die Wiedergabe erst nach einem Klick starten.
+- [x] **Neu** · Klickzeitpunkte einer Probe lokal aufzeichnen und den Ablauf mit denselben Abständen wiederholen.
+- [x] **Drei Verbesserungen** · Den nächsten Übergang vorladen. Nach einer Pause alle laufenden Effekte synchron fortsetzen. Die Wiedergabe mit reduzierter Bewegung vorab prüfen.
+- [x] **Website** · Eine schnelle und eine ruhige Probe derselben Folie abspielen. Die Wiedergabe erst nach einem Klick starten.
+
+[Abnahme 0.112](verification/112.md) · Windows, Browser und Website live. Letzte Probe mit 1 → 2 → 1 bestätigt. Bühne bei 54,9 ms, Publikum bei 46,5 ms im Median der p95-Werte. Die 50 ms bleiben offen. 32 Updatepakete geprüft. Setup unsigniert. Als Nächstes folgt Design in 0.113.
 
 ### 0.113 · Design für mehrere Ausgaben
 

@@ -269,9 +269,11 @@ Vor und nach jeder Änderung denselben Ablauf mit 0.117 und der unmittelbaren Vo
 ### 0.123 · Data und Rechnungen vor dem Ausstellen
 
 - [ ] **Tempo** · Filter und Summen bei 100.000 Zeilen höchstens 100 ms p95, auch bei bisher unbenutzten Filtern. Erste Seite einer Rechnung mit 100 Positionen unter einer Sekunde.
-- [ ] **Neu** · Änderungen aus Data als Vergleich von Menge, Preis und Steuer zeigen. Nur ausgewählte Änderungen in einen Rechnungsentwurf übernehmen.
-- [ ] **Drei Verbesserungen** · Verschobene Zeilen anhand eindeutiger Schlüssel erkennen. Rundungsdifferenzen für jeden Steuersatz erläutern. Ausgestellte Rechnungen beim erneuten Abgleich schreibgeschützt halten.
-- [ ] **Website** · Zwei Preise verändern und nur einen davon in einen Musterentwurf übernehmen. Die Auswirkung auf Netto, Steuer und Brutto live anzeigen.
+- [x] **Neu** · Änderungen aus Data als Vergleich von Menge, Preis und Steuer zeigen. Nur ausgewählte Änderungen in einen Rechnungsentwurf übernehmen.
+- [x] **Drei Verbesserungen** · Verschobene Zeilen anhand eindeutiger Schlüssel erkennen. Rundungsdifferenzen für jeden Steuersatz erläutern. Ausgestellte Rechnungen beim erneuten Abgleich schreibgeschützt halten.
+- [x] **Website** · Zwei Preise verändern und nur einen davon in einen Musterentwurf übernehmen. Die Auswirkung auf Netto, Steuer und Brutto live anzeigen.
+
+[Abnahme 0.123](verification/123.md) · Einzelne Data-Werte vergleichen, Rundung erklären und ausgestellte Rechnungen schützen. Website mit zwei Preisen. Rechnung mit 100 Positionen nach 699 ms sichtbar. CSV-Eingabe im Median 0,5 statt 36,3 ms blockiert, aber sichtbares Ergebnis bei neuen Filtern mit 246,5 statt 216,2 ms p95 langsamer. Web und unsigniertes Setup geprüft.
 
 ### 0.124 · Present und Motion vor Publikum
 

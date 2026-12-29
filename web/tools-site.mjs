@@ -765,6 +765,8 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.114.0': () => `<p>Lege aus markierten Absätzen in Notes verknüpfte Karten an. Sortiere sie in Boards und übergib die Aufgaben in dieser Reihenfolge an Flow.</p>
+    <a href="/toolkit/beispiele/#protokoll114">Drei Aufgaben aus einem Sitzungsprotokoll übernehmen</a>`,
   '0.113.0': () => `<p>Setze in Design einen gemeinsamen Bildmittelpunkt für drei Formate und passe den Ausschnitt bei Bedarf für eine einzelne Ausgabe an.</p>
     <a href="/toolkit/beispiele/#ausschnitt113">Drei Bildausschnitte ausprobieren und herunterladen</a>`,
   '0.112.0': () => `<p>Zeichne in Present die Klicks deiner Probe auf und spiele die Folie im selben Rhythmus erneut ab. Nach einer Pause laufen die Effekte gemeinsam weiter.</p>
@@ -1132,6 +1134,49 @@ export function pdfSheets110(revised) {
     'Bei bewölktem Himmel zeigen wir im Vortragssaal, wie die letzten Aufnahmen des Saturn entstanden sind.'
   ]);
   return [invitation,directions,programme];
+}
+
+function orderExample114() {
+  const notes = [
+    ['Nora','will bis Mittwoch','den Lageplan prüfen'],
+    ['Ali','kann am Freitag','die Einladungen verschicken'],
+    ['Lou','soll vorher noch','die Adresse bestätigen']
+  ];
+  return `<div class="spotlight-page" aria-label="Aufgaben aus einer Notiz" role="region">
+    <a class="spotlight-back" href="#entdecken">${icon('arrow')}Zur Übersicht</a>
+    <section id="protokoll114" aria-labelledby="order-title114">
+      <h2 class="section-title" id="order-title114">Was kommt zuerst?</h2>
+      <p class="section-lead">Das Team der Sternwarte plant die offene Nacht. Ordne die Aufgaben so, dass die Adresse vor dem Versand feststeht.</p>
+      <div class="order114-grid">
+        <div>
+          <h3>${icon('notes')}Notes · Sitzungsprotokoll</h3>
+          ${notes.map(([who,when,what])=>`<p data-source114 tabindex="-1"><b>${who}</b> ${when} <strong>${what}</strong>.</p>`).join('')}
+          <button type="button" class="order114-action" data-create114 hidden>${icon('boards')}Drei Karten anlegen</button>
+          <button type="button" data-reset114 hidden>${icon('reset')}Zurücksetzen</button>
+          <noscript>Aktiviere JavaScript, um die Aufgaben in Boards neu zu ordnen.</noscript>
+        </div>
+        <div data-board114 hidden>
+          <h3>${icon('boards')}Boards · Reihenfolge</h3>
+          <ol></ol>
+          <template>
+            <li>
+              <button type="button" data-origin114></button>
+              <button type="button" data-move114="-1">${icon('previous')}</button>
+              <button type="button" data-move114="1">${icon('next')}</button>
+            </li>
+          </template>
+          <p>Verschiebe die Karten mit den Pfeilen oder den Pfeiltasten. Ein Klick auf die Aufgabe zeigt die Textstelle in Notes.</p>
+          <button type="button" class="order114-action" data-run114>${icon('flow')}In Flow ausgeben</button>
+        </div>
+      </div>
+      <p role="status" aria-atomic="true"></p>
+      <div data-result114 hidden>
+        <h3 tabindex="-1">${icon('flow')}Flow · Aufgabenliste</h3>
+        <ol></ol>
+        <button type="button" class="order114-action" data-save114>${icon('download')}Als TXT herunterladen</button>
+      </div>
+    </section>
+  </div>`;
 }
 
 function focalExample113() {
@@ -1700,6 +1745,7 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
   const lessonIndex = () => `<section class="lesson-index">
     <h2>Weitere Übungen</h2>
     <nav aria-label="Übung auswählen">
+      ${link('#protokoll114','Aufgaben aus einem Protokoll übernehmen','boards')}
       ${link('#ausschnitt113','Ein Bild für drei Formate zuschneiden','colors')}
       ${link('#abschlag111','Eine Abschlagsrechnung erstellen','grid')}
       ${link('#vergleich110','Zwei PDF-Fassungen vergleichen','file')}
@@ -1727,7 +1773,7 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
     tour: () => [heading('Rundgang','Vom ersten Entwurf bis zur fertigen Folie. Probiere aus, wie Write, Present, Data und References zusammenarbeiten.'),
       chapters(),tour(),documentPairDemo(assetRevision,back),demo(),lessons(),start()],
     examples: () => [heading('Beispiele','Probiere die Übungen mit Beispieldateien direkt im Browser aus.'),
-      samples(),lessonIndex(),focalExample113(),invoiceExample111(),pdfCompare110(),documentPairDemo(assetRevision,back),exercises(),projects(),formats(),paper(),timing(),lessons()],
+      samples(),lessonIndex(),orderExample114(),focalExample113(),invoiceExample111(),pdfCompare110(),documentPairDemo(assetRevision,back),exercises(),projects(),formats(),paper(),timing(),lessons()],
     help: () => [heading('Hilfe','Hier findest du Hilfe beim Speichern, beim Umzug auf einen neuen PC und bei Updates.'),helpLinks(),support(),transfer(),formats(),timing(),lessons()]
   };
   return page(request, key, views[key]().join('\n'), assetRevision);
@@ -1750,6 +1796,7 @@ function portalReleaseNotes(version, index, browser, windows) {
 // Installer facts apply to these exact releases only. The site switches its
 // Windows and browser feeds independently, including during a staged rollout.
 const installerFacts = new Map([
+  ['0.114.0', {signed:false, bridge:5, publisher:null}],
   ['0.113.0', {signed:false, bridge:5, publisher:null}],
   ['0.112.0', {signed:false, bridge:5, publisher:null}],
   ['0.111.0', {signed:false, bridge:5, publisher:null}],

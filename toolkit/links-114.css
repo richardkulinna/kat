@@ -1,0 +1,30 @@
+#kt-hub70 .nt-transfer114 {display:flex;align-items:center;gap:var(--x);justify-content:space-between;flex-wrap:wrap}
+#kt-hub70 :is([data-nt=paragraph114],[data-b=batch114]) {display:inline-flex;align-items:center;justify-content:center;gap:var(--x);font-weight:600;white-space:nowrap}
+#kt-hub70 :is([data-nt=paragraph114],[data-b=batch114]) svg,#batch114 svg {width:1.15em;height:1.15em}
+#kt-hub70 .b70-card[data-order114] strong {padding-right:32px}
+#kt-hub70 .b70-card[data-order114]::after {
+  content:attr(data-order114);position:absolute;right:9px;top:9px;
+  min-width:24px;padding:3px;line-height:18px;border-radius:var(--x);
+  background:#4d35ae;color:white;font-size:13px;font-weight:650;text-align:center;
+}
+#batch114 {
+  width:min(520px,94vw);max-width:94vw;max-height:92dvh;margin:auto;
+  padding:calc(3 * var(--x));border:0;border-radius:var(--x);
+  color:CanvasText;background:color-mix(in srgb,Canvas 70%,transparent);
+  backdrop-filter:blur(24px);box-shadow:2px 4px 12px #0001;
+}
+#batch114::backdrop {background:#08091270}
+#batch114[open] {display:grid;grid-template-columns:minmax(0,1fr);gap:calc(1.5 * var(--x))}
+#batch114 :is(header,footer) {display:flex;align-items:center;justify-content:space-between;gap:var(--x);flex-wrap:wrap}
+#batch114 :is(h2,p) {margin:0;color:inherit;line-height:1.45}
+#batch114 button {color:inherit;min-height:max(36px,calc(5 * var(--x)));min-width:36px;border:none;border-radius:var(--x);padding:var(--x) calc(1.5 * var(--x))}
+#batch114 button[data-next]:enabled {background:#5940c5!important;color:white!important}
+#batch114 [data-options] {max-height:43dvh;overflow:auto;overscroll-behavior:contain}
+#batch114 label {display:flex;align-items:center;min-height:max(36px,calc(5 * var(--x)));gap:var(--x);border-radius:var(--x);cursor:pointer;padding:var(--x);overflow-wrap:anywhere}
+#batch114 label:is(:focus-within,:hover) {background:#8883}
+#batch114 input {accent-color:#654bce;flex:none;width:18px;height:18px}
+@media (prefers-reduced-transparency:reduce),(forced-colors:active) {#batch114 {background:Canvas!important}}
+@supports not (backdrop-filter:blur(2px)) {#batch114 {background:Canvas!important}}
+#kt-hub70 .b70-card[data-short114] strong {display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;white-space:normal;overflow-wrap:anywhere;flex:1}
+#kt-hub70 .b70-card[data-short114] span:empty {display:none!important}
+#batch114 [data-none] {margin-inline-start:var(--x)}

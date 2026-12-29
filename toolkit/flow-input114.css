@@ -1,0 +1,16 @@
+#kt-hub70 .kt-flow73 :is(.changes114,.remote114):not([hidden]) {
+  display:grid;
+  gap:var(--x,6px);
+  margin-block:calc(var(--x,6px)*2);
+  padding-inline-start:calc(var(--x,6px)*1.5);
+  border-inline-start:3px solid #ec8c14;
+  overflow-wrap:anywhere;
+  font-size:13px;
+  line-height:1.45;
+}
+#kt-hub70 .kt-flow73 :is(.changes114,.remote114) mark {
+  color:inherit;
+  background:color-mix(in srgb,#ec8c14 23%,transparent);
+  white-space:pre-wrap;
+  border-radius:calc(var(--x,6px)*.5);
+}

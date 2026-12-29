@@ -1987,3 +1987,90 @@ for (const demo of document.querySelectorAll('#ausschnitt113')) {
     img.addEventListener('error',ready,{once:true});
   }
 }
+
+for(const demo of document.querySelectorAll('#protokoll114')) {
+  const notes=[...demo.querySelectorAll('[data-source114]')];
+  const create=demo.querySelector('[data-create114]');
+  const reset=demo.querySelector('[data-reset114]');
+  const board=demo.querySelector('[data-board114]');
+  const list=board.querySelector('ol');
+  const status=demo.querySelector('[role=status]');
+  const result=demo.querySelector('[data-result114]');
+  const output=result.querySelector('ol');
+  const run=demo.querySelector('[data-run114]');
+  const origin=card=>card.querySelector('[data-origin114]');
+  const cardTemplate=board.querySelector('template');
+  const cards=notes.map(note=>{
+    const card=cardTemplate.content.firstElementChild.cloneNode(true);
+    const task=note.querySelector('strong').textContent;
+    const label=task.charAt(0).toUpperCase()+task.slice(1)+' · '+note.querySelector('b').textContent;
+    origin(card).textContent=label;
+    origin(card).title='Textstelle in Notes zeigen';
+    origin(card).addEventListener('click',()=>note.focus());
+    for(const button of card.querySelectorAll('[data-move114]')){
+      const delta=Number(button.dataset.move114);
+      button.setAttribute('aria-label',label+(delta<0?' nach oben':' nach unten'));
+      button.addEventListener('click',()=>move(card,delta,button));
+    }
+    card.addEventListener('keydown',event=>{
+      if(event.key!=='ArrowUp' && event.key!=='ArrowDown') return;
+      event.preventDefault();
+      move(card,event.key==='ArrowUp'?-1:1,event.target);
+    });
+    return card;
+  });
+  let baseline=cards;
+  function refresh() {
+    // The ordered list is the single source for the board and Flow.
+    [...list.children].forEach((card,i)=>{
+      card.toggleAttribute('data-moved114',card!==baseline[i]);
+      card.querySelector('[data-move114="-1"]').disabled=i===0;
+      card.querySelector('[data-move114="1"]').disabled=i===cards.length-1;
+    });
+  }
+  function move(card,delta,button) {
+    const next=delta===1?card.nextElementSibling:card.previousElementSibling;
+    if(!next) return;
+    if(delta===1) next.after(card);
+    else next.before(card);
+    result.hidden=true;
+    refresh();
+    (button.disabled?origin(card):button).focus();
+    status.textContent=origin(card).textContent+' steht jetzt auf Platz '+([...list.children].indexOf(card)+1)+'.';
+  }
+  create.hidden=false;
+  create.addEventListener('click',()=>{
+    baseline=cards;
+    list.replaceChildren(...cards);
+    refresh();
+    create.hidden=true;
+    board.hidden=reset.hidden=false;
+    origin(cards[0]).focus();
+  });
+  run.addEventListener('click',()=>{
+    baseline=[...list.children];
+    output.replaceChildren(...baseline.map(card=>{
+      const li=document.createElement('li');
+      li.textContent=origin(card).textContent;
+      return li;
+    }));
+    refresh();
+    status.textContent='';
+    result.hidden=false;
+    result.querySelector('h3').focus();
+  });
+  demo.querySelector('[data-save114]').addEventListener('click',()=>{
+    const lines=[...output.children].map((item,i)=>(i+1)+'. '+item.textContent);
+    const link=document.createElement('a');
+    link.download='Sternwarte-Aufgaben.txt';
+    link.href=URL.createObjectURL(new Blob([lines.join('\r\n')],{type:'text/plain;charset=utf-8'}));
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+  });
+  reset.addEventListener('click',()=>{
+    result.hidden=board.hidden=reset.hidden=true;
+    create.hidden=false;
+    status.textContent='';
+    create.focus();
+  });
+}

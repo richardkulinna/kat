@@ -2504,3 +2504,38 @@ body main#content .portal-link[aria-disabled=true] {
   .focal113-formats figure {display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:var(--space)}
   .focal113-formats canvas {max-height:12rem;width:auto;max-width:100%;justify-self:center}
 }
+
+#protokoll114 {width:min(100%,65rem);margin-inline:auto;--space:max(12px,2 * var(--x))}
+#protokoll114 .section-lead {max-width:60ch}
+.order114-grid {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,25rem),1fr));
+  gap:calc(2 * var(--space));margin-top:calc(2 * var(--space))
+}
+#protokoll114 h3 {
+  width:fit-content;max-width:100%;
+  display:flex;align-items:center;gap:var(--space);margin:0 0 var(--space);
+  font:700 clamp(1.05rem,2vw,1.3rem)/1.3 Inter,sans-serif;letter-spacing:-.02em
+}
+#protokoll114 h3 svg {color:var(--pink-ink);flex:none}
+.order114-grid p,#protokoll114 [role=status] {margin:var(--space) 0;color:var(--quiet);line-height:1.55}
+.order114-grid strong,.order114-grid b {color:var(--ink)}
+.order114-grid strong {font-weight:400;text-decoration:underline;text-decoration-color:var(--pink-ink);text-underline-offset:.25em}
+#protokoll114 :is([data-source114],h3):focus {outline:2px solid var(--focus);outline-offset:4px;scroll-margin-block:25vh}
+#protokoll114 button:not([hidden]) {
+  display:inline-flex;align-items:center;justify-content:center;gap:var(--x);min-height:44px;min-width:44px;
+  padding:0;border:none;border-radius:var(--x);background:none;color:var(--ink);font:700 .95rem/1.35 Inter,sans-serif;cursor:pointer
+}
+#protokoll114 button svg {width:1.3em;height:1.3em}
+#protokoll114 button:disabled {opacity:.25;cursor:default}
+#protokoll114 button:enabled:hover {color:var(--pink-ink)}
+#protokoll114 button.order114-action {padding:var(--x) var(--space);background:#c0005e;color:white}
+#protokoll114 button.order114-action:hover {background:#d50068;color:white}
+#protokoll114 ol {padding:0 0 0 1.6rem;line-height:1.5;margin:var(--space) 0}
+#protokoll114 li {padding-block:var(--x);border-bottom:1px solid var(--line)}
+#protokoll114 li::marker {color:var(--quiet);font-variant-numeric:tabular-nums}
+#protokoll114 [data-origin114]:not([hidden]) {width:calc(100% - 6.25rem);justify-content:flex-start;text-align:left;vertical-align:middle;text-wrap:balance}
+#protokoll114 [data-move114] {vertical-align:middle}
+#protokoll114 [data-move114] svg {transform:rotate(90deg)}
+#protokoll114 [data-moved114] button[data-origin114] {color:var(--pink-ink)}
+#protokoll114 [role=status]:empty {display:none}
+#protokoll114 [data-result114] {margin-top:calc(2 * var(--space));padding-top:calc(2 * var(--space));border-top:1px solid var(--line)}

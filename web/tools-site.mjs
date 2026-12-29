@@ -1099,14 +1099,16 @@ function connectedExample(revision) {
         <h3><img src="${assetRoot}apps/data.svg?v=${revision}" alt="" width="36" height="36" loading="lazy">Data</h3>
         <div class="night-source">
           <div class="night-control">
-            <label for="night-guests">Gäste am Freitag</label>
+            <label for="night-guests" id="night-day">Gäste am Freitag</label>
             <input id="night-guests" type="number" inputmode="numeric" min="0" max="200" value="120" aria-describedby="night-note" required disabled>
           </div>
-          <div class="night-scroll" tabindex="0" role="region" aria-label="Gäste und Auslastung" aria-describedby="night-note">
           <table aria-label="Kartenverkauf der Sternwarte">
             <thead>
               <tr aria-hidden="true"><th></th><th>A</th><th>B</th><th>C</th><th>D</th></tr>
-              <tr><td aria-hidden="true">1</td><th scope="col">Tag</th><th scope="col">Gäste</th><th scope="col">Freie Plätze</th><th scope="col">Auslastung</th></tr>
+              <tr><td aria-hidden="true">1</td><th scope="col">Tag</th><th scope="col">Gäste</th>
+                <th scope="col" aria-label="Freie Plätze"><span>Freie Plätze</span><span class="short-heading">Frei</span></th>
+                <th scope="col" aria-label="Auslastung"><span>Auslastung</span><span class="short-heading">Belegt</span></th>
+              </tr>
             </thead>
             <tbody>${attendanceDays.map(([day,n],i)=>`
               <tr${i===0?' data-active':''}>
@@ -1119,9 +1121,12 @@ function connectedExample(revision) {
               </tr>`).join('')}
             </tbody>
           </table>
+          <div class="night-range">
+            <span aria-hidden="true">0</span>
+            <input id="night-slider" type="range" min="0" max="200" step="1" value="120" aria-labelledby="night-day" aria-describedby="night-note" disabled>
+            <span aria-hidden="true">200</span>
           </div>
-          <div class="night-track" hidden aria-hidden="true"><i></i></div>
-          <p id="night-note" role="status">Ziehe eine Gästezahl, um sie zu ändern. Rechts siehst du die Auslastung der 200 Plätze.</p>
+          <p id="night-note" role="status">Wähle einen Tag und verschiebe den Regler oder gib die Gästezahl direkt ein.</p>
         </div>
 
       </div>
@@ -1194,7 +1199,6 @@ function connectedExample(revision) {
         <label><input name="look-style" type="radio" value="ice">Polarlicht</label>
         <label><input name="look-style" type="radio" value="blue">Blaustunde</label>
       </fieldset>
-      <button type="button" class="portal-link" data-reset118 hidden>${icon('reset')}Zurücksetzen</button>
       <nav aria-label="Mit den Beispieldaten weiterarbeiten">
         <a href="#diagramm">${icon('grid')}Verknüpfungen ausprobieren</a>
         <a href="#marke" hidden>${icon('colors')}Eigene Vorlage gestalten</a>

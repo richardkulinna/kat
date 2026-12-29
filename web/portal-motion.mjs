@@ -1710,39 +1710,6 @@ if (styleTour && document.querySelector('#marke:not([hidden])')) {
 // The tour shows the source even when the exercise freezes its own snapshot.
 // Keep partially typed numbers local until they are valid.
 const guests = document.getElementById('night-guests');
-// Overlay scrollbars disappear on some systems. Keep the table as the actual
-// focusable scroll surface and mirror its offset only when the OS reserves no bar.
-function showTableScroll(scroller, track) {
-  const thumb = track.firstElementChild;
-  let drag;
-  function sync() {
-    if (!track.hidden) thumb.style.transform = 'translateX(' + (100 * scroller.scrollLeft / scroller.clientWidth) + '%)';
-  }
-  function measure() {
-    const width = scroller.clientWidth;
-    track.hidden = !width || width >= scroller.scrollWidth || scroller.offsetHeight > scroller.clientHeight;
-    if (track.hidden) return;
-    thumb.style.width = (100 * width / scroller.scrollWidth) + '%';
-    sync();
-  }
-  function move(event) {
-    if (drag?.id !== event.pointerId) return;
-    scroller.scrollLeft = (event.clientX - drag.start) * drag.scale;
-  }
-  track.addEventListener('pointerdown', event => {
-    if (!event.isPrimary || event.button !== 0) return;
-    const bar = track.getBoundingClientRect(), handle = thumb.getBoundingClientRect();
-    const offset = event.target === thumb ? event.clientX - handle.left : handle.width / 2;
-    drag = {id:event.pointerId,start:bar.left + offset,scale:scroller.scrollWidth/bar.width};
-    track.setPointerCapture(event.pointerId);
-    move(event);
-  });
-  track.addEventListener('pointermove', move);
-  track.addEventListener('lostpointercapture', () => {drag = null});
-  scroller.addEventListener('scroll', sync, {passive:true});
-  new ResizeObserver(measure).observe(scroller);
-  measure();
-}
 if (guests && chart) {
   const panel = guests.closest('.night-input');
   const sources = [...chart.querySelectorAll('.portal-counts input')];
@@ -1751,15 +1718,12 @@ if (guests && chart) {
   const hint = note.textContent;
   const slide = panel.closest('.night-example').querySelector('.night-poster');
   const plot = slide.querySelector('.night-chart');
-  const scroller = panel.querySelector('.night-scroll');
-  showTableScroll(scroller, panel.querySelector('.night-track'));
+  const slider = panel.querySelector('#night-slider');
   const occupancy = new Intl.NumberFormat('de-DE',{style:'percent',maximumFractionDigits:1});
-  const reset = styleTour.querySelector('[data-reset118]');
   const rows = cells.map((cell,i)=>{
     const row = cell.closest('tr');
     const bar = plot.children[i];
     bar.querySelector('button').addEventListener('click',()=>{
-      scroller.scrollLeft = 0;
       cell.focus();
       cell.select();
     });
@@ -1775,7 +1739,11 @@ if (guests && chart) {
         free.textContent = capacity - value;
         usage.textContent = occupancy.format(value/capacity);
       }
-      if (i===active && document.activeElement!==guests && guests.valueAsNumber!==value) guests.value = value;
+      if (i === active) {
+        if (document.activeElement !== guests && guests.valueAsNumber !== value) guests.value = value;
+        if (slider.valueAsNumber !== value) slider.value = value;
+        slider.style.setProperty('--filled', (100 * value / capacity) + '%');
+      }
       if (count.textContent!==String(value)) {
         ink.style.setProperty('--fraction',value/capacity);
         count.textContent = value;
@@ -1796,15 +1764,14 @@ if (guests && chart) {
     sources[i].dispatchEvent(new Event('input'));
     if (chart.querySelector('[data-chart-demo]').hidden || sources.some(el=>!el.validity.valid)) refresh();
   }
-  reset.addEventListener('click',()=>{
-    styleTour.querySelector('[value=sun]').checked = true;
-    scroller.scrollLeft = 0;
-    sources.forEach(input=>{input.value=input.defaultValue});
-    sources[0].dispatchEvent(new Event('input'));
-    selectDay(0);
-    refresh();
+  slider.disabled = false;
+  slider.addEventListener('input', () => {
+    // On touch, the range can fire before the numeric field loses focus.
+    // The explicit slider gesture supersedes any partially typed value.
+    cells[active].value = guests.value = slider.value;
+    if (note.textContent !== hint) note.textContent = hint;
+    changeGuests(active, slider.value);
   });
-  reset.hidden=false;
   // Direct manipulation always takes priority over an entrance effect.
   panel.addEventListener('focusin',()=>plot.classList.remove('chart-waiting','chart-arrived'));
   guests.disabled = false;
@@ -1818,10 +1785,8 @@ if (guests && chart) {
   });
   cells.forEach((cell,i)=>{
     cell.disabled = false;
-    cell.addEventListener('focus',()=>{
-      scroller.scrollLeft = 0;
-      selectDay(i);
-    });
+    cell.addEventListener('focus',()=>selectDay(i));
+    rows[i].row.addEventListener('click',()=>selectDay(i));
     cell.addEventListener('keydown',e=>{
       if(e.key==='Enter' && cell.validity.valid && !e.isComposing){
         e.preventDefault();

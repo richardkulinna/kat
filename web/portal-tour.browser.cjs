@@ -83,16 +83,16 @@ async function run() {
     }
     assert.equal(sheets.size,1);
     assert.equal(palettes.size,3,'Three distinct slide palettes');
-    const sheet = tour.locator('.night-scroll');
-    assert.deepEqual(await sheet.locator('thead th').evaluateAll(nodes=>nodes
-      .filter(el=>el.scrollWidth>el.clientWidth+1).map(el=>el.textContent)),[],'Complete column headings at '+width);
-    await sheet.focus();
-    await page.keyboard.press('ArrowRight');
-    // The static tour runs with page scripts disabled, including waitForFunction.
-    for(let i=0;i<20 && await sheet.evaluate(el=>el.scrollLeft===0);i++) await page.waitForTimeout(25);
-    assert(await sheet.evaluate(el=>el.scrollLeft>0),'ArrowRight scrolls the Data sheet at '+width);
-    assert.equal(await page.evaluate(()=>window.scrollX),0);
-    await sheet.evaluate(el=>el.scrollTo({left:0,behavior:'instant'}));
+    const sheet = tour.locator('.night-input table');
+    assert.equal(await sheet.locator('th[scope=col]:visible').count(),4,'Four data columns at '+width);
+    const clipped=await sheet.evaluate(table=>{
+      const bounds=table.parentElement.getBoundingClientRect();
+      return [...table.querySelectorAll('th,td')].filter(cell=>{
+        const r=cell.getBoundingClientRect();
+        return r.left<bounds.left-1 || r.right>bounds.right+1 || cell.scrollWidth>cell.clientWidth+1;
+      }).map(cell=>cell.textContent.trim());
+    });
+    assert.deepEqual(clipped,[],'Complete Data cells at '+width);
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1), 'Page overflow at '+width);
     assert.equal(await page.locator('iframe[src*="/toolkit/vorschau/"]').count(),0);
   }
@@ -101,18 +101,6 @@ async function run() {
     for (const [width,height] of [[320,740],[390,844],[768,1024],[1024,768],[1440,960]]) {
       const page = await visit(width,height);
       await checkLayout(page);
-      const sheet=page.locator('.night-scroll'),thumb=page.locator('.night-track i');
-      if(await sheet.evaluate(el=>el.clientHeight===el.offsetHeight)){
-        await thumb.scrollIntoViewIfNeeded();
-        await thumb.hover();
-        const grab=await thumb.boundingBox();
-        await page.mouse.down();
-        await page.mouse.move(grab.x+grab.width/2+40,grab.y+grab.height/2,{steps:4});
-        await page.mouse.up();
-        assert(await sheet.evaluate(el=>el.scrollLeft>0),'Thumb drag moves the sheet at '+width);
-        assert.equal(await page.evaluate(()=>window.scrollX),0);
-        await sheet.evaluate(el=>el.scrollTo({left:0,behavior:'instant'}));
-      }
       const dialog = page.locator('#werkzeuge dialog[open]');
       // A filtered-out app must still open from its own feature section.
       await page.locator('#werkzeuge input[type=search]').fill('Projektbudget');
@@ -129,7 +117,8 @@ async function run() {
         await dialog.waitFor({state:'hidden'});
         assert(await link.evaluate(el=>document.activeElement===el),'Return focus to '+app+' at '+width);
       }
-      const slider = page.locator('#night-guests');
+      const field = page.locator('#night-guests');
+      const slider = page.locator('#night-slider');
       const cells = page.locator('.night-input tbody input');
       const labels = page.locator('.night-chart span');
       assert.equal(await cells.count(),3);
@@ -143,19 +132,38 @@ async function run() {
       for (const [i,value] of ['0','200','100'].entries()) {
         await cells.nth(i).fill(value);
         assert.equal(await labels.nth(i).textContent(),value);
+        assert.equal(await field.inputValue(),value);
         assert.equal(await slider.inputValue(),value);
         assert.equal(await page.locator('[data-free]').nth(i).textContent(),String(200-Number(value)));
       }
       const widths = await bars.evaluateAll(nodes => nodes.map(el=>el.getBoundingClientRect().width));
       assert(widths[0]===0 && widths[1]>0 && Math.abs(widths[1]-2*widths[2])<1,'Consistent 0–200 scale');
-      await slider.fill('99');
+      // Sunday is still selected, with the handle at the midpoint.
+      await slider.scrollIntoViewIfNeeded();
+      const rect=await slider.boundingBox();
+      if(width<=390){
+        await slider.tap({position:{x:rect.width*.75,y:rect.height/2}});
+      }else{
+        await slider.hover();
+        await page.mouse.down();
+        await page.mouse.move(rect.x+rect.width*.75,rect.y+rect.height/2,{steps:5});
+        await page.mouse.up();
+      }
+      const moved=Number(await slider.inputValue());
+      assert(moved>100 && moved<200,'Slider changes the selected day at '+width);
+      assert.equal(await field.inputValue(),String(moved));
+      assert.equal(await cells.last().inputValue(),String(moved));
+      assert.deepEqual(await labels.allTextContents(),['0','200',String(moved)]);
+      const changed=await bars.last().evaluate(el=>el.getBoundingClientRect().width);
+      assert(Math.abs(changed-widths[1]*moved/200)<1,'Sunday bar follows slider');
+      await field.fill('99');
       assert.equal(await cells.last().inputValue(),'99');
       await cells.last().fill('201');
       assert.equal(await labels.last().textContent(),'99','Reject overflow');
       await cells.last().blur();
       assert.equal(await cells.last().inputValue(),'99','Restore valid value on blur');
       for (const i of [2,1,0]) await cells.nth(i).fill(['120','180','90'][i]);
-      await slider.fill('64');
+      await field.fill('64');
       assert.equal(await page.locator('.night-chart span').first().textContent(),'64');
       assert.equal(await page.locator('#werkzeuge input[type=search]').inputValue(),'Projektbudget');
       for (const [source,destination] of [['#zusammenspiel','#diagramm'],['.look-tour','#marke']]) {

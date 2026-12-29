@@ -102,7 +102,7 @@ async function run(){
         await open('/toolkit/beispiele/#ausschnitt113');
         const controls=page.locator('.focal113-controls'),zoomField=controls.locator('input').last();
         await zoomField.waitFor();
-        assert.equal(await page.locator('input[type=range]:not(.portal-timeline input)').count(),0);
+        assert.equal(await controls.locator('input[type=range]').count(),0);
         assert.equal(await dragNumber(zoomField,17),'117');
         await zoomField.press('ArrowDown');
         assert.equal(await zoomField.inputValue(),'116');
@@ -442,7 +442,11 @@ async function run(){
       }
       const current=await sheet();
       const poster=page.locator('.night-poster');
-      const scroll=table.locator('.night-scroll');
+      const slider=table.locator('#night-slider');
+      assert.equal(await table.locator('input[type=range]').count(),1);
+      assert.equal(await page.locator('.night-scroll,.night-track,[data-reset118]').count(),0);
+      assert.deepEqual(await slider.evaluate(el=>[el.type,el.min,el.max,el.step]),['range','0','200','1']);
+      assert(await slider.evaluate(el=>el.getBoundingClientRect().top>=el.closest('.night-input').querySelector('table').getBoundingClientRect().bottom));
       const colors=new Set(),fonts=new Set();
       assert.equal(await page.locator('#slide-font,#slide-date').count(),0);
       assert.equal(await table.locator('#night-guests').evaluate(el=>getComputedStyle(el).color),'rgb(4, 222, 166)');
@@ -459,24 +463,27 @@ async function run(){
         assert.deepEqual(await sheet(),current);
       }
       assert.equal(colors.size,3); assert.equal(fonts.size,3);
-      const scrollToEnd=async()=>{
-        const [overflow,moved,pageX]=await scroll.evaluate(el=>{
-          el.scrollTo({left:el.scrollWidth,behavior:'instant'});
-          return [getComputedStyle(el).overflowX,el.scrollLeft,window.scrollX];
-        });
-        assert.match(overflow,/^(auto|scroll)$/);
-        assert(moved>0,'Data table scrolls horizontally at '+width);
-        assert.equal(pageX,0,'Only the sheet moves horizontally');
-      };
-      await scrollToEnd();
       await page.locator('.night-chart button').nth(1).click();
       assert.equal(await page.evaluate(()=>document.activeElement.id),'guests-1');
-      assert.equal(await scroll.evaluate(el=>el.scrollLeft),0);
+      assert.equal(await table.getByRole('slider',{name:'Gäste am Samstag'}).count(),1);
+      assert.equal(await slider.inputValue(),'180');
       await page.locator('#night-guests').fill('94');
+      assert.equal(await slider.inputValue(),'94');
       assert.equal(await page.locator('#guests-1').inputValue(),'94');
       assert.match(await table.locator('[data-occupancy]').nth(1).textContent(),/^47\s*%$/);
+      for(const [key,value] of [['ArrowRight',95],['End',200],['Home',0],['ArrowLeft',0]]){
+        await slider.press(key);
+        assert.equal(await slider.inputValue(),String(value));
+        assert.equal(await page.locator('#night-guests').inputValue(),String(value));
+        assert.equal(await page.locator('#guests-1').inputValue(),String(value));
+        assert.equal(await table.locator('[data-free]').nth(1).textContent(),String(200-value));
+        assert.equal((await table.locator('[data-occupancy]').nth(1).textContent()).replace(/\s/g,''),String(value/2).replace('.',',')+'%');
+        assert.deepEqual(await poster.locator('.night-chart span').allTextContents(),['120',String(value),'90']);
+      }
       await page.locator('#guests-1').press('Enter');
       await page.keyboard.type('77');
+      assert.equal(await table.getByRole('slider',{name:'Gäste am Sonntag'}).count(),1);
+      assert.equal(await slider.inputValue(),'77');
       assert.equal(await page.locator('.night-chart span').last().textContent(),'77');
       assert.equal(await page.locator('[data-free]').last().textContent(),'123');
       await page.locator('#guests-2').fill('999');
@@ -486,11 +493,6 @@ async function run(){
       const bars=await page.locator('.night-chart i').evaluateAll(nodes=>nodes.map(el=>el.getBoundingClientRect().left));
       assert(Math.max(...bars)-Math.min(...bars)<1);
       await check('#zusammenspiel','styled');
-      await scrollToEnd();
-      await page.locator('[data-reset118]').click();
-      assert.equal(await scroll.evaluate(el=>el.scrollLeft),0);
-      assert(await poster.locator('.look-scene[data-slide-scene=sun]').isVisible());
-      assert.deepEqual(await sheet(),current);
       await open('/toolkit/beispiele/#dokumentenpaar');
       const editor=page.locator('#dokumentenpaar');
       await editor.locator('#invite108').fill('Einladung');

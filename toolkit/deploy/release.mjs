@@ -113,8 +113,8 @@ function prepare(){
   if(windows){
     const checks=[[windows.verificationRun,'verify-toolkit-',windows.commit]];
     if(!windows.manualUnsignedException)checks.push([windows.signingRun,'toolkit-signed-windows.yml',windows.source]);
-    else assert(version==='0.126.0' && windows.manualUnsignedException===version &&
-      windows.verificationRun===52541426029 && windows.commit==='f7bc0f89748282f6f19ca2f963a000e2a6a30a3d','Unknown unsigned test');
+    else assert(version==='0.127.0' && windows.manualUnsignedException===version &&
+      windows.verificationRun===52545008798 && windows.commit==='86ad24f02ba2805b9cd5afca929705e211e41d0a','Unknown unsigned test');
     for(const [id,path,commit] of checks){
       assert(Number.isSafeInteger(id) && /^[a-f0-9]{40}$/.test(commit),'Invalid Windows proof');
       const result=JSON.parse(execFileSync('gh',['api','repos/richardkulinna/kat/actions/runs/'+id]));

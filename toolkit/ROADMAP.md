@@ -305,9 +305,11 @@ Vor und nach jeder Änderung denselben Ablauf mit 0.117 und der unmittelbaren Vo
 ### 0.127 · Alltagstest und gemeinsame Bedienung
 
 - [ ] **Tempo** · Alle offenen Werte gegen 0.107, 0.117 und 0.126 erneut messen. Eine Stunde Arbeiten mit zehn Dokumenten im Browser und auf zwei physischen Windows-Geräten separat ausweisen. Auch Verzögerungen über 200 ms zeigen.
-- [ ] **Neu** · Im Übungsmodus nach einer Unterbrechung an der letzten Aufgabe fortsetzen und auf Wunsch nur den nächsten Arbeitsschritt einblenden.
-- [ ] **Drei Verbesserungen** · Suchtreffer mit Orca und einem Windows-Bildschirmleser prüfen. Hilfetexte und Rollennamen sprachlich trennen. Die drei häufigsten beobachteten Bedienhürden mit Vorher-Nachher-Aufnahmen beheben.
+- [x] **Neu** · Im Übungsmodus nach einer Unterbrechung an der letzten Aufgabe fortsetzen und auf Wunsch nur den nächsten Arbeitsschritt einblenden.
+- [x] **Drei Verbesserungen** · Suchtreffer mit Orca und einem Windows-Bildschirmleser prüfen. Hilfetexte und Rollennamen sprachlich trennen. Die drei häufigsten beobachteten Bedienhürden mit Vorher-Nachher-Aufnahmen beheben.
 - [ ] **Website** · Je fünf freiwillige Personen aus Schule, Studium und Verwaltung nach Einwilligung testen lassen. Mindestens vier selbstständige Abschlüsse je Gruppe anstreben. Nur anonymisierte Ergebnisse veröffentlichen und fehlende Teilnahmen offenlassen.
+
+[Abnahme 0.127](verification/127.md) · Übungen am letzten Schritt fortsetzen, nur die nächste Anweisung zeigen und leere Suchfilter direkt zurücksetzen. Die Tests mit NVDA und Orca sind bestanden. Chromium-Start 2.842 ms statt 3.139 ms in 0.107. Das Ziel von 20 %, die Tests auf physischen Geräten und die freiwilligen Praxistests bleiben offen. Website, HTML und unsigniertes Setup veröffentlicht. Alle 47 geprüften Oberflächenupdates ab 0.81 funktionieren.
 
 ## Architektur und Bedienung · neue Reihenfolge ab 0.79
 

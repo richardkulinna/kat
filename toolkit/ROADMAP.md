@@ -1,10 +1,20 @@
-# Kulinna Toolkit · Roadmap 0.77–0.127 · Tempo und Bedienung
+# Kulinna Toolkit · Roadmap 0.77–0.137 · Tempo und Bedienung
 
 ## Verbindliche Abnahme ab 0.81
 
 Vor Beginn jeder Version alle zugesagten Aufgaben und messbaren Ziele einzeln auflisten. Vor der Veröffentlichung jeden Punkt vollständig umsetzen, testen und mit Ergebnis dokumentieren. Bei offenen Aufgaben, verfehlten Zielen oder fehlenden Nachweisen bleibt die Version in Arbeit. Keine Teilfreigabe und kein Verschieben ohne Richards ausdrückliche Zustimmung. Erst nach erfolgreicher Live-Prüfung aller Kanäle abhaken und die nächste Version beginnen.
 
-## 0.117 ist veröffentlicht · Nächster Schritt 0.118
+## 0.127 ist veröffentlicht · Nächster Schritt 0.128
+
+[Website](https://tools.kulinna.art/) · [Browser-App](https://tools.kulinna.art/toolkit/studio/) · [Windows-Setup](https://tools.kulinna.art/toolkit/updates/v0.127.0/Kulinna%20Toolkit%20Setup.exe) · [HTML](https://tools.kulinna.art/toolkit/updates/v0.127.0/kulinna-toolkit.html) · [Übungen](https://tools.kulinna.art/toolkit/beispiele/#praxis117)
+
+0.118 bis 0.127 sind einzeln veröffentlicht. Jede Ausgabe wurde unabhängig im Browser geprüft, auf Windows getestet und anschließend über beide Updatekanäle kontrolliert. Die zehn Windows-Setups sind mit Freigabe unsigniert. Für die neuen nativen Funktionen aus 0.119 und 0.120 das aktuelle vollständige Setup verwenden. Die 47 geprüften inkrementellen Wege ab 0.81 einschließlich 0.89.1 liefern die Oberfläche. Ältere Windows-Hosts vor Bridge 5 bleiben offen.
+
+Der Chromium-Erststart liegt in 0.127 bei 2.842 ms gegenüber 3.139 ms in 0.107. Der Wiederanlauf dauert 4.081 statt 3.930 ms. Beides sind Mediane aus fünf Läufen je Stand. Die Verbesserung des Erststarts um 9,5 % verfehlt das 20-%-Ziel. Für 0.128 hat der erste sichtbare Tastendruck nach einem Dokumentwechsel Priorität.
+
+Die nächsten zehn Versionen bis 0.137 sind geplant. Die Tests mit echten Windows-Geräten sowie die freiwilligen Praxistests aus Schule, Studium und Verwaltung sind offen.
+
+## Rückblick auf 0.117
 
 [Browser-App](https://tools.kulinna.art/toolkit/studio/) · [Windows-Setup](https://tools.kulinna.art/toolkit/updates/v0.117.0/Kulinna%20Toolkit%20Setup.exe) · [HTML](https://tools.kulinna.art/toolkit/updates/v0.117.0/kulinna-toolkit.html) · [Übungen](https://tools.kulinna.art/toolkit/beispiele/#praxis117)
 
@@ -215,7 +225,7 @@ Vorschlag für Windows, Browser und tools.kulinna.art. In der 0.x-Serie bleiben 
 
 [Abnahme 0.117](verification/117.md) · Browser, Website und Windows live. 13 isolierte Beispiele, Tastaturwege, Orca-Ausgaben, 11 Dialoge und neun Übungswege auf der Website geprüft. Erststart in Chromium 3.978 statt 4.212 ms bei 0.107. Ziele für Tempo, zwei echte Windows-Geräte und 15 freiwillige Teilnahmen bleiben offen. Setup unsigniert.
 
-## 0.118 bis 0.127 · Die nächsten zehn Versionen
+## 0.118 bis 0.127 · Veröffentlichungen und offene Prüfungen
 
 Zuerst soll der aktive Editor auf Eingaben reagieren. Die nächsten Ausgaben räumen deshalb Start, Fensterwechsel und Speichern vor weiteren Funktionen auf. Jede Version bekommt eine neue Funktion am Ort der Aufgabe, drei Verbesserungen und ein überprüfbares Beispiel auf der Website. Geplant sind Windows und Browser einschließlich der eigenständigen HTML-Datei. Weitere native Plattformen bleiben für 0.x ausgenommen.
 
@@ -310,6 +320,86 @@ Vor und nach jeder Änderung denselben Ablauf mit 0.117 und der unmittelbaren Vo
 - [ ] **Website** · Je fünf freiwillige Personen aus Schule, Studium und Verwaltung nach Einwilligung testen lassen. Mindestens vier selbstständige Abschlüsse je Gruppe anstreben. Nur anonymisierte Ergebnisse veröffentlichen und fehlende Teilnahmen offenlassen.
 
 [Abnahme 0.127](verification/127.md) · Übungen am letzten Schritt fortsetzen, nur die nächste Anweisung zeigen und leere Suchfilter direkt zurücksetzen. Die Tests mit NVDA und Orca sind bestanden. Chromium-Start 2.842 ms statt 3.139 ms in 0.107. Das Ziel von 20 %, die Tests auf physischen Geräten und die freiwilligen Praxistests bleiben offen. Website, HTML und unsigniertes Setup veröffentlicht. Alle 47 geprüften Oberflächenupdates ab 0.81 funktionieren.
+
+## 0.128 bis 0.137 · Die nächsten zehn Versionen
+
+Schneller weiterarbeiten, Änderungen schon vor der Übernahme erkennen und dieselbe Datei zuverlässig in anderen Programmen öffnen. Wir entwickeln in 0.x für Windows und Browser mit eigenständiger HTML-Datei. Die Website zeigt den jeweiligen Arbeitsgang mit Beispieldaten. Data und Present stehen weiter direkt unter dem Einstieg. Die grünen Tabellen bleiben beim Wechsel des Foliendesigns unverändert.
+
+### Abnahme in jeder Version
+
+Mit 0.127 und der direkten Vorversion am gleichen Dokument messen. Vor einer Optimierung die längsten Abschnitte im Zeitprofil benennen und anschließend denselben Ablauf wiederholen. Für Eingaben mindestens 30 Vorgänge, für Starts mindestens fünf getrennte Durchläufe. Median, p95, Maximalwert, Anzahl über 200 ms und Last nennen. Eingabebereitschaft, erstes sichtbares Ergebnis und Speicher getrennt messen. Kein nachträgliches Setzen des Fokus im Wechseltest. Die bisherigen, noch offenen Messziele gelten weiter.
+
+Rechteckige Bedienelemente folgen dem Radius 1x mit x = 0,016 × Breite × Höhe / (Breite + Höhe). Frei gestaltete Dokumentformen erhalten ihre eigenen Radien. Beim Ziehen eines numerischen Werts gilt links kleiner, rechts größer, ein Feldschritt je 8 CSS-Pixel. Vorschau, Bearbeitung und Export mit denselben Beispielen prüfen. Keine Bewegung an der Textauswahl. Reduzierte Bewegung, Tastatur, 320 px und 200 % Zoom abdecken. Jede Ausgabe einzeln prüfen, auf Windows installieren und nach Veröffentlichung Website, HTML, Setup und sämtliche unterstützten Updatepfade abrufen. Ungeprüfte Punkte bleiben offen.
+
+### 0.128 · Zwischen Aufgaben wechseln
+
+- [ ] **Tempo** · Bei zehn gemischten Dokumenten vom Klick bis zum ersten sichtbaren Zeichen höchstens 100 ms p95. Tab und Seitenleiste getrennt messen. Arbeit an versteckten Ansichten und gemeinsame Neuberechnungen mit einem Zeitprofil belegen.
+- [ ] **Neu** · Mit gedrückter Taste einen anderen offenen Tab vorübergehend ansehen. Loslassen führt an die ursprüngliche Eingabestelle zurück. Eine bewusste Bestätigung wechselt dauerhaft.
+- [ ] **Drei Verbesserungen** · Fokus sofort an den aktiven Editor übergeben. Vorschauanfragen beim Verlassen abbrechen. Letzten gültigen Ausschnitt mit Seitenstand und Zoom aktualisieren, sobald sich der Inhalt ändert.
+- [ ] **Website** · Den Wechsel zwischen Quelle und Text mit Tastatur und Touch zeigen. Die zweite Ansicht erst bei Bedarf laden. Auf schmalen Geräten bleibt die Rückkehr an derselben Stelle erreichbar.
+
+### 0.129 · Zuverlässiger Start und lokale Dateien
+
+- [ ] **Tempo** · Leeres Browserprofil um mindestens 20 % gegenüber 0.107 beschleunigen. Wiederanlauf mit zwei und zehn Dateien messen. Windows nach Herunterfahren gesondert testen. Den ersten nutzbaren Editor vor weitere Vorschauen setzen.
+- [ ] **Neu** · Eine Sitzung vor dem Wiederöffnen auf die gerade benötigten Dokumente begrenzen und die übrigen später gesammelt nachladen.
+- [ ] **Drei Verbesserungen** · Offline-Laufwerke erneut verbinden. Ursprungsdatei und lokale Sicherung deutlich unterscheiden. Die zuletzt aktive Datei bei Teilwiederherstellung beibehalten, soweit ausgewählt.
+- [ ] **Website** · Unter Downloads installierte Version, passendes Setup und Wirkungsbereich des inkrementellen Updates erläutern. Das Startbeispiel um ein entferntes Laufwerk ergänzen.
+
+### 0.130 · Write mit Korrekturen aus Word
+
+- [ ] **Tempo** · 150 Seiten und 300 Quellen. Eingabe höchstens 50 ms, Sprung zur Fundstelle höchstens 100 ms p95. Nur betroffene Absätze, Fußnoten und Seiten neu berechnen.
+- [ ] **Neu** · Nachverfolgte Einfügungen und Löschungen aus DOCX im Text prüfen, einzeln annehmen oder ablehnen und verbleibende Änderungen mit Urheber und Zeit wieder ausgeben.
+- [ ] **Drei Verbesserungen** · Verankerte Kommentare beim Bearbeiten mitführen. Nummerierungen beim Einfügen fortsetzen. Abweichungen bei fehlenden Schriften vor dem Export nennen und an der ersten betroffenen Stelle zeigen.
+- [ ] **Website** · Einen Absatz mit zwei Änderungsvorschlägen anbieten. Die korrigierte DOCX als Beispiel herunterladen und nach erneutem Öffnen in Word und LibreOffice prüfen.
+
+### 0.131 · Present mit Folienmastern
+
+- [ ] **Tempo** · Bei 50 Objekten und zehn gleichzeitigen Effekten den ersten sichtbaren Schritt in beiden Fenstern unter 50 ms p95 halten. Schnelle Folgeklicks und zwei Ausgabegeräte einbeziehen.
+- [ ] **Neu** · Einen PPTX-Folienmaster mit Titel-, Text- und Bildplatzhaltern übernehmen, anpassen und auf ausgewählte Folien anwenden.
+- [ ] **Drei Verbesserungen** · Direkte Änderungen auf einzelnen Folien schützen. Textumbrüche in Miniatur und Präsentation angleichen. Reihenfolge und gleichzeitige Effekte in der Zeitleiste mit der Wiedergabe vergleichen.
+- [ ] **Website** · Unter der Data-Tabelle zwei Folienlayouts zur Auswahl stellen. Farben, Schrift und Termin wirken weiter nur auf Present. Eine Beispielfolie für PowerPoint bereitstellen.
+
+### 0.132 · Data und Excel gemeinsam nutzen
+
+- [ ] **Tempo** · Neue und wiederholte Filter sowie Summen über 100.000 Zeilen bis zur sichtbaren Antwort unter 100 ms p95 bringen. Rechenzeit und Darstellung separat ausweisen.
+- [ ] **Neu** · Benannte Tabellenbereiche mit strukturierten Formelbezügen aus XLSX bearbeiten und mit überprüfbaren Ergebnissen zurückschreiben.
+- [ ] **Drei Verbesserungen** · Unsichtbare Zeilen von der Bildschirmberechnung ausnehmen. Spaltenbreiten und Datumsformate bewahren. Nicht unterstützte Formeln im Original erhalten und vor der Weitergabe kennzeichnen.
+- [ ] **Website** · Im Beispiel Freitag bis Sonntag einen weiteren Tag ergänzen und den Balken direkt mit der Zelle verbinden. Beispielformeln in Excel und LibreOffice erneut rechnen lassen.
+
+### 0.133 · PDF mit mehreren Prüfern
+
+- [ ] **Tempo** · Bei 300 Seiten und 200 % Zoom in beide Richtungen höchstens 32 ms pro Bild p95. Bei Richtungswechseln keine leere Seitenmitte, keine doppelte Textebene und kein Sprung der Auswahl.
+- [ ] **Neu** · Kommentare als XFDF-Datei austauschen und beim Einlesen mit vorhandenen Markierungen, Antworten und gelösten Hinweisen zusammenführen.
+- [ ] **Drei Verbesserungen** · Antworten eindeutig zuordnen. Doppelte Importe erkennen. Bei geänderten Seiten die Fundstelle vor Übernahme zeigen und bei Unsicherheit nachfragen.
+- [ ] **Website** · Zwei Beispieldateien mit einer verschobenen Markierung anbieten. Einlesen und erneutes Öffnen in einem zweiten PDF-Reader prüfen.
+
+### 0.134 · Design und Motion wie in der Ausgabe
+
+- [ ] **Tempo** · 100 Ebenen unter 32 ms p95 beim Bewegen und Skalieren, Exportabbruch unter 100 ms. Die tatsächliche Wiedergabe zusätzlich zur reinen Zeichenzeit messen.
+- [ ] **Neu** · In Design einen gestalteten Ausschnitt direkt als verknüpfte Motion-Szene verwenden und eine spätere Änderung vor der Übernahme abspielen.
+- [ ] **Drei Verbesserungen** · Abstände an Hilfslinien während des Ziehens anzeigen. Bildausschnitte bei Größenwechseln erhalten. Text, Transparenz und gerundete Kanten an mehreren Zeitpunkten mit der Ausgabe vergleichen.
+- [ ] **Website** · Dieselbe Gestaltung als ruhendes Layout und als kurze Bewegung zeigen. Mit reduzierter Bewegung über Einzelbilder steuerbar machen.
+
+### 0.135 · Rechnungen und sichere Übergabe
+
+- [ ] **Tempo** · Die erste Seite mit 100 Positionen innerhalb einer Sekunde anzeigen. Größere Mengen aus Data in Abschnitten verarbeiten, Abbruch unter 100 ms p95 halten.
+- [ ] **Neu** · Einen Entwurf mit den strukturierten Daten einer ZUGFeRD-Rechnung vergleichen. Beträge, Leistungsdatum, Steuersätze und abweichende Positionen zur gezielten Übernahme anzeigen.
+- [ ] **Drei Verbesserungen** · Steuergründe am Unternehmen belassen. Rundungsdifferenzen je Steuergruppe erklären. Jede Übernahme in ausgestellte Rechnungen ausschließen und als neuen Entwurf anbieten.
+- [ ] **Website** · Einen anonymen Vergleich mit drei Positionen vorführen. Sichtbar machen, welche Datei sich beim Übernehmen ändert. Das Beispiel mit geprüftem XML ausliefern.
+
+### 0.136 · Boards, Notes, Flow und Code
+
+- [ ] **Tempo** · Bei 2.000 Karten Schwenken, Ziehen und Zoom jeweils unter 32 ms p95 halten. Code mit 16.500 Zeilen während des Vorschauaufbaus unter 100 ms p95 bis zur ersten sichtbaren Eingabe.
+- [ ] **Neu** · Aus einer ausgewählten Passage eine verknüpfte Aufgabe erstellen. Von der Karte zur genauen Stelle zurückkehren und Änderungen dort einzeln vergleichen.
+- [ ] **Drei Verbesserungen** · Beim Schwenken nur neu sichtbare Karten ergänzen. Gleichlautende Absätze anhand ihrer Nachbarn unterscheiden. Lang laufende Flow-Vorschläge abbrechen, ohne den aktuellen Entwurf oder die Auswahl zu verlieren.
+- [ ] **Website** · Vom Notizabsatz zur Karte und zurück führen. Den Vergleich auf kleinen Bildschirmen ohne verdeckte Bearbeitungsflächen zeigen.
+
+### 0.137 · Dateien zwischen Programmen weitergeben
+
+- [ ] **Tempo** · Die zehn Versionen mit 0.127 vergleichen. Eine Stunde Arbeiten mit zehn Dateien im Browser und auf zwei echten Windows-Geräten. Belegter Speicher nach 60 Minuten höchstens 10 % über Minute zehn. Verzögerungen über 200 ms pro Vorgang ausweisen.
+- [ ] **Neu** · Vor der Weitergabe eine lokale Liste möglicher Verluste bei DOCX, PPTX, XLSX und PDF erzeugen. Jede Abweichung führt zur betreffenden Seite, Folie oder Zelle.
+- [ ] **Drei Verbesserungen** · Sicherung mit 1.000 Dateien und 500 MiB einschließlich Wiederherstellung prüfen. Sprachführung mit Orca und NVDA erneut testen. Die häufigsten drei belegten Hürden aus freiwilligen Tests beheben und mit Vorher-Nachher-Bildern dokumentieren.
+- [ ] **Website** · Die Formatunterstützung anhand echter Beispieldateien und getesteter Programmversionen erklären. Je fünf freiwillige Personen aus Schule, Studium und Verwaltung mit Einwilligung einbeziehen. Mindestens vier selbstständige Abschlüsse je Gruppe anstreben, nur anonyme Ergebnisse veröffentlichen und fehlende Teilnahmen benennen.
 
 ## Architektur und Bedienung · neue Reihenfolge ab 0.79
 

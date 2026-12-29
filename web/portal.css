@@ -2363,3 +2363,53 @@ body main#content .portal-link[aria-disabled=true] {
 @media (max-width:450px), (min-width:901px) and (max-width:1240px) {
   .portal-hero [aria-disabled=true] svg {display:none}
 }
+
+/* PDF comparison. The same document styling is used by make-comparison-110.cjs. */
+#vergleich110 {max-width:68rem;margin-inline:auto;--space:max(12px,2 * var(--x))}
+#vergleich110 .section-lead {max-width:56ch}
+#vergleich110 fieldset {
+  display:flex;flex-wrap:wrap;gap:var(--x);border:none;min-width:0;
+  margin:var(--space) 0;padding:0
+}
+#vergleich110 legend {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#vergleich110 label {
+  cursor:pointer;display:flex;align-items:center;gap:var(--x);padding:0 var(--space);
+  min-height:44px;background:transparent;border-radius:var(--x);color:var(--quiet)
+}
+#vergleich110 label:has(:checked) {background:#f8fafb16;color:var(--ink)}
+#vergleich110 label:has(:focus-visible) {outline:2px solid var(--focus)}
+#vergleich110 input {margin:0;accent-color:var(--pink)}
+.spread110 {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space);container-type:inline-size}
+#vergleich110 .change110 {grid-column:1/-1;color:var(--ink);margin:0;max-width:68ch;text-wrap:pretty}
+#vergleich110 .blank110 {margin:0;display:grid;place-items:center;padding:var(--space);color:var(--quiet)}
+#vergleich110 nav {display:flex;gap:var(--space);flex-wrap:wrap;margin-top:var(--space)}
+#vergleich110 nav a {min-height:44px;display:inline-flex;color:var(--pink-ink);padding:0;border-color:transparent}
+#vergleich110 nav a:hover {background:none;text-decoration:underline;text-underline-offset:.25em}
+@supports selector(:has(*)) {
+  #vergleich110 .spread110 {display:none}
+  #vergleich110:has([value="0"]:checked) [data-page110="0"],
+  #vergleich110:has([value="1"]:checked) [data-page110="1"],
+  #vergleich110:has([value="2"]:checked) [data-page110="2"] {display:grid}
+}
+@media (max-width:760px) {
+  .spread110 {grid-template-columns:minmax(0,1fr)}
+  #vergleich110 label {padding:0 var(--x);font-size:.875rem}
+  #vergleich110 nav {gap:0 var(--space)}
+}
+/* sheet110-start */
+.sheet110 {
+  background:#f8fafb;color:#0f1728;box-sizing:border-box;display:flex;flex-direction:column;
+  min-height:34cqw;padding:3cqw;border-radius:var(--x);font:400 max(.875rem,1.56cqw)/1.44 Inter,sans-serif
+}
+.sheet110 header {display:flex;align-items:center;justify-content:space-between;font-size:.88em;color:#43506b}
+.sheet110 header span {font-weight:700}
+.sheet110 h3 {margin:.75em 0 .25em;font:800 1.65em/1.1 Kulinna,sans-serif;letter-spacing:.005em;color:#c0065f;font-kerning:normal;font-variant-ligatures:none}
+.sheet110 p {margin:.45em 0;text-wrap:pretty}
+.sheet110 footer {margin-top:auto;padding-top:.95em;font-size:.9em;color:#43506b}
+@media(max-width:760px) {
+  .sheet110 {padding:5cqw;font-size:max(.875rem,3cqw);min-height:66cqw}
+}
+@media print {
+  .sheet110 {min-height:0;height:100vh;width:100vw;padding:44px;font-size:21px;border-radius:0;break-inside:avoid}
+}
+/* sheet110-end */

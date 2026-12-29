@@ -146,7 +146,7 @@ function windowsLink(request, version, kind = 'secondary') {
   }
   const label = 'Windows App';
   const context = ` title="Windows-Setup ${version}"`;
-  if(['0.84.0','0.85.0','0.86.0','0.87.0','0.88.0','0.89.0','0.89.1','0.90.0','0.91.0','0.92.0','0.93.0','0.94.0','0.95.0','0.96.0','0.97.0','0.98.0','0.99.0','0.100.0','0.101.0','0.102.0','0.103.0','0.104.0','0.105.0','0.106.0','0.107.0','0.108.0','0.109.0'].includes(version)) {
+  if(installerFacts.has(version) || ['0.84.0','0.85.0','0.86.0','0.87.0','0.88.0','0.89.0','0.89.1','0.90.0','0.91.0','0.92.0','0.93.0','0.94.0','0.95.0','0.96.0','0.97.0','0.98.0'].includes(version)) {
     return link(toolkitAsset(version,'Kulinna%20Toolkit%20Setup.exe'), label, 'download', kind,
       ' download="Kulinna Toolkit Setup.exe"' + context);
   }
@@ -765,6 +765,8 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.110.0': () => `<p>Blättere in zwei PDF-Fassungen gemeinsam durch das Dokument und erkenne eingefügte Seiten. Kommentare öffnen sich direkt an der Textstelle.</p>
+    <a href="/toolkit/beispiele/#vergleich110">Zwei Einladungen vergleichen</a>`,
   '0.109.0': () => `<p>Prüfe in Write offene Zitate, Platzhalter und ungenutzte Quellen. Die Seitenleiste zeigt die Startseite einer App im Toolkit, bevor du ein Dokument öffnest.</p>
     <p>Für die neuen Windows-Funktionen in Taskleiste, Explorer und Dateiabgleich installiere das Setup. Das inkrementelle Update aktualisiert die Oberfläche.</p>
     <a href="/toolkit/beispiele/#arbeit91">Drei Fehler in einer Arbeit finden</a>`,
@@ -1097,6 +1099,62 @@ function connectedExample(revision) {
       </div>
     </div>
   </section>`;
+}
+
+// The PDF generator imports these same pages. Preserve the correspondence even
+// when a page has been inserted between matching paragraphs.
+export function pdfSheets110(revised) {
+  function sheet(number,title,paragraphs,note='') {
+    return `<article class="sheet110">
+      <header>Sternwarte <span>${revised?'Fassung B':'Fassung A'} · ${number}</span></header>
+      <h3>${title}</h3>
+      ${paragraphs.map(p=>`<p>${p}</p>`).join('')}
+      ${note?`<footer>¹ ${note}</footer>`:''}
+    </article>`;
+  }
+  const access = 'Der stufenlose Weg führt über die Rampe am Westtor.';
+  const invitation = sheet(1,'Sternennacht',[
+    'Am 12. September öffnen wir um 20 Uhr die Kuppel. Durch das große Teleskop sehen wir uns die Ringe des Saturn an.',
+    'Wir treffen uns am Haupteingang der Sternwarte.'+(revised?'':'¹')
+  ],revised?'':access);
+  const directions = revised ? sheet(2,'Der Weg zur Kuppel',[
+    'Vom Westtor¹ führt ein beleuchteter Weg zum Aufzug. Er hält direkt vor dem Eingang zur Kuppel.',
+    'Wer mit dem Bus kommt, steigt an der Haltestelle „Sternwarte“ aus. Von dort sind es 150 Meter bis zum Westtor.'
+  ],access) : null;
+  const programme = sheet(revised?3:2,'Am Teleskop',[
+    'Zuerst stellen wir das Okular für deine Augen ein. Warte einen Moment, bis sich deine Augen an die Dunkelheit gewöhnt haben.',
+    'Bei bewölktem Himmel zeigen wir im Vortragssaal, wie die letzten Aufnahmen des Saturn entstanden sind.'
+  ]);
+  return [invitation,directions,programme];
+}
+
+function pdfCompare110() {
+  const a=pdfSheets110(false), b=pdfSheets110(true);
+  const steps=[
+    ['Einladung','Die Fußnote zum stufenlosen Weg stand in Fassung A auf Seite 1. In Fassung B fehlt sie hier.'],
+    ['Neue Seite','Fassung B hat eine neue Seite zur Anreise. Hier steht jetzt die Fußnote zum Westtor.'],
+    ['Programm','Der Abschnitt „Am Teleskop“ steht jetzt auf Seite 3. Sein Text ist gleich geblieben.']
+  ];
+  return `<div class="spotlight-page" aria-label="PDF-Fassungen vergleichen" role="region">
+    <a class="spotlight-back" href="#entdecken">${icon('arrow')}Zur Übersicht</a>
+    <section id="vergleich110" aria-labelledby="compare-title110">
+      <h2 class="section-title" id="compare-title110">Wo ist die Fußnote?</h2>
+      <p class="section-lead">Vergleiche die beiden Fassungen der Einladung. Wähle einen Abschnitt, um in beiden PDFs zur passenden Stelle zu springen.</p>
+      <fieldset>
+        <legend>Abschnitt vergleichen</legend>
+        ${steps.map(([title],index)=>`<label><input type="radio" name="page110" value="${index}"${index===0?' checked':''}>${title}</label>`).join('')}
+      </fieldset>
+      ${steps.map(([title,note],index)=>`<div class="spread110" data-page110="${index}" role="group" aria-label="${title}">
+        ${a[index]||'<p class="blank110">Fassung A hat hier keine eigene Seite.</p>'}
+        ${b[index]}
+        <p class="change110">${note}</p>
+      </div>`).join('')}
+      <nav aria-label="Beide Fassungen einzeln herunterladen">
+        ${link('/muster/sternennacht-a.pdf','PDF A · 2 Seiten','download','secondary',' download')}
+        ${link('/muster/sternennacht-b.pdf','PDF B · 3 Seiten','download','secondary',' download')}
+      </nav>
+    </section>
+  </div>`;
 }
 
 function documentPairDemo(revision, back) {
@@ -1547,6 +1605,7 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
   const lessonIndex = () => `<section class="lesson-index">
     <h2>Weitere Übungen</h2>
     <nav aria-label="Übung auswählen">
+      ${link('#vergleich110','Zwei PDF-Fassungen vergleichen','file')}
       ${link('#arbeit91','Eine Arbeit vor der Abgabe prüfen','file')}
       ${link('#dokumentenpaar','Zwischen Write und Code wechseln','write')}
       ${gallery ? link('#animationen','Animationen vergleichen','play') : ''}
@@ -1571,7 +1630,7 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
     tour: () => [heading('Rundgang','Vom ersten Entwurf bis zur fertigen Folie. Probiere aus, wie Write, Present, Data und References zusammenarbeiten.'),
       chapters(),tour(),documentPairDemo(assetRevision,back),demo(),lessons(),start()],
     examples: () => [heading('Beispiele','Probiere die Übungen mit Beispieldateien direkt im Browser aus.'),
-      samples(),lessonIndex(),documentPairDemo(assetRevision,back),exercises(),projects(),formats(),paper(),timing(),lessons()],
+      samples(),lessonIndex(),pdfCompare110(),documentPairDemo(assetRevision,back),exercises(),projects(),formats(),paper(),timing(),lessons()],
     help: () => [heading('Hilfe','Hier findest du Hilfe beim Speichern, beim Umzug auf einen neuen PC und bei Updates.'),helpLinks(),support(),transfer(),formats(),timing(),lessons()]
   };
   return page(request, key, views[key]().join('\n'), assetRevision);
@@ -1594,6 +1653,7 @@ function portalReleaseNotes(version, index, browser, windows) {
 // Installer facts apply to these exact releases only. The site switches its
 // Windows and browser feeds independently, including during a staged rollout.
 const installerFacts = new Map([
+  ['0.110.0', {signed:false, bridge:5, publisher:null}],
   ['0.109.0', {signed:false, bridge:5, publisher:null}],
   ['0.108.0', {signed:false, bridge:5, publisher:null}],
   ['0.107.0', {signed:false, bridge:5, publisher:null}],
@@ -1936,6 +1996,15 @@ export function withToolsSite(base, assets, {
         'Content-Disposition':disposition+'; filename="'+pathname.slice(8)+'"',
         'X-Content-Type-Options':'nosniff'
       }});
+    }
+    const version110 = read && /^\/muster\/sternennacht-([ab])\.pdf$/.exec(pathname);
+    if (version110) {
+      const encoded=assets['compare110'+version110[1]];
+      if (!encoded) return new Response(null,{status:404});
+      const bytes=request.method==='HEAD'?null:Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
+      const response=result(request,bytes,'application/pdf');
+      response.headers.set('content-disposition','attachment; filename="Sternennacht-'+version110[1].toUpperCase()+'.pdf"');
+      return response;
     }
     const work101 = read && /^\/muster\/lernen\.(docx|pdf|ris)$/.exec(pathname);
     if (work101) {

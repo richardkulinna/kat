@@ -14,6 +14,8 @@ const inputs = {
   brand800: ['../assets/fonts/kulinna-extrabold.woff2','base64'],
   review92: ['site-media/sternwarte.pdf', 'base64'],
   firstPage92: ['site-media/sternwarte-1.webp', 'base64'],
+  compare110a: ['site-media/sternennacht-a.pdf','base64'],
+  compare110b: ['site-media/sternennacht-b.pdf','base64'],
   docx101: ['site-media/lernen101.docx', 'base64'],
   pdf101: ['site-media/lernen101.pdf', 'base64'],
   docx91: ['site-media/sample91.docx', 'base64'],

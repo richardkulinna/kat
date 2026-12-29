@@ -1,0 +1,56 @@
+html body #pdf-compare110 {
+  --gap:max(8px,var(--x,8px));
+  --accent:var(--pdf-accent,#fc4d4d);
+  box-sizing:border-box; width:min(94vw,36rem);max-width:96vw;
+  max-height:96dvh;overflow:auto; margin:auto;padding:calc(2 * var(--gap));
+  border:none;border-radius:var(--gap);font:400 1rem/1.45 Inter,system-ui,sans-serif;
+  color:var(--ink,#f8fafb);background:var(--canvas,#0f1728);
+}
+html body #pdf-compare110::backdrop {background:#0f172899}
+html body #pdf-compare110:has([data-view]:not([hidden])) {width:min(96vw,110rem)}
+html body #pdf-compare110 [hidden] {display:none!important}
+html body #pdf-compare110 :is(.compare110-head,.compare110-tools,.compare110-bottom,[data-tabs]) {
+  display:flex;align-items:center;gap:var(--gap);flex-wrap:wrap
+}
+html body #pdf-compare110 .compare110-head {flex-wrap:nowrap;justify-content:space-between}
+html body #pdf-compare110 h2 {margin:0;font:800 clamp(1.1rem,2vw,1.55rem)/1.2 Montserrat,Inter,sans-serif;letter-spacing:.005em}
+html body #pdf-compare110 :is(button,select) {
+  display:inline-flex;align-items:center;justify-content:center;gap:var(--gap);
+  min-height:42px;min-width:42px;max-width:100%;width:auto;cursor:pointer;
+  border:none;border-radius:var(--gap);padding:.5rem .75rem;line-height:1.3;
+  color:inherit;background:color-mix(in srgb,currentColor 10%,transparent);font-size:.92rem
+}
+html body #pdf-compare110 option {background:Canvas;color:CanvasText}
+html body #pdf-compare110 svg {width:18px;height:18px}
+html body #pdf-compare110 :is(button,select):hover {background:color-mix(in srgb,var(--accent) 25%,transparent)}
+html body #pdf-compare110 :focus-visible {outline:3px solid var(--accent);outline-offset:-3px}
+html body #pdf-compare110 button:disabled {opacity:.55;cursor:default}
+html body #pdf-compare110 [data-file] {background:#bd005c;color:white}
+html body #pdf-compare110 [data-tabs] p {flex-basis:100%;margin-bottom:0}
+html body #pdf-compare110 .compare110-tools {margin-block:var(--gap)}
+html body #pdf-compare110 .compare110-panes {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap)}
+html body #pdf-compare110 [data-side] {display:flex;width:100%;background:transparent}
+html body #pdf-compare110 [data-side] span {flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+html body #pdf-compare110 [data-side][aria-pressed=true] {background:color-mix(in srgb,var(--accent) 20%,transparent)}
+html body #pdf-compare110 .compare110-port {height:calc(93dvh - 17rem);min-height:180px;overflow:auto;overscroll-behavior:contain;margin-block:var(--gap)}
+html body #pdf-compare110 .compare110-paper {position:relative;text-align:center;cursor:crosshair;max-width:none}
+html body #pdf-compare110 canvas {display:block;width:100%;height:100%;position:absolute;inset:0;background:white;max-width:none}
+html body #pdf-compare110 mark {display:block;position:absolute;pointer-events:none;background:color-mix(in srgb,var(--accent) 36%,transparent)}
+html body #pdf-compare110 .compare110-bottom label {display:flex;align-items:center;gap:var(--gap);flex:1 1 17rem;min-width:0}
+html body #pdf-compare110 [data-line] {min-width:0;flex:1}
+html body #pdf-compare110 [data-hint] {margin:var(--gap) 0 0;font-size:.92rem}
+@media (max-width:720px) {
+  html body #pdf-compare110 {padding:var(--gap)}
+  html body #pdf-compare110 .compare110-panes {grid-template-rows:auto auto}
+  html body #pdf-compare110 .compare110-panes section {display:contents}
+  html body #pdf-compare110 .compare110-port {grid-column:1/-1;grid-row:2;height:calc(94dvh - 23rem);margin-block:0}
+  html body #pdf-compare110[data-side="0"] section:last-child .compare110-port,
+  html body #pdf-compare110[data-side="1"] section:first-child .compare110-port {display:none}
+  html body #pdf-compare110 .compare110-bottom {margin-top:var(--gap)}
+  html body #pdf-compare110 [data-pairs] {flex:1;min-width:90px}
+}
+@supports (backdrop-filter:blur(16px)) {
+  @media (prefers-reduced-transparency:no-preference) and (forced-colors:none) {
+    html body #pdf-compare110 {background:color-mix(in srgb,var(--canvas,#0f1728) 70%,transparent);backdrop-filter:blur(30px)}
+  }
+}

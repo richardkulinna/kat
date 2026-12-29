@@ -1,0 +1,15 @@
+html:root body button#recovery119{display:flex;align-items:center;gap:var(--x);position:fixed;right:max(12px,calc(2 * var(--x)));bottom:max(42px,calc(6 * var(--x)));z-index:9000;min-height:44px;background:#a30050;color:white;font:700 14px Inter,system-ui,sans-serif;border:0;border-radius:var(--x);padding:var(--x) calc(2 * var(--x))}
+#recovery119 svg{width:1.2em;height:1.2em}
+html:root body dialog#repair119{--surface119:#14151d;color:white;background:var(--surface119);max-width:94vw;width:34rem;max-height:90dvh;overflow:auto;line-height:1.5;border:0;margin:auto;border-radius:var(--x);padding:max(16px,calc(3 * var(--x)));font:400 14px/1.5 Inter,system-ui,sans-serif}
+html:root[data-theme=light] body dialog#repair119{--surface119:white;color:#171820}
+@supports(backdrop-filter:blur(20px)){
+ @media(prefers-reduced-transparency:no-preference) and (forced-colors:none){
+ html:root body dialog#repair119{background:color-mix(in srgb,var(--surface119) 70%,transparent);backdrop-filter:blur(28px) saturate(130%)}
+ }}
+#repair119::backdrop{background:#0808124d}
+#repair119 h2{margin:0;font:700 1.2rem/1.35 Montserrat,system-ui,sans-serif}
+#repair119 p{margin:var(--x) 0}
+#repair119 section{padding-block:var(--x);overflow-wrap:anywhere}
+html:root body dialog#repair119 button{background:transparent!important;color:inherit;font:inherit;width:fit-content;max-width:100%;margin-right:var(--x);padding:var(--x);min-height:44px;white-space:normal;overflow-wrap:anywhere;border:0;border-radius:var(--x)}
+html:root body dialog#repair119 section button:not(:disabled){font-weight:700}
+html:root body dialog#repair119 button:is(:hover,:focus-visible){outline:2px solid currentColor;outline-offset:-2px}

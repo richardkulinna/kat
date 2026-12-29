@@ -1,6 +1,7 @@
 // Offline-only HTTP handler. This file is not compiled into the shipping host.
 using System;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
@@ -58,6 +59,66 @@ internal sealed partial class UpdateService
             return Task.FromResult(msg);
         }
     }
+    // Exercise the real component dispatcher, including replacement of a
+    // partially written output. A valid transport hash cannot certify a patch.
+    private sealed class Broken119 : HttpMessageHandler
+    {
+        internal byte[] Delta, Full;
+        internal int Calls;
+        internal Broken119(byte[] delta, byte[] full) { Delta=delta; Full=full; }
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage req, CancellationToken token)
+        {
+            string path=req.RequestUri!.AbsolutePath;
+            Calls++;
+            Assert116(path.EndsWith(Calls==1 ? "/from-0.109.0.gz" : "/interface.gz"),"Unexpected update route "+path);
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) {
+                RequestMessage=req,Content=new ByteArrayContent(Calls==1 ? Delta : Full)
+            });
+        }
+    }
+
+    private static async Task Fallback119(string root)
+    {
+        static byte[] Pack(byte[] data)
+        {
+            using var compressed=new MemoryStream();
+            using(var zip=new GZipStream(compressed,CompressionMode.Compress,true)) zip.Write(data);
+            return compressed.ToArray();
+        }
+        static string Hash(byte[] bytes)=>Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+        var oldBytes=Enumerable.Range(0,512).Select(i=>(byte)(i%239)).ToArray();
+        var expected=oldBytes.Reverse().ToArray();
+        var old=Path.Combine(root,"old119.html");
+        var output=Path.Combine(root,"update119.html");
+        File.WriteAllBytes(old,oldBytes);
+        using var buffer=new MemoryStream();
+        using(var writer=new BinaryWriter(buffer,System.Text.Encoding.ASCII,true))
+        {
+            writer.Write("KTDELTA1"u8);
+            writer.Write(expected.Length);
+            writer.Write((byte)0); writer.Write(1); writer.Write((byte)42);
+            // Deliberately omit the next command after one byte of output.
+        }
+        var handler=new Broken119(Pack(buffer.ToArray()),Pack(expected));
+        using var client=new HttpClient(handler);
+        var service=new UpdateService(root,client){running=new Version(0,109,0),runningHtml=old};
+        var release=new ComponentRelease{
+            version="0.119.0",bridge=5,htmlSize=expected.Length,htmlSha=Hash(expected),
+            fullSize=handler.Full.Length,fullSha=Hash(handler.Full),
+            patches=new[]{new ComponentPatch{from="0.109.0",baseSha=Hash(oldBytes),size=handler.Delta.Length,sha=Hash(handler.Delta)}}
+        };
+        var version=new Version(0,119,0);
+        using var stop=new CancellationTokenSource();
+        stop.Cancel();
+        try { await service.FetchComponent(release,version,root,output,stop.Token); throw new Exception("Cancellation ignored"); }
+        catch(OperationCanceledException) { }
+        Assert116(handler.Calls==0&&!File.Exists(output),"Canceled install wrote files");
+        await service.FetchComponent(release,version,root,output,CancellationToken.None);
+        Assert116(handler.Calls==2 && File.ReadAllBytes(output).SequenceEqual(expected),"Incorrect component fallback");
+        Assert116(File.ReadAllBytes(old).SequenceEqual(oldBytes),"Old component changed during fallback");
+        Console.WriteLine("0.109 to 0.119 cancel, truncated patch and verified full replacement OK");
+    }
+
     public static async Task Main()
     {
         var root=Path.Combine(Environment.CurrentDirectory,"fixture");
@@ -92,6 +153,7 @@ internal sealed partial class UpdateService
             Assert116(handler.Calls==(mode is "changed" or "416" or "wrong-range" or "wrong-size" or "wrong-encoding" or "bad-tail" or "bad-full" ? 3:2),"call count "+mode);
             Console.WriteLine(mode+" OK");
         }
+        await Fallback119(root);
         var mock=new UpdateService(root,new HttpClient(new Fixture()));
         Assert116(!CanStage116,"Unsigned test host requested native installation");
         mock.running=new Version(0,116,0);

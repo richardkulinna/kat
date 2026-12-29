@@ -360,6 +360,17 @@ try {
         $windows = Assert-ColdStartup $process $name 'Cold Write and Code session restore' $writeTitle
         $elapsed.Stop()
         Write-Host "Cold Write and Code session restore took $($elapsed.ElapsedMilliseconds) ms to all expected window titles."
+        # Observe the final shell state too. A late coordinator or duplicate
+        # editor can otherwise appear after the first pair of correct titles.
+        for ($sample = 0; $sample -lt 12; $sample++) {
+            Start-Sleep -Milliseconds 75
+            $restored = @([KulinnaStartupProbe]::Current($process.Id))
+            if ($restored.Count -ne 2 -or $windows[0] -notin $restored.Handle -or $windows[2] -notin $restored.Handle -or
+                [KulinnaStartupProbe]::TaskbarEligible($windows[1]) -or
+                ![KulinnaStartupProbe]::TaskbarEligible($windows[0]) -or ![KulinnaStartupProbe]::TaskbarEligible($windows[2])) {
+                throw 'Restoring Write and Code changed the two expected taskbar windows after readiness.'
+            }
+        }
         if (![KulinnaStartupProbe]::IsZoomed($windows[0])) {
             throw 'The previously maximized Code window was not restored maximized.'
         }

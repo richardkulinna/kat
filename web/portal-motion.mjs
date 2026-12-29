@@ -2398,3 +2398,63 @@ for(const practice of document.querySelectorAll('#praxis117')) {
     original.replaceWith(back);
   });
 }
+
+// Purely local exercise. Read the actual set of verified paths, never user files.
+for (const demo of document.querySelectorAll('#recovery119')) {
+  const find=name=>demo.querySelector('[data-'+name+'119]');
+  const state=find('state'),file=find('file').querySelector('span'),initial=file.textContent;
+  const again=find('again'),locate=find('locate'),pick=find('pick');
+  const box=find('package');
+  function transfer(action='interrupted') {
+    if(!box)return;
+    const source=document.querySelector('[data-from116]');
+    const host=document.querySelector('[data-host116]').value;
+    const patch=source.selectedOptions[0].dataset.bytes;
+    const result=find('step'),progress=box.querySelector('progress');
+    const resume=host==='resume';
+    const available=!!patch && (resume||host==='supported');
+    progress.hidden=box.querySelector('.actions119').hidden=!available;
+    if(!available){
+      result.textContent=source.value==='current' ? 'Die Oberfläche ist aktuell. Wähle zum Üben eine frühere Version.' :
+        !patch||host==='older' ? 'Für diese Kombination brauchst du das Windows-Setup. Der direkte Patch ist nicht verfügbar.' :
+        'Suche die Bridge im Updatebericht und wähle sie oben aus.';
+      return;
+    }
+    const label='Ab '+source.value+' · ';
+    progress.value=action==='interrupted'?60:100;
+    result.textContent=label+(action==='broken'
+      ? 'Die Prüfung schlägt fehl. Toolkit verwirft den Patch und lädt die vollständige Oberfläche ('+box.dataset.full+'). Die Windows-Dateien bleiben unverändert.'
+      : action==='interrupted'
+        ? '60 % von '+patch+' geladen. Die Verbindung ist abgebrochen.'
+        : resume
+          ? '100 % · Der Host hat den gespeicherten Teil geprüft und die restlichen 40 % ergänzt. Ohne passenden Teil beginnt der Download neu.'
+          : '100 % · Das Beispiel lädt den Patch erneut. Erst ein installierter Host ab 0.116 kann einen passenden Teil fortsetzen.');
+  }
+  if(box){
+    document.querySelector('#updatewege116 .paths116-controls').addEventListener('change',()=>transfer());
+    find('retry').addEventListener('click',()=>transfer('complete'));
+    find('broken').addEventListener('click',()=>transfer('broken'));
+  }
+  again.addEventListener('click',()=>{state.textContent='Die Datei fehlt weiterhin. Suche sie unter „Speicherort suchen“.'});
+  locate.addEventListener('click',()=>{
+    pick.hidden=false;
+    state.textContent='Wähle im Archiv die Datei mit dem passenden Namen.';
+    find('match').focus();
+  });
+  find('other').addEventListener('click',()=>{state.textContent='Das ist Plan.pdf. Die Verknüpfung bleibt unverändert.'});
+  find('match').addEventListener('click',()=>{
+    file.textContent='Programm.pdf aus „Archiv“ ist geöffnet.';
+    state.textContent='Alle drei Dokumente sind wieder geöffnet. Einladung und Budget blieben unverändert.';
+    pick.hidden=again.hidden=locate.hidden=true;
+    find('reset').focus();
+  });
+  find('reset').addEventListener('click',()=>{
+    file.textContent=initial;
+    state.textContent='Die Beispiele beginnen von vorn.';
+    again.hidden=locate.hidden=false;
+    pick.hidden=true;
+    transfer();
+  });
+  transfer();
+  demo.hidden=false;
+}

@@ -36,6 +36,25 @@ try
     if (!signer.WaitForExit(30000) || signer.ExitCode != 0)
         throw new IOException("SignTool failed to sign test fixtures.");
     File.Delete(pfx);
+
+    // Test the trust boundary before and after recovering interrupted bytes.
+    // The transport, range and digest cases run in Resume116.fixture.cs.
+    var signed = File.ReadAllBytes(candidate);
+    var received = signed.Length / 2;
+    using (var stream = File.OpenWrite(candidate)) stream.SetLength(received);
+    try
+    {
+        NativeTrust.SamePublisher(candidate, current);
+        throw new InvalidOperationException("An incomplete test package was accepted.");
+    }
+    catch (InvalidDataException)
+    {
+        Console.WriteLine("NativeTrust rejected the incomplete Authenticode test package.");
+    }
+    using (var stream = File.Open(candidate, FileMode.Append, FileAccess.Write))
+        stream.Write(signed.AsSpan(received));
+    if (!File.ReadAllBytes(candidate).AsSpan().SequenceEqual(signed))
+        throw new InvalidDataException("The restored test package differs from the signed bytes.");
     foreach (var output in new[] {current, candidate})
     {
         using var embedded = X509Certificate.CreateFromSignedFile(output);

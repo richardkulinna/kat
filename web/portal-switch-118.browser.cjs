@@ -58,6 +58,36 @@ async function run(){
         }).map(el=>el.id||el.textContent.trim().slice(0,40)));
         assert.deepEqual(outside,[],label+' @ '+width);
       };
+      if(n>=119 && [320,1440,640].includes(width)){
+        await open('/toolkit/updates/#updatewege116');
+        const host=page.locator('[data-host116]'),from=page.locator('[data-from116]');
+        const demo=page.locator('#recovery119'),status=demo.locator('[data-step119]');
+        await demo.locator('summary').click();
+        await from.selectOption('0.81.0');
+        await host.selectOption('resume');
+        await demo.locator('[data-retry119]').click();
+        assert.match(await status.textContent(),/40 %/);
+        await demo.locator('[data-broken119]').click();
+        assert((await status.textContent()).includes(release.fullSize.toLocaleString('de-DE')+' Byte'));
+        await host.selectOption('older');
+        assert.match(await status.textContent(),/Windows-Setup/);
+        await from.selectOption('current');
+        assert.match(await status.textContent(),/aktuell/);
+        await host.selectOption('supported');
+        await from.selectOption('0.89.1');
+        await demo.locator('[data-retry119]').click();
+        assert.match(await status.textContent(),/erneut/);
+        await demo.locator('[data-again119]').click();
+        await demo.locator('[data-locate119]').click();
+        await demo.locator('[data-other119]').click();
+        assert.match(await demo.locator('[data-state119]').textContent(),/unverändert/);
+        await check('#recovery119','recovery');
+        await demo.locator('[data-match119]').click();
+        assert.match(await demo.locator('[data-state119]').textContent(),/Alle drei/);
+        await demo.locator('[data-reset119]').click();
+        assert(await demo.locator('[data-locate119]').isVisible());
+        assert.equal(await demo.locator('progress').getAttribute('value'),'60');
+      }
       await open('/');
       assert.equal(await page.locator('.portal-hero + .observatory-tour #zusammenspiel').count(),1);
       await check('#zusammenspiel','example');

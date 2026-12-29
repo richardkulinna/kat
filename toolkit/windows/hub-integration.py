@@ -327,8 +327,16 @@ def install_session_routing(edit, host):
         ('if (startup) entry += "#neu=home&boot=1&documents-start=1";',
          '''if (startup) entry += "#neu=home&boot=1&documents-start=1";
             if (startup && filter != null) entry += "&restore-area=" + Uri.EscapeDataString(filter);'''),
+        # A timed-out restoration can still have pending WebViews when a new
+        # shortcut starts. Do not complete the newer plan or open its slots twice.
+        ('startupRestoreStarted = true;', '''startupRestoreStarted = true;
+        var restoring119 = startupRestore;'''),
+        ('if (Windows().Any(window => window.ownerId == item.Slot)) continue;',
+         'if (Windows().Any(window => string.Equals(window.ownerId, item.Slot, StringComparison.OrdinalIgnoreCase))) continue;'),
+        ('startupRestore.TrySetResult(true);', 'restoring119.TrySetResult(true);'),
         ('if (!closing && Program.IsolatedArea == null) WindowSessionLayout.RestoreStandaloneApps();',
-         '''if (!closing && Program.IsolatedArea == null)
+         '''if (!ReferenceEquals(restoring119, startupRestore)) return;
+        if (!closing && Program.IsolatedArea == null)
         {
             if (restoreArea == null) WindowSessionLayout.RestoreStandaloneApps();
         }'''),

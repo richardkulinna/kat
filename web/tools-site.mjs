@@ -765,6 +765,8 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.119.0': windows => `<p>Beim Start öffnen sich die verfügbaren Dokumente. Fehlt eine Datei, kannst du ihren neuen Speicherort suchen.</p>
+    ${windows==='0.119.0'?'<a href="#updatewege116">Wiederherstellung ausprobieren</a>':''}`,
   '0.118.0': () => `<p>Springe zur letzten Bearbeitungsstelle und schreib dort weiter. Probiere auf der Website den Wechsel zwischen drei Dokumenten aus.</p>
     <a href="/toolkit/beispiele/#dokumentenpaar">Zum letzten Eintrag springen</a>`,
   '0.117.0': () => `<p>Übe mit Beispieldokumenten und setze sie bei Bedarf zurück. Auf der Website findest du neun Aufgaben für Schule, Studium und Verwaltung.</p>
@@ -1929,6 +1931,7 @@ function portalReleaseNotes(version, index, browser, windows) {
 // Installer facts apply to these exact releases only. The site switches its
 // Windows and browser feeds independently, including during a staged rollout.
 const installerFacts = new Map([
+  ['0.119.0', {signed:false, bridge:5, publisher:null}],
   ['0.118.0', {signed:false, bridge:5, publisher:null}],
   ['0.117.0', {signed:false, bridge:5, publisher:null}],
   ['0.116.0', {signed:false, bridge:5, publisher:null}],
@@ -1981,6 +1984,38 @@ async function updatePackageInfo(base, env, version) {
   }
 }
 
+function recovery119(info) {
+  return `<details id="recovery119" hidden>
+    <summary>Ausprobieren · Download unterbrochen oder Datei fehlt</summary>
+    <p>Hier übst du mit Beispielen. Das ändert keine Dateien und startet keinen Download.</p>
+    ${info?`<div data-package119 data-full="${info.fullSize.toLocaleString('de-DE')} Byte">
+      <h4>Download unterbrochen</h4>
+      <p>Wähle oben deine Version und die installierte Windows-App.</p>
+      <progress max="100" value="60" aria-label="Download im Beispiel"></progress>
+      <div class="actions119">
+        <button type="button" data-retry119>${icon('play')}Download erneut versuchen</button>
+        <button type="button" data-broken119>${icon('file')}Beschädigten Patch testen</button>
+      </div>
+      <p role="status" data-step119></p>
+    </div>`:''}
+    <h4>Beim Öffnen fehlt eine Datei</h4>
+    <ul>
+      <li>${icon('check')}Einladung und Budget sind geöffnet.</li>
+      <li data-file119>${icon('file')}<span>Programm.pdf fehlt im Ordner „Entwurf“.</span></li>
+    </ul>
+    <div class="actions119">
+      <button type="button" data-again119>${icon('reset')}Erneut versuchen</button>
+      <button type="button" data-locate119>${icon('file')}Speicherort suchen</button>
+    </div>
+    <div data-pick119 class="actions119" hidden>
+      <button type="button" data-match119>${icon('file')}Archiv / Programm.pdf</button>
+      <button type="button" data-other119>${icon('file')}Archiv / Plan.pdf</button>
+    </div>
+    <p role="status" data-state119></p>
+    <button type="button" data-reset119>${icon('reset')}Beispiele zurücksetzen</button>
+  </details>`;
+}
+
 function updatePaths116(info,version,installer) {
   const size=bytes=>bytes.toLocaleString('de-DE')+' Byte';
   const signature=installer.signed?'Das Windows-Setup ist signiert.':'Das Windows-Setup ist nicht signiert. Windows kann einen unbekannten Herausgeber melden.';
@@ -1998,6 +2033,7 @@ function updatePaths116(info,version,installer) {
         <select data-host116>
           <option value="unknown">Weiß ich nicht</option>
           <option value="supported">Bridge ${info.bridge}</option>
+          ${Number(version.split('.')[1])>=119?`<option value="resume">Bridge ${info.bridge} · Host ab 0.116</option>`:''}
           <option value="older">Ältere Bridge</option>
         </select>
       </label>
@@ -2013,6 +2049,7 @@ function updatePaths116(info,version,installer) {
     </details>
     <p>Fehlt ein passender Patch oder schlägt die Prüfung fehl, lädt Toolkit mit Bridge ${info.bridge} die vollständige Oberfläche als Ersatzpaket (${size(info.fullSize)}).</p>`
        : '<p>Die Freigabedaten sind gerade nicht vollständig prüfbar. Versuche es später erneut oder verwende das vollständige Windows-Setup.</p>'}
+    ${Number(version.split('.')[1])>=119?recovery119(info):''}
     <p><strong>Wann brauche ich das Setup?</strong> Für neue Windows-Dateien oder bei einer alten Bridge installiere das Setup ${version} oben auf dieser Seite. ${signature}</p>
     <details>
       <summary>Bridge und Sonderfälle</summary>

@@ -1806,3 +1806,80 @@ for(const form of document.querySelectorAll('.proof109')){
   updateProof();
   form.hidden=false;
 }
+
+// The invoice retains a snapshot. Only an explicit confirmation can replace it.
+for (const example of document.querySelectorAll('#abschlag111')) {
+  const form = example.querySelector('form');
+  const fields = [...form.querySelectorAll('input')];
+  const quantities = fields.map(field=>Number(field.closest('tr').cells[1].textContent));
+  const card = example.querySelector('article');
+  const status = example.querySelector('[role=status]');
+  const review = example.querySelector('[data-review]');
+  const create = form.querySelector('[type=submit]');
+  const format = new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'});
+  const euros = cents=>format.format(cents/100);
+  let snapshot;
+  function amounts(prices) {
+    const net = prices.reduce((sum,cents,i)=>sum+cents*quantities[i],0);
+    const advance = Math.round(net/2);
+    const tax = Math.round(advance*19/100);
+    return [net,advance,tax,advance+tax];
+  }
+  function update(commit=false) {
+    const prices=fields.map(field=>{
+      const match=/^(\d{1,4})(?:[,.](\d{1,2}))?$/.exec(field.value.trim());
+      field.setAttribute('aria-invalid',String(!match));
+      return match ? 100*Number(match[1])+Number((match[2]||'').padEnd(2,'0')) : null;
+    });
+    const invalid=prices.indexOf(null);
+    const empty=prices.every(value=>value===0);
+    create.disabled=invalid!==-1 || empty;
+    review.hidden=true;
+    card.hidden=!snapshot;
+    create.hidden=!!snapshot;
+    if (invalid!==-1 || empty) {
+      status.textContent=empty ? 'Mindestens eine Position braucht einen Preis über 0 €.'
+        : 'Gib für '+fields[invalid].labels[0].textContent+' einen Preis von 0 bis 9.999,99 € ein.';
+      return;
+    }
+    const totals=amounts(prices);
+    if (commit) {
+      snapshot=prices;
+      card.hidden=false;
+      create.hidden=true;
+      card.querySelectorAll('dd').forEach((amount,i)=>amount.textContent=euros(totals[i]));
+    }
+    if (!snapshot) {
+      status.textContent='Der Druckauftrag kostet netto '+euros(totals[0])+'. Erstelle daraus eine Abschlagsrechnung.';
+      return;
+    }
+    const changes=fields.flatMap((field,i)=>snapshot[i]===prices[i] ? [] :
+      [field.labels[0].textContent+' je Stück von '+euros(snapshot[i])+' auf '+euros(prices[i])+'.']);
+    if (!changes.length) {
+      status.textContent='Der Entwurf stimmt mit Data überein. Ändere zum Beispiel den Preis der Einladungen auf '+euros(prices[1]===150 ? 135 : 150)+'.';
+      return;
+    }
+    status.textContent=changes.join(' ')+' Nach der Übernahme sind '+euros(totals[3])+' statt '+euros(amounts(snapshot)[3])+' fällig.';
+    review.hidden=false;
+  }
+  form.addEventListener('input',()=>update());
+  form.addEventListener('submit',event=>{
+    event.preventDefault();
+    if (!snapshot) {update(true);fields[1].focus();fields[1].select()}
+  });
+  form.addEventListener('reset',event=>{
+    event.preventDefault();
+    snapshot=null;
+    fields.forEach(field=>field.value=field.defaultValue);
+    update();
+    fields[0].focus();
+  });
+  review.querySelector('[data-approve111]').addEventListener('click',()=>{update(true);fields[0].focus()});
+  review.querySelector('[data-revert]').addEventListener('click',()=>{
+    fields.forEach((field,i)=>field.value=(snapshot[i]/100).toFixed(2).replace('.',','));
+    update();
+    fields[0].focus();
+  });
+  form.hidden=false;
+  update();
+}

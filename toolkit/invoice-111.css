@@ -1,0 +1,13 @@
+html body dialog:is(#invoice-review111,#invoice-rows93){
+  width:min(38rem,94vw);max-height:90dvh;box-sizing:border-box;overflow:auto;
+  padding:max(1rem,calc(2 * var(--x)));border-radius:var(--x);overflow-wrap:anywhere
+}
+#invoice-review111 table{width:100%;table-layout:fixed;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#invoice-review111 :is(td,th){padding:max(.4rem,var(--x));text-align:start;vertical-align:top}
+#invoice-review111 tr[data-changed] td:last-child{font-weight:700;text-decoration:underline;text-underline-offset:.2em;text-decoration-color:#04dea6}
+#invoice-review111 .toolkit-inline-actions,#invoice-rows93 .toolkit-inline-actions{flex-wrap:wrap}
+html body #invoice-editor .toolkit-invoice-line button[data-source111]{grid-column:1/-1;justify-self:start;max-width:100%;white-space:normal;height:auto}
+#invoice-rows93 [data-link111]{display:flex;align-items:center;gap:var(--x);margin-block:var(--x)}
+#invoice-rows93 [data-link111][hidden]{display:none}
+#invoice-rows93 [data-link111] input{width:auto;flex:none}
+html body #invoice-review111 button{display:inline-flex;align-items:center;gap:var(--x);max-width:100%;height:auto;white-space:normal}

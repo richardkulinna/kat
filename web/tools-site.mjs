@@ -765,6 +765,8 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.111.0': () => `<p>Öffne aus einer Rechnungsposition die zugehörigen Tabellenzeilen. Vergleiche geänderte Preise mit dem Entwurf, bevor du sie übernimmst.</p>
+    <a href="/toolkit/beispiele/#abschlag111">Eine Abschlagsrechnung ausprobieren</a>`,
   '0.110.0': () => `<p>Blättere in zwei PDF-Fassungen gemeinsam durch das Dokument und erkenne eingefügte Seiten. Kommentare öffnen sich direkt an der Textstelle.</p>
     <a href="/toolkit/beispiele/#vergleich110">Zwei Einladungen vergleichen</a>`,
   '0.109.0': () => `<p>Prüfe in Write offene Zitate, Platzhalter und ungenutzte Quellen. Die Seitenleiste zeigt die Startseite einer App im Toolkit, bevor du ein Dokument öffnest.</p>
@@ -1126,6 +1128,53 @@ export function pdfSheets110(revised) {
     'Bei bewölktem Himmel zeigen wir im Vortragssaal, wie die letzten Aufnahmen des Saturn entstanden sind.'
   ]);
   return [invitation,directions,programme];
+}
+
+function invoiceExample111() {
+  const rows = [['Plakate',20,'2,50'],['Einladungen',120,'1,35'],['Programme',80,'0,85']];
+  return `<div class="spotlight-page" aria-label="Abschlagsrechnung erstellen" role="region">
+    <a class="spotlight-back" href="#entdecken">${icon('arrow')}Zur Übersicht</a>
+    <section id="abschlag111" aria-labelledby="invoice-title111">
+      <h2 class="section-title" id="invoice-title111">Vom Preis zum Abschlag</h2>
+      <p class="section-lead">Die Druckerei berechnet für die Sternennacht vorab 50 % des Auftrags. Erstelle den Entwurf und ändere dann einen Preis in Data.</p>
+      <div class="invoice111-layout">
+        <form hidden>
+          <h3>Data · Druckauftrag</h3>
+          <table aria-label="Druckauftrag für die Sternennacht">
+            <thead><tr><th>Position</th><th>Stück</th><th>Netto je Stück</th></tr></thead>
+            <tbody>${rows.map(([name,count,unit],i)=>`<tr>
+              <th scope="row"><label for="price111-${i}">${name}</label></th><td>${count}</td>
+              <td><input id="price111-${i}" value="${unit}" aria-describedby="hint111" inputmode="decimal" autocomplete="off" maxlength="7" required> €</td>
+            </tr>`).join('')}</tbody>
+          </table>
+          <p id="hint111">Preise in Euro, höchstens zwei Nachkommastellen.</p>
+          <div class="invoice111-actions">
+            <button type="submit">${icon('file')}Entwurf erstellen</button>
+            <button type="reset">${icon('reset')}Zurücksetzen</button>
+          </div>
+        </form>
+        <div>
+          <h3>Rechnungen · Entwurf</h3>
+          <article hidden aria-label="Abschlagsrechnung, Beispiel">
+            <h4>Abschlagsrechnung</h4>
+            <p>Sternennacht · Druckauftrag</p>
+            <dl>
+              <div><dt>Auftrag netto</dt><dd></dd></div>
+              <div><dt>50 % Abschlag</dt><dd></dd></div>
+              <div><dt>19 % Umsatzsteuer</dt><dd></dd></div>
+              <div><dt>Jetzt fällig</dt><dd></dd></div>
+            </dl>
+          </article>
+          <noscript>Für 280,00 € netto beträgt der Abschlag 140,00 €. Mit 19 % Umsatzsteuer sind das 166,60 €. Aktiviere JavaScript, um die Preise selbst zu ändern.</noscript>
+          <div role="status" aria-atomic="true"></div>
+          <div class="invoice111-actions" data-review hidden>
+            <button type="button" data-approve111>${icon('enter')}Übernehmen</button>
+            <button type="button" data-revert>Preise zurücksetzen</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>`;
 }
 
 function pdfCompare110() {
@@ -1605,6 +1654,7 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
   const lessonIndex = () => `<section class="lesson-index">
     <h2>Weitere Übungen</h2>
     <nav aria-label="Übung auswählen">
+      ${link('#abschlag111','Eine Abschlagsrechnung erstellen','grid')}
       ${link('#vergleich110','Zwei PDF-Fassungen vergleichen','file')}
       ${link('#arbeit91','Eine Arbeit vor der Abgabe prüfen','file')}
       ${link('#dokumentenpaar','Zwischen Write und Code wechseln','write')}
@@ -1630,7 +1680,7 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
     tour: () => [heading('Rundgang','Vom ersten Entwurf bis zur fertigen Folie. Probiere aus, wie Write, Present, Data und References zusammenarbeiten.'),
       chapters(),tour(),documentPairDemo(assetRevision,back),demo(),lessons(),start()],
     examples: () => [heading('Beispiele','Probiere die Übungen mit Beispieldateien direkt im Browser aus.'),
-      samples(),lessonIndex(),pdfCompare110(),documentPairDemo(assetRevision,back),exercises(),projects(),formats(),paper(),timing(),lessons()],
+      samples(),lessonIndex(),invoiceExample111(),pdfCompare110(),documentPairDemo(assetRevision,back),exercises(),projects(),formats(),paper(),timing(),lessons()],
     help: () => [heading('Hilfe','Hier findest du Hilfe beim Speichern, beim Umzug auf einen neuen PC und bei Updates.'),helpLinks(),support(),transfer(),formats(),timing(),lessons()]
   };
   return page(request, key, views[key]().join('\n'), assetRevision);
@@ -1653,6 +1703,7 @@ function portalReleaseNotes(version, index, browser, windows) {
 // Installer facts apply to these exact releases only. The site switches its
 // Windows and browser feeds independently, including during a staged rollout.
 const installerFacts = new Map([
+  ['0.111.0', {signed:false, bridge:5, publisher:null}],
   ['0.110.0', {signed:false, bridge:5, publisher:null}],
   ['0.109.0', {signed:false, bridge:5, publisher:null}],
   ['0.108.0', {signed:false, bridge:5, publisher:null}],

@@ -2413,3 +2413,37 @@ body main#content .portal-link[aria-disabled=true] {
   .sheet110 {min-height:0;height:100vh;width:100vw;padding:44px;font-size:21px;border-radius:0;break-inside:avoid}
 }
 /* sheet110-end */
+
+/* Compare a live Data source with an explicitly accepted invoice snapshot. */
+#abschlag111 {width:min(100%,68rem);margin-inline:auto;--space:max(12px,2 * var(--x))}
+#abschlag111 .section-lead {max-width:60ch}
+.invoice111-layout {margin-top:calc(2 * var(--space));display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));gap:calc(2 * var(--space))}
+.invoice111-layout h3 {margin:0 0 var(--space);font:700 1.15rem/1.3 Inter,sans-serif}
+.invoice111-layout table {width:100%;border-spacing:0;border-bottom:1px solid var(--line);font-size:clamp(.875rem,1.3vw,1rem);font-variant-numeric:tabular-nums}
+.invoice111-layout :is(th,td) {text-align:right;padding:var(--x) 0}
+.invoice111-layout th:first-child {text-align:left}
+.invoice111-layout tbody th {font-weight:400}
+.invoice111-layout tbody :is(th,td) {border-top:1px solid var(--line)}
+.invoice111-layout input {
+  width:min(6rem,26vw);margin-inline-end:4px;min-height:44px;padding:0 var(--x);background:#f8fafb10;color:var(--ink);
+  text-align:right;border:none;font:700 1rem/1.2 Inter,sans-serif;border-radius:var(--x)
+}
+.invoice111-layout input[aria-invalid=true] {outline:2px solid #ff9898}
+.invoice111-layout :is(#hint111,[role=status]) {color:var(--quiet);margin:var(--space) 0;line-height:1.55}
+.invoice111-layout [role=status] {overflow-wrap:anywhere}
+.invoice111-layout article {padding:var(--space);background:var(--ink);color:var(--canvas);border-radius:var(--x)}
+.invoice111-layout h4 {font:800 clamp(1.05rem,2.1vw,1.6rem)/1.2 var(--heading);margin:0;letter-spacing:.005em;overflow-wrap:anywhere}
+.invoice111-layout article p {margin:var(--x) 0 var(--space)}
+.invoice111-layout dl {margin:0;font-variant-numeric:tabular-nums}
+.invoice111-layout dl div {display:flex;justify-content:space-between;flex-wrap:wrap;gap:var(--x);padding-block:var(--x)}
+.invoice111-layout dd {margin:0 0 0 auto}
+.invoice111-layout dl div:last-child {font-weight:700;border-top:1px solid #0f172840}
+.invoice111-actions {display:flex;flex-wrap:wrap;gap:var(--x)}
+.invoice111-actions button {
+  display:inline-flex;align-items:center;gap:var(--x);font:700 .925rem/1.3 Inter,sans-serif;
+  min-height:44px;padding:var(--x) var(--space);border:none;border-radius:var(--x);cursor:pointer;
+  color:var(--ink);background:#f8fafb10
+}
+.invoice111-actions button:first-child {background:#c0005e}
+.invoice111-actions button:hover {filter:brightness(1.1)}
+.invoice111-actions button:disabled {background:var(--surface);color:var(--quiet);cursor:default}

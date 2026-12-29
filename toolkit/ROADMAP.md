@@ -165,9 +165,11 @@ Vorschlag für Windows, Browser und tools.kulinna.art. In der 0.x-Serie bleiben 
 ### 0.113 · Design für mehrere Ausgaben
 
 - [ ] **Tempo** · Bei 100 Ebenen Verschieben und Skalieren mit p95 höchstens 32 ms pro Bild. Die hochauflösende Ausgabe getrennt messen.
-- [ ] **Neu** · Eine gemeinsame Bildmitte für Hochformat, Querformat und Quadrat setzen und pro Ausgabe überschreiben.
-- [ ] **Drei Verbesserungen** · Abstände beim Einrasten anzeigen. Abgeschnittene Texte vor dem Export melden. Gesperrte Ebenen bei Sammeländerungen überspringen.
-- [ ] **Website** · Einen Bildausschnitt für drei Formate interaktiv wählen und die fertigen Motive einzeln herunterladen.
+- [x] **Neu** · Eine gemeinsame Bildmitte für Hochformat, Querformat und Quadrat setzen und pro Ausgabe überschreiben.
+- [x] **Drei Verbesserungen** · Abstände beim Einrasten anzeigen. Abgeschnittene Texte vor dem Export melden. Gesperrte Ebenen bei Sammeländerungen überspringen.
+- [x] **Website** · Einen Bildausschnitt für drei Formate interaktiv wählen und die fertigen Motive einzeln herunterladen.
+
+[Abnahme 0.113](verification/113.md) · Browser, Windows und Website live. Drei Formate mit gemeinsamer Bildmitte, gesperrte Ebenen, Abstände und Warnung vor beschnittenem Text geprüft. Bei 100 Ebenen blieben Verschieben und Skalieren mit 83,4 bzw. 116,8 ms im Median der p95-Werte über dem 32-ms-Ziel. Setup unsigniert. Weiter mit Notes, Boards und Flow.
 
 ### 0.114 · Von Notes über Boards zu Flow
 

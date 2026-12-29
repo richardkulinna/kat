@@ -6,6 +6,7 @@ const {mkdir} = require('node:fs/promises');
 const {join} = require('node:path');
 
 const origin = 'https://tools.kulinna.art/';
+const rundown = origin+'toolkit/rundgang/';
 const apps = ['writer', 'slides', 'data', 'references'];
 const regions = ['#zusammenspiel', '.look-tour', '#starten'];
 const screenshots = process.argv[2];
@@ -36,22 +37,28 @@ async function run() {
     return page;
   }
 
-  async function checkLayout(page, capture=true) {
+  async function checkLayout(page, capture=true, shelfLinks=null) {
     const {width} = page.viewportSize();
     const tour = page.locator('.showcase-home');
-    assert.equal(await tour.locator('section.product-story').count(),4);
+    assert.equal(await tour.locator('section.product-story').count(),shelfLinks ? 4 : 0);
+    assert.equal(await page.locator('a[data-tour-app]').count(),shelfLinks ? 4 : 0);
     assert(await tour.locator('#starten a[href="/toolkit/studio/"]').isVisible());
     assert.match(await tour.locator('#starten a[download]').getAttribute('href'), /Kulinna%20Toolkit%20Setup\.exe$/);
     const sections = [];
-    for (const app of apps) {
-      const section = tour.locator('section.product-story').filter({has:page.locator('a[data-tour-app="'+app+'"]')});
-      const link = section.locator('a[data-tour-app="'+app+'"]');
-      const shelf = tour.locator('.store-shelf [href*="#app='+app+'"]');
-      assert(await link.isVisible(), app);
-      assert.equal(await link.evaluate(a=>a.href),await shelf.evaluate(a=>a.href),app);
-      sections.push([app,section]);
+    if (shelfLinks) {
+      for (const app of apps) {
+        const section = tour.locator('section.product-story').filter({has:page.locator('a[data-tour-app="'+app+'"]')});
+        const link = section.locator('a[data-tour-app="'+app+'"]');
+        assert(await link.isVisible(), app);
+        assert.equal(await link.evaluate(a=>a.href),shelfLinks[app],app);
+        sections.push([app,section]);
+      }
+    } else {
+      const security=tour.locator('.observatory-tour:has(> #zusammenspiel) + section#sicherheit');
+      assert(await security.getByRole('heading',{name:'Sicherheit',exact:true}).isVisible());
+      sections.push(['sicherheit',security]);
     }
-    for (const selector of regions) sections.push([selector.slice(1),tour.locator(selector)]);
+    for (const selector of regions) sections.push([(shelfLinks?'tour-':'')+selector.slice(1),tour.locator(selector)]);
     for (const [name,section] of sections) {
       await section.scrollIntoViewIfNeeded();
       const clipped = await section.evaluate(root=>{
@@ -97,15 +104,26 @@ async function run() {
     assert.equal(await page.locator('iframe[src*="/toolkit/vorschau/"]').count(),0);
   }
 
+  const shelfLinks=page=>page.locator('.store-shelf a[href*="#app="]').evaluateAll(links=>
+    Object.fromEntries(links.map(a=>[new URLSearchParams(a.hash.slice(1)).get('app'),a.href])));
+  async function openRundown(page) {
+    const links=await shelfLinks(page);
+    await page.goto(rundown);
+    await page.evaluate(()=>document.fonts.ready);
+    return links;
+  }
+
   try {
     for (const [width,height] of [[320,740],[390,844],[768,1024],[1024,768],[1440,960]]) {
       const page = await visit(width,height);
       await checkLayout(page);
       const dialog = page.locator('#werkzeuge dialog[open]');
-      // A filtered-out app must still open from its own feature section.
-      await page.locator('#werkzeuge input[type=search]').fill('Projektbudget');
+      const search=page.locator('#werkzeuge input[type=search]');
       for (const app of apps) {
-        const link = page.locator('a[data-tour-app="'+app+'"]');
+        const link = page.locator('.store-shelf a[href*="#app='+app+'"]');
+        const filter=app==='data'?'Projektbudget':await link.evaluate(el=>el.closest('li').dataset.title);
+        await search.fill(filter);
+        assert(await link.isVisible());
         if (width<=390) await link.tap();
         else await link.press('Enter');
         await dialog.waitFor();
@@ -116,7 +134,9 @@ async function run() {
         await page.keyboard.press('Escape');
         await dialog.waitFor({state:'hidden'});
         assert(await link.evaluate(el=>document.activeElement===el),'Return focus to '+app+' at '+width);
+        assert.equal(await search.inputValue(),filter);
       }
+      await search.fill('Projektbudget');
       const field = page.locator('#night-guests');
       const slider = page.locator('#night-slider');
       const cells = page.locator('.night-input [data-guests]');
@@ -166,18 +186,26 @@ async function run() {
       await percent.fill('38,5');
       assert.equal(await cells.last().inputValue(),'77');
       assert.equal(await free.last().inputValue(),'123');
-      assert.equal(await slider.inputValue(),'77');
+      assert.deepEqual(await slider.evaluate(el=>[el.min,el.max,el.step,el.value]),['0','100','0.5','38.5']);
+      assert.equal((await field.inputValue()).replace(',','.'),'38.5');
       assert.equal(await labels.last().textContent(),'77');
-      await free.last().fill('99');
-      assert.equal(await percent.inputValue(),'50,5');
-      assert.equal(await slider.inputValue(),'101');
-      assert.equal(await labels.last().textContent(),'101');
-      await field.fill('99');
+      await slider.press('ArrowRight');
+      assert.equal(await cells.last().inputValue(),'78');
+      assert.equal(await percent.inputValue(),'39');
+      await free.last().fill('100');
+      assert.deepEqual(await slider.evaluate(el=>[el.min,el.max,el.step,el.value]),['0','200','1','100']);
+      await slider.press('ArrowRight');
       assert.equal(await cells.last().inputValue(),'99');
+      assert.equal(await field.inputValue(),'101');
+      await field.fill('99');
+      assert.equal(await percent.inputValue(),'50,5');
+      assert.equal(await slider.inputValue(),'99');
+      assert.equal(await labels.last().textContent(),'101');
+      assert.equal(await cells.last().inputValue(),'101');
       await cells.last().fill('201');
-      assert.equal(await labels.last().textContent(),'99','Reject overflow');
+      assert.equal(await labels.last().textContent(),'101','Reject overflow');
       await cells.last().blur();
-      assert.equal(await cells.last().inputValue(),'99','Restore valid value on blur');
+      assert.equal(await cells.last().inputValue(),'101','Restore valid value on blur');
       for (const i of [2,1,0]) await cells.nth(i).fill(['120','180','90'][i]);
       await free.first().fill('136');
       assert.equal(await page.locator('.night-chart span').first().textContent(),'64');
@@ -186,6 +214,7 @@ async function run() {
         await page.locator(source+' a[href="'+destination+'"]').first().click();
         await page.locator(destination).waitFor();
         if (destination==='#diagramm') {
+          await page.locator('#diagramm [data-chart-demo]').waitFor();
           const inputs=page.locator('.portal-counts input');
           assert.equal(await inputs.first().inputValue(),'64');
           assert.equal(await page.locator('[data-chart-total]').textContent(),'334');
@@ -194,35 +223,55 @@ async function run() {
         }
         await page.goBack();
         await page.locator(source).waitFor();
-        assert.equal(await slider.inputValue(),'101');
+        assert.equal(await slider.inputValue(),'99');
+        assert.equal(await field.inputValue(),'99');
         assert.equal(await free.first().inputValue(),'99');
         assert.equal(await used.nth(1).inputValue(),'38,5');
         assert.equal(await page.locator('.night-chart span').nth(1).textContent(),'77');
+      }
+      const links=await openRundown(page);
+      await checkLayout(page,true,links);
+      for(const app of apps){
+        const link=page.locator('a[data-tour-app="'+app+'"]');
+        const chapter=await link.evaluate(a=>a.closest('section').id);
+        if(width<=390) await link.tap();
+        else await link.press('Enter');
+        await page.waitForURL(rundown+'#vorschau');
+        await page.locator('#vorschau .portal-preview-screen iframe[src]').waitFor();
+        assert.equal(await page.locator('dialog[open]').count(),0);
+        const back=page.locator('.spotlight-back:visible');
+        assert.equal(await back.getAttribute('href'),'#'+chapter);
+        await back.click();
+        await page.waitForURL(rundown+'#'+chapter);
       }
       await page.close();
       console.log(width+' px OK');
     }
     const basic = await visit(390,844,false);
     await checkLayout(basic,false);
+    await checkLayout(basic,false,await openRundown(basic));
     await basic.close();
     const motion = await visit(1440,960,true,'no-preference');
-    for (const [selector,animation] of [['.night-chart','night-grow'],['.tour-bars','tour-grow']]) {
+    async function checkAnimation(selector,animation) {
       const chart = motion.locator(selector);
       await chart.scrollIntoViewIfNeeded();
       await motion.waitForFunction(([selector,animation])=>
         document.querySelector(selector).getAnimations({subtree:true}).some(a=>a.animationName===animation),
         [selector,animation]);
     }
+    await checkAnimation('.night-chart','night-grow');
     await motion.locator('#guests-1').fill('140');
     await motion.locator('#guests-1').blur();
     assert.equal(await motion.locator('.night-chart').evaluate(el=>el.getAnimations({subtree:true}).some(a=>a.animationName==='night-grow')),false);
     for (const app of apps) {
-      const link = motion.locator('a[data-tour-app="'+app+'"]');
+      const link = motion.locator('.store-shelf a[href*="#app='+app+'"]');
       await link.click();
       await motion.locator('#werkzeuge dialog[open] iframe[data-area="'+app+'"]').waitFor({state:'attached'});
       await motion.keyboard.press('Escape');
       await motion.locator('#werkzeuge dialog').waitFor({state:'hidden'});
     }
+    await openRundown(motion);
+    await checkAnimation('.tour-bars','tour-grow');
     await motion.close();
     assert.deepEqual(errors,[]);
     console.log('Product tour, filtered search, demo targets, keyboard, touch, focus, motion settings and static links OK');

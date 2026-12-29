@@ -447,6 +447,46 @@ async function run(){
       assert.equal(await page.locator('.night-scroll,.night-track,[data-reset118]').count(),0);
       assert.deepEqual(await slider.evaluate(el=>[el.type,el.min,el.max,el.step]),['range','0','200','1']);
       assert(await slider.evaluate(el=>el.getBoundingClientRect().top>=el.closest('.night-input').querySelector('table').getBoundingClientRect().bottom));
+      // Focus all nine cells. The range and its visible rail must retain identical geometry.
+      const railState=await table.evaluate(panel=>{
+        const slider=panel.querySelector('#night-slider'),meter=panel.querySelector('.night-meter');
+        const rect=el=>{
+          const {x,y,width,height}=el.getBoundingClientRect();
+          return [x,y,width,height];
+        };
+        return [...panel.querySelectorAll('tbody input')].map(input=>{
+          input.focus({preventScroll:true});
+          const geometry=[rect(slider),rect(meter)];
+          const durations=meter.getAnimations({subtree:true}).map(a=>a.effect.getTiming().duration);
+          const state={geometry,durations,step:slider.step,max:slider.max,value:slider.valueAsNumber,
+            current:panel.querySelector('[data-current]').id,heading:panel.querySelector('#night-day').textContent};
+          meter.getAnimations({subtree:true}).forEach(a=>a.finish());
+          return state;
+        });
+      });
+      const days=['Freitag','Samstag','Sonntag'];
+      for (const [i,state] of railState.entries()) {
+        const d=Math.floor(i/3),col=i%3,guests=[120,180,90][d];
+        assert.deepEqual(state.geometry,railState[0].geometry,'Rail moved on '+state.current+' at '+width);
+        assert.equal(state.current,['guests','free','occupancy'][col]+'-'+d);
+        assert.equal(state.heading,['Gäste','Freie Plätze','Auslastung'][col]+' am '+days[d]);
+        assert.equal(state.value,[guests,200-guests,guests/2][col]);
+        assert.equal(state.max,col===2?'100':'200');
+        assert.equal(state.step,col===2?'0.5':'1');
+        if(width!==1440)assert.deepEqual(state.durations,[]);
+      }
+      if(width===1440)assert.deepEqual(railState[1].durations,[200,200]);
+      await slider.press('ArrowRight');
+      assert.equal(await slider.inputValue(),'45.5');
+      assert.equal(await page.locator('#occupancy-2').inputValue(),'45,5');
+      assert.equal(await page.locator('#guests-2').inputValue(),'91');
+      assert.equal(await page.locator('#free-2').inputValue(),'109');
+      assert.equal(await page.locator('#night-guests').inputValue(),'45,5');
+      assert.equal(await slider.getAttribute('aria-valuetext'),'45,5 %');
+      await page.locator('#night-guests').fill('45');
+      assert.equal(await slider.inputValue(),'45');
+      await page.locator('#guests-0').focus();
+      await page.locator('#guests-0').blur();
       const colors=new Set(),fonts=new Set();
       assert.equal(await page.locator('#slide-font,#slide-date').count(),0);
       assert.equal(await table.locator('#night-guests').evaluate(el=>getComputedStyle(el).color),'rgb(4, 222, 166)');
@@ -493,16 +533,16 @@ async function run(){
       assert.equal(await percent.inputValue(),'38,5');
       await percent.fill('72.5');
       assert.equal(await free.inputValue(),'55');
-      assert.equal(await slider.inputValue(),'145');
+      assert.equal(await slider.inputValue(),'72.5');
       assert.equal(await table.locator('input[data-current]').getAttribute('id'),'occupancy-2');
       assert.equal(await dragNumber(percent,17),'72.5','Focused field supports selection without dragging the number');
       await percent.blur();
       assert.equal(await percent.inputValue(),'72,5');
       assert.equal(await dragNumber(percent,9),'73');
-      assert.equal(await slider.inputValue(),'146');
+      assert.equal(await slider.inputValue(),'73');
       await percent.fill('60,3');
       assert.equal(await percent.getAttribute('aria-invalid'),'true');
-      assert.equal(await slider.inputValue(),'146');
+      assert.equal(await slider.inputValue(),'73');
       await percent.blur();
       assert.equal(await percent.inputValue(),'73');
       await free.fill('201');
@@ -510,7 +550,12 @@ async function run(){
       await free.blur();
       assert.equal(await free.inputValue(),'54');
       await free.fill('123');
-      assert.equal(await slider.inputValue(),'77');
+      assert.equal(await slider.inputValue(),'123');
+      await slider.press('ArrowRight');
+      assert.equal(await free.inputValue(),'124');
+      assert.equal(await page.locator('#guests-2').inputValue(),'76');
+      assert.equal(await percent.inputValue(),'38');
+      assert.equal(await poster.locator('.night-chart span').last().textContent(),'76');
       await free.press('Shift+Enter');
       assert.equal(await page.evaluate(()=>document.activeElement.id),'free-1');
       await table.locator('#free-1').blur();

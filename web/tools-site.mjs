@@ -1100,7 +1100,10 @@ function connectedExample(revision) {
         <div class="night-source">
           <div class="night-control">
             <label for="night-guests" id="night-day">Gäste am Freitag</label>
-            <input id="night-guests" type="number" inputmode="numeric" min="0" max="200" value="120" aria-describedby="night-note" required disabled>
+            <span class="night-value">
+              <input id="night-guests" type="number" inputmode="numeric" min="0" max="200" value="120" aria-describedby="night-note" required disabled>
+              <span aria-hidden="true" hidden>%</span>
+            </span>
           </div>
           <table aria-label="Kartenverkauf der Sternwarte">
             <thead>
@@ -1125,10 +1128,13 @@ function connectedExample(revision) {
           </table>
           <div class="night-range">
             <span aria-hidden="true">0</span>
-            <input id="night-slider" type="range" min="0" max="200" step="1" value="120" aria-labelledby="night-day" aria-describedby="night-note" disabled>
+            <span class="night-rail">
+              <input id="night-slider" type="range" min="0" max="200" step="1" value="120" aria-controls="guests-0" aria-labelledby="night-day" aria-describedby="night-note" disabled>
+              <span aria-hidden="true" class="night-meter"></span>
+            </span>
             <span aria-hidden="true">200</span>
           </div>
-          <p id="night-note" role="status">Ändere eine Zahl direkt in der Tabelle oder zieh am Regler. Die Folie übernimmt die Gästezahl sofort.</p>
+          <p id="night-note" role="status">Wähle eine Zahl in der Tabelle. Du kannst sie eintippen oder mit dem Regler ändern.</p>
         </div>
 
       </div>
@@ -1881,6 +1887,7 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
     </div>
   </section>
   ${tour()}
+  ${security()}
   ${repairNotice(windows)}`;
   const finder = () => toolFinder(assetRevision, captureVersion, planning, flow, forms, key==='apps');
   const demo = () => `
@@ -1892,11 +1899,24 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
   <div class="observatory-tour">
   ${connectedExample(assetRevision)}
   </div>`;
-  const local = () => `
-  <section class="tour-local" aria-labelledby="local-title">
-    <h2 id="local-title">Deine Dateien.</h2>
-    <p>Toolkit speichert deine Dokumente im aktuellen Browserprofil. Sichere sie, bevor du die Websitedaten löschst. Auf einen neuen Rechner kannst du auch deine Einstellungen mitnehmen.</p>
-    ${link('#umzug106','So nimmst du deine Daten mit','arrow')}
+  const security = () => `
+  <section id="sicherheit" aria-labelledby="local-title">
+    <h2 id="local-title" class="section-title">
+      <svg viewBox="0 0 96 100" aria-hidden="true" fill="none" stroke="url(#lock-color)" stroke-width="6">
+        <defs><linearGradient id="lock-color" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffab98"/><stop offset=".48" stop-color="#fa5caf"/><stop offset="1" stop-color="#9a87ff"/></linearGradient></defs>
+        <path d="M27 44V29a21 21 0 0 1 42 0v15"/><rect x="14" y="44" width="68" height="48" rx="11"/><path d="M48 64v10" stroke-linecap="round"/>
+      </svg>Sicherheit
+    </h2>
+    <div>
+      <h3>Lokal speichern</h3>
+      <p>Im Browser bleiben deine Dokumente im aktuellen Browserprofil. Sichere sie auf deinem Gerät, bevor du die Websitedaten löschst.</p>
+      ${link('/toolkit/hilfe/#starthilfe','Dateien speichern','arrow')}
+    </div>
+    <div>
+      <h3>Sicherungen schützen</h3>
+      <p>Eine vollständige Sicherung enthält Dokumente und Einstellungen. Bewahre sie geschützt auf, denn Toolkit verschlüsselt die Sicherungsdatei nicht.</p>
+      ${link('#umzug106','Daten übertragen','arrow')}
+    </div>
   </section>`;
   const samples = () => `
   <section id="entdecken" aria-labelledby="${key==='home'?'showcase-title':'page-title'}">
@@ -2262,7 +2282,7 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
   </nav>`;
 
   const views = {
-    home: () => [homeIntro(),finder(),demo(),productTour(assetRevision),local(),samples(),exercises(),transfer(),
+    home: () => [homeIntro(),finder(),demo(),samples(),exercises(),transfer(),
       projects(),formats(),paper(),timing(),lessons(),start(),support(),directory()],
     apps: () => [heading('Apps','Finde die passende App für deine Aufgabe. Such zum Beispiel nach „Brief“ oder „Budget“.'),
       finder(),demo(),directory(),lessons()],

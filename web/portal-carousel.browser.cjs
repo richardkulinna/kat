@@ -69,6 +69,9 @@ async function run() {
     {
       const {page,context}=await open({viewport:{width:390,height:844},reducedMotion:'reduce'});
       const frame=page.locator('.portal-preview-screen iframe');
+      assert.equal(await page.locator('.product-story,[data-tour-app]').count(),0);
+      assert(await page.locator('.observatory-tour:has(> #zusammenspiel) + section#sicherheit')
+        .getByRole('heading',{name:'Sicherheit',exact:true}).isVisible());
       assert.equal(await frame.getAttribute('src'),null);
       assert.equal(await page.locator('[data-chart-total]').textContent(),'');
       assert.equal(await page.locator('#marke').isVisible(),false);
@@ -319,16 +322,33 @@ async function run() {
 
     if (bundle) {
       const {page,context}=await open({viewport:{width:1280,height:840},reducedMotion:'reduce'});
+      const finder=page.locator('#werkzeuge');
+      await finder.locator('input[type=search]').fill('Projektbudget');
+      await finder.locator('.store-shelf a[href*="#app=data"]').click();
+      await finder.locator('dialog[open] iframe[data-area=data]:not([aria-busy])').waitFor({timeout:35000});
+      assert.equal(await page.locator('.portal-preview-screen iframe').getAttribute('src'),null);
+      await page.keyboard.press('Escape');
+      await finder.locator('dialog').waitFor({state:'hidden'});
+      assert.equal(await finder.locator('input[type=search]').inputValue(),'Projektbudget');
       await page.goto(origin+'/toolkit/apps/');
+      assert.equal(await page.locator('.product-story,[data-tour-app]').count(),0);
       await page.locator('#werkzeuge input[type=search]').fill('Quellen zitieren');
       await page.locator('#werkzeuge a[href*="#app=references"]').click();
       await page.locator('dialog[open] iframe[data-area=references]:not([aria-busy])').waitFor({timeout:35000});
       await page.keyboard.press('Escape');
       await page.locator('dialog').waitFor({state:'hidden'});
       await page.goto(origin+'/toolkit/rundgang/');
-      for (const [area,asset] of [['data','data'],['writer','write']]) {
+      assert.equal(await page.locator('section.product-story [data-tour-app]').count(),4);
+      const host=page.locator('#vorschau .portal-preview-screen iframe');
+      assert.equal(await host.getAttribute('src'),null);
+      for (const [area,asset] of [['data','data'],['writer','write'],['slides','present'],['references','references']]) {
         await page.locator('[data-tour-app='+area+']').click();
+        await page.waitForURL(origin+'/toolkit/rundgang/#vorschau');
+        assert.equal(await page.locator('dialog[open]').count(),0);
         await page.locator('#vorschau [data-example='+area+'][aria-pressed=true]').waitFor({timeout:30000});
+        assert(await host.isVisible());
+        await page.frameLocator('#vorschau .portal-preview-screen iframe')
+          .locator('body[data-active-workspace='+area+']').waitFor();
         await page.locator('.spotlight-back:visible').click();
         await page.waitForURL(origin+'/toolkit/rundgang/#tour-'+asset);
       }

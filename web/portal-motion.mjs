@@ -2901,3 +2901,181 @@ for(const demo of document.querySelectorAll('#probe124')){
   demo.querySelector('.rehearse124').hidden=false;
   preference();
 }
+
+// A normal pointer-down stays native for caret placement, keyboard entry and
+// selection. Capture only after a deliberate, horizontal change of one step.
+for(const field of document.querySelectorAll('input:is([type=number],[inputmode=decimal],[inputmode=numeric])')){
+  if(field.type==='range')continue;
+  const decimal=field.inputMode==='decimal';
+  const limit=decimal?(field.closest('#preise123')?99.99:field.closest('#abschlag111')?9999.99:99999.99):999999;
+  const min=field.min?Number(field.min):field.inputMode==='numeric'&&field.type!=='number'?1:0;
+  const max=field.max?Number(field.max):limit;
+  const step=Number(field.step)>0?Number(field.step):decimal ? .01 : 1;
+  let drag;
+  function end(e){
+    if(!drag||drag.id!==e.pointerId)return;
+    const was=drag;
+    drag.events.abort();
+    drag=null;
+    if(field.hasPointerCapture(e.pointerId))field.releasePointerCapture(e.pointerId);
+    if(!was.moved)return;
+    if(e.type==='pointercancel'){
+      field.value=was.value;
+      field.dispatchEvent(new Event('input',{bubbles:true}));
+    }else if(was.value!==field.value)field.dispatchEvent(new Event('change',{bubbles:true}));
+  }
+  field.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary||e.button!==0||field.disabled||field.readOnly||e.shiftKey||e.ctrlKey||e.altKey||e.metaKey)return;
+    const value=field.value.trim();
+    const number=Number(value.replace(',','.'));
+    if(!value||!Number.isFinite(number)||number<min||number>max)return;
+    drag?.events.abort();
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,value,number,moved:false,events:new AbortController()};
+    const options={signal:drag.events.signal,capture:true};
+    window.addEventListener('pointermove',move,options);
+    for(const name of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(name,end,options);
+  });
+  function move(e){
+    if(!drag||drag.id!==e.pointerId)return;
+    if(!(e.buttons&1))return end(e);
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    if(!drag.moved){
+      if(Math.abs(dy)>Math.max(6,Math.abs(dx)))return end(e);
+      if(Math.abs(dx)<8)return;
+      field.setPointerCapture(e.pointerId);
+      field.focus({preventScroll:true});
+      drag.moved=true;
+    }
+    const value=Math.max(min,Math.min(max,drag.number+Math.trunc(dx/8)*step));
+    const text=decimal?value.toFixed(2).replace('.',','):String(Number(value.toFixed(8)));
+    if(text===field.value)return;
+    field.value=text;
+    field.dispatchEvent(new Event('input',{bubbles:true}));
+  }
+}
+
+// Both the preview and the PNG use this canvas. Delay font work and backing
+// store allocation until the exercise opens, then update only changed styles.
+for(const demo of document.querySelectorAll('#vorlagen125')){
+  const controls=demo.querySelector('.style125');
+  const title=controls.querySelector('input'),font=controls.querySelector('select');
+  const status=demo.querySelector('[role=status]');
+  const gallery=demo.querySelector('.layouts125');
+  const layouts=[...gallery.children].map((section,i)=>{
+    const canvas=section.querySelector('canvas'),save=section.querySelector('button');
+    const name=section.querySelector('h3').textContent;
+    save.addEventListener('click',()=>{
+      canvas.toBlob(blob=>{
+        if(!blob){status.textContent='Export fehlgeschlagen. Versuche es erneut.';return;}
+        const link=document.createElement('a');
+        link.href=URL.createObjectURL(blob);
+        link.download=name+'-Vorlage.png';
+        link.click();
+        setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+      });
+    });
+    return {i,name,canvas,save,description:section.querySelector('p')};
+  });
+  function paint({i,name,canvas,save,description},heading,family,accent){
+    const w=Number(canvas.dataset.width),h=Number(canvas.dataset.height);
+    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+    const c=canvas.getContext('2d');
+    const x=.016*w*h/(w+h),margin=8*x;
+    const dark='#0f1728',white='#f8fafb';
+    function rect(color,left,top,width,height){
+      c.fillStyle=color;c.fillRect(left,top,width,height);
+    }
+    function text(value,top,size,left=margin,color=dark,weight=400){
+      c.font=weight+' '+size+'px Inter, sans-serif';c.fillStyle=color;c.fillText(value,left,top);
+    }
+    function disc(cx,cy,radius,color){
+      c.fillStyle=color;c.beginPath();c.arc(cx,cy,radius,0,Math.PI*2);c.fill();
+    }
+    rect(i===2?white:dark,0,0,w,h);
+    if(i===2){
+      rect(accent,margin,margin,12*x,2*x);
+      text('Rechnung',margin+12*x,6*x,margin,dark,700);
+      text('MUSTER',margin+12*x,3*x,w-margin-14*x);
+      rect(accent,margin,55*x,w-2*margin,8*x);
+      text('Druckauftrag',60*x,3*x,margin+2*x,dark,700);
+      text('Netto',60*x,3*x,w-margin-17*x,dark,700);
+      text('20 Plakate',73*x,3.3*x);
+      text('50,00 €',73*x,3.3*x,w-margin-17*x);
+      text('120 Einladungen',82*x,3.3*x);
+      text('162,00 €',82*x,3.3*x,w-margin-17*x);
+      rect(dark,margin,88*x,w-2*margin,.2*x);
+      text('19 % Umsatzsteuer',98*x,3.3*x);
+      text('40,28 €',98*x,3.3*x,w-margin-17*x);
+      text('Brutto',111*x,3.6*x,margin,dark,700);
+      text('252,28 €',111*x,3.6*x,w-margin-17*x,dark,700);
+      text('Sternwarte  /  11. September 2027',h-margin,3*x);
+    }else{
+      const sky=c.createLinearGradient(0,h*.44,0,h);
+      sky.addColorStop(0,dark);sky.addColorStop(.63,accent);sky.addColorStop(.83,dark);
+      rect(sky,0,0,w,h);
+      disc(w*.81,h*.68,h*.16,accent);
+      disc(w*.77,h*.69,h*.09,white);
+      disc(w*.66,h*2.35,h*1.6,dark);
+      for(const [u,v] of [[.72,.23],[.81,.16],[.92,.36],[.63,.40],[.42,.61],[.15,.66]])disc(w*u,h*v,x*.39,white);
+      text('STERNWARTE',margin+3*x,3*x,margin,white,700);
+      text('11. September 2027',h-margin,4*x,margin,white,700);
+    }
+    // Fit up to two intact lines. No clipping mask or horizontal stretching.
+    const maxWidth=i===1?w*.57:w-margin*2;
+    let size=[10,11,6][i]*x,lines=[],fits=false;
+    for(;size>=x*(i===2?4:7);size-=x*.25){
+      c.font=family.replace('1px',size+'px');
+      lines=[];
+      for(const word of heading.split(/\s+/)){
+        const joined=[lines.at(-1),word].filter(Boolean).join(' ');
+        if(lines.length&&c.measureText(joined).width<=maxWidth)lines[lines.length-1]=joined;
+        else lines.push(word);
+      }
+      if(heading&&lines.length<=2&&lines.every(line=>c.measureText(line).width<=maxWidth)){fits=true;break;}
+    }
+    if(fits){
+      c.fillStyle=i===2?dark:white;
+      lines.forEach((value,k)=>c.fillText(value,margin,[.28,.37,.24][i]*h+k*size*1.18));
+    }else text(heading?'Titel zu lang':'Titel fehlt',h*.3,4*x,margin,i===2?dark:white,700);
+    save.disabled=!fits;
+    description.textContent=fitLabel();
+    function fitLabel(){
+      return fits?w+' × '+h+' px · Titel passt':heading?'Titel kürzen oder Schrift wechseln.':'Gib einen Titel ein.';
+    }
+    canvas.setAttribute('aria-label',name+' · '+(fits?heading:description.textContent));
+    return fits;
+  }
+  let pending=false,loaded=false;
+  function refresh(){
+    if(!loaded||location.hash!=='#vorlagen125'||pending)return;
+    pending=true;
+    requestAnimationFrame(()=>{
+      pending=false;
+      const accent=controls.querySelector('input:checked').value;
+      const heading=title.value.trim();
+      const failed=layouts.filter(item=>!paint(item,heading,font.value,accent));
+      status.textContent=failed.length?'Bitte prüfe '+failed.map(item=>item.name).join(' und ')+'.':'Jede PNG enthält genau die sichtbare Vorlage.';
+    });
+  }
+  controls.addEventListener('input',refresh);
+  controls.querySelector('button').addEventListener('click',()=>{
+    font.selectedIndex=0;
+    title.value=title.defaultValue;
+    controls.querySelector('input[type=radio]').checked=true;
+    refresh();
+  });
+  async function open(){
+    if(location.hash!=='#vorlagen125')return;
+    if(!loaded){
+      status.textContent='Vorlagen werden vorbereitet …';
+      try {
+        await Promise.all(['800 32px Kulinna','400 32px Inter','700 32px Inter'].map(style=>document.fonts.load(style)));
+      }catch{status.textContent='Schriften fehlen. Lade die Seite erneut.';return;}
+      controls.hidden=gallery.hidden=false;
+      loaded=true;
+    }
+    refresh();
+  }
+  window.addEventListener('hashchange',open);
+  open();
+}

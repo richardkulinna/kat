@@ -737,7 +737,7 @@ function linkedChart(revision) {
   return `<section class="portal-chart" id="diagramm" aria-labelledby="chart-title">
     <h2 id="chart-title">Wie viele Karten sind verkauft?</h2>
     <div data-chart-demo hidden>
-      <p>Ändere die Verkaufszahlen für die drei Abende in der Sternwarte. Pro Abend gibt es 200 Plätze.</p>
+      <p>Ändere die Verkaufszahlen für die drei Abende in der Sternwarte. Pro Abend gibt es 200 Plätze. Ziehe eine Gästezahl nach links oder rechts, um sie zu ändern.</p>
       <div class="portal-chart-grid">
         <div>
           <h3>${image('data')}Data · Kartenverkauf</h3>
@@ -765,6 +765,8 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.125.0': () => `<p>Prüfe eine neue Schrift und Akzentfarbe in Design, Present und Rechnungsvorlagen. Übernimm Änderungen je Vorlage und kontrolliere, ob der Text hineinpasst.</p>
+    <a href="/toolkit/beispiele/#vorlagen125">Drei Layouts vergleichen und exportieren</a>`,
   '0.124.0': () => `<p>Probe einen Abschnitt in Present erneut, ohne das Timing der übrigen Folien zu ändern. In der Zeitleiste siehst du, wie sich die Bewegungen überlappen.</p>
     <a href="/toolkit/beispiele/#probe124">Zwei Klicks auf der Folie ausprobieren</a>`,
   '0.123.0': () => `<p>Vergleiche neue Preise, Mengen und Steuersätze aus Data mit deinem Rechnungsentwurf. Wähle die Änderungen einzeln aus und prüfe vorab den Gesamtbetrag.</p>
@@ -1110,7 +1112,7 @@ function connectedExample(revision) {
               </tr>`).join('')}
             </tbody>
           </table>
-          <p id="night-note" role="status">Pro Abend gibt es 200 Plätze.</p>
+          <p id="night-note" role="status">Pro Abend gibt es 200 Plätze. Ziehe eine Gästezahl nach links oder rechts, um sie zu ändern.</p>
         </div>
 
       </div>
@@ -1248,6 +1250,38 @@ function practice117() {
         <p><strong>Browserstart mit leerem Profil</strong> · Ein einzelner Durchlauf dauerte bei 0.107 rund 2,39 Sekunden, bei 0.115 rund 3,38 und bei 0.116 rund 3,15 Sekunden. Ein um 20 % schnellerer Start ist nicht belegt.</p>
         <p>Der Vergleich auf zwei physischen Windows-Geräten einschließlich Kaltstart, erster Eingabe, langer Einzelbilder und Speicher nach einer Stunde steht noch aus.</p>
       </details>
+    </section>
+  </div>`;
+}
+
+function formats125(revision) {
+  const layouts=[['design','Design',1000,1000],['present','Present',1440,810],['rechnungen','Rechnungen',880,1244]];
+  return `<div class="spotlight-page" aria-label="Vorlagen vergleichen" role="region">
+    <a class="spotlight-back" href="#entdecken">${icon('arrow')}Zur Übersicht</a>
+    <section id="vorlagen125" aria-labelledby="formats-title125" data-private>
+      <h2 class="section-title" id="formats-title125">Ein Titel in drei Formaten</h2>
+      <p class="section-lead">Ändere Schrift und Farbe für Plakat, Folie und Rechnung. Probiere einen langen Titel aus und prüfe, ob er überall Platz hat.</p>
+      <noscript>Aktiviere JavaScript, um die Vorlagen anzupassen.</noscript>
+      <div class="style125" hidden>
+        <label>Titel<input value="Sternennacht" maxlength="160" autocomplete="off"></label>
+        <label>Schrift<select>
+          <option value="800 1px Kulinna">Montserrat ExtraBold</option>
+          <option value="700 1px Inter">Inter Bold</option>
+          <option value="700 1px Georgia, serif">Georgia</option>
+        </select></label>
+        <fieldset><legend>Akzentfarbe</legend>
+          ${[['#fb0c7f','Pink'],['#0c7ffb','Blau'],['#04dea6','Mint']].map(([value,label],i)=>`<label><input type="radio" name="accent125" value="${value}" ${i?'':'checked'}>${label}</label>`).join('')}
+        </fieldset>
+        <button type="button" class="portal-link portal-link--quiet">${icon('reset')}Zurücksetzen</button>
+      </div>
+      <div class="layouts125" hidden>
+        ${layouts.map(([asset,name,width,height])=>`<section>
+          <h3><img src="${assetRoot}apps/${asset}.svg?v=${revision}" alt="" width="34" height="34" loading="lazy">${name}</h3>
+          <div><canvas data-width="${width}" data-height="${height}" role="img"></canvas></div>
+          <p></p><button type="button" class="portal-link portal-link--quiet" disabled aria-label="${name} als PNG herunterladen">${icon('download')}PNG herunterladen</button>
+        </section>`).join('')}
+      </div>
+      <p role="status"></p>
     </section>
   </div>`;
 }
@@ -2073,6 +2107,7 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
     <h2>Weitere Übungen</h2>
     <nav aria-label="Übung auswählen">
       ${link('#praxis117','Übungsplan für den Alltag','play')}
+      ${link('#vorlagen125','Drei Vorlagen vergleichen','colors')}
       ${link('#probe124','Einen Abschnitt erneut proben','play')}
       ${link('#preise123','Preise aus Data abgleichen','grid')}
       ${link('#kommentare122','PDF-Kommentare zuordnen','comment')}
@@ -2108,7 +2143,7 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
     tour: () => [heading('Rundgang','Vom ersten Entwurf bis zur fertigen Folie. Probiere aus, wie Write, Present, Data und References zusammenarbeiten.'),
       chapters(),productTour(assetRevision),tour(),documentPairDemo(assetRevision,back),demo(),lessons(),start()],
     examples: () => [heading('Beispiele','Probiere die Übungen mit Beispieldateien direkt im Browser aus.'),
-      samples(),lessonIndex(),practice117(),rehearse124(assetRevision),prices123(assetRevision),transfer122(assetRevision),excerpt121(assetRevision),singleFile120(),restoreExample115(),orderExample114(),focalExample113(),invoiceExample111(),pdfCompare110(),documentPairDemo(assetRevision,back),exercises(),projects(),formats(),paper(),timing(),lessons()],
+      samples(),lessonIndex(),practice117(),formats125(assetRevision),rehearse124(assetRevision),prices123(assetRevision),transfer122(assetRevision),excerpt121(assetRevision),singleFile120(),restoreExample115(),orderExample114(),focalExample113(),invoiceExample111(),pdfCompare110(),documentPairDemo(assetRevision,back),exercises(),projects(),formats(),paper(),timing(),lessons()],
     help: () => [heading('Hilfe','Hier findest du Hilfe beim Speichern, beim Umzug auf einen neuen PC und bei Updates.'),helpLinks(),support(),transfer(),formats(),timing(),lessons()]
   };
   return page(request, key, views[key]().join('\n'), assetRevision);
@@ -2131,6 +2166,7 @@ function portalReleaseNotes(version, index, browser, windows) {
 // Installer facts apply to these exact releases only. The site switches its
 // Windows and browser feeds independently, including during a staged rollout.
 const installerFacts = new Map([
+  ['0.125.0', {signed:false, bridge:5, publisher:null}],
   ['0.124.0', {signed:false, bridge:5, publisher:null}],
   ['0.123.0', {signed:false, bridge:5, publisher:null}],
   ['0.122.0', {signed:false, bridge:5, publisher:null}],

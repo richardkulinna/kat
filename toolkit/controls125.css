@@ -1,0 +1,69 @@
+/* Apply the brand geometry to the shell, never to authored pages, artwork or tables. */
+@layer controls125 {
+ @media screen {
+  html body :is(button,select,input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=hidden]),textarea,
+      [role=button],[role=menuitem],[role=menuitemcheckbox],[role=menuitemradio],[role=menu],[role=listbox],[role=dialog],dialog,
+      .toolkit-popover,.toolkit-dropdown,.toolkit-footer-zoom,.toolkit-dialog,.toolkit-status-menu,.at-card):not(
+      :is(.writer-paper,.ProseMirror,.cm-content,.slides-stage,.slide-object,.data-grid,.data-grid-cell,.motion-key,.invoice-editorial-paper,.pdf-page,.textLayer,.annotationLayer,[contenteditable=true],.design-layer,svg) *,
+      .motion-key,.slide-object,.data-grid-cell,.design-layer,[role=tab],[class*=resize],[class*=handle],[class*=dot],[class*=swatch],
+      [class*=round-button],[class*=radio],[class*=knob],[class*=avatar],[class*=spectrum],[class*=color-wheel],[data-motion-corner],
+      [data-resize],[data-color],[data-handle],[class*=rotation],[class*=rotate]) {
+    border-radius:var(--x)!important;
+  }
+  :is(input[type=number],input[inputmode=decimal],input[inputmode=numeric]):not(:disabled,[readonly]),
+  .toolkit-footer-zoom>button:nth-child(2):enabled,[data-view-level]:enabled,[data-zoom="0"]:enabled,
+  #motion-zoom-reset:enabled,#design-zoom-fit:enabled{cursor:ew-resize!important;touch-action:pan-y!important;font-variant-numeric:tabular-nums}
+  [data-drag125]{outline:2px solid currentColor!important;outline-offset:-2px!important;user-select:none!important}
+  html body .toolkit-footer-zoom {
+    display:inline-flex!important;align-items:center!important;flex:0 0 auto!important;
+    padding:0 2px!important;height:26px!important;gap:0!important;
+    background:color-mix(in srgb,currentColor 6%,transparent)!important;
+    box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 13%,transparent)!important;
+    color:var(--at-ink,inherit)!important;isolation:isolate;
+  }
+  html body .toolkit-footer-zoom>button{
+    padding:0!important;align-self:center!important;align-items:center!important;justify-content:center!important;
+    height:24px!important;min-height:24px!important;min-width:28px!important;line-height:1!important;display:inline-flex!important;
+    background:transparent!important;box-shadow:none!important;border:0!important;
+  }
+  html body .toolkit-footer-zoom>button:is(:focus-visible,:enabled:hover){background:color-mix(in srgb,currentColor 10%,transparent)!important}
+  html body .toolkit-footer-zoom>button:nth-child(2){
+    min-width:56px!important;padding-inline:4px!important;white-space:nowrap!important;
+    font:600 12px/1 Inter,system-ui,sans-serif!important;font-variant-numeric:tabular-nums!important;
+  }
+  html body .toolkit-footer-zoom>button:nth-child(2) :is(svg,.toolkit-button-icon),
+  html body .toolkit-footer-zoom>button:nth-child(2)::before{display:none!important}
+  html body .toolkit-footer-zoom>button:nth-child(3){order:4}
+  html body .toolkit-footer-zoom>button output{font:inherit!important;color:inherit!important;padding:0!important}
+  html body .toolkit-footer-zoom input[data-scale125]{
+    display:block!important;order:3;min-width:0!important;width:clamp(72px,7vw,124px)!important;
+    height:24px!important;min-height:0!important;max-height:24px!important;flex:none!important;
+    margin:0 5px!important;padding:0!important;cursor:ew-resize;touch-action:pan-y;
+    border:0!important;box-shadow:none!important;accent-color:var(--brand125,#fb0c7f);
+  }
+  @media (forced-colors:none){
+    html body .toolkit-footer-zoom input[data-scale125]{
+      appearance:none!important;background:transparent!important;color:inherit!important;
+    }
+    html body .toolkit-footer-zoom input[data-scale125]::-webkit-slider-runnable-track{
+      height:3px!important;border-radius:var(--x)!important;
+      background:linear-gradient(to right,var(--ed98-focus,currentColor) var(--pos125),color-mix(in srgb,currentColor 24%,transparent) var(--pos125))!important;
+    }
+    html body .toolkit-footer-zoom input[data-scale125]::-webkit-slider-thumb{
+      appearance:none!important;width:12px!important;height:12px!important;border-radius:50%!important;
+      margin-top:-4.5px!important;background:var(--ed98-focus,currentColor)!important;border:0!important;box-shadow:0 1px 3px #0003!important;
+    }
+  }
+  html body :is(.app-ribbon-tabs,.slides-ribbon-tabs,.writer-sections,.invoice-workspace-tabs,#data-ribbon) > button[role=tab]{
+    border-radius:var(--x) var(--x) 0 0!important
+  }
+  @media (forced-colors:none){
+    html body :is(#writer-viewport,#slides-viewport,#design-viewport,#motion-viewport,#pdf-viewer,.cm-scroller,#data-grid-scroll){
+      scrollbar-color:color-mix(in srgb,var(--at-ink) 37%,transparent) transparent;
+    }
+  }
+  @media (max-width:970px){
+    html body .toolkit-footer-zoom input[data-scale125]{display:none!important}
+  }
+ }
+}

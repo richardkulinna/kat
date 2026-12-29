@@ -58,6 +58,41 @@ async function run(){
         }).map(el=>el.id||el.textContent.trim().slice(0,40)));
         assert.deepEqual(outside,[],label+' @ '+width);
       };
+      async function dragNumber(field,dx){
+        await field.scrollIntoViewIfNeeded();
+        const b=await field.boundingBox(),x=b.x+b.width/2,y=b.y+b.height/2;
+        await page.mouse.move(x,y);
+        await page.mouse.down();
+        await page.mouse.move(x+dx,y,{steps:4});
+        await page.mouse.up();
+        return field.inputValue();
+      }
+      if(n>=125){
+        if(n===125)assert(updates.includes('/toolkit/beispiele/#vorlagen125'));
+        await open('/toolkit/beispiele/#vorlagen125');
+        const panel=page.locator('#vorlagen125');
+        const buttons=panel.locator('.layouts125 button');
+        await panel.locator('[role=status]').filter({hasText:'Jede PNG'}).waitFor();
+        const title=panel.locator('.style125>label input');
+        await title.fill('W'.repeat(100));
+        await panel.locator('[role=status]').filter({hasText:'Bitte prüfe'}).waitFor();
+        assert.equal(await panel.locator('.layouts125 button:disabled').count(),3);
+        await title.fill('Sternennacht');
+        await panel.locator('select').selectOption({index:1});
+        await panel.locator('input[type=radio]').nth(2).check();
+        await panel.locator('[role=status]').filter({hasText:'Jede PNG'}).waitFor();
+        await check('#vorlagen125','templates');
+        if([1440,320].includes(width)) {
+          for(const [index,name] of ['Design','Present','Rechnungen'].entries()){
+            const [file]=await Promise.all([page.waitForEvent('download'),buttons.nth(index).click()]);
+            assert.equal(file.suggestedFilename(),name+'-Vorlage.png');
+            const preview=await panel.locator('canvas').nth(index).evaluate(c=>c.toDataURL().split(',')[1]);
+            assert.equal((await fs.readFile(await file.path())).toString('base64'),preview);
+            if(out)await file.saveAs(out+'/'+file.suggestedFilename());
+          }
+        }
+        await panel.locator('.style125 button').click();
+      }
       if(n>=124){
         if(n===124)assert(updates.includes('/toolkit/beispiele/#probe124'));
         await open('/toolkit/beispiele/#probe124');
@@ -102,6 +137,11 @@ async function run(){
         const checks=prices.locator('input[type=checkbox]');
         const save=prices.locator('[data-save123]');
         const amount=async n=>(await prices.locator('tbody tr td:nth-child('+n+')').allTextContents()).map(s=>s.split('€')[0].trim());
+        if(n>=125&&[1440,320].includes(width)){
+          const field=prices.locator('#price123-0');
+          assert.equal(await dragNumber(field,17),'2,52');
+          assert.equal(await dragNumber(field,-17),'2,50');
+        }
         const baseline=['50,00','162,00','212,00','40,28','252,28'];
         const preview=['58,00','162,00','220,00','41,80','261,80'];
         assert(await save.isDisabled());
@@ -245,6 +285,20 @@ async function run(){
         const s=getComputedStyle(e);
         return [s.backgroundColor,s.color,s.fontFamily,s.fontSize,s.accentColor,e.value];
       }));
+      if(n>=125&&[1440,320].includes(width)){
+        const field=page.locator('#guests-0');
+        const start=Number(await field.inputValue());
+        assert.equal(await dragNumber(field,25),String(start+3));
+        assert.equal(await page.locator('.night-chart span').first().textContent(),String(start+3));
+        assert.equal(await dragNumber(field,-25),String(start));
+        await field.click();
+        await field.press('Control+a');
+        await page.keyboard.type('155');
+        assert.equal(await field.inputValue(),'155');
+        await field.fill(String(start));
+        await field.blur();
+        await page.mouse.move(2,2);
+      }
       const current=await sheet();
       const colors=new Set(),fonts=new Set(),dates=new Set();
       for(const [i,tone] of ['sun','ice','blue'].entries()){

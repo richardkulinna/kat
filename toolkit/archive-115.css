@@ -1,0 +1,44 @@
+#archive115 {
+  width:min(820px,94vw);max-width:94vw;max-height:92dvh;margin:auto;
+  padding:calc(3 * var(--x));border:0;border-radius:var(--x);color:CanvasText;
+  background:color-mix(in srgb,Canvas 70%,transparent);backdrop-filter:blur(24px);
+  box-shadow:2px 4px 12px #0001;overflow:auto;overscroll-behavior:contain;
+}
+#archive115::backdrop {background:#08091270}
+#archive115[open] {display:grid;grid-template-columns:minmax(0,1fr);gap:calc(2 * var(--x))}
+#archive115 [hidden] {display:none!important}
+#archive115 :is(header,footer,[data-open]) {display:flex;align-items:center;justify-content:space-between;gap:var(--x);flex-wrap:wrap}
+#archive115 :is(h2,h3,p) {margin:0;color:inherit;line-height:1.45;overflow-wrap:anywhere}
+#archive115 h2 {font-size:1.25rem}
+#archive115 h3 {font-size:1rem}
+#archive115 button {min-width:36px;min-height:max(36px,calc(5 * var(--x)));padding:var(--x);display:inline-flex;align-items:center;
+  justify-content:center;gap:var(--x);font:inherit;color:inherit;border:0;border-radius:var(--x);white-space:normal;overflow-wrap:anywhere}
+#archive115 button svg {width:1.15em;height:1.15em;flex:none}
+#archive115 :is([data-copy],[data-done]):enabled,#archive115:has([data-browse][hidden]) [data-pick]:enabled {
+  background:#155bbb!important;color:#fff!important;font-weight:600;
+}
+#archive115 [data-name],#archive115 [role=status] {flex:1 1 14em;overflow-wrap:anywhere}
+#archive115 [data-browse] {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(3 * var(--x))}
+#archive115 [data-browse] section {display:grid;grid-template-rows:auto auto 1fr;gap:var(--x);min-width:0}
+#archive115 :is([data-folders],[data-files]) {height:29dvh;overflow:auto}
+#archive115 :is([data-folders],[data-files]) button {justify-content:flex-start;text-align:left;background:transparent!important;min-width:0}
+#archive115 :is([data-folders],[data-files]) button:is(:hover,[aria-current=true]) {background:color-mix(in srgb,#2583e8 22%,transparent)!important}
+#archive115 [data-folders]>div {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--x);padding-left:calc(.5 * var(--x) + var(--depth) * 1.5 * var(--x))}
+#archive115 [data-folders] input {width:18px;height:18px;accent-color:#246cca;cursor:pointer}
+#archive115 [data-files]>div {display:flex;align-items:baseline;gap:var(--x);justify-content:space-between;padding:var(--x);overflow-wrap:anywhere}
+#archive115 [data-files] small {white-space:nowrap}
+#archive115 [data-files] button {width:100%}
+#archive115 :is([data-conflicts],[data-review]) {display:grid;gap:var(--x)}
+#archive115 [data-review] {padding-block-start:calc(1.5 * var(--x));border-top:1px solid #8886}
+#archive115 [data-conflicts] label {display:flex;align-items:center;gap:var(--x);flex-wrap:wrap}
+#archive115 select {max-width:100%;min-height:36px}
+#archive115 :is([data-browse] p,[data-name],small,[data-available]) {font-size:.875rem}
+#archive115 ol {max-height:15dvh;overflow:auto;margin-block:var(--x);overflow-wrap:anywhere}
+#archive115 summary {cursor:pointer}
+#archive115 progress {width:100%;accent-color:#2583e8}
+@media (max-width:630px) {
+  #archive115 [data-browse] {grid-template-columns:minmax(0,1fr)}
+  #archive115 :is([data-folders],[data-files]) {height:auto;max-height:22dvh}
+}
+@media (prefers-reduced-transparency:reduce),(forced-colors:active) {#archive115 {background:Canvas!important}}
+@supports not (backdrop-filter:blur(2px)) {#archive115 {background:Canvas!important}}

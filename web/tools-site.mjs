@@ -765,6 +765,8 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.115.0': () => `<p>Öffne eine Sicherung schreibgeschützt. Wähle einzelne Ordner, prüfe den Platzbedarf und löse Namenskonflikte gemeinsam, bevor du Kopien anlegst.</p>
+    <a href="/toolkit/beispiele/#sicherung115">Einen Ordner aus dem Testarchiv wiederherstellen</a>`,
   '0.114.0': () => `<p>Lege aus markierten Absätzen in Notes verknüpfte Karten an. Sortiere sie in Boards und übergib die Aufgaben in dieser Reihenfolge an Flow.</p>
     <a href="/toolkit/beispiele/#protokoll114">Drei Aufgaben aus einem Sitzungsprotokoll übernehmen</a>`,
   '0.113.0': () => `<p>Setze in Design einen gemeinsamen Bildmittelpunkt für drei Formate und passe den Ausschnitt bei Bedarf für eine einzelne Ausgabe an.</p>
@@ -1134,6 +1136,42 @@ export function pdfSheets110(revised) {
     'Bei bewölktem Himmel zeigen wir im Vortragssaal, wie die letzten Aufnahmen des Saturn entstanden sind.'
   ]);
   return [invitation,directions,programme];
+}
+
+function restoreExample115() {
+  return `<div class="spotlight-page" aria-label="Wiederherstellung üben" role="region">
+    <a class="spotlight-back" href="#entdecken">${icon('arrow')}Zur Übersicht</a>
+    <section id="sicherung115" aria-labelledby="restore-title115">
+      <h2 class="section-title" id="restore-title115">Ein Ordner aus der Sicherung</h2>
+      <p class="section-lead">Im Ordner „Einladungen“ fehlt die Kontaktliste. Hole sie zurück, ohne den neuen Treffpunkt zu verlieren. Die Übung läuft nur mit Beispieldaten in diesem Tab.</p>
+      <button type="button" class="portal-link portal-link--primary" data-open115 hidden>${icon('file')}Testarchiv öffnen</button>
+      <noscript>Aktiviere JavaScript, um die Wiederherstellung zu üben.</noscript>
+      <div data-restore115 hidden>
+        <div class="restore115-controls">
+          <fieldset data-folder115><legend>Ordner im Testarchiv</legend></fieldset>
+          <label>Bei gleichen Namen<select data-rule115>
+            <option value="rename">Kopien umbenennen</option><option value="skip">Betroffene Dateien und Ordner überspringen</option>
+          </select></label>
+        </div>
+        <div class="restore115-columns">
+          <div><h3>Vorher</h3><ul data-before115></ul></div>
+          <div><h3>Nachher <span>· Vorschau</span></h3><ul data-after115></ul></div>
+        </div>
+        <p data-unchanged115></p>
+      </div>
+      <p data-status115 aria-live="polite" aria-atomic="true"></p>
+      <div class="restore115-actions">
+        <button type="button" class="portal-link portal-link--primary" data-copy115 hidden>${icon('enter')}Als Kopie wiederherstellen</button>
+        <button type="button" class="portal-link portal-link--quiet" data-cancel115 hidden>${icon('clear')}Abbrechen</button>
+        <button type="button" class="portal-link portal-link--quiet" data-again115 hidden>${icon('reset')}Erneut üben</button>
+      </div>
+      <details>
+        <summary>In Documents üben</summary>
+        <p>Öffne das Testarchiv ausschließlich in Documents über „Sicherung durchsuchen“. Wähle einen Ordner und dann „Als Kopie wiederherstellen“. Die vollständige Wiederherstellung in den Einstellungen würde dein Profil ersetzen.</p>
+        <a href="/muster/sternwarte.ktransfer" download="Sternwarte-Testarchiv.ktransfer">${icon('download')}Testarchiv herunterladen (.ktransfer)</a>
+      </details>
+    </section>
+  </div>`;
 }
 
 function orderExample114() {
@@ -1745,6 +1783,7 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
   const lessonIndex = () => `<section class="lesson-index">
     <h2>Weitere Übungen</h2>
     <nav aria-label="Übung auswählen">
+      ${link('#sicherung115','Einen Ordner wiederherstellen','file')}
       ${link('#protokoll114','Aufgaben aus einem Protokoll übernehmen','boards')}
       ${link('#ausschnitt113','Ein Bild für drei Formate zuschneiden','colors')}
       ${link('#abschlag111','Eine Abschlagsrechnung erstellen','grid')}
@@ -1773,7 +1812,7 @@ function portalContent(request, { browser, windows }, assetRevision, captureVers
     tour: () => [heading('Rundgang','Vom ersten Entwurf bis zur fertigen Folie. Probiere aus, wie Write, Present, Data und References zusammenarbeiten.'),
       chapters(),tour(),documentPairDemo(assetRevision,back),demo(),lessons(),start()],
     examples: () => [heading('Beispiele','Probiere die Übungen mit Beispieldateien direkt im Browser aus.'),
-      samples(),lessonIndex(),orderExample114(),focalExample113(),invoiceExample111(),pdfCompare110(),documentPairDemo(assetRevision,back),exercises(),projects(),formats(),paper(),timing(),lessons()],
+      samples(),lessonIndex(),restoreExample115(),orderExample114(),focalExample113(),invoiceExample111(),pdfCompare110(),documentPairDemo(assetRevision,back),exercises(),projects(),formats(),paper(),timing(),lessons()],
     help: () => [heading('Hilfe','Hier findest du Hilfe beim Speichern, beim Umzug auf einen neuen PC und bei Updates.'),helpLinks(),support(),transfer(),formats(),timing(),lessons()]
   };
   return page(request, key, views[key]().join('\n'), assetRevision);
@@ -1796,6 +1835,7 @@ function portalReleaseNotes(version, index, browser, windows) {
 // Installer facts apply to these exact releases only. The site switches its
 // Windows and browser feeds independently, including during a staged rollout.
 const installerFacts = new Map([
+  ['0.115.0', {signed:false, bridge:5, publisher:null}],
   ['0.114.0', {signed:false, bridge:5, publisher:null}],
   ['0.113.0', {signed:false, bridge:5, publisher:null}],
   ['0.112.0', {signed:false, bridge:5, publisher:null}],
@@ -2110,6 +2150,13 @@ export function withToolsSite(base, assets, {
   return { async fetch(request, env, ctx) {
     const { pathname, search } = new URL(request.url);
     const read = request.method === 'GET' || request.method === 'HEAD';
+    if (read && pathname === '/muster/sternwarte.ktransfer') {
+      if(!assets.sample115) return new Response(null,{status:404});
+      const data=request.method==='HEAD'?null:Uint8Array.from(atob(assets.sample115),c=>c.charCodeAt(0));
+      const response=result(request,data,'application/octet-stream');
+      response.headers.set('content-disposition','attachment; filename="Sternwarte-Testarchiv.ktransfer"');
+      return response;
+    }
     if (read && (pathname === '/muster/sternwarte-defekt.kproject' || pathname === '/muster/sternwarte-intakt.kproject')) {
       const file = await sample106(pathname.endsWith('-defekt.kproject'));
       return new Response(request.method==='HEAD'?null:file,{headers:{

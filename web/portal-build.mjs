@@ -33,6 +33,45 @@ const inputs = {
 const assets = Object.fromEntries(await Promise.all(Object.entries(inputs).map(async ([key, [path, encoding]]) => [
   key, await readFile(new URL(path, import.meta.url), encoding),
 ])));
+// A real, read-only KTF1 fixture. It contains only fictional meeting notes.
+function sample115() {
+  const files=[
+    ['Einladungen','Treffpunkt.txt','Treffpunkt am Nordtor um 20 Uhr.'],
+    ['Einladungen','Anfahrt.txt','Die Buslinie 5 hält vor dem Nordtor.'],
+    ['Einladungen','Kontakt.txt','Bitte im Sekretariat der Sternwarte melden.'],
+    ['Programm','Führung.txt','Um 21 Uhr öffnet sich die Kuppel.'],
+    ['Programm','Vortrag.txt','Sternbilder im Herbst, Beginn um 20 Uhr.'],
+    ['Presse','Kurzmeldung.txt','Die Sternwarte lädt zur offenen Nacht ein.']
+  ];
+  const enc=new TextEncoder();
+  const sha=data=>createHash('sha256').update(data).digest('hex');
+  const list=items=>['l',items];
+  const obj=fields=>['o',Object.entries(fields)];
+  const sizes={},parts=[],rows=[];
+  for(const id of new Set(files.map(([folder])=>folder))) {
+    rows.push(list([id,obj({id,kind:'folder',name:id,parent:''})]));
+  }
+  for(const [folder,filename,content] of files) {
+    const data=enc.encode(content),hash=sha(data),path='Daten/'+hash;
+    sizes[path]=[data.length,hash];
+    parts.push(data);
+    const id='probe115-'+parts.length;
+    const modified=Date.parse('2026-09-10T12:00:00Z');
+    rows.push(list([id,obj({id,folder,filename,title:filename.slice(0,-4),workspace:'text',destination:'library',
+      modified,blob:['b',path,'text/plain',filename,modified]})]));
+  }
+  const stores={
+    'kulinna-toolkit':obj({documents:list(rows),sources:list([]),pdfs:list([]),decks:list([]),fileLocations:list([])}),
+    'kulinna-writer':obj({session:list([])}),'kulinna-toolkit-code':obj({workspaces:list([])}),
+    'kulinna-medien':obj({images:list([])}),'kulinna-toolkit-project-files':obj({contents:list([]),records:list([])})
+  };
+  const manifest=enc.encode(JSON.stringify({format:'kulinna-transfer-1',version:'0.115.0',created:'2026-09-10T12:00:00Z',
+    settings:[],documents:rows.length,stores,sizes}));
+  const header='KTF1'+String(manifest.length).padStart(12,'0')+sha(manifest);
+  return Buffer.concat([Buffer.from(header),manifest,...parts]).toString('base64');
+}
+
+assets.sample115=sample115();
 const viewport = await readFile(new URL('../toolkit/viewport-102.js', import.meta.url), 'utf8');
 // The portal's CSP allows only external stylesheets. Keep the shared animation
 // but serve its highlight rule from portal.css instead of injecting a style tag.

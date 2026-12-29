@@ -2074,3 +2074,148 @@ for(const demo of document.querySelectorAll('#protokoll114')) {
     create.focus();
   });
 }
+
+// Read only the text records from the bundled KTF1 exercise. There is no
+// local profile access, file picker or write-back to the archive.
+async function readSample115(signal) {
+  const response=await fetch('/muster/sternwarte.ktransfer',{signal,credentials:'omit'});
+  if(!response.ok) throw Error();
+  const data=new Uint8Array(await response.arrayBuffer());
+  const text=new TextDecoder('utf-8',{fatal:true});
+  async function verify(bytes,hash) {
+    signal.throwIfAborted();
+    const sum=await crypto.subtle.digest('SHA-256',bytes);
+    if(Array.from(new Uint8Array(sum),n=>n.toString(16).padStart(2,'0')).join('')!==hash) throw Error();
+  }
+  const header=text.decode(data.subarray(0,80));
+  if(!/^KTF1\d{12}[a-f0-9]{64}$/.test(header)) throw Error();
+  let at=80+Number(header.slice(4,16));
+  const manifest=data.subarray(80,at);
+  await verify(manifest,header.slice(16));
+  const meta=JSON.parse(text.decode(manifest));
+  if(meta.format!=='kulinna-transfer-1') throw Error();
+  const files=new Map();
+  for(const [path,[size,hash]] of Object.entries(meta.sizes)){
+    const bytes=data.subarray(at,at+size);
+    await verify(bytes,hash);
+    files.set(path,{size,text:text.decode(bytes)});
+    at+=size;
+  }
+  if(at!==data.length) throw Error();
+  const folders=new Map();
+  const store=Object.fromEntries(meta.stores['kulinna-toolkit'][1]);
+  for(const [,entry] of store.documents[1]){
+    const doc=Object.fromEntries(entry[1][1]);
+    if(doc.kind==='folder') folders.set(doc.id,{name:doc.name,files:[]});
+    else {
+      if(!files.has(doc.blob[1])) throw Error();
+      folders.get(doc.folder).files.push({name:doc.filename,...files.get(doc.blob[1])});
+    }
+  }
+  return folders;
+}
+
+for(const demo of document.querySelectorAll('#sicherung115')) {
+  const find=name=>demo.querySelector('[data-'+name+'115]');
+  const open=find('open'),cancel=find('cancel'),copy=find('copy'),again=find('again');
+  const panel=find('restore'),folders=find('folder'),rule=find('rule');
+  const status=find('status');
+  const baseline=[
+    {name:'Einladungen',files:[{name:'Treffpunkt.txt',text:'Südtor um 19 Uhr.'},{name:'Anfahrt.txt',text:'Buslinie 8 bis zum Südtor.'}]},
+    {name:'Programm',files:[{name:'Führung.txt',text:'Führung ab 21.30 Uhr.'}]}
+  ];
+  let request,archive,profile;
+  function showFolders(list,items){
+    list.replaceChildren(...items.map(folder=>{
+      const li=document.createElement('li');
+      const title=document.createElement('b');
+      title.textContent=folder.name;
+      if(folder.copy) li.dataset.new115='';
+      li.append(title);
+      for(const file of folder.files) {
+        const row=document.createElement('span');
+        row.textContent=file.name+' · '+file.text;
+        li.append(row);
+      }
+      return li;
+    }));
+  }
+  function preview(commit=false){
+    const selected=[...folders.querySelectorAll('input:checked')].map(f=>archive.get(f.value));
+    const additions=[];
+    let conflicts=0;
+    for(const folder of selected) {
+      let name=folder.name;
+      if(profile.some(existing=>existing.name===name)){
+        conflicts++;
+        if(rule.value==='skip') continue;
+        name+=' (Kopie)';
+      }
+      additions.push({name,files:folder.files.map(file=>({...file})),copy:true});
+    }
+    const files=additions.flatMap(folder=>folder.files);
+    const bytes=files.reduce((sum,file)=>sum+file.size,0);
+    const after=[...profile,...additions];
+    showFolders(find('before'),profile);
+    showFolders(find('after'),after);
+    find('unchanged').textContent='Deine bisherigen Ordner und Einstellungen bleiben unverändert.';
+    const count=files.length===1?'1 Datei':files.length+' Dateien';
+    if(commit){
+      profile=after;
+      panel.querySelector('h3 span').hidden=true;
+      folders.disabled=rule.disabled=copy.hidden=cancel.hidden=true;
+      again.hidden=false;
+      status.textContent=count+' als Kopie wiederhergestellt. Das Testarchiv bleibt unverändert.';
+      again.focus();
+      return;
+    }
+    rule.disabled=!conflicts;
+    copy.disabled=!files.length;
+    status.textContent=!selected.length?'Wähle mindestens einen Ordner.':!files.length?'Die gesamte Auswahl würde übersprungen.':
+      (conflicts===1?'1 Namenskonflikt':conflicts+' Namenskonflikte')+' · '+count+' · '+bytes+' Byte zusätzlich';
+  }
+  function close(cancelled){
+    request?.abort();
+    request=archive=profile=null;
+    status.textContent=cancelled?'Abgebrochen. Alle Beispieldateien sind unverändert.':'';
+    panel.hidden=copy.hidden=cancel.hidden=again.hidden=true;
+    open.hidden=false;
+    open.focus();
+  }
+  open.hidden=false;
+  open.addEventListener('click',async()=>{
+    request=new AbortController();
+    const {signal}=request;
+    open.hidden=true;
+    cancel.hidden=false;
+    status.textContent='Testarchiv wird geprüft …';
+    try {
+      const loaded=await readSample115(signal);
+      if(signal.aborted) return;
+      archive=loaded;
+      profile=baseline;
+      folders.querySelectorAll('label').forEach(label=>label.remove());
+      for(const [id,folder] of archive) {
+        const label=document.createElement('label');
+        const input=document.createElement('input');
+        input.type='checkbox';
+        input.value=id;
+        input.checked=folder.name==='Einladungen';
+        label.append(input,folder.name);
+        folders.append(label);
+      }
+      rule.value='rename';
+      folders.disabled=panel.hidden=copy.hidden=panel.querySelector('h3 span').hidden=false;
+      preview();
+      folders.querySelector('input').focus();
+    } catch {
+      if(signal.aborted) return;
+      close(false);
+      status.textContent='Das Testarchiv ließ sich nicht prüfen. Öffne es erneut.';
+    }
+  });
+  for(const field of [folders,rule]) field.addEventListener('change',()=>preview());
+  copy.addEventListener('click',()=>preview(true));
+  cancel.addEventListener('click',()=>close(true));
+  again.addEventListener('click',()=>close(false));
+}

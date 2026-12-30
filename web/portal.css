@@ -2036,16 +2036,16 @@ main.showcase-home #werkzeuge {position:relative;padding:0}
 .night-poster {
   --night:#210e37;--sky:#973759;--dusk:#ff895e;--light:#ffdfa3;
   --poster-type:var(--heading);--poster-weight:800;--poster-style:normal;
-  --plot-2:#ffa3af;--plot-3:#dac5ff
+  --plot-2:#ffa3af;--plot-3:#dac5ff;--bar-radius:1.5cqw
 }
 #zusammenspiel:has([name=look-style][value=ice]:checked) .night-poster {
   --night:#071934;--sky:#13526d;--dusk:#07c8a9;--light:#e6ffa6;
-  --plot-2:#56efd4;--plot-3:#a9deff;
+  --plot-2:#56efd4;--plot-3:#a9deff;--bar-radius:2.5cqw 0;
   --poster-type:Montserrat,Inter,sans-serif;--poster-weight:400
 }
 #zusammenspiel:has([name=look-style][value=blue]:checked) .night-poster {
   --night:#0d0e37;--sky:#4044af;--dusk:#70a0ff;--light:#ffcee6;
-  --plot-2:#92cfff;--plot-3:#cdbfff;
+  --plot-2:#92cfff;--plot-3:#cdbfff;--bar-radius:.35cqw;
   --poster-type:Georgia,serif;--poster-weight:400;--poster-style:italic
 }
 .night-poster .look-scene {display:none;pointer-events:none;position:absolute;inset:0;width:100%;height:100%}
@@ -2193,12 +2193,13 @@ main.showcase-home #werkzeuge {position:relative;padding:0}
 .night-chart span {text-align:right}
 .night-chart i {
   height:3cqw;background:var(--light);transform-origin:left center;
-  transform:scaleX(var(--fraction,.6))
+  /* Size the bar itself so shorter values keep the same end caps. */
+  width:calc(100% * var(--fraction,.6));border-radius:var(--bar-radius)
 }
 .night-chart div:nth-child(2) i {--fraction:.9;background:var(--plot-2)}
 .night-chart div:last-child i {--fraction:.45;background:var(--plot-3)}
 @media(prefers-reduced-motion:no-preference) {
-  .night-chart i {transition:transform .12s ease-out,background-color .16s}
+  .night-chart i {transition:border-radius .2s ease-out,background-color .16s}
   .night-chart.chart-waiting i {scale:0 1}
   .tour-bars.chart-waiting i {transform:scaleY(0)}
   .night-chart.chart-arrived i {animation:night-grow .32s cubic-bezier(.16,.76,.26,1) backwards}

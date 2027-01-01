@@ -390,6 +390,7 @@ Rechteckige Bedienelemente folgen dem Radius 1x mit x = 0,016 × Breite × Höhe
 
 ### 0.130 · Write mit Korrekturen aus Word
 
+- [x] **Fensterleisten** · Durchgehende Flächen bis zu den Fensterknöpfen und zum Autospeichern-Schalter. Die Prüfung in Chromium simuliert die Windows-Titelleiste.
 - [ ] **Tempo** · 150 Seiten und 300 Quellen. Eingabe höchstens 50 ms, Sprung zur Fundstelle höchstens 100 ms p95. Nur betroffene Absätze, Fußnoten und Seiten neu berechnen.
 - [ ] **Neu** · Nachverfolgte Einfügungen und Löschungen aus DOCX im Text prüfen, einzeln annehmen oder ablehnen und verbleibende Änderungen mit Urheber und Zeit wieder ausgeben.
 - [ ] **Drei Verbesserungen** · Verankerte Kommentare beim Bearbeiten mitführen. Nummerierungen beim Einfügen fortsetzen. Abweichungen bei fehlenden Schriften vor dem Export nennen und an der ersten betroffenen Stelle zeigen.

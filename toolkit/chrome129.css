@@ -8,6 +8,16 @@
       background:var(--bar129)!important;
       box-shadow:none!important;border-color:transparent!important;
     }
+    /* The rail and tab scrollers end before the caption and autosave
+       gutters. Paint the shared row instead of decorating each fragment. */
+    & #toolkit-document-rail,
+    & [id$="-workspace"] > :has(+ .kt-autosave),
+    & :is(.slides-ribbon-heading,.invoice-workspace-navigation):has(> .kt-autosave)
+      :is(.slides-ribbon-tabs,.invoice-workspace-tabs) {
+      background:transparent!important;
+      box-shadow:none!important;
+      border-color:transparent!important;
+    }
     & :is(.workspace-header .studio-utilities,.desktop-caption-buttons,.desktop-caption-buttons>button,
            #toolkit-browser-fullscreen,#toolkit-open-documents,.kt-autosave,
            #editor .code-source-heading .kt-code-tools-toggle,#toolkit-new-window) {

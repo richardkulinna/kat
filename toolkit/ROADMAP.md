@@ -4,7 +4,17 @@
 
 Vor Beginn jeder Version alle zugesagten Aufgaben und messbaren Ziele einzeln auflisten. Vor der Veröffentlichung jeden Punkt vollständig umsetzen, testen und mit Ergebnis dokumentieren. Bei offenen Aufgaben, verfehlten Zielen oder fehlenden Nachweisen bleibt die Version in Arbeit. Keine Teilfreigabe und kein Verschieben ohne Richards ausdrückliche Zustimmung. Erst nach erfolgreicher Live-Prüfung aller Kanäle abhaken und die nächste Version beginnen.
 
-## 0.129 ist veröffentlicht
+## 0.129.1 ist veröffentlicht
+
+[Browser-App](https://tools.kulinna.art/toolkit/studio/) · [Windows-Setup](https://tools.kulinna.art/toolkit/updates/v0.129.1/Kulinna%20Toolkit%20Setup.exe) · [Offline-Update für ältere kompatible Installationen](https://raw.githubusercontent.com/richardkulinna/kat/c7289a43d5ba503a076f971e33af94b0fc35719d/hotfix.zip)
+
+Einstellungen werden direkt übernommen und gespeichert. „Fertig“ schließt die Ansicht. „Speichern & Updaten“ fragt fehlende Windows-Funktionen erneut ab und prüft das Ziel vor dem Speicherauftrag. Eine fehlende Versionsnummer allein verhindert den Wechsel nicht mehr. Die Ursache des ursprünglichen Ausfalls auf dem Nutzergerät ist offen.
+
+[Windows](https://github.com/richardkulinna/kat/actions/runs/53128081651) und [Web](https://github.com/richardkulinna/kat/actions/runs/53128081566) bestanden. 51 Oberflächenupdates wurden öffentlich geprüft. Der Folgetest verwendete eine simulierte Zielversion. Das Windows-Setup ist mit Freigabe unsigniert. Als Nächstes bleibt 0.130 mit Korrekturen aus Word geplant.
+
+[Prüfbericht zum Hotfix](verification/129.1.md)
+
+## Rückblick auf 0.129
 
 [Website](https://tools.kulinna.art/) · [Browser-App](https://tools.kulinna.art/toolkit/studio/) · [Windows-Setup](https://tools.kulinna.art/toolkit/updates/v0.129.0/Kulinna%20Toolkit%20Setup.exe) · [HTML](https://tools.kulinna.art/toolkit/updates/v0.129.0/kulinna-toolkit.html)
 

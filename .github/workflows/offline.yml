@@ -1,4 +1,4 @@
-name: Verify Toolkit 0.129 offline
+name: Verify Toolkit 0.129.1 offline
 on:
   push:
     branches: ['ci/offline-129']
@@ -35,7 +35,7 @@ jobs:
           $root = "https://tools.kulinna.art/toolkit/updates"
           Get-VerifiedFile "$root/v${{ matrix.version }}/Kulinna-Toolkit-${{ matrix.version }}-Setup-win-x64.exe" baseline.exe ${{ matrix.hash }}
           Get-VerifiedFile "$root/v0.128.0/kulinna-toolkit.html" prior.html e6a7967287f6345eb94505f4defe574cdf0fb3dac9ef06fbac174013c3185be9
-          Expand-Archive offline.zip -DestinationPath unpack
-          Copy-Item unpack/0.129.0/index.html release.html
-          if ((Get-FileHash release.html).Hash -ne '6998ca2499ee5d86593538d8269840182616bf9e7c9dc708696bb901d559e9e5') {throw 'HTML hash mismatch'}
+          Expand-Archive hotfix.zip -DestinationPath unpack
+          Copy-Item unpack/0.129.1/index.html release.html
+          if ((Get-FileHash release.html).Hash -ne '1767264de6bf5068d9062fd68bd1f52d010da7056af1a9aa98599acc0fd48805') {throw 'HTML hash mismatch'}
           ./toolkit/windows/verify-component-update.ps1 -BaselineSetup baseline.exe -BaselineSetupSha256 ${{ matrix.hash }} -TargetHtml release.html -Version ${{ matrix.version }} -Bridge 5

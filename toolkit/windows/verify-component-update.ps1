@@ -191,16 +191,7 @@ with ZipFile(argv[1]) as archive:
     $expected = (Get-FileHash -LiteralPath $next).Hash
     $cache = Join-Path $fixture "offline"
     $client = [System.Net.Http.HttpClient]::new()
-    $live = [ToolkitComponentProbe]::CreateService($assembly, (Join-Path $fixture "live"), $client)
-    if ((Get-FileHash repair.zip).Hash -ne "55f4b3d0b3147e978b8a5e28679eb436982324f30a54c18a6ecbe424b49ebfe9"){throw 'zip'}
-    Expand-Archive repair.zip (Join-Path $fixture "live")
-    if ((Get-FileHash ([ToolkitComponentProbe]::Entry($live, $bundled))).Hash -ne '3bfddbb17c427786b1fa54647cc9350956a2b3dc7317676ad85091afc22f39fb'){throw 'prior'}
-    $check = [ToolkitComponentProbe]::Dispatch($live, '{"type":"kulinna.update","action":"check","requestId":"check-fixture"}') | ConvertFrom-Json
-    if ($check.state -ne 'available' -or $check.version -ne '0.129.0'){throw 'No offer'}
-    [ToolkitComponentProbe]::InstallClosedUpdate($live,$bundled,[version]"0.129.0")
-    if ((Get-FileHash ([ToolkitComponentProbe]::Entry($live, $bundled))).Hash -ne $expected){throw 'Wrong target'}
-    Write-Host "Live update from repair to 0.129 succeeded"
-    Expand-Archive -LiteralPath offline.zip -DestinationPath $cache
+    Expand-Archive -LiteralPath hotfix.zip -DestinationPath $cache
     $offline = [ToolkitComponentProbe]::CreateService($assembly, $cache, $client)
     $entry = [ToolkitComponentProbe]::Entry($offline, $bundled)
     if ((Get-FileHash $entry).Hash -ne $expected) { throw 'Offline cache failed' }

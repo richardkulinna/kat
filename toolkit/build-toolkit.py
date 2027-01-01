@@ -587,6 +587,7 @@ if "KULINNA_BUILD_PATCHES" not in os.environ:
         header, bundle = runpy.run_path(str(root / f"patch-v128-{module_name}.py"))["apply"](header,bundle)
     tail = runpy.run_path(str(root / "patch-v128-switch.py"))["apply_tail"](tail)
     header, bundle = runpy.run_path(str(root / "patch-v129-session.py"))["apply"](header,bundle)
+    bundle = runpy.run_path(str(root / "patch-update-recheck.py"))["apply"](bundle)
     header = header.replace("</head>", '<style data-kt-base>' + (root / "chrome129.css").read_text(encoding="utf-8") + "</style></head>", 1)
 html = header + bundle + tail
 if "KULINNA_BUILD_PATCHES" not in os.environ:

@@ -20,8 +20,9 @@
     };
     function route(result) {
       if (!go) return hosted?"Browser-Update":"Browser-Version öffnen";
-      if (["manual-available","host","setup-available","setup-saved"].includes(result?.state) ||
-          result?.state==="available" && canCloseForUpdate===false) return "Manuelles Windows-Setup";
+      if (result?.state==="setup-saved") return "Manuelles Windows-Setup";
+      if (["manual-available","host","setup-available"].includes(result?.state) ||
+          result?.state==="available" && !canCloseForUpdate) return "Direktupdate · erneute Prüfung beim Speichern";
       if (!["available","staged","restart"].includes(result?.state)) return "Kein Update ausgewählt";
       if (planned(result)) return names.native+" · Signaturprüfung vor Installation";
       return ["delta","full"].includes(result.updateRoute) ? names[result.updateRoute] : "Direktupdate · Pakettyp nicht gemeldet";

@@ -26,7 +26,6 @@ const peek128=(()=>{
     if(!target||target.exists===false)return false;
     end();
     toolkitStopDocumentPeek();
-    window.ktCancelRail118?.();
     const owner=held={button,kind,id,key:key(button)};
     button.dataset.peeking128="";
     toolkitShowDocumentPeek(button,byTab.get(button),null,0,true);

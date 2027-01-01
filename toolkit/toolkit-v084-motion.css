@@ -26,7 +26,7 @@
   :root:not([data-motion=reduce]) #at-rail [data-at][aria-current=true] {
     animation:kt-active84 155ms ease-out;
   }
-  :root:not([data-motion=reduce]) :is(dialog[open], [popover]:popover-open, #kt-peek:not([hidden])) {
+  :root:not([data-motion=reduce]) :is(dialog[open], [popover]:popover-open) {
     animation:kt-enter84 165ms ease-out;
   }
   :root:not([data-motion=reduce]) :is(#toolkit-feedback, [data-update-progress], #refs-research-progress-wrap):not([hidden]),

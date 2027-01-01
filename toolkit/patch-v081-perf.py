@@ -35,16 +35,6 @@ def apply(header,bundle):
     # live document, so awaiting the startup promise only delays focus.
     edit('async function Dve(){await AB,!gk.hidden&&(nt?zn.focus():wi.length||eC())}',
          'async function Dve(){if(nt&&zn&&!gk.hidden){zn.focus();return}await AB,!gk.hidden&&(nt?zn.focus():wi.length||eC())}')
-    # Preserve hover preparation only for actual mouse intent. A flyby of the
-    # rail should never instantiate a hidden Write editor during navigation.
-    edit('''  if(!document.body.dataset.overview && document.body.dataset.activeWorkspace==="home")
-    jk({placeholder:true});''','''  if(event.pointerType==="mouse"&&!document.body.dataset.overview && document.body.dataset.activeWorkspace==="home"){
-    const hovered=event.target.closest('[data-at="writer"]');
-    clearTimeout(hovered.warmWrite81);
-    hovered.warmWrite81=setTimeout(()=>{
-      if (!De&&hovered.matches(":hover")&&!document.body.dataset.overview&&document.body.dataset.activeWorkspace==="home") jk({placeholder:true});
-    },180);
-  }''')
     # Up to twice as many concurrent reads for large sessions only.
     edit("offset<rows.length; offset+=16","offset<rows.length; offset+=32")
     edit("const batch = rows.slice(offset, offset+16);","const batch = rows.slice(offset, offset+32);")

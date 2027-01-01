@@ -71,7 +71,17 @@
     }
   }
 
-  html:root[data-theme] body #at-rail.atelier nav { gap:var(--kt-x) }
+  /* Share the actual free height with folder members. Scroll only below the touch minimum. */
+  html:root[data-theme] body #at-rail.atelier nav {
+    flex:1; container-type:size; align-content:start;
+    --rail-gap:clamp(2px,calc(var(--kt-x) * .5),5px);
+    --rail-min:32px;gap:var(--rail-gap);
+  }
+  @media (pointer:coarse) {html:root[data-theme] body #at-rail.atelier nav {--rail-min:40px}}
+  html:root[data-theme] body #at-rail.atelier nav button {
+    --rail-space:calc(var(--rail-dividers) * 5px + (var(--rail-rows) + var(--rail-dividers) - 1) * var(--rail-gap));
+    height:clamp(var(--rail-min),calc((100cqh - var(--rail-space)) / var(--rail-rows)),46px)!important;
+  }
   html:root[data-theme] body #at-rail.atelier footer { padding-block-start:var(--kt-2x) }
   html:root[data-theme] body #at-rail.atelier :is(button,.at-logo) { gap:var(--kt-2x)!important }
   html:root[data-theme] body[data-active-workspace]

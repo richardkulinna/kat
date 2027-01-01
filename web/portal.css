@@ -14,8 +14,8 @@
   --space-2: calc(2 * var(--space-unit));
   --space-3: calc(3 * var(--space-unit));
   color-scheme: dark;
-  --canvas: #101117;
-  --ink: #f7f7fc;
+  --canvas: #0f1728;
+  --ink: #f8fafb;
   --quiet: #b8b9c9;
   --pink: #fb0c7f;
   --pink-ink: #ff78b7;
@@ -293,9 +293,9 @@ svg { inline-size: 1.175rem; block-size: 1.175rem; flex: 0 0 auto; }
 @media (prefers-reduced-motion: no-preference) {
   :root {
     --portal-enter-duration: 300ms;
-    --portal-return-duration: 200ms;
-    --portal-enter-curve: linear(0, -.06 16%, .38 36%, .88 56%, 1.10 75%, 1.03 89%, 1);
-    --portal-return-curve: cubic-bezier(.4, 0, .72, 1);
+    --portal-return-duration: 300ms;
+    --portal-enter-curve: cubic-bezier(0,0,.5,1);
+    --portal-return-curve: cubic-bezier(0,0,.5,1);
   }
   [data-portal-arrived] { animation: portal-arrive 320ms cubic-bezier(.22, .76, .35, 1) both; }
   @keyframes portal-arrive {
@@ -322,12 +322,12 @@ svg { inline-size: 1.175rem; block-size: 1.175rem; flex: 0 0 auto; }
       background-color var(--portal-return-duration) ease-out,
       box-shadow var(--portal-return-duration) ease-out;
   }
-  [data-cursor-tracking] { --portal-follow-duration: 0ms; }
+  [data-cursor-link] > :is(svg,span) {transition:translate .3s var(--portal-return-curve);translate:calc(var(--cursor-x,0px)*.49) calc(var(--cursor-y,0px)*.49)}
   @media (hover: hover) and (pointer: fine) {
     :is([data-cursor-link], .portal-preview-fullscreen):hover {
       --portal-state-duration: var(--portal-enter-duration);
       --portal-state-curve: var(--portal-enter-curve);
-      scale: 1.008;
+      scale: 1.02;
     }
   }
   :is([data-cursor-link], .portal-preview-fullscreen):active {
@@ -3074,4 +3074,34 @@ input:is([type=number],[inputmode=decimal],[inputmode=numeric]):not([type=range]
   & cite {display:block;color:#444d5d;font:400 .95rem/1.5 Inter,sans-serif}
   & #keys128 {color:var(--quiet);font:400 1rem/1.55 Inter,sans-serif;margin:var(--space) 0}
   & kbd {font:700 1rem/1.55 Inter,sans-serif;color:var(--ink)}
+}
+
+/* Editorial spacing is measured from the preceding content, once per section.
+   The short-hand scales with the viewport, including at 4K. */
+:root {
+  --s129:calc(var(--x) / 11.0592);
+  --heading-gap:calc(48 * var(--s129));
+  --card-gap:calc(20 * var(--s129));
+}
+main.showcase-home,main.section-page,main.portal-downloads {
+  --rhythm:calc(144 * var(--s129));--section-space:var(--rhythm);
+}
+main.showcase-home .portal-hero {padding-block:var(--rhythm) 0;row-gap:var(--heading-gap)}
+main.showcase-home :is(#zusammenspiel,#sicherheit) {padding-block:0;border-block:none}
+main.showcase-home :is(.night-example,#werkzeuge .shelf-wrap) {margin-top:var(--heading-gap)}
+main.showcase-home #sicherheit h2 {margin-bottom:var(--heading-gap)}
+main.showcase-home :is(.night-example,#sicherheit) {column-gap:var(--card-gap)}
+main.showcase-home :is(.stories,.stage-picker) {gap:var(--card-gap)}
+main.section-page .lesson-index {padding-top:0;border-top:none}
+main.section-page .lesson-index nav {margin-top:var(--heading-gap)}
+main.section-page #chapters {padding-bottom:0}
+main.portal-downloads .portal-release-list h2,main.section-page h1 {letter-spacing:.005em;font-kerning:normal}
+@media (max-width:780px) {
+  main.showcase-home .night-example {row-gap:max(16px,var(--card-gap))}
+  main.showcase-home #sicherheit div+div {margin-top:max(16px,var(--card-gap))}
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  main.showcase-home .portal-actions a[data-cursor-link] {
+    transition: translate .3s cubic-bezier(0,0,.5,1),scale .3s cubic-bezier(0,0,.5,1),background-color .18s;
+  }
 }

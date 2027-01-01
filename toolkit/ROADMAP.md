@@ -362,6 +362,7 @@ Rechteckige Bedienelemente folgen dem Radius 1x mit x = 0,016 × Breite × Höhe
 - [ ] **Neu** · Eine Sitzung vor dem Wiederöffnen auf die gerade benötigten Dokumente begrenzen und die übrigen später gesammelt nachladen.
 - [ ] **Drei Verbesserungen** · Offline-Laufwerke erneut verbinden. Ursprungsdatei und lokale Sicherung deutlich unterscheiden. Die zuletzt aktive Datei bei Teilwiederherstellung beibehalten, soweit ausgewählt.
 - [ ] **Website** · Unter Downloads installierte Version, passendes Setup und Wirkungsbereich des inkrementellen Updates erläutern. Das Startbeispiel um ein entferntes Laufwerk ergänzen.
+- [ ] **Zahlenfelder in allen Apps, einschließlich Schriftgröße** · Vor dem ersten Klick lässt sich der Wert mit dem Mausrad oder durch horizontales Ziehen direkt auf der Zahl ändern. Links verringert den Wert, rechts erhöht ihn. Ein Klick ohne Ziehen startet die Texteingabe. Dann setzt ein weiterer Klick den Cursor und Ziehen markiert Ziffern. Weder Ziehen noch Mausrad ändern dabei den Wert. Erst ein Klick außerhalb des Feldes aktiviert beide Gesten wieder. Das bloße Verlassen mit dem Mauszeiger reicht nicht. Ohne sichtbaren Regler in Windows und im Browser prüfen.
 
 ### 0.130 · Write mit Korrekturen aus Word
 

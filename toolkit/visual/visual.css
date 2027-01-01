@@ -63,9 +63,9 @@ html:root[data-theme][data-desktop-caption] body #at-rail {
 }
 html:root[data-theme] body .document-strip{grid-row:2!important}
 html:root[data-theme] body>section[id$="-workspace"]:not([hidden]),html:root[data-theme] body>#app-overview:not([hidden]){grid-row:3!important}
-html:root[data-theme] body #at-rail{--rail-wide:216px;z-index:55;overflow:hidden;transition:width .2s cubic-bezier(.22,.75,.19,1),box-shadow .18s;background:linear-gradient(175deg,#1d202a,#14161a 45%)}
+html:root[data-theme] body #at-rail{--rail-wide:216px;z-index:55;overflow:hidden;background:linear-gradient(175deg,#1d202a,#14161a 45%)}
 html:root[data-theme] body.no-compact #at-rail button{justify-content:flex-start!important;gap:14px!important;padding-left:9px!important;white-space:nowrap!important;width:100%!important;overflow:hidden!important}
-html:root[data-theme] body.no-compact #at-rail button span{display:block!important;opacity:0;transform:translateX(-5px);transition:opacity .13s,transform .18s}
+html:root[data-theme] body.no-compact #at-rail button span{display:block!important;min-width:0;overflow:hidden;text-overflow:ellipsis}
 html:root[data-theme] body.no-compact #at-rail button :is(img,svg,i){flex:none!important}
 html:root[data-theme] body.no-compact #at-rail .at-logo{padding-left:6px!important;font-size:17px!important}
 html:root[data-theme] body.no-compact #at-rail footer button{padding-left:12px!important;gap:16px!important}
@@ -75,7 +75,6 @@ html:root[data-theme][data-desktop-caption] body #at-rail.kt-expanded {
 }
 html:root[data-theme][data-desktop-caption] body #at-rail.kt-expanded button {cursor:pointer}
 html:root[data-theme] body.no-compact #at-rail.kt-expanded{width:var(--rail-wide)!important;box-shadow:6px 0 24px #0004}
-html:root[data-theme] body.no-compact #at-rail.kt-expanded button span{opacity:1;transform:none;transition-delay:45ms}
 html:root[data-theme] body #at-rail .at-logo img{border-radius:8px}
 html:root[data-theme] body.no-compact #at-rail:not(.kt-expanded) button span{visibility:hidden}
 html:root[data-theme] body #at-rail #at-search{margin:0!important}
@@ -90,12 +89,7 @@ html:root[data-theme] body #at-rail nav button[aria-current=true]{background:col
 html:root[data-theme] body #at-rail nav button[aria-current=true]:hover{background:color-mix(in srgb,var(--item) 24%,#151720)!important}
 html:root[data-theme] body #at-rail .at-logo{margin-bottom:5px!important}
 html:root[data-theme] body .home-heading{margin-top:0!important}
-html:root[data-motion=reduce] #at-rail,html:root[data-motion=reduce] #at-rail *{transition:none!important;animation:none!important}
-#kt-peek:not([hidden]){display:block;position:fixed;z-index:75;width:320px;pointer-events:none;background:#171922;color:#fafbff;overflow:hidden;border-radius:16px;box-shadow:0 12px 40px #0006}
-#kt-peek strong{display:block;padding:13px 18px;font:600 15px system-ui}
-#kt-peek>div{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 12px 12px}
-#kt-peek svg{display:block;width:100%;height:auto}
-#kt-peek>div svg{border-radius:8px}
+html:root[data-theme] body #at-rail,html:root[data-theme] body #at-rail * {transition:none!important;animation:none!important}
 html:root[data-theme] body #home-workspace .home-library,
 html:root[data-theme] body #home-workspace .home-library .toolkit-home-file-row{--documents-file-type:6.25rem!important}
 html:root[data-theme] body #home-workspace .home-library .toolkit-file-extension{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -111,37 +105,10 @@ html[data-toolkit-isolated] body #at-rail .at-logo{pointer-events:none}
   :root[data-toolkit-theme=glass] #at-rail nav button[aria-current=true] {
     box-shadow:inset 0 1px #ffffff35,inset 0 -1px #0005!important;
   }
-  :root[data-toolkit-theme=glass] #kt-peek:not([hidden]) {
-    background:rgb(23 25 34 / 70%);
-    backdrop-filter:blur(24px) saturate(135%);
-    box-shadow:inset 0 1px #ffffff40,0 12px 40px #0005;
-  }
-  @supports not (backdrop-filter:blur(1px)) {
-    :root[data-toolkit-theme=glass] #kt-peek:not([hidden]) {background:#171922}
-  }
-}
-@media (prefers-reduced-transparency:reduce) {
-  :root[data-toolkit-theme=glass] #kt-peek:not([hidden]) {background:#171922;backdrop-filter:none}
 }
 @media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
   :root:not([data-motion=reduce]) {
     --kt-settle:linear(0,-.045 10%,.62 45%,1.07 74%,1);
-  }
-  :root:not([data-motion=reduce]) #kt-peek:not([hidden]) {
-    transform-origin:left center;
-    animation:kt-preview-in 235ms ease-out;
-  }
-  @keyframes kt-preview-in {
-    from {opacity:.78;transform:perspective(680px) translateX(-6px) rotateY(-7deg)}
-    12% {transform:perspective(680px) translateX(-7px) rotateY(-8deg)}
-    74% {opacity:1;transform:perspective(680px) translateX(.6px) rotateY(.7deg)}
-    to {transform:none}
-  }
-  :root:not([data-motion=reduce]) #at-rail [aria-current=true] i {
-    animation:toolkit-depth-arrive 320ms ease-out;
-  }
-  :root:not([data-motion=reduce]) #at-rail i img {
-    transition:transform 150ms var(--toolkit-motion-return);
   }
   /* A short, non-blocking highlight on reveal, including same-window editor switches. */
   @starting-style {
@@ -152,10 +119,6 @@ html[data-toolkit-isolated] body #at-rail .at-logo{pointer-events:none}
   :root:not([data-motion=reduce]) [role=tabpanel]:not([hidden]) {transition:opacity 90ms ease-out}
 }
 @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) and (forced-colors:none) {
-  html:root:not([data-motion=reduce]) body #at-rail button:enabled:hover i img {
-    transform:perspective(140px) rotateY(-12deg) scale(1.07);
-    transition:transform 235ms var(--kt-settle);
-  }
   html:root[data-toolkit-theme=glass]:not([data-motion=reduce]) body #at-covers button:enabled:hover div {
     transform:perspective(880px) rotateX(2.5deg) rotateY(-2deg);
     box-shadow:0 10px 24px #0004;
@@ -163,29 +126,9 @@ html[data-toolkit-isolated] body #at-rail .at-logo{pointer-events:none}
   }
 }
 @media (prefers-reduced-motion:reduce), (forced-colors:active) {
-  html:root[data-theme] body #at-rail,html:root[data-theme] body #at-rail *,
-  html:root[data-theme] body #at-covers button div,html:root[data-theme] body #kt-peek * {animation:none!important;transition:none!important}
+  html:root[data-theme] body #at-covers button div {animation:none!important;transition:none!important}
 }
 
-/* Hover is a temporary visual marker. aria-current always names the active app. */
-html:root[data-theme] body #at-rail nav:has([data-kt-pointed]) [aria-current=true]:not([data-kt-pointed]) {
-  background: transparent !important;
-  box-shadow: none !important;
-}
-#at-rail nav:has([data-kt-pointed]) [aria-current=true]:not([data-kt-pointed])::before { display:none; }
-html:root[data-theme] body #at-rail nav button[data-kt-pointed] {
-  background: color-mix(in srgb, var(--item) 23%, #151720) !important;
-  color: white !important;
-}
-#at-rail [data-kt-pointed]::before {
-  content:"";
-  position:absolute;
-  inset:24% auto 24% 0;
-  width:3px;
-  border-radius:5px;
-  background:var(--item);
-  pointer-events:none;
-}
 @media (forced-colors:none) {
   :root[data-toolkit-theme=glass] :is(#at-rail, #kt-all-apps) img {
     filter:drop-shadow(0 1px 1px #000b) drop-shadow(0 3px 3px #0007);
@@ -267,8 +210,3 @@ html:root[data-theme] body #at-rail #kt-update:not([hidden]) {
   justify-content:center!important;
   padding-inline:0!important;
 }
-#kt-peek .kt-folder-preview{padding:0 16px 14px;max-height:55vh;overflow:hidden}
-#kt-peek .kt-folder-preview div{display:flex;align-items:center;gap:9px;min-height:30px}
-#kt-peek .kt-folder-preview svg{width:19px;height:19px;flex:none;color:#fba529}
-#kt-peek .kt-folder-preview span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#kt-peek .kt-folder-preview small{display:block;opacity:.8;padding-block:5px}

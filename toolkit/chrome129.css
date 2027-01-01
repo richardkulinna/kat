@@ -1,0 +1,50 @@
+/* A single surface per row. Keep native drag and control hit regions intact. */
+@layer chrome129 {
+@media screen and (forced-colors:none) {
+  html:root[data-theme] body[data-workbench118] {
+    --bar129:color-mix(in srgb,var(--at-panel,#14161a) 90%,#0f1728);
+    --over129:color-mix(in srgb,currentColor 10%,transparent);
+    & :is(.workspace-header,.document-strip) {
+      background:var(--bar129)!important;
+      box-shadow:none!important;border-color:transparent!important;
+    }
+    & :is(.workspace-header .studio-utilities,.desktop-caption-buttons,.desktop-caption-buttons>button,
+           #toolkit-browser-fullscreen,#toolkit-open-documents,.kt-autosave,
+           #editor .code-source-heading .kt-code-tools-toggle,#toolkit-new-window) {
+      background:transparent!important;box-shadow:none!important;
+      border-color:transparent!important;backdrop-filter:none!important;
+    }
+    & :is(.desktop-caption-buttons>button,#toolkit-browser-fullscreen,#toolkit-open-documents,
+           .kt-autosave,#editor .kt-code-tools-toggle,#toolkit-new-window):is(:hover,:focus-visible) {
+      background:var(--over129)!important;
+    }
+    & .desktop-caption-buttons>button[data-caption-action=close]:hover {
+      background:#c42b1c!important;color:white!important;
+    }
+    & #toolkit-document-rail #global-document-tabs .global-document-tab {
+      --tab-tint:color-mix(in srgb,var(--at-ink,#f8fafb) 11%,transparent);
+      background:transparent!important;border-color:transparent!important;
+      border-radius:var(--x)!important;box-shadow:none!important;
+      &:has([aria-selected=true]) {
+        background:var(--tab-tint)!important;
+        box-shadow:inset 0 2px var(--studio-accent,#0c7ffb)!important;
+      }
+      &:not(:has([aria-selected=true])):hover {background:var(--over129)!important}
+      & > :is([role=tab],button.global-document-close) {
+        background:transparent!important;border-color:transparent!important;box-shadow:none!important;
+        translate:none!important;scale:none!important;transform:none!important;
+      }
+      & > button.global-document-close {opacity:1!important;filter:none!important}
+      & > button.global-document-close::before {background:none!important;box-shadow:none!important}
+      & > button.global-document-close svg {width:14px!important;height:14px!important}
+      & > button.global-document-close:is(:hover,:focus-visible) {color:var(--studio-accent,#0c7ffb)!important}
+    }
+    & :is(.workspace-header,.document-strip,.app-ribbon-tabs,.code-source-heading) button:focus-visible {
+      outline:2px solid currentColor!important;outline-offset:-3px!important;
+    }
+    & :is(#app-overview,#home-workspace,#toolkit-preferences,dialog) :is(h1,h2,h3) {
+      font-kerning:normal;letter-spacing:.005em!important;text-shadow:none!important;
+    }
+  }
+}
+}

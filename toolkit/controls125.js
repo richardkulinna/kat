@@ -1,7 +1,28 @@
 function installControls125(){
   const controls='.toolkit-footer-zoom > button:nth-child(2),#motion-zoom-reset,#design-zoom-fit,[data-view-level],button[data-zoom="0"]';
   const fields='input:is([type=number],[inputmode=decimal],[inputmode=numeric])';
-  let drag=null,block=null;
+  let drag=null,block=null,editing=null;
+  function edit(node){
+    if(editing===node)return;
+    editing?.removeAttribute('data-text129');
+    editing=node;
+    if(node){
+      node.dataset.text129='';
+      window.KulinnaFall129.stop(node);
+    }
+  }
+  // Focus alone can come from the zoom dialog, or from the initial press
+  // of a drag. A completed click or keyboard entry starts text editing.
+  document.addEventListener('pointerdown',e=>{
+    if(editing&&editing!==e.target)edit(null);
+  },true);
+  document.addEventListener('keydown',e=>{
+    if(!drag&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.target.matches?.(fields))edit(e.target);
+    if(e.key==='Tab')edit(null);
+  },true);
+  document.addEventListener('beforeinput',e=>{
+    if(e.target.matches?.(fields))edit(e.target);
+  },true);
   const zoomValue=el=>{
     const level=el.closest('.toolkit-footer-zoom')?.children[1]||el;
     const displayed=Number.parseInt(level.textContent,10);
@@ -52,7 +73,7 @@ function installControls125(){
       return {node,zoom:true,start,min:25,max:400,step:1,area:act()};
     }
     if(!node.matches(fields)||!['text','number'].includes(node.type))return;
-    const raw=node.value.trim();
+    const raw=node.value.trim() || (node.matches('#writer-size,#slides-quick-size') ? node.placeholder.trim() : '');
     if(!/^[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:e[+-]?\d+)?$/i.test(raw))return;
     const start=Number(raw.replace(',','.'));
     if(!Number.isFinite(start)||Math.abs(start)>Number.MAX_SAFE_INTEGER)return;
@@ -102,6 +123,7 @@ function installControls125(){
     if(!e.isPrimary||e.button!==0||e.ctrlKey||e.metaKey||e.altKey||drag)return;
     block=null;
     const node=e.target.closest?.(fields+','+controls);
+    if(node===editing)return;
     const d=node&&descriptor(node);
     if(!d)return;
     drag={...d,pointer:e.pointerId,x:e.clientX,y:e.clientY,last:d.start,delta:0,frame:0};
@@ -135,8 +157,9 @@ function installControls125(){
   }
   document.addEventListener('click',e=>{
     if(block&&performance.now()<block.until&&e.detail&&block.node.contains(e.target)){
-      block=null;e.preventDefault();e.stopImmediatePropagation();
+      block=null;e.preventDefault();e.stopImmediatePropagation();return;
     }
+    if(!e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.target.matches?.(fields))edit(e.target);
   },true);
   document.addEventListener('keydown',e=>{
     if(e.key==='Escape'&&drag?.active){
@@ -147,11 +170,17 @@ function installControls125(){
   document.addEventListener('wheel',e=>{
     if(!e.deltaY||e.defaultPrevented||drag||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
     const node=e.target.closest?.(controls+','+fields);
-    if(!node||(!node.matches(controls)&&node!==document.activeElement))return;
+    if(!node)return;
+    if(node===editing){
+      // Native number steppers also consume the wheel on a focused field.
+      if(node.type==='number'&&document.activeElement===node)e.preventDefault();
+      return;
+    }
     const d=descriptor(node);if(!d)return;
     e.preventDefault();e.stopPropagation();
     d.last=d.start;
     advance(d,-Math.sign(e.deltaY));
+    if(!d.zoom&&node.value!==d.original)window.KulinnaFall129(node,d.original||node.placeholder,node.value);
     if(!d.zoom&&node.value!==d.original)node.dispatchEvent(new Event('change',{bubbles:true}));
   },{capture:true,passive:false});
 }

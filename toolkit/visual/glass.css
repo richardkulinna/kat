@@ -77,7 +77,7 @@
     .toolkit-editor-overflow-menu, .workspace-menu, .studio-popover, .present-ribbon-popup,
     [role=menu], [role=listbox]:not(select), [popover]:popover-open:not(.toolkit-spell-overlay, #overview-template-popover),
     #overview-template-menu, #overview-template-preview, #slides-layout-menu, #toolkit-writer-wrap-menu,
-    #writer-tex-slash-menu, .cm-tooltip, #toolkit-feedback, #nocturne-command-hint, #kt-peek,
+    #writer-tex-slash-menu, .cm-tooltip, #toolkit-feedback, #nocturne-command-hint,
     #home-create-grid, #home-workspace #at-tools, #toolkit-advanced-drawer, .toolkit-speech-player
   ) {
     background: var(--toolkit-overlay-system-background, var(--toolkit-overlay-glass, var(--at-white))) !important;
@@ -121,7 +121,7 @@
       radial-gradient(ellipse at 68% 0%,#7d67fca8,transparent 58%),
       linear-gradient(122deg,transparent 28%,#ffffff66 39%,transparent 49%);
   }
-  html:root[data-theme] body :is(#kt-peek,#at-tools,.toolkit-context-menu,.studio-popover,dialog[open]:not(#slides-presentation)) {
+  html:root[data-theme] body :is(#at-tools,.toolkit-context-menu,.studio-popover,dialog[open]:not(#slides-presentation)) {
     background-image: linear-gradient(135deg,#ffffff17,transparent 35%,#7d67fc09 80%,#0c7ffb10) !important;
   }
   html:root[data-theme] body #at-rail nav button[aria-current=true],
@@ -275,9 +275,4 @@ html:root body #toolkit-preferences #toolkit-preferences-form .toolkit-settings-
     --toolkit-selection-overlay:color-mix(in srgb,var(--toolkit-selection-accent) 25%,transparent);
   }
   #kt-hub70 :is(input,textarea,[contenteditable])::selection {background-color:var(--toolkit-selection-overlay)}
-}
-@media screen and (prefers-reduced-motion:no-preference) {
-  html:root:not([data-motion=reduce]) #kt-peek:not([hidden]) {
-    animation:kt-glass-settle 125ms ease-out;
-  }
 }

@@ -94,7 +94,7 @@
     }
     #command-results [role=option] > span {min-width:0;overflow-wrap:anywhere}
   }
-  html:root[data-theme] body :is(#kt-all-apps,#kt-new-document,#folder-menu86,.toolkit-context-menu,.workspace-menu,.toolkit-view-popover) {
+  html:root[data-theme] body :is(#kt-all-apps,#kt-new-document,.toolkit-context-menu,.workspace-menu,.toolkit-view-popover) {
     overscroll-behavior:contain;scroll-padding:var(--prefs-x);
     > button:not([hidden]) {min-height:36px;gap:calc(2 * var(--prefs-x));border-radius:var(--prefs-x)!important}
     > button:enabled:hover:not(:focus-visible) {outline:1px solid color-mix(in srgb,var(--item,currentColor) 58%,transparent)!important;outline-offset:-2px}

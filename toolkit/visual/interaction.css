@@ -15,7 +15,7 @@ html:root body :is(button,[role=button],[role=tab],[role=menuitem]) > :is(svg,im
 }
 :root[data-motion=reduce] :is(.kt-format-ink){display:none!important}
 @media (prefers-reduced-motion:no-preference) {
-  :root:not([data-motion=reduce]) :is(.docs-thumbnail img,.docs-thumbnail canvas,#kt-peek:not([hidden])) {animation:kt-reveal .105s ease-out}
+  :root:not([data-motion=reduce]) :is(.docs-thumbnail img,.docs-thumbnail canvas) {animation:kt-reveal .105s ease-out}
 }
 @keyframes kt-reveal {from{opacity:.72}to{opacity:1}}
 

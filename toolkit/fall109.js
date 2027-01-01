@@ -2,6 +2,10 @@
 (() => {
   if (!globalThis.Highlight || !CSS.highlights || !document.body) return;
   const reduced=matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active)');
+  const easing = 'linear('+Array.from({length:61},(_,i)=>{
+    const t=i/60;
+    return (t*t*t*(10+t*(-15+6*t))).toFixed(6);
+  }).join(',')+')';
   const active=new Map(), mask=new Highlight();
   CSS.highlights.set('fall109',mask);
   const css=document.createElement('style');
@@ -19,7 +23,7 @@
   for(const name of ['scroll','resize','pagehide','pointerdown'])window.addEventListener(name,clear,{capture:true,passive:true});
   reduced.addEventListener('change',clear);
   const targets='button,output,[role=status],[role=menuitem],[role=tab],.dialog-actions,label,summary,.toolkit-status,#app-overview h2,#home-title,[data-fall109]';
-  const skip='[contenteditable],textarea,pre,.writer-paper,.cm-editor,.docs-paper,svg,[hidden],[inert],[aria-hidden=true],[data-private],.toolkit-home-filename,.global-document-tab,.toolkit-work-file-name,[role=status],[aria-live],.toolkit-status,[data-preview-project],[data-preview],#archive115,.docs-thumbnail,.toolkit-document-peek,.toolkit-rail-preview,[data-progress]';
+  const skip='[contenteditable],textarea,pre,select,.toolkit-menu-trigger-caption,#toolkit-writer-format,.writer-paper,.cm-editor,.docs-paper,svg,[hidden],[inert],[aria-hidden=true],[data-private],.toolkit-home-filename,.global-document-tab,.toolkit-work-file-name,[role=status],[aria-live],.toolkit-status,[data-preview-project],[data-preview],#archive115,.docs-thumbnail,.toolkit-document-peek,[data-progress]';
   // Pair numeric runs from the units column, not the first digit.
   const groups=s=>s.match(/[0-9]+|[^0-9]+/gu)||[];
   function change(el,old){
@@ -71,7 +75,7 @@
       }
       const alphabet=/\d/.test(to)?'0123456789':to===to.toLowerCase()?'abcdefghijklmnopqrstuvwxyz':'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
       const pool=[...alphabet].filter(c=>c!==to&&c!==from&&!tail.includes(c));
-      const letters=[from,...tail,pool[1],pool[4],pool[6],to];
+      const letters=[from,...tail,...pool.slice(0,3),to];
       const track=document.createElement('span');
       track.style.cssText='display:block;white-space:pre';
       for(const c of letters){const row=document.createElement('span');row.style.cssText='display:block;height:'+box.height+'px';row.textContent=c;track.prepend(row)}
@@ -82,7 +86,7 @@
       if(owner!==document.body){const r=strip.getBoundingClientRect();strip.style.left=2*box.left-r.left+'px';strip.style.top=2*box.top-r.top+'px'}
       const run={strip,range,track,to,node:el,index:i,letters,height:box.height};
       items.set(i,run);active.set(el,items);mask.add(range);
-      const motion=track.animate([{transform:'translateY('+(-(letters.length-1-start)*box.height)+'px)'},{transform:'translateY(0px)'}],{duration:800,easing:'cubic-bezier(.15,.55,.3,1)'});
+      const motion=track.animate([{transform:'translateY('+(-(letters.length-1-start)*box.height)+'px)'},{transform:'translateY(0px)'}],{duration:600,easing});
       motion.onfinish=motion.oncancel=()=>stop(run);
     }
   }

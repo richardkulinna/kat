@@ -15,7 +15,7 @@
     inline-size:var(--kt-save-space)!important;
     justify-content:center!important;
     padding-inline:10px!important;
-    background:var(--at-bg)!important;
+    background:transparent!important;
     color:var(--at-ink)!important;
     font:500 12px/1.2 var(--at-font)!important;
     white-space:nowrap;

@@ -37,7 +37,6 @@ def apply_tail(tail):
     edit('d?.removeAttribute("data-launching"),d=void 0','d?.removeAttribute("data-launching"),t.removeAttribute("data-busy128"),d=void 0')
     edit('d=y,d.setAttribute("data-launching",""),','d=y,d.setAttribute("data-launching",""),t.setAttribute("data-busy128",""),')
     pairs=[
-        ("#at-rail nav:has([data-kt-pointed])","#at-rail nav[data-point128]",2),
         ("#at-rail:has(button[data-launching])","#at-rail[data-busy128]",1),
     ]
     for key,value,count in pairs:

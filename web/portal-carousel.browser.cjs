@@ -18,7 +18,7 @@ async function run() {
     icon: await assetFile(`../toolkit/app-icons/glass/${asset==="documents"?"kulinna-toolkit":asset==="explorer"?"documents":asset}.svg`, 'utf8'),
   }])));
   const assets = {
-    css: await assetFile('portal.css', 'utf8'), motion: await assetFile('portal-motion.mjs', 'utf8'),
+    css: await assetFile('portal.css', 'utf8'), motion: [await assetFile('../toolkit/fall129.js','utf8'),await assetFile('portal-motion.mjs','utf8')].join('\n'),
     logo: await assetFile('site-media/toolkit-logo.svg', 'utf8'), previewBase64: await assetFile('site-media/apps/write.webp', 'base64'),
     showcase, captureVersion,
   };

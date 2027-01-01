@@ -233,7 +233,10 @@ def main():
             signer.sign(host, icon_handler)
         if args.dotnet10:
             import desktop10
-            file_icons.update(desktop10.publish(args.dotnet10, host_source, setup_source, working, signer))
+            # publish returns verified bytes. Release the two SDK output trees before
+            # creating the portable ZIP and the second copy inside the installer.
+            with tempfile.TemporaryDirectory(dir=working) as desktop:
+                file_icons.update(desktop10.publish(args.dotnet10, host_source, setup_source, Path(desktop), signer))
         include_installer_files(setup_source, file_icons)
         portable = rebuild_portable(base_portable, html, version, host.read_bytes(),
                                     (HERE / "invoice.ico").read_bytes(), file_icons=file_icons,

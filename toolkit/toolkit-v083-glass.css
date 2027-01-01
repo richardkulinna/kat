@@ -66,7 +66,7 @@
   }
 
   /* Keep menu alpha exact. Edge reflections are inset, no second fill. */
-  html:root[data-theme] body :is(#kt-peek,#home-workspace #at-tools,#home-create-grid,
+  html:root[data-theme] body :is(#home-workspace #at-tools,#home-create-grid,
     #toolkit-preferences[open],.toolkit-context-menu,.studio-popover,.present-ribbon-popup,
     #toolkit-advanced-drawer,.toolkit-editor-overflow-menu,.workspace-menu,[role=menu]) {
     background-image:none!important;
@@ -133,8 +133,7 @@
 }
 @media screen and (forced-colors:none) {
   html:root[data-theme=light] body #at-rail.atelier.kt-expanded button:not(#kt-update),
-  html:root[data-theme=light] body #at-rail.atelier.kt-expanded button:not(#kt-update) span,
-  html:root[data-theme=light] body #kt-peek:not([hidden]) :is(strong,.kt-folder-preview) {
+  html:root[data-theme=light] body #at-rail.atelier.kt-expanded button:not(#kt-update) span {
     color:#0f1728!important;
   }
   html:root[data-theme=light] body #at-rail.atelier.kt-expanded button:is(:hover,[aria-current=true]):not(#kt-update) {

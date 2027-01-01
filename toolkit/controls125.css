@@ -13,6 +13,7 @@
   :is(input[type=number],input[inputmode=decimal],input[inputmode=numeric]):not(:disabled,[readonly]),
   .toolkit-footer-zoom>button:nth-child(2):enabled,[data-view-level]:enabled,[data-zoom="0"]:enabled,
   #motion-zoom-reset:enabled,#design-zoom-fit:enabled{cursor:ew-resize!important;touch-action:pan-y!important;font-variant-numeric:tabular-nums}
+  html body input[data-text129]{cursor:text!important;touch-action:auto!important}
   [data-drag125]{outline:2px solid currentColor!important;outline-offset:-2px!important;user-select:none!important}
   html body .toolkit-footer-zoom {
     display:inline-flex!important;align-items:center!important;flex:0 0 auto!important;

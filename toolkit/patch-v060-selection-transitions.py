@@ -14,7 +14,7 @@ def replace(source, old, new):
 
 def apply(header, bundle):
     style = (ROOT / "toolkit-v060-selection-transitions.css").read_text(encoding="utf-8")
-    script = (ROOT / "toolkit-v060-selection-transitions.js").read_text(encoding="utf-8")
+    script = (ROOT / "fall129.js").read_text(encoding="utf-8") + "\n" + (ROOT / "toolkit-v060-selection-transitions.js").read_text(encoding="utf-8")
     header = replace(header, "</head>", "<style>\n" + style + "\n</style>\n</head>")
     bundle = replace(bundle, "function toolkitSetMenuTrigger(button, {icon, text, label, reserve}) {",
                      script + "\nfunction toolkitSetMenuTrigger(button, {icon, text, label, reserve}) {\n"

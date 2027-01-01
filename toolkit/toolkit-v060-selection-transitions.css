@@ -1,27 +1,22 @@
-[data-toolkit-caption-exchange] {
-  position: relative;
-  display: block;
-  min-inline-size: 0;
-  overflow: clip;
+.toolkit-menu-trigger-caption,
+.toolkit-menu-trigger-caption > span:not([aria-hidden]),
+#toolkit-writer-format > span:first-child,
+.toolkit-native-selection-caption,
+[data-tk-status-readout] {
+  display:block;
+  min-inline-size:0;
+  max-inline-size:100%;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
 }
-.toolkit-caption-enter, .toolkit-caption-exit {
-  display: block;
-  max-inline-size: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: pre;
-  pointer-events: none;
+.toolkit-menu-trigger-caption {display:grid}
+[data-tk-status-readout] {flex-shrink:1}
+[data-read129]{text-overflow:clip!important}
+@supports (appearance:base-select) {
+  :root[data-theme] body select > button[data-toolkit-selection-view] {display:contents}
+  :root[data-theme] body select .toolkit-native-selection-caption {flex:1 1 auto;text-align:inherit;pointer-events:none}
 }
-.toolkit-caption-exit { position: absolute; inset: 0; }
-.toolkit-caption-exit::before { content: attr(data-caption); }
-.toolkit-menu-trigger-caption > [data-toolkit-caption-exchange] { justify-self: stretch; text-align: center; }
-#toolkit-writer-format > [data-toolkit-caption-exchange] { flex: 1 1 auto; }
-
-@supports (appearance: base-select) {
-  :root[data-theme] body select > button[data-toolkit-selection-view] { display: contents; }
-  :root[data-theme] body select .toolkit-native-selection-caption { min-inline-size: 0; flex: 1 1 auto; text-align: inherit; }
-}
-
 #writer-workspace [data-toolkit-writer-alignment] { position: relative; isolation: isolate; }
 #writer-workspace .toolkit-writer-alignment-marker {
   position: absolute;

@@ -80,7 +80,8 @@ const fall109 = fallSource.replace('document.head.append(css);','');
 if (fall109 === fallSource || !assets.css.includes('::highlight(fall109)')) {
   throw new Error('Das externe Stylesheet für die Buchstabenanimation fehlt oder die Einbindung hat sich geändert.');
 }
-assets.motion = viewport + '\n' + fall109 + '\n' + assets.motion;
+const fall129 = await readFile(new URL('../toolkit/fall129.js',import.meta.url),'utf8');
+assets.motion = [viewport,fall109,fall129,assets.motion].join('\n');
 const capture = JSON.parse(await readFile(new URL('site-media/apps/manifest.json', import.meta.url), 'utf8'));
 if (!/^\d+\.\d+\.\d+$/.test(capture.version)) throw new Error('Ungültige Version der Bildschirmaufnahmen.');
 if (process.env.KULINNA_VERIFY_CAPTURE) {

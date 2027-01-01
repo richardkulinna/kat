@@ -6,10 +6,11 @@
 .folder-editor86>input{width:100%;padding:.5rem}
 .folder-editor86 button{margin:.2rem;padding:.5rem}
 .folder-editor86::backdrop{background:#0007}
-.tour-row86 svg,.folder-list86 svg,#folder-menu86 svg{width:24px;height:24px}
-#folder-menu86{position:fixed;inset:auto;margin:0;padding:8px;max-height:80vh;overflow:auto;border:1px solid var(--studio-rule);border-radius:16px;background:color-mix(in srgb,var(--studio-sheet) 75%,transparent);backdrop-filter:blur(24px);color:var(--studio-ink);box-shadow:0 12px 40px #0003}
-#folder-menu86 button{display:flex;align-items:center;gap:12px;width:100%;padding:8px 16px;color:inherit;background:transparent;border:0;border-radius:8px}
-#folder-menu86 button:hover{background:var(--studio-selected)}
+.tour-row86 svg,.folder-list86 svg{width:24px;height:24px}
+html:root body #at-rail nav .rail-members:not([hidden]){display:grid;gap:var(--rail-gap);min-width:0;margin-inline-start:1rem}
+html:root body #at-rail nav .rail-members[hidden]{display:none!important}
+html:root body #at-rail nav .rail-members button {min-width:0}
+html:root body #at-rail nav .rail-members button:focus-visible {outline:2px solid currentColor;outline-offset:-2px}
 html:root body #at-rail nav .folder86 i{display:grid!important;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:1px;padding:2px;background:#8883;border-radius:26%;width:30px;height:30px}
 html:root body #at-rail nav .folder86 i svg{width:100%!important;height:100%!important;min-width:0;min-height:0}
 html:root body #at-rail nav .extra86 i svg{width:28px;height:28px}

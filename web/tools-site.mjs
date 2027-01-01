@@ -765,6 +765,8 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.129.0': () => `<p>Beim Start kannst du einzelne Dokumente auswählen und die übrigen später öffnen. In der Seitenleiste siehst du die Apps in deinen Ordnern direkt. Drehe das Mausrad über der Schriftgröße oder klicke zum Tippen ins Feld.</p>
+    <a href="#recovery119">Ein getrenntes Laufwerk im Beispiel verbinden</a>`,
   '0.128.0': () => `<p>Halte F9 gedrückt, um kurz ins letzte Dokument zu schauen. Lass los, um an derselben Stelle weiterzuschreiben. Mit der Eingabetaste bleibst du im anderen Dokument.</p>
     <a href="/toolkit/beispiele/#wechsel128">Beim Schreiben eine Quelle prüfen</a>`,
   '0.127.0': () => `<p>Setze den Übungsplan bei der letzten Aufgabe fort. Wenn du möchtest, siehst du jeweils nur den nächsten Schritt.</p>
@@ -2312,6 +2314,7 @@ function portalReleaseNotes(version, index, browser, windows) {
 // Installer facts apply to these exact releases only. The site switches its
 // Windows and browser feeds independently, including during a staged rollout.
 const installerFacts = new Map([
+  ['0.129.0', {signed:false, bridge:5, publisher:null}],
   ['0.128.0', {signed:false, bridge:5, publisher:null}],
   ['0.127.0', {signed:false, bridge:5, publisher:null}],
   ['0.126.0', {signed:false, bridge:5, publisher:null}],
@@ -2388,6 +2391,10 @@ function recovery119(info) {
       </div>
       <p role="status" data-step119></p>
     </div>`:''}
+    <h4>Das Laufwerk ist getrennt</h4>
+    <p>Die Originaldatei liegt auf dem USB-Laufwerk „Projekt“. Deine lokale Sicherung bleibt auf diesem Gerät.</p>
+    <div class="actions119"><button type="button" data-drive129>${icon('reset')}Laufwerk verbinden</button></div>
+    <p role="status" data-drive-status129>Original nicht erreichbar. Die Sicherung bleibt erhalten.</p>
     <h4>Beim Öffnen fehlt eine Datei</h4>
     <ul>
       <li>${icon('check')}Einladung und Budget sind geöffnet.</li>
@@ -2411,6 +2418,8 @@ function updatePaths116(info,version,installer) {
   const signature=installer.signed?'Das Windows-Setup ist signiert.':'Das Windows-Setup ist nicht signiert. Windows kann einen unbekannten Herausgeber melden.';
   return `<div id="updatewege116">
     <h3>Welches Update passt?</h3>
+    <p>Öffne in Toolkit „Einstellungen“ und dann „Updates“. Im Updatebericht findest du die Version der Oberfläche und die Kennung der Windows-App. Wähle beide unten aus.</p>
+    <p>„Speichern &amp; updaten“ aktualisiert die Oberfläche. Für die Windows-Integration mit Taskleiste und Explorer brauchst du das vollständige Setup ${version}. Deine Dokumente bleiben beim Update erhalten.</p>
     ${info?`<div class="paths116-controls" hidden>
       <label>Version der Oberfläche
         <select data-from116>

@@ -1,4 +1,4 @@
-"""Re-use each live editor's bounded tab preview in the rail, with a single cancellable owner."""
+"""Document and tab previews load on demand."""
 from pathlib import Path
 
 def change(src,old,new):
@@ -35,16 +35,8 @@ function toolkitPositionDocumentPeek()''')
     edit('    const panel = Po("div", "", "toolkit-document-peek");','''    if (typeof record === "function") record=record();
     if (!record || record.exists===false) { toolkitStopDocumentPeek(anchor);return; }
     const panel = Po("div", "", "toolkit-document-peek");''')
-    edit('function switching98() {\n  toolkitStopDocumentPeek();','''function switching98() {
-  toolkitStopDocumentPeek();
-  window.ktCancelRail118?.();''')
     header=change(header,'</head>','<style>'+Path(__file__).with_name('preview-118.css').read_text()+'</style></head>')
     return header,bundle
 
 def apply_tail(tail):
-    def edit(old,new):
-        nonlocal tail
-        tail=change(tail,old,new)
-    edit('#kt-peek strong{display:block;', '#kt-peek>strong{display:block;')
-    edit('#kt-peek:not([hidden]) :is(strong,.kt-folder-preview)','#kt-peek:not([hidden]) > :is(strong,.kt-folder-preview)')
     return tail

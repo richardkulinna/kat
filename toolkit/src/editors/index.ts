@@ -48,11 +48,8 @@ export function install(apps: Record<string,Editor>) {
     const button = target.closest<HTMLElement>('[data-at],button[data-workspace]');
     const area = button?.dataset.at ?? button?.dataset.workspace;
     if (!area || !cold.has(area) || started.has(area)) return;
-    if (event.type !== 'pointerover') { preload(area); return; }
-    if (event instanceof PointerEvent && event.pointerType !== 'mouse') return;
-    if (event instanceof MouseEvent && event.relatedTarget instanceof Node && button?.contains(event.relatedTarget)) return;
-    window.setTimeout(()=>{if(button?.matches(':hover')) preload(area)},120);
+    preload(area);
   };
-  for (const event of ['pointerover','pointerdown','focusin']) document.addEventListener(event,intent,true);
+  for (const event of ['pointerdown','focusin']) document.addEventListener(event,intent,true);
   return {ready,preload};
 }

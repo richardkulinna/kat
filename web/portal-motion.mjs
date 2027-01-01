@@ -43,7 +43,10 @@ for (const link of cursorLinks) {
     if (!origin || !motion.matches) return;
     const x = (event.clientX - origin.left) / origin.width * 2 - 1;
     const y = (event.clientY - origin.top) / origin.height * 2 - 1;
-    const factor = 2 / Math.max(1, Math.hypot(x, y));
+    const unit = .016 * innerWidth * innerHeight / (innerWidth + innerHeight);
+    const factor = Math.max(0, Math.min(.5 * unit, origin.left-origin.width*.01,
+      innerWidth-origin.right-origin.width*.01,origin.top-origin.height*.01,
+      innerHeight-origin.bottom-origin.height*.01)) / Math.max(1, Math.hypot(x, y));
     link.style.setProperty('--cursor-x', x * factor + 'px');
     link.style.setProperty('--cursor-y', y * factor + 'px');
   });
@@ -1807,7 +1810,9 @@ if (attendanceEditor && chart) {
       if (i===active) showSelection(value);
       if (count.textContent!==String(value)) {
         ink.style.setProperty('--fraction',value/capacity);
+        const before = count.textContent;
         count.textContent = value;
+        window.KulinnaFall129?.(count,before,value);
       }
     });
   };
@@ -2615,6 +2620,16 @@ for (const demo of document.querySelectorAll('#recovery119')) {
     find('retry').addEventListener('click',()=>transfer('complete'));
     find('broken').addEventListener('click',()=>transfer('broken'));
   }
+  const drive = demo.querySelector('[data-drive129]');
+  const driveStatus = demo.querySelector('[data-drive-status129]');
+  function connect(online) {
+    drive.setAttribute('aria-pressed',String(online));
+    drive.lastChild.data=online?'Laufwerk trennen':'Laufwerk verbinden';
+    driveStatus.textContent=online?'Original auf „Projekt“ wieder erreichbar. Du kannst direkt weiterarbeiten.':
+      'Original nicht erreichbar. Die Sicherung bleibt erhalten.';
+  }
+  drive.addEventListener('click',()=>connect(drive.getAttribute('aria-pressed')!=='true'));
+  connect(false);
   again.addEventListener('click',()=>{state.textContent='Die Datei fehlt weiterhin. Suche sie unter „Speicherort suchen“.'});
   locate.addEventListener('click',()=>{
     pick.hidden=false;
@@ -2629,6 +2644,7 @@ for (const demo of document.querySelectorAll('#recovery119')) {
     find('reset').focus();
   });
   find('reset').addEventListener('click',()=>{
+    connect(false);
     file.textContent=initial;
     state.textContent='Die Beispiele beginnen von vorn.';
     again.hidden=locate.hidden=false;

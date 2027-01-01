@@ -13,15 +13,15 @@ def apply(header,bundle,tail):
     names='documents write present data design motion pdf code references rechnungen'.split()
     variants={style:[icon(style,n) for n in names] for style in ('glass','original','symbols')}
     assets='window.ktVisualIcons='+json.dumps(variants)+';window.ktLogo='+json.dumps({style:icon(style,'kulinna-toolkit') for style in variants})+';'
-    css='\n'.join(read(n+'.css') for n in 'editors at nocturne ribbon scenes writer visual autosave glass forms interaction'.split())
+    css='\n'.join(read(n+'.css') for n in 'editors at nocturne ribbon writer visual autosave glass forms interaction'.split())
     for name in ("toolbar", "intro", "glass"):
         css += "\n" + (root.parent / f"toolkit-v083-{name}.css").read_text(encoding="utf-8")
     for name in ("motion","preview","ui"):
         css += "\n" + (root.parent / f"toolkit-v084-{name}.css").read_text(encoding="utf-8")
     shell = (root.parent/'src/compiled/shell.js').read_text(encoding='utf-8')
-    js=shell+';'+ '\n;'.join(read(n+'.js') for n in 'covers scenes at nocturne ribbon writer visual navigation forms interaction'.split())
+    js=shell+';'+ '\n;'.join(read(n+'.js') for n in 'covers at nocturne ribbon writer visual navigation forms interaction'.split())
     i=tail.rindex('</body>')
-    tail=tail[:i]+'''<style media="print">#at-rail,#at-covers,#at-samples,#at-actions,#at-bar,#at-tools,#kt-peek{display:none!important}</style>
+    tail=tail[:i]+'''<style media="print">#at-rail,#at-covers,#at-samples,#at-actions,#at-bar,#at-tools{display:none!important}</style>
 <style id="kt-screen" media="not all">'''+css+'''</style><script>
 if(!document.documentElement.hasAttribute('data-toolkit-website-preview') || document.documentElement.hasAttribute('data-portal-visuals')) {
 document.getElementById("kt-screen").media="screen";

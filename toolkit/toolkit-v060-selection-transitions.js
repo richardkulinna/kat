@@ -1,107 +1,108 @@
-const toolkitCaptionJobs = new Map();
 const toolkitCaptionReduced = matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)");
 
 function toolkitSelectionCaptionState(label) {
-  if (!label) return null;
-  const live = toolkitCaptionJobs.get(label)?.current;
-  const style = live && getComputedStyle(live);
-  return {text: label.textContent, transform: style?.transform || "none", opacity: style?.opacity || 1};
-}
-
-function toolkitStopCaption(label, restore = true) {
-  const job = toolkitCaptionJobs.get(label);
-  if (!job) return;
-  toolkitCaptionJobs.delete(label);
-  for (const animation of job.animations) animation.cancel();
-  label.removeAttribute("data-toolkit-caption-exchange");
-  if (restore) {
-    label.textContent = job.current.textContent;
-    job.after?.();
-  }
+  return label && {text:label.textContent};
 }
 
 function toolkitExchangeSelectionCaption(label, previous, text, after) {
-  toolkitStopCaption(label, false);
   label.textContent = text;
-  if (!previous?.text || previous.text === text || !text || toolkitCaptionReduced.matches || document.hidden ||
-      document.documentElement.dataset.motion === "reduce" || !label.getClientRects().length) {
-    after?.();
-    return;
-  }
-  const outgoing = document.createElement("span");
-  outgoing.className = "toolkit-caption-exit";
-  outgoing.dataset.caption = previous.text;
-  outgoing.setAttribute("aria-hidden", "true");
-  const current = document.createElement("span");
-  current.className = "toolkit-caption-enter";
-  current.textContent = text;
-  label.dataset.toolkitCaptionExchange = "";
-  label.replaceChildren(outgoing, current);
-
-  const animations = [outgoing.animate([
-    {transform:previous.transform, opacity:Number(previous.opacity)},
-    {transform:"translateY(-.46em)", opacity:0},
-  ], {duration:180, easing:"cubic-bezier(.4, 0, .72, 1)", fill:"both"}), current.animate([
-    {transform:"translateY(.42em)", opacity:.20},
-    {transform:"translateY(-.045em)", opacity:1, offset:.74},
-    {transform:"none", opacity:1},
-  ], {duration:280, easing:"cubic-bezier(.22, .76, .35, 1)", fill:"both"})];
-  const job = {animations, current, after};
-  toolkitCaptionJobs.set(label, job);
-  animations[1].onfinish = () => {
-    if (toolkitCaptionJobs.get(label) === job) toolkitStopCaption(label);
-  };
+  if (!previous?.text || previous.text === text) { after?.(); return; }
+  window.KulinnaFall129(label,previous.text,text,after);
 }
 
 function installToolkitSelectionTransitions() {
-  const root = document.documentElement;
-  const cancelMotion = () => {
-    if (toolkitCaptionReduced.matches || root.dataset.motion === "reduce" || document.hidden) {
-      for (const label of toolkitCaptionJobs.keys()) toolkitStopCaption(label);
-    }
-  };
-  toolkitCaptionReduced.addEventListener("change", cancelMotion);
-  document.addEventListener("visibilitychange", cancelMotion);
-  new MutationObserver(cancelMotion).observe(root, {attributes:true, attributeFilter:["data-motion"]});
-
-  if (CSS.supports("appearance", "base-select")) {
-    const dropdown = "select:not([multiple], [size]:not([size='1']))";
-    const values = new WeakMap();
-    const caption = select => select.selectedOptions[0]?.label || "";
-    const remember = select => values.set(select, caption(select));
-    document.querySelectorAll(dropdown).forEach(remember);
-    for (const event of ["focusin", "pointerdown", "keydown"]) document.addEventListener(event, ({target}) => {
-      const select = target instanceof Element && target.closest(dropdown);
-      if (select) remember(select);
-    }, {capture:true, passive:true});
-
-    function exchangeNative({target: select}) {
-      if (!(select instanceof HTMLSelectElement) || !select.matches(dropdown)) return;
-      const previous = values.get(select);
-      const text = caption(select);
-      remember(select);
-      if (!previous || previous === text || !text || toolkitCaptionReduced.matches || document.hidden ||
-          root.dataset.motion === "reduce" || !select.getClientRects().length || getComputedStyle(select).appearance !== "base-select") return;
-
-      let button = select.firstElementChild;
-      if (button?.localName === "button" && !button.hasAttribute("data-toolkit-selection-view")) return;
-      if (!button?.hasAttribute("data-toolkit-selection-view")) {
-        button = document.createElement("button");
-        button.type = "button";
-        button.dataset.toolkitNativeButton = "";
-        button.dataset.toolkitSelectionView = "";
-        const label = document.createElement("span");
-        label.className = "toolkit-native-selection-caption";
-        button.append(label);
-        select.prepend(button);
-      }
-      const label = button.firstElementChild;
-      toolkitExchangeSelectionCaption(label, {...toolkitSelectionCaptionState(label), text:previous}, text, () => button.remove());
-    }
-    document.addEventListener("input", exchangeNative, true);
-    document.addEventListener("change", exchangeNative, true);
+  const dropdown = "select:not([multiple], [size]:not([size='1']))";
+  const values = new WeakMap();
+  const caption = select => select.selectedOptions[0]?.label || "";
+  const remember = select => values.set(select,caption(select));
+  const reduced = () => toolkitCaptionReduced.matches || document.documentElement.dataset.motion==="reduce";
+  const native = CSS.supports("appearance","base-select");
+  const trigger = '.toolkit-menu-trigger-caption > span:not([aria-hidden]),#toolkit-writer-format > span:first-child,[data-tk-status-readout]';
+  let reading=null;
+  function clearReading() {
+    if(!reading)return;
+    const {label,button,frame}=reading;
+    reading=null;
+    cancelAnimationFrame(frame);
+    label.scrollLeft=0;
+    label.removeAttribute('data-read129');
+    button?.remove();
   }
-
+  // The host and the disclosure arrow stay still. Only clipped text travels.
+  function read(host,label,button) {
+    if(!host.matches(':hover,:focus-visible') || reduced() || label.scrollWidth<=label.clientWidth+1){
+      button?.remove();
+      return;
+    }
+    clearReading();
+    const distance=label.scrollWidth-label.clientWidth;
+    const start=performance.now()+360, duration=Math.max(850,distance*24);
+    const job=reading={host,label,button};
+    label.dataset.read129='';
+    function move(now){
+      if(!label.isConnected||reduced()||!host.matches(':hover,:focus-visible')){clearReading();return}
+      const t=Math.max(0,Math.min(1,(now-start)/duration));
+      label.scrollLeft=distance*t*t*(3-2*t);
+      if(t<1)job.frame=requestAnimationFrame(move);
+    }
+    job.frame=requestAnimationFrame(move);
+  }
+  // A transient native button keeps the selected option and keyboard behavior
+  // intact. Restore the browser's own rendering after motion and pointer exit.
+  function nativeLabel(select) {
+    if(!native || getComputedStyle(select).appearance!=="base-select")return;
+    let button=select.firstElementChild;
+    if(button?.localName==="button")return button.hasAttribute("data-toolkit-selection-view") ? button : null;
+    button=document.createElement("button");
+    button.type="button";
+    button.dataset.toolkitNativeButton="";
+    button.dataset.toolkitSelectionView="";
+    const label=document.createElement("span");
+    label.className="toolkit-native-selection-caption";
+    label.textContent=caption(select);
+    button.append(label);
+    select.prepend(button);
+    return button;
+  }
+  document.querySelectorAll(dropdown).forEach(remember);
+  for (const event of ["focusin","pointerdown","keydown"]) document.addEventListener(event,({target})=>{
+    const select=target.closest?.(dropdown);
+    if(select)remember(select);
+  },{capture:true,passive:true});
+  for(const event of ['pointerover','focusin'])document.addEventListener(event,e=>{
+    if(e.pointerType==='touch'||reduced())return;
+    const host=e.target.closest?.(dropdown+',button,[data-tk-status-readout]');
+    if(!host || host===reading?.host || host.contains(e.relatedTarget))return;
+    if(host.matches(dropdown)){
+      if(host.firstElementChild?.localName==='button')return;
+      const button=nativeLabel(host);
+      if(button)read(host,button.firstElementChild,button);
+    }else{
+      const label=host.matches(trigger)?host:host.querySelector(trigger);
+      if(label)read(host,label);
+    }
+  },{capture:true,passive:true});
+  for(const event of ['pointerout','focusout'])document.addEventListener(event,e=>{
+    if(reading?.host.contains(e.target)&&!reading.host.contains(e.relatedTarget))clearReading();
+  },true);
+  function exchangeNative({target:select}) {
+    if(!(select instanceof HTMLSelectElement)||!select.matches(dropdown))return;
+    const previous=values.get(select);
+    const text=caption(select);
+    remember(select);
+    if(previous===text)return;
+    if(reading?.host===select)clearReading();
+    if(!previous||!text||reduced()||document.hidden||!select.getClientRects().length)return;
+    const button=nativeLabel(select);
+    if(!button){
+      if(!select.querySelector('button'))window.KulinnaFall129(select,previous,text);
+      return;
+    }
+    const label=button.firstElementChild;
+    toolkitExchangeSelectionCaption(label,{text:previous},text,()=>read(select,label,button));
+  }
+  document.addEventListener("input",exchangeNative,true);
+  document.addEventListener("change",exchangeNative,true);
   const first = document.querySelector("#writer-home button[data-cmd='left']");
   if (!first) return;
   const group = first.parentElement;

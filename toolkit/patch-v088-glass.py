@@ -1,15 +1,15 @@
 """One glass layer per menu and shared document-space ruler intervals."""
 STYLE = """
 @media screen and (forced-colors:none) and (prefers-reduced-transparency:no-preference) {
- html:root[data-theme] body :is(#kt-all-apps,#folder-menu86,.toolkit-context-menu,.workspace-menu,.studio-popover,.present-ribbon-popup,.home-create-grid,[role=menu],[role=listbox]:not(select),.toolkit-view-popover,#overview-template-menu,#writer-tex-slash-menu,#grid86){
+ html:root[data-theme] body :is(#kt-all-apps,.toolkit-context-menu,.workspace-menu,.studio-popover,.present-ribbon-popup,.home-create-grid,[role=menu],[role=listbox]:not(select),.toolkit-view-popover,#overview-template-menu,#writer-tex-slash-menu,#grid86){
    background:color-mix(in srgb,var(--toolkit-overlay-tint,Canvas) 70%,transparent)!important;
    backdrop-filter:blur(24px) saturate(135%)!important;
  }
- html:root[data-theme] body :is(#kt-all-apps,#folder-menu86,.toolkit-context-menu,.workspace-menu,.studio-popover,.present-ribbon-popup,.home-create-grid,[role=menu],[role=listbox]:not(select),.toolkit-view-popover,#overview-template-menu,#writer-tex-slash-menu)
+ html:root[data-theme] body :is(#kt-all-apps,.toolkit-context-menu,.workspace-menu,.studio-popover,.present-ribbon-popup,.home-create-grid,[role=menu],[role=listbox]:not(select),.toolkit-view-popover,#overview-template-menu,#writer-tex-slash-menu)
  :is([role=group],ul,li,button:not([data-color],.swatch,[style*="background"]),[role=menuitem],[role=option]){
    background-color:transparent!important;box-shadow:none!important;backdrop-filter:none!important;
  }
- html:root[data-theme] body :is(#kt-all-apps,#folder-menu86,.toolkit-context-menu,.workspace-menu,.studio-popover,.present-ribbon-popup,.home-create-grid,[role=menu],[role=listbox]:not(select),.toolkit-view-popover,#overview-template-menu,#writer-tex-slash-menu)
+ html:root[data-theme] body :is(#kt-all-apps,.toolkit-context-menu,.workspace-menu,.studio-popover,.present-ribbon-popup,.home-create-grid,[role=menu],[role=listbox]:not(select),.toolkit-view-popover,#overview-template-menu,#writer-tex-slash-menu)
  :is(button,[role=menuitem],[role=option]):is(:enabled:hover,:focus-visible,[aria-selected=true],[aria-current=true],[aria-checked=true]){
    outline:1px solid currentColor!important;outline-offset:-2px;
  }

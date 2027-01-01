@@ -389,6 +389,13 @@ async function run(){
         await from.selectOption('0.89.1');
         await demo.locator('[data-retry119]').click();
         assert.match(await status.textContent(),/erneut/);
+        if(n>=129){
+          const drive=demo.locator('[data-drive129]');
+          await drive.click();
+          assert.match(await demo.locator('[data-drive-status129]').textContent(),/wieder erreichbar/);
+          await drive.click();
+          assert.match(await demo.locator('[data-drive-status129]').textContent(),/nicht erreichbar/);
+        }
         await demo.locator('[data-again119]').click();
         await demo.locator('[data-locate119]').click();
         await demo.locator('[data-other119]').click();

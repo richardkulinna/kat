@@ -36,14 +36,15 @@
   :root[data-theme]:not([data-motion="reduce"]) body :where(
     button, a[href], summary, select, [role="button"], [role="tab"], [role="menuitem"], [role="option"]
   ):not(:disabled, [aria-disabled="true"], [contenteditable="true"] *, [role="slider"], .desktop-caption-buttons *) {
-    transition-property: background-color, border-color, color, outline-color, translate, filter;
-    transition-duration: 160ms;
-    transition-timing-function: var(--toolkit-motion-return);
+    transition-property: background-color, border-color, color, outline-color, translate, scale, filter;
+    transition-duration: 300ms;
+    transition-timing-function: cubic-bezier(0,0,.5,1);
   }
   :root[data-theme]:not([data-motion="reduce"]) body [data-toolkit-ui-pull] {
     translate: var(--toolkit-control-pull-x, 0px) var(--toolkit-control-pull-y, 0px);
-    transition-duration: 240ms;
-    transition-timing-function: var(--toolkit-motion-arrive);
+    scale: 1.02;
+    transition-duration: 300ms;
+    transition-timing-function: cubic-bezier(0,0,.5,1);
   }
   :root[data-theme]:not([data-motion="reduce"]) body :where(button, a[href], summary, [role="button"], [role="tab"]):active:not(:disabled, [aria-disabled="true"]) {
     filter: brightness(.9);

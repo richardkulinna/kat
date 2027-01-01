@@ -1,11 +1,3 @@
-html:root body #kt-peek [data-rail118]{
-  box-sizing:border-box;block-size:min(205px,43vh);margin:0 10px 10px;
-  padding:0;overflow:hidden;pointer-events:none;
-}
-html:root body #kt-peek [data-rail118] .slide-surface{width:100%}
-html:root body #kt-peek [data-rail118=data] table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-html:root body #kt-peek [data-rail118=data] :is(th,td){padding:.25em;border:1px solid #aeb8c6}
-html:root body #kt-peek [data-rail118=text] pre{padding:.75em}
 html:root body .toolkit-document-peek-content:has(>.toolkit-writer-template-paper){container-type:inline-size;padding:0}
 html:root body .toolkit-document-peek-content>.toolkit-writer-template-paper{font-size:var(--writer-preview-size);text-align:left}
 html:root body .toolkit-document-peek-content .toolkit-writer-template-paper [data-heading-level]{font-family:var(--heading-font);line-height:1.16}
@@ -13,7 +5,7 @@ html:root body .toolkit-document-peek-content .toolkit-writer-template-paper h2{
 html:root body .toolkit-document-peek-content .toolkit-writer-template-paper h3{font-size:var(--subtitle-size);font-weight:var(--subtitle-weight);font-family:var(--subtitle-font)}
 html:root body .toolkit-document-peek-content .toolkit-writer-template-paper :is(td,th){padding:.3em}
 @media (prefers-reduced-motion:no-preference){
-  html:root:not([data-motion=reduce]) body :is(.toolkit-document-peek:popover-open,#kt-peek:not([hidden])){
+  html:root:not([data-motion=reduce]) body .toolkit-document-peek:popover-open{
     animation:appear118 105ms ease-out both!important;
   }
 }

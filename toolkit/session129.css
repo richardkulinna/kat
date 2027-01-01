@@ -1,0 +1,20 @@
+html:root body dialog#session129{--panel129:#14151d;color:white;background:var(--panel129);width:min(94vw,34rem);max-width:94vw;max-height:90dvh;overflow:auto;border:0;border-radius:var(--x);margin:auto;padding:max(16px,calc(3 * var(--x)));font:400 14px/1.5 Inter,system-ui,sans-serif}
+html:root[data-theme=light] body dialog#session129{--panel129:white;color:#171820}
+@supports(backdrop-filter:blur(20px)){
+ @media(prefers-reduced-transparency:no-preference) and (forced-colors:none){
+ html:root body dialog#session129{background:color-mix(in srgb,var(--panel129) 70%,transparent);backdrop-filter:blur(28px) saturate(130%)}
+ }}
+#session129::backdrop{background:#0808124d}
+#session129 h2{margin:0;font:700 1.2rem/1.35 Montserrat,system-ui,sans-serif}
+#session129 p{margin:var(--x) 0}
+#session129>div{max-height:40dvh;overflow:auto}
+html:root body #session129 label{display:flex;align-items:center;gap:var(--x);min-height:44px;padding:var(--x);border-radius:var(--x);cursor:pointer}
+#session129 label:hover{background:#8882}
+#session129 label span{overflow-wrap:anywhere;white-space:normal;font-weight:700}
+#session129 small{display:block;font:400 13px/1.4 Inter,system-ui,sans-serif}
+#session129 input{width:18px;height:18px;flex-shrink:0;accent-color:#e90070}
+#session129 footer{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:var(--x);margin-top:calc(2 * var(--x))}
+html:root body #session129 button,html:root body button#later129{min-height:44px;padding:var(--x) calc(2 * var(--x));border-radius:var(--x);border:0;font:700 14px Inter,system-ui,sans-serif;color:inherit;background:transparent!important}
+html:root body #session129 button#open-selected129,html:root body button#later129{color:white;background:#ad0055!important}
+html:root body button#later129{position:fixed;z-index:8999;right:max(12px,calc(2 * var(--x)));bottom:max(42px,calc(6 * var(--x)))}
+html:root body:has(#recovery119) button#later129{bottom:max(96px,calc(11 * var(--x) + 52px))}

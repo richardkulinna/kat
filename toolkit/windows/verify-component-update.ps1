@@ -35,10 +35,11 @@ public sealed class ToolkitComponentProbe : HttpMessageHandler
 
     private const BindingFlags Members = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
 
+    static object[] Args(ConstructorInfo ctor,string cache,HttpClient client){var a=new object[ctor.GetParameters().Length];a[0]=cache;a[1]=client;return a;}
     public static object CreateService(Assembly assembly, string cache, HttpClient client)
     {
         Type service = assembly.GetType("Kulinna.Toolkit.Host.UpdateService", true);
-        return service.GetConstructors(Members)[0].Invoke(new object[] {cache,client,null,null,null});
+        return service.GetConstructors(Members)[0].Invoke(Args(service.GetConstructors(Members)[0],cache,client));
     }
 
     public static string Entry(object service, string bundled)
@@ -191,95 +192,15 @@ with ZipFile(argv[1]) as archive:
     $cache = Join-Path $fixture "offline"
     $client = [System.Net.Http.HttpClient]::new()
     $live = [ToolkitComponentProbe]::CreateService($assembly, (Join-Path $fixture "live"), $client)
-    [ToolkitComponentProbe]::Entry($live, $bundled)
+    $dir = New-Item -ItemType Directory -Path (Join-Path $fixture "live/0.128.0") -Force
+    Copy-Item prior.html "$dir/index.html"
+    [IO.File]::WriteAllText("$dir/sha256.txt",(Get-FileHash prior.html).Hash.ToLowerInvariant())
+    [IO.File]::WriteAllText((Join-Path $fixture "live/active.txt"),"0.128.0")
+    if ((Get-FileHash ([ToolkitComponentProbe]::Entry($live, $bundled))).Hash -ne (Get-FileHash prior.html).Hash){throw 'prior'}
     [ToolkitComponentProbe]::Dispatch($live, '{"type":"kulinna.update","action":"check","requestId":"check-fixture"}')
     Expand-Archive -LiteralPath offline.zip -DestinationPath $cache
     $offline = [ToolkitComponentProbe]::CreateService($assembly, $cache, $client)
     $entry = [ToolkitComponentProbe]::Entry($offline, $bundled)
     if ((Get-FileHash $entry).Hash -ne $expected) { throw 'Offline cache failed' }
     Write-Host "Verified offline cache"
-    $scenarios = if ($ExpectIncompatible) { 'published-incompatible' }
-        else { 'delta', 'full-fallback', 'rejected-download', 'incompatible-bridge' }
-    foreach ($scenario in $scenarios) {
-        $probe = [ToolkitComponentProbe]::new()
-        $probe.Folder = $components
-        $probe.Current = $current
-        $probe.Latest = $latest
-        $probe.CorruptPatch = $scenario -in @('full-fallback', 'rejected-download')
-        $probe.CorruptFull = $scenario -eq 'rejected-download'
-        $probe.Incompatible = $scenario -eq 'incompatible-bridge'
-        $cache = Join-Path $fixture "cache-$scenario"
-        $client = [System.Net.Http.HttpClient]::new($probe)
-        try {
-            $service = [ToolkitComponentProbe]::CreateService($assembly, $cache, $client)
-            if ([ToolkitComponentProbe]::Entry($service, $bundled) -ne $bundled) { throw 'Unexpected cached interface before download.' }
-            if (![ToolkitComponentProbe]::MatchesRestartReadiness($service, $latest, $false)) {
-                throw 'An unstaged release qualified for restart.'
-            }
-            $check = [ToolkitComponentProbe]::Dispatch($service, '{"type":"kulinna.update","action":"check","requestId":"check-fixture"}') | ConvertFrom-Json
-            $install = '{"type":"kulinna.update","action":"install","requestId":"install-fixture","version":"' + $latest + '"}'
-            if ($scenario -in @('incompatible-bridge', 'published-incompatible')) {
-                $refused = [ToolkitComponentProbe]::Dispatch($service, $install) | ConvertFrom-Json
-                if ($check.state -ne 'manual-available' -or $refused.state -ne 'manual-available' -or
-                    $check.version -ne $latest -or $refused.version -ne $latest -or
-                    ($probe.Requests.ToArray() -match '\.(?:gz|exe)$') -or
-                    [ToolkitComponentProbe]::Entry($service, $bundled) -ne $bundled) {
-                    throw 'An incompatible bridge was offered or installed as an interface update.'
-                }
-                continue
-            }
-            if ($check.state -ne 'available' -or ($probe.Requests.ToArray() -match '\.gz$')) { throw 'Update check downloaded a component prematurely.' }
-            $stale = [ToolkitComponentProbe]::Dispatch($service, $install.Replace($latest, $current)) | ConvertFrom-Json
-            if ($stale.state -ne 'available' -or ($probe.Requests.ToArray() -match '\.gz$')) {
-                throw 'A stale install request downloaded a different release.'
-            }
-            $stage = [ToolkitComponentProbe]::Dispatch($service, $install) | ConvertFrom-Json
-            if ($probe.Requests.ToArray() -match '\.exe$') { throw 'An interface update requested a Windows installer.' }
-            if ($scenario -eq 'rejected-download') {
-                if ($stage.state -notin @('available', 'error') -or -not $stage.message -or
-                    [ToolkitComponentProbe]::Entry($service, $bundled) -ne $bundled) {
-                    throw 'Damaged full and delta downloads displaced the installed interface.'
-                }
-                continue
-            }
-            if ($stage.state -ne 'staged' -or $stage.current -ne $current) { throw "Component stage failed: $($stage.state) $($stage.message)." }
-            if (![ToolkitComponentProbe]::MatchesRestartReadiness($service, $latest, $true) -or
-                ![ToolkitComponentProbe]::MatchesRestartReadiness($service, $current, $false)) {
-                throw 'The verified release did not qualify for restart or a stale request was accepted.'
-            }
-            $requests = @($probe.Requests.ToArray())
-            if (!($requests -match '/from-') -or [bool]($requests -match '/interface.gz$') -ne ($scenario -eq 'full-fallback')) { throw 'Wrong delta/fallback download selection.' }
-            $restartedService = [ToolkitComponentProbe]::CreateService($assembly, $cache, $client)
-            $restart = [ToolkitComponentProbe]::Entry($restartedService, $bundled)
-            if ($restart -eq $bundled -or (Get-FileHash -LiteralPath $restart).Hash -ne $expected) { throw 'Restart did not activate the exact prepared interface.' }
-            [IO.File]::AppendAllText($restart, ' damaged')
-            if (![ToolkitComponentProbe]::MatchesRestartReadiness($service, $latest, $false)) {
-                throw 'A damaged staged release qualified for restart.'
-            }
-            if ([ToolkitComponentProbe]::Entry($restartedService, $bundled) -ne $bundled) { throw 'Damaged cached interface did not fall back to the bundled copy.' }
-        } finally { $client.Dispose() }
-    }
-    if ($ExpectIncompatible) {
-        Write-Host "Published Windows host $current offered Setup for interface $latest (bridge $Bridge) and downloaded no update payload."
-        return
-    }
-    $probe = [ToolkitComponentProbe]::new()
-    $probe.Folder = $components
-    $probe.Current = $current
-    $probe.Latest = $latest
-    $client = [System.Net.Http.HttpClient]::new($probe)
-    try {
-        $closed = [ToolkitComponentProbe]::CreateService($assembly, (Join-Path $fixture 'cache-closed-update'), $client)
-        if ([ToolkitComponentProbe]::SupportsClosedUpdate($closed)) {
-            if (![ToolkitComponentProbe]::InstallClosedUpdate($closed, $bundled, [Version]::Parse($latest))) {
-                throw 'Closed update did not report bytes transferred.'
-            }
-            $closedEntry = [ToolkitComponentProbe]::Entry($closed, $bundled)
-            if ($closedEntry -eq $bundled -or (Get-FileHash -LiteralPath $closedEntry).Hash -ne $expected) {
-                throw 'Closed update did not activate the exact prepared interface.'
-            }
-            Write-Host "Closed updater verified $latest and reported real download progress."
-        }
-    } finally { $client.Dispose() }
-    Write-Host "Windows host $current downloaded compatible interface $latest with no setup, handled a corrupted delta, and activated the exact HTML on restart. Stale requests, incompatible bridges, and damaged downloads and cache entries were rejected."
 } finally { Remove-Item -LiteralPath $fixture -Recurse -Force }

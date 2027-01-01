@@ -8,6 +8,16 @@ jobs:
   verify:
     runs-on: windows-2025
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - version: "0.81.0"
+            hash: "bf6c9252cf4c6f276451fd1a17b9a135b4bf5869ebdb815d8e737e709401f041"
+          - version: "0.82.0"
+            hash: "99d8af69ee4f745512cc79745721bd277a4d61665c3413cb7978fff78ccdf3a0"
+          - version: "0.98.0"
+            hash: "16987b5bd2ac08748d42a2a168186d7ec88db479455729a9a49e357ff67f2161"
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -21,8 +31,9 @@ jobs:
             if ($LASTEXITCODE -ne 0 -or (Get-FileHash $File).Hash -ne $Sha) { throw "Download or checksum failure for $File" }
           }
           $root = "https://tools.kulinna.art/toolkit/updates"
-          Get-VerifiedFile "$root/v0.128.0/Kulinna-Toolkit-0.128.0-Setup-win-x64.exe" baseline.exe 3b6fc028e043e21fa4f2d5f5ff7272a499c729604743189282b83a720eab5627
+          Get-VerifiedFile "$root/v${{ matrix.version }}/Kulinna-Toolkit-${{ matrix.version }}-Setup-win-x64.exe" baseline.exe ${{ matrix.hash }}
+          Get-VerifiedFile "$root/v0.128.0/kulinna-toolkit.html" prior.html e6a7967287f6345eb94505f4defe574cdf0fb3dac9ef06fbac174013c3185be9
           Expand-Archive offline.zip -DestinationPath unpack
           Copy-Item unpack/0.129.0/index.html release.html
           if ((Get-FileHash release.html).Hash -ne '6998ca2499ee5d86593538d8269840182616bf9e7c9dc708696bb901d559e9e5') {throw 'HTML hash mismatch'}
-          ./toolkit/windows/verify-component-update.ps1 -BaselineSetup baseline.exe -BaselineSetupSha256 3b6fc028e043e21fa4f2d5f5ff7272a499c729604743189282b83a720eab5627 -TargetHtml release.html -Version 0.128.0 -Bridge 5
+          ./toolkit/windows/verify-component-update.ps1 -BaselineSetup baseline.exe -BaselineSetupSha256 ${{ matrix.hash }} -TargetHtml release.html -Version ${{ matrix.version }} -Bridge 5

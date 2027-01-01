@@ -1,0 +1,27 @@
+name: Verify Toolkit 0.129 offline
+on:
+  push:
+    branches: ['ci/offline-129']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+      - name: Fetch and verify exact published artifacts
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Get-VerifiedFile($Url,$File,$Sha) {
+            curl.exe -fsSL --retry 3 $Url -o $File
+            if ($LASTEXITCODE -ne 0 -or (Get-FileHash $File).Hash -ne $Sha) { throw "Download or checksum failure for $File" }
+          }
+          $root = "https://tools.kulinna.art/toolkit/updates"
+          Get-VerifiedFile "$root/v0.128.0/Kulinna-Toolkit-0.128.0-Setup-win-x64.exe" baseline.exe 3b6fc028e043e21fa4f2d5f5ff7272a499c729604743189282b83a720eab5627
+          Expand-Archive offline.zip -DestinationPath unpack
+          Copy-Item unpack/0.129.0/index.html release.html
+          if ((Get-FileHash release.html).Hash -ne '6998ca2499ee5d86593538d8269840182616bf9e7c9dc708696bb901d559e9e5') {throw 'HTML hash mismatch'}
+          ./toolkit/windows/verify-component-update.ps1 -BaselineSetup baseline.exe -BaselineSetupSha256 3b6fc028e043e21fa4f2d5f5ff7272a499c729604743189282b83a720eab5627 -TargetHtml release.html -Version 0.128.0 -Bridge 5

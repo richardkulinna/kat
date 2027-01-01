@@ -12,6 +12,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - version: "0.128.0"
+            hash: "3b6fc028e043e21fa4f2d5f5ff7272a499c729604743189282b83a720eab5627"
           - version: "0.81.0"
             hash: "bf6c9252cf4c6f276451fd1a17b9a135b4bf5869ebdb815d8e737e709401f041"
           - version: "0.82.0"

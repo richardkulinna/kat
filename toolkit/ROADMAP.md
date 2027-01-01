@@ -4,7 +4,19 @@
 
 Vor Beginn jeder Version alle zugesagten Aufgaben und messbaren Ziele einzeln auflisten. Vor der Veröffentlichung jeden Punkt vollständig umsetzen, testen und mit Ergebnis dokumentieren. Bei offenen Aufgaben, verfehlten Zielen oder fehlenden Nachweisen bleibt die Version in Arbeit. Keine Teilfreigabe und kein Verschieben ohne Richards ausdrückliche Zustimmung. Erst nach erfolgreicher Live-Prüfung aller Kanäle abhaken und die nächste Version beginnen.
 
-## 0.128 ist veröffentlicht · Entwicklung pausiert
+## 0.129 ist veröffentlicht
+
+[Website](https://tools.kulinna.art/) · [Browser-App](https://tools.kulinna.art/toolkit/studio/) · [Windows-Setup](https://tools.kulinna.art/toolkit/updates/v0.129.0/Kulinna%20Toolkit%20Setup.exe) · [HTML](https://tools.kulinna.art/toolkit/updates/v0.129.0/kulinna-toolkit.html)
+
+Beim Start lassen sich einzelne Dokumente auswählen und die übrigen später gesammelt öffnen. Ungespeicherte Änderungen werden sofort geladen. Die zuletzt aktive Datei bleibt im Vordergrund, wenn sie ausgewählt ist. Bei getrenntem Laufwerk bleiben Original und lokale Sicherung unterscheidbar.
+
+Die Seitenleiste zeigt Ordnerinhalte direkt, ohne Hovervorschau. Die Titelleiste hat integrierte Schließen-Schaltflächen. Zahlen und Auswahlfelder wechseln mit 600 ms Fall-in. Die Website erklärt das Wiederverbinden und die Updatewege. Alle 14 Apps haben neue Vorschauen.
+
+Unabhängige Prüfung, [Windows-Test](https://github.com/richardkulinna/kat/actions/runs/53119455637) und [Webtest](https://github.com/richardkulinna/kat/actions/runs/53119455512) bestanden. Beide Updatekanäle und 49 inkrementelle Wege ab 0.81 einschließlich 0.89.1 sind live geprüft. Das freigegebene Windows-Setup ist unsigniert. Windows kann eine Herausgeberwarnung anzeigen.
+
+Der Erststart in Chromium lag im Median von drei Läufen bei 2.371 ms gegenüber 2.515 ms in 0.128 und 2.383 ms in 0.107. Die Verbesserung gegenüber 0.107 beträgt 0,5 %. Das Ziel von 20 % und der Windows-Kaltstart auf physischer Hardware bleiben mit Teilfreigabe offen.
+
+## Rückblick auf 0.128
 
 [Website](https://tools.kulinna.art/) · [Browser-App](https://tools.kulinna.art/toolkit/studio/) · [Windows-Setup](https://tools.kulinna.art/toolkit/updates/v0.128.0/Kulinna%20Toolkit%20Setup.exe) · [HTML](https://tools.kulinna.art/toolkit/updates/v0.128.0/kulinna-toolkit.html) · [F9 ausprobieren](https://tools.kulinna.art/toolkit/beispiele/#wechsel128)
 
@@ -14,7 +26,7 @@ Die Ausgaben 0.118 bis 0.128 sind einzeln geprüft und veröffentlicht. Windows 
 
 Der Erststart in Chromium stieg im Vergleich mit 0.127 von 2.950 auf 3.267 ms, der Wiederanlauf von 3.636 auf 4.825 ms. Die Ergebnisse stammen aus je fünf Läufen bei wechselnder Last. Das 100-ms-Ziel beim Dokumentwechsel bleibt offen. Beim einstündigen Test der Version 0.127 wuchs der JavaScript-Speicher nach Bereinigung von Minute 10 bis Minute 60 um 3,07 %. Windows-Kaltstarts nach dem Herunterfahren und die freiwilligen Praxistests stehen aus.
 
-**Planungsstand** · Auf Richards Wunsch endet die Entwicklung mit 0.128. Für 0.129 bis 0.138 sind jeweils ein neues Feature, drei Verbesserungen, messbare Geschwindigkeitsziele und die Arbeit an der Website festgelegt. Alle zehn Versionen bleiben bis zum nächsten Auftrag vollständig in Planung.
+**Planungsstand** · Die nächste geplante Version ist 0.130 mit Korrekturen aus Word. Die Ausgaben bis 0.138 bleiben geplant.
 
 ## Rückblick auf 0.127
 
@@ -24,7 +36,7 @@ Der Erststart in Chromium stieg im Vergleich mit 0.127 von 2.950 auf 3.267 ms, d
 
 Der Chromium-Erststart liegt in 0.127 bei 2.842 ms gegenüber 3.139 ms in 0.107. Der Wiederanlauf dauert 4.081 statt 3.930 ms. Beides sind Mediane aus fünf Läufen je Stand. Die Verbesserung des Erststarts um 9,5 % verfehlt das 20-%-Ziel. Für 0.128 hat der erste sichtbare Tastendruck nach einem Dokumentwechsel Priorität.
 
-Nach 0.128 sind die zehn Ausgaben 0.129 bis 0.138 geplant. Ihre Umsetzung beginnt erst nach neuem Auftrag. Die Tests mit echten Windows-Geräten sowie die freiwilligen Praxistests aus Schule, Studium und Verwaltung sind offen.
+0.129 ist live. 0.130 bis 0.138 sind geplant. Die Tests mit echten Windows-Geräten sowie die freiwilligen Praxistests aus Schule, Studium und Verwaltung sind offen.
 
 ## Rückblick auf 0.117
 
@@ -354,15 +366,17 @@ Rechteckige Bedienelemente folgen dem Radius 1x mit x = 0,016 × Breite × Höhe
 
 [Abnahme 0.128](verification/128.md) · Zahlenwerte lassen sich direkt ohne sichtbare Schiene ziehen. F9 zeigt vorübergehend einen anderen Tab, Enter wechselt dauerhaft. Im Chromium-Vergleich mit zehn offenen Dokumenten sank die Zeit bis zum Folgebild über die Seitenleiste im 95. Perzentil von 548 auf 340 ms. Bei Tabs stieg sie von 409 auf 459 ms. Das Ziel von 100 ms bleibt offen. Website, Browser, HTML und unsigniertes Windows-Setup sind veröffentlicht. Alle 48 geprüften Oberflächenupdates ab 0.81 sind verfügbar.
 
-## 0.129 bis 0.138 · Die nächsten zehn Versionen
+## 0.129 bis 0.138 · Umsetzungsstand
 
 ### 0.129 · Zuverlässiger Start und lokale Dateien
 
 - [ ] **Tempo** · Leeres Browserprofil um mindestens 20 % gegenüber 0.107 beschleunigen. Wiederanlauf mit zwei und zehn Dateien messen. Windows nach Herunterfahren gesondert testen. Den ersten nutzbaren Editor vor weitere Vorschauen setzen.
-- [ ] **Neu** · Eine Sitzung vor dem Wiederöffnen auf die gerade benötigten Dokumente begrenzen und die übrigen später gesammelt nachladen.
-- [ ] **Drei Verbesserungen** · Offline-Laufwerke erneut verbinden. Ursprungsdatei und lokale Sicherung deutlich unterscheiden. Die zuletzt aktive Datei bei Teilwiederherstellung beibehalten, soweit ausgewählt.
-- [ ] **Website** · Unter Downloads installierte Version, passendes Setup und Wirkungsbereich des inkrementellen Updates erläutern. Das Startbeispiel um ein entferntes Laufwerk ergänzen.
-- [ ] **Zahlenfelder in allen Apps, einschließlich Schriftgröße** · Vor dem ersten Klick lässt sich der Wert mit dem Mausrad oder durch horizontales Ziehen direkt auf der Zahl ändern. Links verringert den Wert, rechts erhöht ihn. Ein Klick ohne Ziehen startet die Texteingabe. Dann setzt ein weiterer Klick den Cursor und Ziehen markiert Ziffern. Weder Ziehen noch Mausrad ändern dabei den Wert. Erst ein Klick außerhalb des Feldes aktiviert beide Gesten wieder. Das bloße Verlassen mit dem Mauszeiger reicht nicht. Ohne sichtbaren Regler in Windows und im Browser prüfen.
+- [x] **Neu** · Eine Sitzung vor dem Wiederöffnen auf die gerade benötigten Dokumente begrenzen und die übrigen später gesammelt nachladen.
+- [x] **Drei Verbesserungen** · Offline-Laufwerke erneut verbinden. Ursprungsdatei und lokale Sicherung deutlich unterscheiden. Die zuletzt aktive Datei bei Teilwiederherstellung beibehalten, soweit ausgewählt.
+- [x] **Website** · Unter Downloads installierte Version, passendes Setup und Wirkungsbereich des inkrementellen Updates erläutern. Das Startbeispiel um ein entferntes Laufwerk ergänzen.
+- [x] **Zahlenfelder in allen Apps, einschließlich Schriftgröße** · Vor dem ersten Klick lässt sich der Wert mit dem Mausrad oder durch horizontales Ziehen direkt auf der Zahl ändern. Links verringert den Wert, rechts erhöht ihn. Ein Klick ohne Ziehen startet die Texteingabe. Dann setzt ein weiterer Klick den Cursor und Ziehen markiert Ziffern. Weder Ziehen noch Mausrad ändern dabei den Wert. Erst ein Klick außerhalb des Feldes aktiviert beide Gesten wieder. Das bloße Verlassen mit dem Mauszeiger reicht nicht. Ohne sichtbaren Regler in Windows und im Browser prüfen.
+
+[Abnahme 0.129](verification/129.md) · Funktions-, Windows- und Live-Prüfung bestanden. Ziel für den Erststart und physische Geräte bleiben offen.
 
 ### 0.130 · Write mit Korrekturen aus Word
 

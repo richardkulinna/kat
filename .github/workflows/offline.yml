@@ -37,5 +37,5 @@ jobs:
           Get-VerifiedFile "$root/v0.128.0/kulinna-toolkit.html" prior.html e6a7967287f6345eb94505f4defe574cdf0fb3dac9ef06fbac174013c3185be9
           Expand-Archive hotfix.zip -DestinationPath unpack
           Copy-Item unpack/0.129.1/index.html release.html
-          if ((Get-FileHash release.html).Hash -ne '1767264de6bf5068d9062fd68bd1f52d010da7056af1a9aa98599acc0fd48805') {throw 'HTML hash mismatch'}
+          if ((Get-FileHash release.html).Hash -ne 'f89044071e085eec621279a70c22207943d0855d18f7a54446cbf85277d58df7') {throw 'HTML hash mismatch'}
           ./toolkit/windows/verify-component-update.ps1 -BaselineSetup baseline.exe -BaselineSetupSha256 ${{ matrix.hash }} -TargetHtml release.html -Version ${{ matrix.version }} -Bridge 5

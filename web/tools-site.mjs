@@ -765,6 +765,7 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.129.1': () => `<p>Einstellungen wirken sofort und bleiben beim Ändern geöffnet. „Speichern &amp; Updaten“ prüft die Verbindung zur Windows-App erneut, auch wenn sie keine Versionsnummer meldet. Das Setup bleibt separat verfügbar.</p>`,
   '0.129.0': () => `<p>Beim Start kannst du einzelne Dokumente auswählen und die übrigen später öffnen. In der Seitenleiste siehst du die Apps in deinen Ordnern direkt. Drehe das Mausrad über der Schriftgröße oder klicke zum Tippen ins Feld.</p>
     <a href="#recovery119">Ein getrenntes Laufwerk im Beispiel verbinden</a>`,
   '0.128.0': () => `<p>Halte F9 gedrückt, um kurz ins letzte Dokument zu schauen. Lass los, um an derselben Stelle weiterzuschreiben. Mit der Eingabetaste bleibst du im anderen Dokument.</p>
@@ -2314,6 +2315,7 @@ function portalReleaseNotes(version, index, browser, windows) {
 // Installer facts apply to these exact releases only. The site switches its
 // Windows and browser feeds independently, including during a staged rollout.
 const installerFacts = new Map([
+  ['0.129.1', {signed:false, bridge:5, publisher:null}],
   ['0.129.0', {signed:false, bridge:5, publisher:null}],
   ['0.128.0', {signed:false, bridge:5, publisher:null}],
   ['0.127.0', {signed:false, bridge:5, publisher:null}],

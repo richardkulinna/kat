@@ -409,10 +409,19 @@ Rechteckige Bedienelemente folgen dem Radius 1x mit x = 0,016 × Breite × Höhe
 
 ### 0.131 · Present mit Folienmastern
 
+**Geprüfter Funktionsumfang** · Write, Present und Design bieten Bildzuschnitt, neun Zuschnittanker, eine Pixelgrenze sowie PNG und JPEG mit Qualitätswahl. In Write lassen sich Bilder per Umschalt-Klick zusammen auswählen, verschieben und skalieren. Die Auswahl ist temporär. Beim freien Gruppenzug werden Bilder aus dem Textfluss gelöst. Über „Seitenformatierung folgen“ lassen sie sich zurücksetzen.
+
+**Zeichnen und Tabellen** · In Write entstehen Freihandstriche direkt auf der Seite und Textfelder als bearbeitbare SVG-Grafik. Weitere Editoren mit gemeinsamem Mediendialog erhalten eine Zeichenfläche. Rechtsziehen ordnet in Write ganze Zeilen oder Spalten neu. Verschiebungen, die Zellverbünde trennen würden, werden abgewiesen. Das Zurücksetzen betrifft dort die Zeilenhöhen und Spaltenbreiten.
+
+**Grenzen** · Freies Stapeln von Tabellen, direkte Stifteingabe in jedem Editor und einheitliches Einrasten aller Objekttypen sind offen. Der Present-Import liest die Platzhaltergeometrie der benutzten PowerPoint-Layouts. Der Export vollständiger Folienmaster bleibt offen.
+
+**Messung** · Im abschließenden Chromium-Test mit 50 Objekten, zehn Effekten und fünf schnellen Klicks lag p95 bei 45,1 ms auf der Bühne und 38 ms im Publikumsfenster. Zwischenstände lagen bei 51,7 und 78 ms auf der Bühne. Bestätigung auf zwei physischen Geräten steht aus.
+
+
 - [ ] **Tempo** · Bei 50 Objekten und zehn gleichzeitigen Effekten den ersten sichtbaren Schritt in beiden Fenstern unter 50 ms p95 halten. Schnelle Folgeklicks und zwei Ausgabegeräte einbeziehen.
 - [ ] **Neu** · Einen PPTX-Folienmaster mit Titel-, Text- und Bildplatzhaltern übernehmen, anpassen und auf ausgewählte Folien anwenden.
 - [ ] **Drei Verbesserungen** · Direkte Änderungen auf einzelnen Folien schützen. Textumbrüche in Miniatur und Präsentation angleichen. Reihenfolge und gleichzeitige Effekte in der Zeitleiste mit der Wiedergabe vergleichen.
-- [ ] **Website** · Unter der Data-Tabelle zwei Folienlayouts zur Auswahl stellen. Farben, Schrift und Termin wirken weiter nur auf Present. Eine Beispielfolie für PowerPoint bereitstellen.
+- [x] **Website** · Unter der Data-Tabelle zwei Folienlayouts zur Auswahl stellen. Farben, Schrift und Termin wirken weiter nur auf Present. Eine Beispielfolie für PowerPoint bereitstellen.
 
 ### 0.132 · Data und Excel gemeinsam nutzen
 

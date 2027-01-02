@@ -1,4 +1,4 @@
-"""Offline smoke tests for the caret overlay, editor previews and motion opt-out."""
+"""Offline smoke tests for the native caret, editor previews and motion opt-out."""
 from pathlib import Path
 import sys
 from playwright.sync_api import sync_playwright
@@ -28,7 +28,7 @@ with sync_playwright() as pw:
     page.keyboard.type('zzktest', delay=90)
     page.wait_for_timeout(200)
     assert 'zzktest' in editor.inner_text()
-    assert page.evaluate('seen84.length > 0 && seen84.every(pair=>pair[1]==="none")')
+    assert page.evaluate('seen84.length === 0')
     assert not page.locator('#kt-caret84,[data-glide84]').count()
     page.keyboard.press("Control+Shift+ArrowLeft")
     for cmd, expected in [('bold','kt-weight84'),('underline','kt-underline84'),('bullets','kt-indent84'),('numbering','kt-indent84')]:

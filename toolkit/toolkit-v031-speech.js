@@ -387,7 +387,13 @@ function installToolkitSpeech() {
       event.stopPropagation();
       tabs[next[event.key]].focus();
     }, {capture: true});
-    ribbon.append(button);
+    const search = Po("button", "", "toolkit-function-search");
+    search.type = "button";
+    search.setAttribute("aria-haspopup", "dialog");
+    search.setAttribute("aria-controls", "command-palette");
+    setIcon(search, "search", "Funktionen suchen");
+    search.addEventListener("click", () => va("toolkit-commands").click());
+    ribbon.append(button, search);
     drawerBody.append(panel);
     routes.set(workspace, {ribbon, button, panel, workspace: viewport});
   }

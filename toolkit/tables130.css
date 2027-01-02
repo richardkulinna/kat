@@ -1,0 +1,8 @@
+#table-gear130:not([hidden]) {
+  position:fixed; z-index:200; display:grid; place-items:center;
+  width:30px; height:30px; padding:0; border-radius:var(--kt-x,6px);
+  color:var(--at-text,CanvasText); background:color-mix(in srgb,var(--at-panel,Canvas) 70%,transparent);
+  backdrop-filter:blur(16px); border:1px solid color-mix(in srgb,currentColor 22%, transparent);
+}
+#table-gear130 svg {width:17px;height:17px}
+@media print {#table-gear130:not([hidden]) {display:none}}

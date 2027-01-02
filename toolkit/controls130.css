@@ -1,0 +1,31 @@
+@layer chrome129 {
+  html:root[data-theme] body[data-workbench118] {
+    & .toolkit-function-search {
+      display:inline-flex!important; align-items:center;justify-content:center;
+      padding:var(--x)!important; min-width:32px; flex:none;
+      color:inherit!important; border:0!important; background:transparent!important;
+    }
+    & .toolkit-function-search svg {width:18px;height:18px}
+    & .toolkit-function-search:is(:hover,:focus-visible) {background:var(--over129)!important}
+  }
+  @media screen and (forced-colors:none) {
+    html:root[data-theme] body[data-workbench118] {
+      --find-bg130:#17191e;--find-fg130:#fafafa;
+      & :is(#writer-find,#writer-find-form,.writer-find-line,#editor .cm-search,#slides-find-dialog,
+          input[type=search],#command-query,#writer-replace,#slides-find-replacement,#editor .cm-search input[type=text]) {
+        background:var(--find-bg130)!important;color:var(--find-fg130)!important;
+        caret-color:currentColor!important;-webkit-text-fill-color:currentColor!important;
+      }
+      & :is(#writer-find,#editor .cm-search,#slides-find-dialog) :is(label,button,summary,span) {color:var(--find-fg130)!important}
+      & :is(input[type=search],#command-query,#editor .cm-search input)::placeholder {color:var(--find-fg130)!important;opacity:.72}
+    }
+    html:root[data-theme=light] body[data-workbench118] {--find-bg130:#fff;--find-fg130:#17191e}
+  }
+  @media screen and (prefers-reduced-motion:no-preference) {
+    html:root[data-theme]:not([data-motion=reduce]) body.no-compact #at-rail {
+      transition:width 210ms cubic-bezier(.28,0,.4,1)!important;
+      &.kt-expanded {transition:width 600ms linear(0,.82 33%,1.015 62%,1)!important}
+      & button {transition:background-color 170ms ease-out,color 170ms ease-out!important}
+    }
+  }
+}

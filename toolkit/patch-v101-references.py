@@ -1,34 +1,9 @@
-"""Write editing and References review. The visual caret is in the shell tail."""
+"""Write editing and References review."""
 from pathlib import Path
 
-
 def finalize(html):
-    def edit(key, replacement):
-        nonlocal html
-        if html.count(key) != 1:
-            raise ValueError(f"Unexpected motion shell anchor {key[:70]}")
-        html = html.replace(key, replacement)
-
-    # Keep the animated caret without mutating ProseMirror nodes. An attribute on
-    # the whole editor used to invalidate all descendants twice per keystroke.
-    edit('n.id="kt-caret84",n.setAttribute("aria-hidden","true");let c=null,s,a=0;',
-         '''n.id="kt-caret84",n.setAttribute("aria-hidden","true");
-    let c=null,s,a=0,mask101;
-    const mount101=document.createElement("span");
-    mount101.style.display="contents";
-    mount101.setAttribute("aria-hidden","true");''')
-    edit('n.remove(),c.removeAttribute("data-glide84"),c=null',
-         '''n.remove(),mask101?(mask101.cancel(),mask101=null):c.removeAttribute("data-glide84"),c=null''')
-    edit('c=o,o.setAttribute("data-glide84",""),a=requestAnimationFrame(',
-         '''c=o,(()=>{
-      const block=o.matches(".writer-document")&&getSelection()?.focusNode?.parentElement?.closest("p,h1,h2,h3,h4,h5,h6,li,td,th");
-      if(block&&o.contains(block))mask101=block.animate([{caretColor:"transparent"},{caretColor:"transparent"}],{duration:500,fill:"both"});
-      else o.setAttribute("data-glide84","");
-    })(),a=requestAnimationFrame(''')
-    edit('document.body.append(n),s=n.animate([{transform:"translateX("',
-         '''mount101.isConnected||document.body.append(mount101),mount101.append(n),s=n.animate([{transform:"translateX("''')
+    # Native caret from 0.130. No input interception or overlay.
     return html
-
 
 def apply(header, bundle):
     root = Path(__file__).parent

@@ -371,6 +371,12 @@ function researchGuide() {
         </div>
       </div>
     </div>
+    <details id="korrekturen">
+      <summary>Zwei Korrekturen in Write ausprobieren</summary>
+      <p>Wir befragten <del>viele</del> <ins>48</ins> Studierende <del>im Frühjahr</del> <ins>im April</ins>.</p>
+      <p>Öffne das Beispiel in Write. Klicke auf eine Änderung und entscheide, ob du sie übernehmen möchtest.</p>
+      <a class="portal-link" download="Korrekturen.docx" href="data:application/vnd.openxmlformats-officedocument.wordprocessingml.document;base64,UEsDBBQAAAAIACtXIl50JJxTuwAAAD4BAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbJWQuQ7CMAyGX6XKiqgRAwNquwArMPACVuq2EbkUuxxvT8o1sDHa//FZrk73SFzcnPVcq0EkrgFYD+SQyxDJZ6ULyaHkMfUQUZ+xJ1guFivQwQt5mcvUoZpqSx2OVordLa/ZBF+rRJZVsXkZJ1atMEZrNErW4eLbH8r8TShz8unhwUSeZYOCpjpcKCXTUnHEJHt0uQ6uIbXQBj26jCgn41+80HVG0zc/tcUUNDEb3ztbfhWHxn/ugOfbmgdQSwMEFAAAAAgAK1ciXmF7L0OJAAAA8gAAAAsAAABfcmVscy8ucmVsc43POw4CIRAG4KsQDrCzWlgYoLLZ1ngBAsMjLo8MGPX2UlisxsJy5p98f0accdU9ltxCrI090pqb5KH3egRoJmDSbSoV80hcoaT7GMlD1eaqPcJ+ng9AW4MrsTXZYiWnxe44uzwr/mMX56LBUzG3hLn/qPi6GLImj13yeyEL9r2eBstBCfh4Ub0AUEsDBBQAAAAIACtXIl7s8kEmDAEAAAwDAAARAAAAd29yZC9kb2N1bWVudC54bWy1Uk1LAzEQ/Sshd5t0XYqE3QUvnrxZELylm+luZPPBJNut/82bf8xkWxWFohQL4SWTzJs3eUw1CeXa0YCNZG8GG8RU0z5GLxgLbQ9GhoXzYNPb1qGRMYXYscmh8uhaCEHbzgys4HzFjNSWNtUkNk695N1nwAxzdRG8bKGmHiEA7oA2jxrJBrYouwiWVCwlNhlnjoKBTEKrmi5pOsgx9g5reg8yh0rGVKrgxeqKl2mtl1zwvJ7op2qqsIb9Ce2dhgGy2DHrQ/hwk+nahmMDxZkNnJAub759lc1Sv5HIQxyVBgSr4LRV15ewShtyh2+v/bPs8Y+Olf/rWOrg1qMezvBt8ZPjZzzMKPua/+YdUEsBAhQDFAAAAAgAK1ciXnQknFO7AAAAPgEAABMAAAAAAAAAAAAAAIABAAAAAFtDb250ZW50X1R5cGVzXS54bWxQSwECFAMUAAAACAArVyJeYXsvQ4kAAADyAAAACwAAAAAAAAAAAAAAgAHsAAAAX3JlbHMvLnJlbHNQSwECFAMUAAAACAArVyJe7PJBJgwBAAAMAwAAEQAAAAAAAAAAAAAAgAGeAQAAd29yZC9kb2N1bWVudC54bWxQSwUGAAAAAAMAAwC5AAAA2QIAAAAA">Word-Beispiel herunterladen</a>
+    </details>
     <details id="ocr-datenschutz">
       <summary>Was passiert bei der Texterkennung (OCR)?</summary>
       <p>Öffne in der PDF-App den Scan und gehe zur gewünschten Seite. Unter „Erweitert“ öffnest du „Texterkennung (OCR)“ und wählst Deutsch oder Englisch.</p>
@@ -765,6 +771,7 @@ function linkedChart(revision) {
 
 // Each feed can advance separately. Use the actual version string for each platform.
 const releaseNotes = {
+  '0.130.0': () => `<p>Ziehe die Tabellengröße im Raster auf. Neue Zellen übernehmen die Gestaltung ihrer Nachbarn. In Write kannst du Textänderungen aus Word einzeln prüfen.</p>`,
   '0.129.1': () => `<p>Einstellungen wirken sofort und bleiben beim Ändern geöffnet. „Speichern &amp; Updaten“ prüft die Verbindung zur Windows-App erneut, auch wenn sie keine Versionsnummer meldet. Das Setup bleibt separat verfügbar.</p>`,
   '0.129.0': () => `<p>Beim Start kannst du einzelne Dokumente auswählen und die übrigen später öffnen. In der Seitenleiste siehst du die Apps in deinen Ordnern direkt. Drehe das Mausrad über der Schriftgröße oder klicke zum Tippen ins Feld.</p>
     <a href="#recovery119">Ein getrenntes Laufwerk im Beispiel verbinden</a>`,

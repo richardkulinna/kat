@@ -30,7 +30,7 @@ function toolkitTableBorders(source) {
 function toolkitTableCellFormat(source) {
   if (!source || typeof source !== "object") return null;
   return {...Object.hasOwn(source,"fill") && {fill:toolkitTableColor(source.fill)},
-    text:toolkitTableColor(source.text), borders:toolkitTableBorders(source.borders)};
+    ...source.manualText===true && {manualText:true}, text:toolkitTableColor(source.text), borders:toolkitTableBorders(source.borders)};
 }
 
 function toolkitTableTheme(source) {
@@ -79,7 +79,7 @@ function toolkitTableHaveTextContrast(fill) {
 }
 
 function toolkitResolveTableCell(style, app, row, hasHeader, override) {
-  if (!style) return override ?? null;
+  if (!style) return override ? {...override,text:override.text??toolkitTableHaveTextContrast(override.fill)} : null;
   const bodyRow = row - Number(hasHeader);
   const inferred = hasHeader && row === 0 ? style.header === "custom" ? style.headerColor :
     style.header === "brand" ? toolkitTableAccent[app] : null : (bodyRow % 2 === 0 ? style.first : style.second);
@@ -211,7 +211,7 @@ async function toolkitWriterFormatTable(editBorders = false) {
     const style = await toolkitChooseTableStyle("writer", current.settings.standard ?? Gn());
     if (!style || editor.isDestroyed || editor.state.doc !== state) return;
     const hasHeader = positions.some(({row,node}) => row === 0 && node.type.name === "tableHeader");
-    toolkitWriterApplyTableStyle(editor, positions, (_existing,row) => toolkitResolveTableCell(style,"writer",row,hasHeader));
+    toolkitWriterApplyTableStyle(editor, positions, (existing,row) => ({...toolkitResolveTableCell(style,"writer",row,hasHeader),...existing?.manualText && {text:existing.text,manualText:true}}));
   }
 }
 
@@ -267,7 +267,7 @@ async function toolkitPresentFormatTable(editBorders = false) {
       const current = object.tableCells?.[key];
       object.tableCells = {...object.tableCells, [key]:{...current,borders:{...current?.borders,...style}}};
     }
-    else { object.tableStyle = style; object.tableCells = {}; }
+    else { object.tableStyle = style; object.tableCells = Object.fromEntries(Object.entries(object.tableCells??{}).filter(([,v])=>v.text).map(([k,v])=>[k,{text:v.text,borders:{}}])); }
   });
 }
 
@@ -277,7 +277,8 @@ function toolkitDataNormalizeTableStyles(source) {
     if (![top,left,bottom,right].every(Number.isInteger) || left < 0 || top < 0 || top > bottom || left > right || bottom >= 1000 || right >= 80) return [];
     const style = toolkitTableTheme(rule.style);
     const borders = toolkitTableBorders(rule.borders);
-    return style || Object.keys(borders).length ? [{top,left,bottom,right,style,borders}] : [];
+    const colors=rule.colors && toolkitTableCellFormat(rule.colors);
+    return style || colors || Object.keys(borders).length ? [{top,left,bottom,right,style,borders,...colors&&{colors}}] : [];
   });
 }
 
@@ -285,8 +286,9 @@ function toolkitDataTableCell(sheet, row, column) {
   let result = null;
   for (const rule of sheet.tableStyles ?? []) {
     if (row < rule.top || row > rule.bottom || column < rule.left || column > rule.right) continue;
-    if (rule.style) result = toolkitResolveTableCell(rule.style,"data",row - rule.top,true);
-    else result = {fill:result?.fill ?? null,text:result?.text ?? null,borders:{...result?.borders,...rule.borders}};
+    if (rule.style) result = {...toolkitResolveTableCell(rule.style,"data",row - rule.top,true),...result?.manualText&&{text:result.text,manualText:true}};
+    else result = {...result,borders:{...result?.borders,...rule.borders}};
+    if(rule.colors) result=editColors130(result,rule.colors);
   }
   return result;
 }
@@ -296,7 +298,7 @@ async function toolkitDataFormatTable(editBorders = false) {
   if (!sheet) return;
   const range = toolkitDataContiguousRange(sheet);
   if (!range) return;
-  if (sheet.tableStyles?.length >= 128 && !sheet.tableStyles.some(rule => toolkitEqualTableRange(rule,range))) {
+  if (sheet.tableStyles?.length >= 128 && !sheet.tableStyles.some(rule => !rule.colors && toolkitEqualTableRange(rule,range))) {
     $r("Das Tabellenblatt enthält bereits 128 formatierte Bereiche.");
     return;
   }
@@ -304,10 +306,10 @@ async function toolkitDataFormatTable(editBorders = false) {
     await toolkitChooseTableStyle("data", sheet.standard ?? Gn());
   if (!style || ve !== sheet) return;
   const old = sheet.tableStyles ?? [];
-  const previous = old.findLast(rule => toolkitEqualTableRange(rule,range));
+  const previous = old.findLast(rule => !rule.colors && toolkitEqualTableRange(rule,range));
   const next = editBorders && previous?.style ? [...old.filter(rule => rule !== previous), {...previous, borders:{...previous.borders,...style},
     style:{...previous.style,borders:{...previous.style.borders,...style}}}] :
-    [...old.filter(rule => !toolkitEqualTableRange(rule,range)), {...range,...editBorders ? {borders:{...previous?.borders,...style}} : {style}}];
+    [...old.filter(rule => rule.colors || !toolkitEqualTableRange(rule,range)), {...range,...editBorders ? {borders:{...previous?.borders,...style}} : {style}}];
   Fu(sheet, {tableStyles:{old,value:toolkitDataNormalizeTableStyles(next)}});
 }
 

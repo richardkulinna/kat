@@ -1,12 +1,5 @@
 /* Rendering only, never written to document styles or the undo stack. */
-#kt-caret84 { display:none }
 @media screen and (forced-colors:none) and (prefers-reduced-motion:no-preference) {
-  :root:not([data-motion=reduce]) body [data-glide84],
-  :root:not([data-motion=reduce]) body [data-glide84] * { caret-color:transparent!important }
-  :root:not([data-motion=reduce]) #kt-caret84 {
-    display:block;position:fixed;inline-size:1px;z-index:2147483645;
-    pointer-events:none;user-select:none;contain:strict;
-  }
   :root:not([data-motion=reduce]) .writer-document [data-toolkit-writer-inline-preview] {
     animation:kt-format84 145ms ease-out;
   }

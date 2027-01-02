@@ -23,6 +23,7 @@ export function installRail(): void {
   function resetIntent() {
     clearTimeout(timeout);
     pending?.removeAttribute("data-launching");
+    rail.removeAttribute("data-busy128");
     pending = undefined;
   }
   function preview(target: EventTarget | null) {
@@ -32,6 +33,7 @@ export function installRail(): void {
     if (!button || button.disabled) return;
     pending = button;
     pending.setAttribute("data-launching", "");
+    rail.setAttribute("data-busy128", "");
     timeout = window.setTimeout(resetIntent, 1200);
   }
   rail.addEventListener("pointerdown", event => {

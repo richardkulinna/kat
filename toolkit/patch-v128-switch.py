@@ -30,12 +30,6 @@ def apply(header,bundle):
     return header,bundle
 
 def apply_tail(tail):
-    def edit(key,replacement,count=1):
-        nonlocal tail
-        if tail.count(key)!=count: raise ValueError(f'128 switch {key}: {tail.count(key)}')
-        tail=tail.replace(key,replacement)
-    edit('d?.removeAttribute("data-launching"),d=void 0','d?.removeAttribute("data-launching"),t.removeAttribute("data-busy128"),d=void 0')
-    edit('d=y,d.setAttribute("data-launching",""),','d=y,d.setAttribute("data-launching",""),t.setAttribute("data-busy128",""),')
     pairs=[
         ("#at-rail:has(button[data-launching])","#at-rail[data-busy128]",1),
     ]

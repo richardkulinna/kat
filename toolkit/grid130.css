@@ -1,0 +1,16 @@
+@layer chrome129 {
+  html:root .table-size-grid {touch-action:none;user-select:none;max-width:min(366px, 80vw)}
+  html:root .table-size-grid button.table-size-cell {
+    display:block!important;box-sizing:border-box!important;aspect-ratio:1!important;
+    width:100%!important;height:auto!important;min-height:0!important;min-width:0!important;
+    padding:0!important;margin:0!important;background-image:none!important;
+    font-size:0!important;transform:none!important;
+  }
+  html:root .table-size-grid button.table-size-cell > *,
+  html:root .table-size-grid button.table-size-cell::before,
+  html:root .table-size-grid button.table-size-cell::after {display:none!important}
+  html:root .table-size-grid button.table-size-cell[data-highlighted=true] {
+    background:#0c7ffb!important;border-color:#0f1728!important;
+  }
+  #brand-type130 {grid-column:1/-1;white-space:normal}
+}

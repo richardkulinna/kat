@@ -4,7 +4,13 @@
 
 Vor Beginn jeder Version alle zugesagten Aufgaben und messbaren Ziele einzeln auflisten. Vor der Veröffentlichung jeden Punkt vollständig umsetzen, testen und mit Ergebnis dokumentieren. Bei offenen Aufgaben, verfehlten Zielen oder fehlenden Nachweisen bleibt die Version in Arbeit. Keine Teilfreigabe und kein Verschieben ohne Richards ausdrückliche Zustimmung. Erst nach erfolgreicher Live-Prüfung aller Kanäle abhaken und die nächste Version beginnen.
 
-## 0.129.1 ist veröffentlicht
+## 0.130 ist veröffentlicht
+
+[Browser-App](https://tools.kulinna.art/toolkit/studio/) · [Windows-Setup](https://tools.kulinna.art/toolkit/updates/v0.130.0/Kulinna%20Toolkit%20Setup.exe) · [Windows-Test](https://github.com/richardkulinna/kat/actions/runs/53282427909) · [Webtest](https://github.com/richardkulinna/kat/actions/runs/53282427774)
+
+Write prüft mit F7 das ganze Dokument. Tabellen erhalten ein Kontextmenü und frei geformte visuelle Zellgruppen. Das freigegebene Windows-Setup ist unsigniert. Die öffentlichen Prüfsummen von Browser-App, Setup und 52 Updatepaketen stimmen. Beim ersten Abruf fehlten die Metadaten der HTML-Datei. Nach dem Nachtragen wurden die Browser-App, sechs Website-Routen, die Demo und 28 Vorschaubilder geprüft.
+
+## Rückblick auf 0.129.1
 
 [Browser-App](https://tools.kulinna.art/toolkit/studio/) · [Windows-Setup](https://tools.kulinna.art/toolkit/updates/v0.129.1/Kulinna%20Toolkit%20Setup.exe) · [Offline-Update für ältere kompatible Installationen](https://raw.githubusercontent.com/richardkulinna/kat/c7289a43d5ba503a076f971e33af94b0fc35719d/hotfix.zip)
 

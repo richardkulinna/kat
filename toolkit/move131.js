@@ -38,6 +38,7 @@
     const dx=Math.abs(e.clientX-h.x),dy=Math.abs(e.clientY-h.y);
     if(!h.axis && Math.max(dx,dy)<6)return;
     if(!h.axis){
+      JU?.(false); // Some browsers open the context menu on button-down.
       const fullRows=h.cols.length&&new Set(h.cols).size===h.map.width;
       const fullCols=h.rows.length&&new Set(h.rows).size===h.map.height;
       h.axis=fullRows&&!fullCols?"y":fullCols&&!fullRows?"x":dx>dy?"x":"y";

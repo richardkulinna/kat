@@ -390,6 +390,11 @@ Rechteckige Bedienelemente folgen dem Radius 1x mit x = 0,016 × Breite × Höhe
 
 ### 0.130 · Write mit Korrekturen aus Word
 
+- [x] **Rechtschreibprüfung** · F7 oder „Fehler prüfen“ durchsucht in Write das ganze Dokument lokal. Einmal ignorieren, im Dokument ignorieren, eigene Korrektur und Wörterbuch.
+- [x] **Tabellen** · Größenraster per Klick oder Ziehen. Write mit Übernahme von Rahmen und Farben, Kontextmenü und echten rechteckigen Zellverbünden. Freiformen sind optisch verbunden, behalten getrennte Eingabebereiche und sind kein automatischer Textumfluss. Zahnrad in Write, Present und Data.
+- [x] **Bedienung** · Erneutes Strg+F in Write, Present und Code schließt die Suche. Permanente Filter behalten ihren Wert. Funktionssuche neben Erweitert, animierte Seitenleiste ohne App-Vorschau, native Schreibmarke.
+- [x] **Prüfung im Browser** · DOCX-Textänderungen mit Urheber und Zeit importiert und exportiert, Annahme und Ablehnung geprüft. Der Test umfasst keine Strukturänderungen. Die Website bietet eine Beispieldatei mit zwei Ersetzungen.
+
 - [x] **Fensterleisten** · Durchgehende Flächen bis zu den Fensterknöpfen und zum Autospeichern-Schalter. Die Prüfung in Chromium simuliert die Windows-Titelleiste.
 - [ ] **Tempo** · 150 Seiten und 300 Quellen. Eingabe höchstens 50 ms, Sprung zur Fundstelle höchstens 100 ms p95. Nur betroffene Absätze, Fußnoten und Seiten neu berechnen.
 - [ ] **Neu** · Nachverfolgte Einfügungen und Löschungen aus DOCX im Text prüfen, einzeln annehmen oder ablehnen und verbleibende Änderungen mit Urheber und Zeit wieder ausgeben.

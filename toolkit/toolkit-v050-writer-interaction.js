@@ -343,10 +343,11 @@ function toolkitWriterSourceInteraction(current, view, event) {
   if (grouped) items.push({label:"Gruppe auflösen", icon:"ungroup", action:() => {if (select()) toolkitWriterUpdateSourceGroup(view, node, "detach");}});
   if (!isImage || grouped) items.push({label:isImage ? "Bild mit Quelle löschen" : "Quellenblock löschen", icon:"trash-2",
     action:() => {if (select()) toolkitWriterUpdateSourceGroup(view, node, isImage ? "delete-group" : "delete-source");}});
+  items.unshift(...objectClipboard131(current.editor,position,node),null);
   if (!items.length) return false;
   event.preventDefault();
   event.stopPropagation();
-  sd({x:event.clientX, y:event.clientY, anchor:view.nodeDOM(position), items, restoreFocus:view.dom});
+  sd({x:event.clientX, y:event.clientY, anchor:view.nodeDOM(position), followAnchorOnScroll:true, items, restoreFocus:view.dom});
   return true;
 }
 

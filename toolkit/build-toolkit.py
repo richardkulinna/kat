@@ -594,7 +594,7 @@ if "KULINNA_BUILD_PATCHES" not in os.environ:
         header,bundle = runpy.run_path(str(root / patch))["apply"](header,bundle)
     bundle += "\n;" + (root / "controls130.js").read_text(encoding="utf-8")
     header = header.replace("</head>", "<style data-kt-base>" + (root / "controls130.css").read_text(encoding="utf-8") + "</style></head>", 1)
-    for module131 in ("images","drawing","present","move"):
+    for module131 in ("images","drawing","present","move","title"):
         header,bundle = runpy.run_path(str(root / f"patch-{module131}131.py"))["apply"](header,bundle)
 html = header + bundle + tail
 if "KULINNA_BUILD_PATCHES" not in os.environ:

@@ -125,7 +125,7 @@ window.addEventListener('pointerdown',event=>{
 },true);
 window.addEventListener('contextmenu',event=>{
   const cell=event.target.closest?.('.writer-document :is(td,th)');
-  if (!cell||event.shiftKey||!De?.editor?.isEditable||!De.editor.view.dom.contains(cell))return;
+  if (!cell||event.target.closest?.(".writer-image-object")||event.shiftKey||!De?.editor?.isEditable||!De.editor.view.dom.contains(cell))return;
   const editor=De.editor;
   const doc=editor.state.doc;
   const pos=doc.resolve(editor.view.posAtDOM(cell,0));
@@ -143,6 +143,7 @@ window.addEventListener('contextmenu',event=>{
     {label:"Zusammenlegen",icon:"plus",disabled:picked.offsets.size<2,action:()=>changeGroup130(picked,'merge')},
     {label:"Teilen",icon:"minus",action:()=>changeGroup130(picked,'split')},
     null,
+    ...objectClipboard131(editor,tableStart-1,doc.nodeAt(tableStart-1)).slice(0,2).map(item=>({...item,label:"Tabelle "+item.label.toLowerCase()})),
     {label:"Zellfarben",icon:"palette",action:()=>tableColors130("writer")},
     {label:"Rahmen und Linien",icon:"table",action:()=>toolkitWriterFormatTable(true)},
     {label:"Zellgröße",icon:"settings",action:()=>dimensions86("writer")},

@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 from playwright.sync_api import sync_playwright
-s=Path(sys.argv[1]).read_text().replace('function toolkitInstallTableCommands() {','window.testTable130={get editor(){return De.editor},toolkitWriterInsertStyledTable,toolkitTableDefaultStyle,editColors130,toolkitMovePresentTableCells};function toolkitInstallTableCommands() {')
+s=Path(sys.argv[1]).read_text().replace('function toolkitInstallTableCommands() {','window.testTable130={roundTrip:()=>tye(new File([JSON.stringify(HQ(De))],"Zeichnungen.kwrite",{type:"application/json"})),get editor(){return De.editor},toolkitWriterInsertStyledTable,toolkitTableDefaultStyle,editColors130,toolkitMovePresentTableCells};function toolkitInstallTableCommands() {')
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path='/usr/bin/chromium')
  p=b.new_page(viewport={'width':1366,'height':800},bypass_csp=True,reduced_motion='reduce')
@@ -41,4 +41,11 @@ with sync_playwright() as pw:
  p.mouse.move(x,y);p.mouse.down();p.mouse.move(x+90,y+90,steps=6);p.mouse.up()
  p.locator(".ink131 [type=submit]").click()
  p.wait_for_function('document.querySelectorAll(".writer-image-object").length===3')
+ before=p.locator('.writer-image-object img').evaluate_all("imgs => imgs.map(i=>[i.src,i.alt])")
+ assert len(before)==3
+ p.evaluate('testTable130.roundTrip()')
+ p.wait_for_function('document.querySelectorAll(".writer-document:where(:not([hidden])) .writer-image-object img").length>=3')
+ after=p.locator('.writer-document:visible .writer-image-object img').evaluate_all("imgs => imgs.map(i=>[i.src,i.alt])")
+ assert after==before, (len(before),len(after))
+ print("kwrite round trip OK")
  b.close()

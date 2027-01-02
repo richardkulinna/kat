@@ -2328,6 +2328,7 @@ function portalReleaseNotes(version, index, browser, windows) {
 // Installer facts apply to these exact releases only. The site switches its
 // Windows and browser feeds independently, including during a staged rollout.
 const installerFacts = new Map([
+  ['0.131.0', {signed:false, bridge:5, publisher:null}],
   ['0.130.0', {signed:false, bridge:5, publisher:null}],
   ['0.129.1', {signed:false, bridge:5, publisher:null}],
   ['0.129.0', {signed:false, bridge:5, publisher:null}],

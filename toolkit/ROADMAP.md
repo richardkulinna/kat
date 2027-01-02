@@ -4,7 +4,17 @@
 
 Vor Beginn jeder Version alle zugesagten Aufgaben und messbaren Ziele einzeln auflisten. Vor der Veröffentlichung jeden Punkt vollständig umsetzen, testen und mit Ergebnis dokumentieren. Bei offenen Aufgaben, verfehlten Zielen oder fehlenden Nachweisen bleibt die Version in Arbeit. Keine Teilfreigabe und kein Verschieben ohne Richards ausdrückliche Zustimmung. Erst nach erfolgreicher Live-Prüfung aller Kanäle abhaken und die nächste Version beginnen.
 
-## 0.130 ist veröffentlicht
+## 0.131 ist veröffentlicht
+
+[Browser-App](https://tools.kulinna.art/toolkit/studio/) · [Windows-Setup](https://tools.kulinna.art/toolkit/updates/v0.131.0/Kulinna%20Toolkit%20Setup.exe) · [Windows-Prüfung](https://github.com/richardkulinna/kat/actions/runs/53287338860) · [Web-Prüfung](https://github.com/richardkulinna/kat/actions/runs/53287338745)
+
+**Write** · Alle sieben Standards enthalten „Titel“. Im Absatzformat-Menü lässt sich jeder Titel einzeln ins Inhaltsverzeichnis aufnehmen und wieder entfernen. Er folgt bei der Aufnahme den Regeln für Ebene 1. Word kann die Ausnahme bei einer Neuberechnung des DOCX-Verzeichnisses verlieren.
+
+**Rechtsklick** · Bilder, Zeichnungen, Textfelder und ganze Tabellen in Write lassen sich kopieren und ausschneiden. Bei verweigertem Zwischenablagezugriff bleibt das Original erhalten. Bei Bildern mit gebundener Quelle zuerst die Gruppe auflösen. Das Kontextmenü schließt beim Start des Tabellenziehens.
+
+**Abnahme** · Unabhängige Prüfung und acht lokale Chromium-Tests. Das Windows-Setup ist unsigniert. Die Grenzen bei freien Tabellen, Hilfslinien, weiteren Editoren und Folienmastern sowie der ausstehende Test auf zwei Geräten bleiben unter 0.131 dokumentiert. Alle 53 Update-Pakete, sechs Website-Routen und 28 Vorschaubilder wurden live geprüft.
+
+## Rückblick auf 0.130
 
 [Browser-App](https://tools.kulinna.art/toolkit/studio/) · [Windows-Setup](https://tools.kulinna.art/toolkit/updates/v0.130.0/Kulinna%20Toolkit%20Setup.exe) · [Windows-Test](https://github.com/richardkulinna/kat/actions/runs/53282427909) · [Webtest](https://github.com/richardkulinna/kat/actions/runs/53282427774)
 

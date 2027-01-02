@@ -1,0 +1,10 @@
+.image-effect-dialog [hidden] {display:none!important}
+.image-effect-dialog .effect-crop {grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}
+.image-effect-dialog select {min-width:0;max-width:100%}
+.writer-document .writer-image-object:not([data-image-wrap=front],[data-image-wrap=behind])>img {
+  max-height:var(--image-limit131,none)!important;
+  max-width:100%!important;
+}
+@media screen {
+  .writer-image-object[data-picked131] {outline:2px solid var(--toolkit-selection-accent,#0c7ffb)!important;outline-offset:2px}
+}

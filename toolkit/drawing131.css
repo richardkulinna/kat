@@ -1,0 +1,12 @@
+dialog.ink131 {width:min(90vw,720px);max-height:90vh;padding:16px;border:1px solid var(--divider);border-radius:var(--kt-x,10px);color:var(--at-text,CanvasText);background:var(--at-panel,Canvas)}
+dialog.ink131 form {display:grid;gap:12px}
+dialog.ink131 footer {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+dialog.ink131 textarea {font:inherit;min-height:110px;width:100%;resize:vertical}
+dialog.ink131 input[type=number]{width:75px}
+dialog.ink131 svg.ink131-pad {display:block;background:white;width:100%;max-height:55vh;border:1px solid var(--divider);touch-action:none;cursor:crosshair}
+dialog.ink131 label {display:flex;align-items:center;gap:6px}
+dialog.ink131 button {padding:6px 12px}
+dialog.ink131 button[type=submit]{background:#0c7ffb;color:white}
+html[data-ink131] .writer-document,html[data-ink131] .writer-document * {cursor:crosshair!important;touch-action:none}
+#ink-preview131 {position:fixed;inset:0;pointer-events:none;z-index:9999;width:100vw;height:100vh}
+@media print{#ink-preview131{display:none}}

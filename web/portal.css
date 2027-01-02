@@ -3105,3 +3105,17 @@ main.portal-downloads .portal-release-list h2,main.section-page h1 {letter-spaci
     transition: translate .3s cubic-bezier(0,0,.5,1),scale .3s cubic-bezier(0,0,.5,1),background-color .18s;
   }
 }
+
+.night-layout {
+  margin:var(--space-2) 0 0;padding:0;border:0;min-width:0;
+  display:flex;flex-wrap:wrap;gap:var(--space-2);font:500 1rem/1.35 Inter,sans-serif;
+}
+.night-layout legend {font-weight:700;margin-bottom:.5em}
+.night-layout label {display:flex;align-items:center;gap:.45em;cursor:pointer}
+.night-layout input {accent-color:#fb0c7f;width:1em;height:1em}
+.night-example:has([name=night-layout][value=focus]:checked) .night-poster {
+  & .look-scene {opacity:.55}
+  & b {left:6%;top:8%;font-size:4.7cqw}
+  & time {left:6%;top:20%}
+  & .night-chart {width:88%;left:6%;bottom:10%;gap:2.6cqw;font-size:max(.72rem,3.2cqw)}
+}

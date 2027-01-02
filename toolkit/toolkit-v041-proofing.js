@@ -227,13 +227,39 @@ function toolkitMountSpellReview(area, container) {
   top.append(word, jump);
   const choices = Po("div", "", "toolkit-spell-review-choices");
   const more = Po("div", "", "toolkit-spell-review-more");
-  details.append(top, choices, more);
+  const snippetLine = Po("small");
+  const correction = document.createElement("input");
+  correction.type = "text";
+  correction.placeholder = "Eigene Korrektur";
+  correction.setAttribute("aria-label", correction.placeholder);
+  const apply = toolkitSpellReviewButton("Korrigieren", "spell-check", () => {
+    const current = issues[index];
+    const value = correction.value.trim();
+    if (!value || !current?.valid() || current.token.rule) return;
+    current.replace(value);
+    toolkitSpellSchedule();
+  }, true);
+  correction.addEventListener("keydown", event => {
+    if (event.key === "Enter" && !event.isComposing) {event.preventDefault(); apply.click();}
+  });
+  const manual = Po("div", "", "toolkit-spell-review-more");
+  manual.append(correction, apply);
+  details.append(top, snippetLine, choices, manual, more);
   const reset = toolkitSpellReviewButton("Ignorierte Stellen zurücksetzen", "rotate-ccw", () => {
     const scope = toolkitSpellScope(area);
     if (scope) toolkitSpellDocumentExceptions.delete(scope);
     else if (toolkitSpellRecentField?.area === area) toolkitSpellFieldExceptions.delete(toolkitSpellRecentField.field);
     toolkitSpellRefresh();
   }, true);
+  let whole = false;
+  function startFull() {
+    whole = true;
+    scan.hidden = true;
+    count.textContent = "Dokument wird geprüft …";
+    toolkitSpellSchedule();
+  }
+  const scan = toolkitSpellReviewButton("Ganzes Dokument prüfen", "spell-check", startFull, true);
+  if (area === "writer") pane.append(scan);
   pane.append(navigation, details, reset);
   container.append(pane);
   let issues = [];
@@ -248,6 +274,7 @@ function toolkitMountSpellReview(area, container) {
     if (!issues.length) return;
     index = (index + direction + issues.length) % issues.length;
     render(true);
+    if (area === "writer" && issues[index]?.valid()) issues[index].show();
   }
 
   function render(force = false) {
@@ -267,7 +294,7 @@ function toolkitMountSpellReview(area, container) {
       generation++;
       return;
     }
-    count.textContent = `${index + 1} von ${issues.length} · ${target.field ? "Textfeld" : "Sichtbarer Text"}`;
+    count.textContent = `${index + 1} von ${issues.length} · ${target.field ? "Textfeld" : whole ? "Dokument" : "Sichtbarer Text"}`;
     const {token} = target;
     const snippet = target.source.text.slice(Math.max(0, token.from - 35), token.to + 35).trim();
     const nextSignature = [scope, token.rule, token.word, snippet, token.language, index, toolkitSpellOptions.language].join(":");
@@ -275,6 +302,9 @@ function toolkitMountSpellReview(area, container) {
     signature = nextSignature;
     const cycle = ++generation;
     word.textContent = token.word;
+    snippetLine.textContent = snippet;
+    manual.hidden = area !== "writer" || !!token.rule;
+    correction.value = "";
     jump.title = "Markierte Stelle anzeigen. " + snippet;
     function issueButton(item) {
       return toolkitSpellReviewButton(item.label, item.icon, () => {
@@ -321,7 +351,7 @@ function toolkitMountSpellReview(area, container) {
       (replacement?.getClientRects().length ? replacement : count).focus({preventScroll: true});
     }
   }
-  toolkitSpellPanels.set(area, {visible, update});
+  toolkitSpellPanels.set(area, {visible, update, full: () => whole && visible(), startFull});
   requestAnimationFrame(update);
   toolkitSpellSchedule();
 }
@@ -332,7 +362,9 @@ function toolkitSpellUpdateReview() {
 
 function toolkitInstallSpellReview() {
   const writerReview = document.getElementById("toolkit-writer-proofing-open");
-  writerReview?.addEventListener("click", () => toolkitOpenAdvanced("writer", {panel: "proofing", focus: writerReview}));
+  writerReview?.addEventListener("click", () => {
+    if (toolkitOpenAdvanced("writer", {panel: "proofing", focus: writerReview})) toolkitSpellPanels.get("writer")?.startFull();
+  });
   for (const area of ["writer", "slides", "data", "design", "motion", "pdf", "text", "references", "invoice"]) {
     registerToolkitAdvancedPanel(area, {key: "proofing", title: "Rechtschreibprüfung", mount: container => toolkitMountSpellReview(area, container)});
   }
@@ -340,6 +372,9 @@ function toolkitInstallSpellReview() {
     const area = document.body.dataset.activeWorkspace;
     if (event.key !== "F7" || event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey ||
       !toolkitSpellOptions.enabled || area === "home" || document.querySelector("dialog:modal") || Q0?.area) return;
-    if (toolkitOpenAdvanced(area, {panel: "proofing", focus: document.activeElement})) event.preventDefault();
+    if (toolkitOpenAdvanced(area, {panel: "proofing", focus: document.activeElement})) {
+      if (area === "writer") toolkitSpellPanels.get(area)?.startFull();
+      event.preventDefault();
+    }
   });
 }

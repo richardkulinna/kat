@@ -32,7 +32,7 @@ with sync_playwright() as pw:
         assert field.evaluate('e=>[getComputedStyle(e).color,getComputedStyle(e).backgroundColor]') == [fg,bg]
     page.keyboard.press('Control+f')
     field.wait_for(state='hidden')
-    search = page.locator('#writer-workspace .toolkit-function-search')
+    search = page.locator('#writer-workspace .toolkit-command130')
     assert search.evaluate('e=>e.previousElementSibling.classList.contains("toolkit-advanced-trigger")')
     search.click()
     page.locator('#command-palette[open]').wait_for()

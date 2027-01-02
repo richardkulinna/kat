@@ -634,7 +634,8 @@ function toolkitInstallSelectionContrast() {
       if (backgrounds.has(element)) return backgrounds.get(element);
       const style = styleFor(element);
       const printedPaper = element.matches(".writer-paper") && style.getPropertyValue("--document-paper").trim();
-      const fill = parse(printedPaper || style.backgroundColor);
+      const displayed = parse(style.backgroundColor);
+      const fill = displayed[3] || !printedPaper ? displayed : parse(printedPaper);
       const opaque = fill[3] === 1 ? fill : blend(fill, background(element.parentElement));
       backgrounds.set(element, opaque);
       return opaque;
@@ -647,7 +648,9 @@ function toolkitInstallSelectionContrast() {
       const selected = hex(blend([accent[0], accent[1], accent[2], .25], paint));
       const ink = blend(parse(style.color), paint);
       const foreground = hex(ink);
-      const output = Xn(foreground, selected) < 2.5 ? hex(ink.map(channel => 255 - channel)) : undefined;
+      // Compare with the local composite, including cell or inline highlighting.
+      const output = Xn(foreground, selected) >= 4.5 ? undefined :
+        Xn("#0f1728", selected) >= Xn("#ffffff", selected) ? "#0f1728" : "#ffffff";
       corrections.set(element, output);
       return output;
     }

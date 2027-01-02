@@ -387,12 +387,20 @@ function installToolkitSpeech() {
       event.stopPropagation();
       tabs[next[event.key]].focus();
     }, {capture: true});
-    const search = Po("button", "", "toolkit-function-search");
+    const search = Po("button", "", "toolkit-function-search toolkit-command130");
     search.type = "button";
     search.setAttribute("aria-haspopup", "dialog");
     search.setAttribute("aria-controls", "command-palette");
     setIcon(search, "search", "Funktionen suchen");
     search.addEventListener("click", () => va("toolkit-commands").click());
+    if (workspace === "writer") {
+      const check = Po("button", "", "toolkit-function-search");
+      check.type = "button";
+      setIcon(check, "spell-check", "Fehler prüfen (F7)");
+      check.append(Po("span", "Fehler prüfen"));
+      check.addEventListener("click", () => va("toolkit-writer-proofing-open").click());
+      ribbon.append(check);
+    }
     ribbon.append(button, search);
     drawerBody.append(panel);
     routes.set(workspace, {ribbon, button, panel, workspace: viewport});

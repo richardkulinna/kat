@@ -590,7 +590,7 @@ if "KULINNA_BUILD_PATCHES" not in os.environ:
     bundle = runpy.run_path(str(root / "patch-update-recheck.py"))["apply"](bundle)
     header, bundle = runpy.run_path(str(root / "patch-settings1291.py"))["apply"](header,bundle)
     header = header.replace("</head>", '<style data-kt-base>' + (root / "chrome129.css").read_text(encoding="utf-8") + "</style></head>", 1)
-    for patch in ("patch-ui130.py","patch-tables130.py","patch-v130-word.py"):
+    for patch in ("patch-ui130.py","patch-tables130.py","patch-merge130.py","patch-v130-word.py"):
         header,bundle = runpy.run_path(str(root / patch))["apply"](header,bundle)
     bundle += "\n;" + (root / "controls130.js").read_text(encoding="utf-8")
     header = header.replace("</head>", "<style data-kt-base>" + (root / "controls130.css").read_text(encoding="utf-8") + "</style></head>", 1)

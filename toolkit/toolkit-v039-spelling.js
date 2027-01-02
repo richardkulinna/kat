@@ -95,8 +95,8 @@ function toolkitSpellMarkFormField(field, name, label) {
   }
 }
 
-function toolkitSpellScan(text) {
-  if (!text || text.length > 20000) return [];
+function toolkitSpellScan(text, full = false) {
+  if (!text || (!full && text.length > 20000)) return [];
   const tokens = /(?:[a-z][a-z0-9+.-]*:\/\/|www\.)[^\s<>]+|[\w.+-]+@[\w.-]+\.[a-z]+|(?:\d|_|[\p{L}])+[._\d][\p{L}\d_.]+|(?:\p{L}\p{M}*)+(?:['’](?:\p{L}\p{M}*)+)?/gu;
   return Array.from(text.matchAll(tokens)).flatMap(match => {
     const word = match[0];
@@ -111,18 +111,18 @@ function toolkitSpellViewport(element) {
   return bounds.width > 0 && bounds.height > 0 && bounds.bottom >= -160 && bounds.top <= innerHeight + 160;
 }
 
-function toolkitSpellRuns(root, selectBlock) {
+function toolkitSpellRuns(root, selectBlock, full = false) {
   const tree = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const runs = new Map();
   const visibility = new Map();
   let total = 0;
   let count = 0;
-  for (let node = tree.nextNode(); node && total < 20000 && count++ < 12000; node = tree.nextNode()) {
+  for (let node = tree.nextNode(); node && (full || (total < 20000 && count++ < 12000)); node = tree.nextNode()) {
     const parent = node.parentElement;
     if (!node.data || !parent || parent.closest(toolkitSpellIgnore)) continue;
     const block = selectBlock(parent);
     if (!block) continue;
-    if (!visibility.has(block)) visibility.set(block, toolkitSpellViewport(block));
+    if (!visibility.has(block)) visibility.set(block, full || toolkitSpellViewport(block));
     if (!visibility.get(block)) continue;
     const run = runs.get(block) ?? {block, text: "", nodes: []};
     run.nodes.push({node, source: node.data, from: run.text.length});
@@ -134,11 +134,12 @@ function toolkitSpellRuns(root, selectBlock) {
 }
 
 function toolkitSpellProse(area) {
+  const full = area === "writer" && toolkitSpellPanels.get(area)?.full?.();
   const roots = document.querySelectorAll("#" + area + "-workspace " + toolkitSpellProseEditor);
   const result = [];
   for (const root of roots) {
-    if (!root.closest("[hidden]") && toolkitSpellViewport(root)) {
-      result.push(...toolkitSpellRuns(root, parent => parent.closest(toolkitSpellBlocks) ?? root));
+    if (!root.closest("[hidden]") && (full || toolkitSpellViewport(root))) {
+      result.push(...toolkitSpellRuns(root, parent => parent.closest(toolkitSpellBlocks) ?? root, full));
     }
   }
   return result;
@@ -384,7 +385,7 @@ function toolkitSpellRefresh() {
   const field = active ? {field: active, text: active.value, tokens: toolkitSpellScan(active.value)} : undefined;
   const groups = [];
   for (const run of runs) {
-    run.tokens = toolkitSpellScan(run.text).filter(run.filter ?? (() => true));
+    run.tokens = toolkitSpellScan(run.text, area === "writer" && toolkitSpellPanels.get(area)?.full?.()).filter(run.filter ?? (() => true));
     toolkitSpellGroupTokens(run, groups);
   }
   if (field) toolkitSpellGroupTokens(field, groups);
@@ -412,6 +413,7 @@ function toolkitSpellInstall() {
   document.addEventListener("focusout", () => { toolkitSpellHideField(); toolkitSpellSchedule(); });
   for (const name of ["input", "compositionend", "change", "kulinna:documents", "kulinna:overview"]) {
     document.addEventListener(name, event => {
+      if (event.target instanceof Element && event.target.closest(".toolkit-spell-review")) return;
       if (!event.isComposing) toolkitSpellSchedule();
     });
   }
@@ -423,6 +425,7 @@ function toolkitSpellInstall() {
   document.addEventListener("scroll", () => {
     if (!toolkitSpellOptions.enabled) return;
     if (toolkitSpellFocusedField) toolkitSpellPlaceField();
+    if (document.body.dataset.activeWorkspace === "writer" && toolkitSpellPanels.get("writer")?.full?.()) return;
     if (["writer", "text"].includes(document.body.dataset.activeWorkspace)) toolkitSpellSchedule();
   }, {capture: true, passive: true});
   window.addEventListener("resize", () => {
